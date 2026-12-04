@@ -69,7 +69,9 @@ Every call is linked to the function of the project it reaches, following what t
 
 In Python the bases of each class are read and ordered as Python orders them (C3): a method or constructor a class does not declare is found in the first base that declares it, and `super().save()` reaches the next class in the order of every class that inherits from the one it is written in, so a multiple inheritance further down is counted. A base the project does not declare (one of a library) may declare the method first: the link is then `likely`, not `exact`. A name imported from a package that does not declare it (`from django.urls import reverse`) is followed through the modules the package imports, and the packages among them, up to three steps.
 
-In a call graph read from the syntax, calls through interfaces, callbacks, reflection and generated code are not seen, nor inheritance outside Python. That is what the precise level is for.
+In JavaScript and TypeScript a module called as a whole reaches what it exports as its default — `new Graph()` after `const Graph = require('./Graph')` — read from its `export default`, `module.exports =` or `export =`, and its static methods are reached through it. The types written in JSDoc comments are read as TypeScript's are: `@param {Chunk} chunk`, `@type` on a declaration or a cast, and the types a comment imports with `@typedef {import("./Chunk")} Chunk` or `@import`; a type that no import or class of the file names is not trusted, and the value stays untyped. The class a class extends is read, so `this.save()`, `super.save()` and `super()` reach what it inherits.
+
+In a call graph read from the syntax, calls through interfaces, callbacks, reflection and generated code are not seen, nor inheritance in Go, Java, C# and Rust. That is what the precise level is for.
 
 ### 7. Call graph — compilers (`--precise`)
 

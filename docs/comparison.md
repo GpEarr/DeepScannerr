@@ -34,7 +34,7 @@ Graphify was run with `--no-cluster`, which skips grouping nodes into communitie
 
 ## How it was measured
 
-**Repositories.** Three well-known repositories with more than 10,000 GitHub stars for each language DeepScannerr supports, chosen among the most starred ones that are mostly code of that language, plus three mixed repositories that combine languages (Rust and TypeScript, Go and TypeScript, C# and PowerShell). The literal top three by stars were set aside because many of them are lists of links or documentation (the three most-starred Python repositories are), or are classified by GitHub under a language that is not their main one. No SQL repository reaches 10,000 stars, so SQL is measured on well-known projects with large bodies of SQL: Bitwarden's server (stored procedures), TimescaleDB and PostgreSQL (SQL tests and extension scripts). COBOL is left out: no COBOL repository reaches 10,000 stars, and neither Graphify nor CodeGraph reads COBOL; DeepScannerr's COBOL analysis was measured separately on real code (see the [V1 measurements](benchmark.md)). Each repository was cloned at the tip of its default branch with `--depth 1` on 4 December 2026; the commit is in the table. DeepScannerr was measured again later the same day, at `3376443`, after it learned to link the packages of a JavaScript or TypeScript workspace by their names, in its compiler pass and in its reading of the syntax, and stopped linking JavaScript methods by a name the standard types have (see below); and again, for every repository, after it learned to follow Python classes into their bases and names into the packages that hand them on. Where that changed the reference (excalidraw, nest, react, webpack), Graphify and CodeGraph were measured again against it.
+**Repositories.** Three well-known repositories with more than 10,000 GitHub stars for each language DeepScannerr supports, chosen among the most starred ones that are mostly code of that language, plus three mixed repositories that combine languages (Rust and TypeScript, Go and TypeScript, C# and PowerShell). The literal top three by stars were set aside because many of them are lists of links or documentation (the three most-starred Python repositories are), or are classified by GitHub under a language that is not their main one. No SQL repository reaches 10,000 stars, so SQL is measured on well-known projects with large bodies of SQL: Bitwarden's server (stored procedures), TimescaleDB and PostgreSQL (SQL tests and extension scripts). COBOL is left out: no COBOL repository reaches 10,000 stars, and neither Graphify nor CodeGraph reads COBOL; DeepScannerr's COBOL analysis was measured separately on real code (see the [V1 measurements](benchmark.md)). Each repository was cloned at the tip of its default branch with `--depth 1` on 4 December 2026; the commit is in the table. DeepScannerr was measured again later the same day, at `3376443`, after it learned to link the packages of a JavaScript or TypeScript workspace by their names, in its compiler pass and in its reading of the syntax, and stopped linking JavaScript methods by a name the standard types have (see below); and again, for every repository, after it learned to follow Python classes into their bases and names into the packages that hand them on; and again after it learned to follow JavaScript default exports, JSDoc types and the classes a class extends. Where that changed the reference (excalidraw, nest, react, webpack), Graphify and CodeGraph were measured again against it.
 
 **Runs.** Every tool ran on a fresh copy of the repository, with the `.git` directory removed, inside macOS `sandbox-exec` with a profile that denies every network operation, under `/usr/bin/time -l` for wall-clock time and peak memory, with a limit of 30 minutes. Every tool ran a second time, to check that it gives the same result (Graphify and CodeGraph only when their first run took less than 10 minutes). The machine was an Apple M5 Pro with 18 cores, on macOS. The script is [`benchmarks/compare.py`](https://github.com/GpEarr/DeepScannerr/blob/main/benchmarks/compare.py) and uses only the Python standard library.
 
@@ -49,15 +49,16 @@ The reference covers only what the compilers could settle without building the p
 
 ## Findings
 
-- **Speed and memory.** DeepScannerr was the fastest on every repository: 26 s for all 33, against 374 s for Graphify (plus one run stopped at the 30-minute limit, on webpack) and 197 s for CodeGraph. Per repository, Graphify took a median of 20 times as long (from 6 to 100 times) and CodeGraph 9 times (from 3 to 84 times); they used a median of 2.4 and 5.9 times as much memory.
+- **Speed and memory.** DeepScannerr was the fastest on every repository: 27 s for all 33, against 374 s for Graphify (plus one run stopped at the 30-minute limit, on webpack) and 197 s for CodeGraph. Per repository, Graphify took a median of 19 times as long (from 5 to 100 times) and CodeGraph 8 times (from 3 to 84 times); they used a median of 2.4 and 5.8 times as much memory.
 - **Without the network.** All three tools completed every run with the network denied (CodeGraph with its telemetry turned off).
 - **Determinism.** All three gave the same files, symbols and call pairs on a second run.
 - **Call graph against the compiler**, on the 18 repositories a compiler could check:
-  - DeepScannerr has the highest precision: 94% on average per repository, against 82% for Graphify and 88% for CodeGraph, and 91% pooled over all pairs, against 76% and 89%. When it links a call, it is the most often right.
-  - DeepScannerr also has the highest recall: 87% on average, against 81% for CodeGraph and 73% for Graphify, and 84% pooled, against 79% and 69%. CodeGraph finds more on Go, React and webpack; DeepScannerr on Python, Java and the TypeScript workspaces.
+  - DeepScannerr has the highest precision: 94% on average per repository, against 82% for Graphify and 88% for CodeGraph, and 92% pooled over all pairs, against 76% and 89%. When it links a call, it is the most often right.
+  - DeepScannerr also has the highest recall: 87% on average, against 81% for CodeGraph and 73% for Graphify, and 86% pooled, against 79% and 69%. CodeGraph finds more on Go, React and webpack; DeepScannerr on Python, Java and the TypeScript workspaces.
 - **Methods of the standard JavaScript types.** In JavaScript a variable has no stated type, so a method called on it was linked to every method of that name in the project, as `possible`. On webpack that linked `items.push()` to `ESMStarExportsList.push` and `CssParser.push`, and to methods declared in `types.d.ts`, a file of declarations with no code: 14,208 of its 14,413 wrong links. A name that arrays, strings, maps, sets, promises, regular expressions or `console` also have is now linked only when the object's name recalls the type (`logger.log`), and declaration files are no candidates. Precision rose on webpack from 66% to 92%, on vue from 80% to 98%, on react from 93% to 98%; recall fell by three points on react and rose by one and a half on webpack.
-- **Calls between the packages of a workspace.** In a monorepo whose packages import each other by name (`@excalidraw/element`, `@nestjs/common`), DeepScannerr links the calls from one package into another through the name each `package.json` declares, as Graphify and CodeGraph link them by matching names. It learned to while these measurements were made: before, its recall was 65% on excalidraw and 56% on nest, now 96% and 80%, with a precision of 96% and 98%. An earlier version of this page gave it 96% on excalidraw even then: the reference lacked those calls too, because the compiler pass did not link workspace packages either, and the other tools' correct links were counted as wrong (their precision there rose from 66–68% to 91% once the reference had them).
+- **Calls between the packages of a workspace.** In a monorepo whose packages import each other by name (`@excalidraw/element`, `@nestjs/common`), DeepScannerr links the calls from one package into another through the name each `package.json` declares, as Graphify and CodeGraph link them by matching names. It learned to while these measurements were made: before, its recall was 65% on excalidraw and 56% on nest, after 96% and 80%, with a precision of 96% and 98%. An earlier version of this page gave it 96% on excalidraw even then: the reference lacked those calls too, because the compiler pass did not link workspace packages either, and the other tools' correct links were counted as wrong (their precision there rose from 66–68% to 91% once the reference had them).
 - **Python: bases and packages.** Reading the syntax, DeepScannerr did not follow a Python class into its bases, nor a name imported from a package (`from django.urls import reverse`) into the module of the package that declares it: recall was 44% on django, 51% on flask and 60% on fastapi. It now orders the bases of each class as Python does, finds there the methods and constructors a class does not declare, follows `super()` through every order the class appears in, and follows an imported name through the modules the package imports. Recall rose to 94%, 93% and 98%, precision from 96%, 91% and 92% to 98%, 94% and 95%; the scan of django takes 1.3 s, against 0.8 s before.
+- **JavaScript: default exports, JSDoc and inheritance.** A module called as a whole (`new Graph()` after `const Graph = require('./Graph')`) was not linked to what it exports, the types written in JSDoc comments were not read, and a method a class inherits was not found in the class it extends. DeepScannerr now reads `export default`, `module.exports =` and `export =`, the JSDoc tags `@param`, `@type`, `@typedef {import(...)}` and `@import`, and the `extends` of each class, so `this.save()`, `super.save()` and `super()` reach what the class inherits. Recall rose on webpack from 78% to 84%, on react from 76% to 80%, on nest from 80% to 84%; precision on webpack from 92% to 94%, on nest it fell from 98% to 97%. Most calls webpack still misses go through an instance made at module level in one file and used in another.
 - **Where DeepScannerr is weaker.** A call on an object whose type the file does not state is not linked, by design, rather than guessed: in Python a module-level instance (`apps.populate()`), in JavaScript a value returned by a function. Most of the Python calls still missed are of that kind. With `--precise`, the compilers link those calls; that level is not part of this comparison, since it is the reference.
 - **Bash and PowerShell.** DeepScannerr reads the functions they declare but builds no call graph for them, by design; Graphify does link shell functions, and CodeGraph reads few shell files. External calls of shell scripts (`curl`, `ssh`, `Invoke-WebRequest`…) are inventoried by DeepScannerr only.
 - **Files read.** The counts differ because the tools cover different languages: on PostgreSQL, Graphify and CodeGraph also parse C, which DeepScannerr does not read; DeepScannerr reads the SQL files, configuration files and manifests.
@@ -113,39 +114,39 @@ Wall-clock seconds and peak memory (MiB) of one full run, without the network.
 
 | Repository | DeepScannerr s | Graphify s | CodeGraph s | DeepScannerr MiB | Graphify MiB | CodeGraph MiB |
 |---|---:|---:|---:|---:|---:|---:|
-| BurntSushi/ripgrep | 0.12 | 2.35 | 1.36 | 73 | 136 | 428 |
-| tokio-rs/tokio | 0.23 | 3.86 | 1.98 | 119 | 173 | 738 |
-| alacritty/alacritty | 0.11 | 2.53 | 0.83 | 54 | 180 | 305 |
-| gin-gonic/gin | 0.10 | 1.83 | 0.64 | 46 | 127 | 301 |
-| hashicorp/terraform | 1.09 | 9.78 | 6.06 | 393 | 636 | 1,652 |
-| ollama/ollama | 0.72 | 9.29 | 4.98 | 303 | 394 | 1,599 |
-| vuejs/core | 0.21 | 4.17 | 2.23 | 128 | 196 | 754 |
-| nestjs/nest | 0.53 | 7.54 | 3.80 | 249 | 368 | 1,321 |
-| excalidraw/excalidraw | 0.27 | 7.40 | 3.57 | 165 | 250 | 1,140 |
-| react/react | 3.76 | 21 | 13 | 347 | 791 | 2,329 |
-| expressjs/express | 0.04 | 2.03 | 0.60 | 37 | 123 | 299 |
-| webpack/webpack | 2.25 | timeout | 25 | 622 | — | 3,166 |
-| jellyfin/jellyfin | 0.46 | 7.34 | 4.06 | 251 | 402 | 1,362 |
-| JamesNK/Newtonsoft.Json | 0.33 | 4.63 | 2.25 | 173 | 289 | 733 |
-| ShareX/ShareX | 0.46 | 7.15 | 3.57 | 207 | 399 | 1,342 |
-| spring-projects/spring-boot | 2.03 | 32 | 14 | 899 | 2,149 | 2,913 |
-| google/guava | 1.70 | 20 | 11 | 828 | 859 | 2,471 |
-| iluwatar/java-design-patterns | 0.26 | 6.09 | 2.24 | 98 | 373 | 624 |
-| django/django | 1.33 | 16 | 8.32 | 427 | 710 | 2,288 |
-| fastapi/fastapi | 0.21 | 7.74 | 2.65 | 109 | 378 | 662 |
+| BurntSushi/ripgrep | 0.13 | 2.35 | 1.36 | 71 | 136 | 428 |
+| tokio-rs/tokio | 0.24 | 3.86 | 1.98 | 122 | 173 | 738 |
+| alacritty/alacritty | 0.11 | 2.53 | 0.83 | 53 | 180 | 305 |
+| gin-gonic/gin | 0.10 | 1.83 | 0.64 | 47 | 127 | 301 |
+| hashicorp/terraform | 1.06 | 9.78 | 6.06 | 392 | 636 | 1,652 |
+| ollama/ollama | 0.72 | 9.29 | 4.98 | 319 | 394 | 1,599 |
+| vuejs/core | 0.21 | 4.17 | 2.23 | 134 | 196 | 754 |
+| nestjs/nest | 0.55 | 7.54 | 3.80 | 256 | 368 | 1,321 |
+| excalidraw/excalidraw | 0.26 | 7.40 | 3.57 | 156 | 250 | 1,140 |
+| react/react | 3.88 | 21 | 13 | 354 | 791 | 2,329 |
+| expressjs/express | 0.04 | 2.03 | 0.60 | 39 | 123 | 299 |
+| webpack/webpack | 3.30 | timeout | 25 | 656 | — | 3,166 |
+| jellyfin/jellyfin | 0.46 | 7.34 | 4.06 | 249 | 402 | 1,362 |
+| JamesNK/Newtonsoft.Json | 0.33 | 4.63 | 2.25 | 178 | 289 | 733 |
+| ShareX/ShareX | 0.44 | 7.15 | 3.57 | 210 | 399 | 1,342 |
+| spring-projects/spring-boot | 2.03 | 32 | 14 | 902 | 2,149 | 2,913 |
+| google/guava | 1.65 | 20 | 11 | 820 | 859 | 2,471 |
+| iluwatar/java-design-patterns | 0.26 | 6.09 | 2.24 | 99 | 373 | 624 |
+| django/django | 1.40 | 16 | 8.32 | 451 | 710 | 2,288 |
+| fastapi/fastapi | 0.20 | 7.74 | 2.65 | 108 | 378 | 662 |
 | pallets/flask | 0.05 | 2.17 | 0.69 | 34 | 123 | 264 |
 | nvm-sh/nvm | 0.03 | 2.13 | 0.27 | 21 | 128 | 172 |
-| acmesh-official/acme.sh | 0.06 | 2.04 | 0.26 | 34 | 134 | 157 |
-| ohmyzsh/ohmyzsh | 0.03 | 2.09 | 0.34 | 22 | 124 | 180 |
-| ChrisTitusTech/winutil | 0.05 | 2.11 | 0.44 | 38 | 126 | 265 |
-| ScoopInstaller/Scoop | 0.02 | 1.66 | 0.27 | 30 | 114 | 155 |
-| Raphire/Win11Debloat | 0.03 | 1.83 | 0.26 | 33 | 113 | 132 |
-| bitwarden/server | 3.01 | 34 | 20 | 1,375 | 3,211 | 3,665 |
-| timescale/timescaledb | 0.06 | 3.88 | 1.79 | 45 | 221 | 818 |
-| postgres/postgres | 0.11 | 11 | 9.26 | 76 | 802 | 1,913 |
-| tauri-apps/tauri | 0.33 | 4.42 | 2.10 | 115 | 271 | 1,176 |
-| grafana/grafana | 5.34 | 123 | 44 | 2,029 | 5,174 | 6,910 |
-| PowerShell/PowerShell | 0.83 | 10 | 5.47 | 398 | 841 | 1,817 |
+| acmesh-official/acme.sh | 0.05 | 2.04 | 0.26 | 34 | 134 | 157 |
+| ohmyzsh/ohmyzsh | 0.03 | 2.09 | 0.34 | 23 | 124 | 180 |
+| ChrisTitusTech/winutil | 0.05 | 2.11 | 0.44 | 39 | 126 | 265 |
+| ScoopInstaller/Scoop | 0.02 | 1.66 | 0.27 | 28 | 114 | 155 |
+| Raphire/Win11Debloat | 0.03 | 1.83 | 0.26 | 31 | 113 | 132 |
+| bitwarden/server | 2.96 | 34 | 20 | 1,362 | 3,211 | 3,665 |
+| timescale/timescaledb | 0.06 | 3.88 | 1.79 | 44 | 221 | 818 |
+| postgres/postgres | 0.11 | 11 | 9.26 | 75 | 802 | 1,913 |
+| tauri-apps/tauri | 0.33 | 4.42 | 2.10 | 114 | 271 | 1,176 |
+| grafana/grafana | 5.42 | 123 | 44 | 1,946 | 5,174 | 6,910 |
+| PowerShell/PowerShell | 0.88 | 10 | 5.47 | 410 | 841 | 1,817 |
 
 ### What each tool extracted
 
@@ -158,13 +159,13 @@ Files analysed, symbols (declared functions, methods, types…) and distinct cal
 | alacritty/alacritty | 94 | 112 | 93 | 1,998 | 2,448 | 2,337 | 2,000 | 1,482 | 3,009 |
 | gin-gonic/gin | 99 | 120 | 110 | 1,617 | 1,877 | 2,047 | 1,911 | 1,466 | 2,624 |
 | hashicorp/terraform | 2,112 | 2,234 | 3,976 | 23,458 | 25,618 | 29,163 | 36,933 | 33,592 | 53,310 |
-| ollama/ollama | 1,351 | 1,507 | 1,405 | 15,975 | 19,645 | 25,891 | 28,502 | 27,520 | 35,731 |
-| vuejs/core | 529 | 620 | 553 | 5,164 | 5,340 | 9,041 | 4,007 | 3,622 | 4,946 |
-| nestjs/nest | 2,398 | 2,716 | 2,410 | 11,627 | 18,469 | 17,807 | 7,224 | 5,132 | 7,659 |
-| excalidraw/excalidraw | 812 | 929 | 831 | 4,421 | 7,809 | 9,684 | 7,335 | 7,307 | 8,737 |
-| react/react | 4,611 | 6,853 | 4,624 | 24,146 | 30,451 | 47,861 | 10,463 | 10,944 | 15,966 |
+| ollama/ollama | 1,351 | 1,507 | 1,405 | 15,975 | 19,645 | 25,891 | 28,503 | 27,520 | 35,731 |
+| vuejs/core | 529 | 620 | 553 | 5,164 | 5,340 | 9,041 | 4,036 | 3,622 | 4,946 |
+| nestjs/nest | 2,398 | 2,716 | 2,410 | 11,627 | 18,469 | 17,807 | 7,663 | 5,132 | 7,659 |
+| excalidraw/excalidraw | 812 | 929 | 831 | 4,421 | 7,809 | 9,684 | 7,364 | 7,307 | 8,737 |
+| react/react | 4,611 | 6,853 | 4,624 | 24,146 | 30,451 | 47,861 | 11,001 | 10,944 | 15,966 |
 | expressjs/express | 142 | 175 | 149 | 129 | 622 | 1,061 | 4 | 5 | 15 |
-| webpack/webpack | 35,057 | — | 36,942 | 34,675 | — | 68,508 | 36,460 | — | 42,730 |
+| webpack/webpack | 35,057 | — | 36,942 | 34,675 | — | 68,508 | 38,371 | — | 42,730 |
 | jellyfin/jellyfin | 2,295 | 2,367 | 2,320 | 14,507 | 22,314 | 24,885 | 15,404 | 17,274 | 13,925 |
 | JamesNK/Newtonsoft.Json | 956 | 968 | 955 | 10,334 | 13,752 | 14,709 | 22,806 | 22,027 | 13,967 |
 | ShareX/ShareX | 1,490 | 1,534 | 1,497 | 16,685 | 34,581 | 39,882 | 20,721 | 20,760 | 19,172 |
@@ -177,14 +178,14 @@ Files analysed, symbols (declared functions, methods, types…) and distinct cal
 | nvm-sh/nvm | 9 | 523 | 20 | 207 | 3,243 | 0 | 0 | 451 | 0 |
 | acmesh-official/acme.sh | 307 | 348 | 34 | 1,784 | 3,737 | 0 | 0 | 2,869 | 0 |
 | ohmyzsh/ohmyzsh | 27 | 477 | 25 | 297 | 780 | 158 | 71 | 452 | 64 |
-| ChrisTitusTech/winutil | 233 | 407 | 73 | 674 | 1,235 | 340 | 199 | 591 | 229 |
+| ChrisTitusTech/winutil | 233 | 407 | 73 | 674 | 1,235 | 340 | 209 | 591 | 229 |
 | ScoopInstaller/Scoop | 83 | 93 | 6 | 316 | 464 | 23 | 14 | 718 | 5 |
 | Raphire/Win11Debloat | 139 | 158 | 7 | 447 | 795 | 0 | 0 | 719 | 0 |
 | bitwarden/server | 7,990 | 7,061 | 6,654 | 47,555 | 90,688 | 63,149 | 59,277 | 67,259 | 48,116 |
 | timescale/timescaledb | 754 | 703 | 617 | 4,508 | 6,683 | 6,734 | 77 | 72 | 64 |
 | postgres/postgres | 874 | 2,618 | 2,575 | 10,966 | 37,573 | 57,309 | 62 | 62 | 61 |
-| tauri-apps/tauri | 442 | 736 | 544 | 6,657 | 11,229 | 9,190 | 4,474 | 3,681 | 7,021 |
-| grafana/grafana | 19,606 | 19,952 | 18,461 | 122,503 | 166,023 | 200,968 | 132,113 | 133,310 | 184,162 |
+| tauri-apps/tauri | 442 | 736 | 544 | 6,657 | 11,229 | 9,190 | 4,483 | 3,681 | 7,021 |
+| grafana/grafana | 19,606 | 19,952 | 18,461 | 122,503 | 166,023 | 200,968 | 132,281 | 133,310 | 184,162 |
 | PowerShell/PowerShell | 1,800 | 2,162 | 1,458 | 28,162 | 43,928 | 49,662 | 48,969 | 44,631 | 36,959 |
 
 ### Call graph against the compiler
@@ -197,11 +198,11 @@ Recall: share of the caller → callee pairs the compiler binds exactly that the
 | hashicorp/terraform | 16,378 | 75% | 68% | 94% | 100% | 94% | 91% |
 | ollama/ollama | 10,516 | 88% | 84% | 98% | 100% | 96% | 91% |
 | vuejs/core | 4,059 | 87% | 72% | 85% | 98% | 88% | 86% |
-| nestjs/nest | 7,625 | 80% | 54% | 68% | 98% | 83% | 88% |
+| nestjs/nest | 7,625 | 84% | 54% | 68% | 97% | 83% | 88% |
 | excalidraw/excalidraw | 7,359 | 96% | 82% | 95% | 99% | 91% | 91% |
-| react/react | 6,604 | 76% | 74% | 89% | 98% | 88% | 90% |
+| react/react | 6,604 | 80% | 74% | 89% | 98% | 88% | 90% |
 | expressjs/express | 4 | 100% | 100% | 100% | 100% | 100% | 100% |
-| webpack/webpack | 37,331 | 78% | — | 87% | 92% | — | 92% |
+| webpack/webpack | 37,331 | 84% | — | 87% | 94% | — | 92% |
 | jellyfin/jellyfin | 11,688 | 86% | 88% | 77% | 82% | 74% | 87% |
 | JamesNK/Newtonsoft.Json | 331 | 81% | 92% | 73% | 96% | 74% | 80% |
 | ShareX/ShareX | 9,767 | 86% | 86% | 79% | 85% | 81% | 86% |
@@ -211,12 +212,12 @@ Recall: share of the caller → callee pairs the compiler binds exactly that the
 | django/django | 42,955 | 94% | 52% | 63% | 98% | 67% | 86% |
 | fastapi/fastapi | 3,547 | 98% | 59% | 55% | 95% | 61% | 98% |
 | pallets/flask | 480 | 93% | 37% | 76% | 94% | 82% | 61% |
-| **All, pooled** | | **84%** | **69%** | **79%** | **91%** | **76%** | **89%** |
+| **All, pooled** | | **86%** | **69%** | **79%** | **92%** | **76%** | **89%** |
 | **Mean of repositories** | | **87%** | **73%** | **81%** | **94%** | **82%** | **88%** |
 
 ### Totals
 
-- DeepScannerr: 33 of 33 runs completed, 26 s in all; identical on a second run: 33 of 33.
+- DeepScannerr: 33 of 33 runs completed, 27 s in all; identical on a second run: 33 of 33.
 - Graphify: 32 of 33 runs completed, 374 s in all; identical on a second run: 32 of 32.
 - CodeGraph: 33 of 33 runs completed, 197 s in all; identical on a second run: 33 of 33.
 
