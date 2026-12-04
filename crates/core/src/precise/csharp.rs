@@ -70,6 +70,25 @@ const IMPLICIT_USINGS: [&str; 7] = [
     "System.Threading.Tasks",
 ];
 
+/// The namespaces the web SDK (`Microsoft.NET.Sdk.Web`) adds to those of
+/// `IMPLICIT_USINGS` when the project asks for `ImplicitUsings`.
+const WEB_USINGS: [&str; 9] = [
+    "System.Net.Http.Json",
+    "Microsoft.AspNetCore.Builder",
+    "Microsoft.AspNetCore.Hosting",
+    "Microsoft.AspNetCore.Http",
+    "Microsoft.AspNetCore.Routing",
+    "Microsoft.Extensions.Configuration",
+    "Microsoft.Extensions.DependencyInjection",
+    "Microsoft.Extensions.Hosting",
+    "Microsoft.Extensions.Logging",
+];
+
+/// The shared framework of ASP.NET Core, as a project file names it in a
+/// `FrameworkReference`; the web SDK gives it to every project of its own.
+const WEB_FRAMEWORK: &str = "Microsoft.AspNetCore.App";
+const WEB_SDK: &str = "Microsoft.NET.Sdk.Web";
+
 /// The variables the host and the runtime of .NET read settings from, by
 /// the start of their name without regard to case: a startup hook or a
 /// profiler to load, another installation or another store of assemblies,
@@ -103,6 +122,11 @@ pub(super) struct Project {
     usings: Vec<String>,
     /// Whether it may use others, which are not known here.
     uncertain_usings: bool,
+    /// Whether it uses the shared framework of ASP.NET Core, through the
+    /// web SDK or a `FrameworkReference`.
+    web: bool,
+    /// The packages it names in a `PackageReference`, as written.
+    packages: Vec<String>,
 }
 
 /// What the helper says of one group of projects. Every path is relative
@@ -140,6 +164,10 @@ pub(super) struct Checked {
 #[derive(Serialize)]
 struct Manifest<'a> {
     references: &'a str,
+    /// The reference assemblies of ASP.NET Core, when the installation has
+    /// them: all of them for a project that uses the shared framework, and
+    /// for the others those its packages are named after.
+    web_references: Option<&'a str>,
     files: Vec<&'a str>,
     projects: Vec<ManifestProject<'a>>,
 }
@@ -151,6 +179,12 @@ struct ManifestProject<'a> {
     references: Vec<usize>,
     usings: &'a [String],
     uncertain_usings: bool,
+    /// Whether it or a project it uses has the shared framework of
+    /// ASP.NET Core, which MSBuild then gives to it too.
+    web: bool,
+    /// The packages it or a project it uses names, which MSBuild gives to
+    /// it too.
+    packages: Vec<&'a str>,
 }
 
 /// A .NET installation with an SDK the helper can be compiled and run with.
@@ -166,6 +200,9 @@ struct Installation {
     framework: String,
     /// The directory of the reference assemblies of that runtime.
     references: PathBuf,
+    /// The directory of the reference assemblies of ASP.NET Core for that
+    /// runtime, when the installation has them.
+    web_references: Option<PathBuf>,
 }
 
 /// A version written as three numbers: `10.0.400`. A preview
@@ -204,7 +241,8 @@ fn versions(directory: &Path) -> Vec<([u64; 3], String)> {
 /// resolver of the host (`host/fxr`), an SDK with the C# compiler
 /// (`sdk/<version>/Roslyn/bincore`), a runtime of the same major version
 /// (`shared/Microsoft.NETCore.App/<version>`) and the reference assemblies
-/// of that runtime (`packs/Microsoft.NETCore.App.Ref`). The highest SDK
+/// of that runtime (`packs/Microsoft.NETCore.App.Ref`), and those of ASP.NET
+/// Core for it when there are (`packs/Microsoft.AspNetCore.App.Ref`). The highest SDK
 /// that has all of it is chosen, and for it the highest runtime, by the
 /// numbers of the versions. A script or a launcher named `dotnet` has
 /// none of this around it: which installation it would start is known
@@ -225,6 +263,7 @@ fn installation(dotnet: &Path) -> Option<Installation> {
     }
     let runtimes = root.join("shared").join("Microsoft.NETCore.App");
     let packs = root.join("packs").join("Microsoft.NETCore.App.Ref");
+    let web_packs = root.join("packs").join("Microsoft.AspNetCore.App.Ref");
     for (sdk, sdk_name) in versions(&root.join("sdk")) {
         let compiler = root
             .join("sdk")
@@ -253,6 +292,16 @@ fn installation(dotnet: &Path) -> Option<Installation> {
                 .find(|directory| {
                     directory.join("System.Runtime.dll").is_file() && within(directory)
                 });
+            let web_references = versions(&web_packs)
+                .into_iter()
+                .filter(|(pack, _)| pack[..2] == runtime[..2])
+                .map(|(_, name)| web_packs.join(name).join("ref").join(&framework))
+                .find(|directory| {
+                    directory
+                        .join("Microsoft.AspNetCore.Http.Abstractions.dll")
+                        .is_file()
+                        && within(directory)
+                });
             if let Some(references) = references {
                 return Some(Installation {
                     dotnet: dotnet.to_path_buf(),
@@ -261,6 +310,7 @@ fn installation(dotnet: &Path) -> Option<Installation> {
                     runtime: runtime_name,
                     framework,
                     references,
+                    web_references,
                 });
             }
         }
@@ -436,6 +486,35 @@ fn has_using_items(text: &str) -> bool {
     !tags(text, "Using").is_empty()
 }
 
+/// Whether a project file gives its project the shared framework of
+/// ASP.NET Core.
+fn web_framework(text: &str) -> bool {
+    tags(text, "FrameworkReference")
+        .into_iter()
+        .filter_map(|rest| attribute(rest, "Include"))
+        .any(|value| {
+            value
+                .split(';')
+                .any(|name| name.trim().eq_ignore_ascii_case(WEB_FRAMEWORK))
+        })
+}
+
+/// The packages a project file names in a `PackageReference`. One written
+/// with a property (`$(...)`) or a pattern is not read.
+fn package_references(text: &str) -> Vec<String> {
+    tags(text, "PackageReference")
+        .into_iter()
+        .filter_map(|rest| attribute(rest, "Include"))
+        .flat_map(|value| {
+            value
+                .split(';')
+                .map(|name| name.trim().to_string())
+                .collect::<Vec<_>>()
+        })
+        .filter(|name| !name.is_empty() && !name.contains("$(") && !name.contains('*'))
+        .collect()
+}
+
 /// The project files a project file says it uses, as it writes them. One
 /// written with a property (`$(...)`) or a pattern is not read.
 fn project_references(text: &str) -> Vec<String> {
@@ -587,6 +666,8 @@ pub(super) fn projects(root: &Path, files: &[DiscoveredFile]) -> Vec<Project> {
                 references: Vec::new(),
                 usings: Vec::new(),
                 uncertain_usings: false,
+                web: false,
+                packages: Vec::new(),
             });
             continue;
         };
@@ -602,8 +683,18 @@ pub(super) fn projects(root: &Path, files: &[DiscoveredFile]) -> Vec<Project> {
             .is_some_and(|value| {
                 value.eq_ignore_ascii_case("enable") || value.eq_ignore_ascii_case("true")
             });
-        let plain_sdk =
-            sdk_attribute(&text).is_some_and(|sdk| sdk.eq_ignore_ascii_case("Microsoft.NET.Sdk"));
+        let sdk = sdk_attribute(&text);
+        let plain_sdk = sdk
+            .as_deref()
+            .is_some_and(|sdk| sdk.eq_ignore_ascii_case("Microsoft.NET.Sdk"));
+        let web_sdk = sdk
+            .as_deref()
+            .is_some_and(|sdk| sdk.eq_ignore_ascii_case(WEB_SDK));
+        let mut packages = package_references(&text);
+        packages.extend(package_references(&props));
+        packages.extend(package_references(&targets));
+        packages.sort_unstable();
+        packages.dedup();
         let mut references: Vec<usize> = project_references(&text)
             .iter()
             .filter_map(|written| normalize(directory, written))
@@ -618,18 +709,27 @@ pub(super) fn projects(root: &Path, files: &[DiscoveredFile]) -> Vec<Project> {
             name,
             files,
             references,
-            usings: if implicit {
-                IMPLICIT_USINGS
+            usings: match (implicit, web_sdk) {
+                (false, _) => Vec::new(),
+                (true, false) => IMPLICIT_USINGS
                     .iter()
                     .map(|used| used.to_string())
-                    .collect()
-            } else {
-                Vec::new()
+                    .collect(),
+                (true, true) => IMPLICIT_USINGS
+                    .iter()
+                    .chain(WEB_USINGS.iter())
+                    .map(|used| used.to_string())
+                    .collect(),
             },
             uncertain_usings: has_using_items(&text)
                 || has_using_items(&props)
                 || has_using_items(&targets)
-                || (implicit && !plain_sdk),
+                || (implicit && !plain_sdk && !web_sdk),
+            web: web_sdk
+                || web_framework(&text)
+                || web_framework(&props)
+                || web_framework(&targets),
+            packages,
         });
     }
     found
@@ -810,6 +910,12 @@ pub(super) fn check(
         response.push_str(&format!("-r:\"{path}\"\n"));
     }
     let references = installation.references.to_str().map(str::to_string);
+    // A directory whose path is not text is as if the installation had none.
+    let web_references = installation
+        .web_references
+        .as_deref()
+        .and_then(Path::to_str)
+        .map(str::to_string);
     let written = written.and_then(|()| std::fs::write(helper.join("build.rsp"), response));
     let (Ok(()), Some(references)) = (written, references) else {
         return stopped("the C# helper could not be written".to_string());
@@ -863,6 +969,7 @@ pub(super) fn check(
         let mut copied = std::fs::create_dir(&sources);
         let mut manifest = Manifest {
             references: &references,
+            web_references: web_references.as_deref(),
             files: Vec::new(),
             projects: Vec::new(),
         };
@@ -887,17 +994,28 @@ pub(super) fn check(
                     manifest.files.push(path);
                 }
             }
+            let reached = reachable(projects, member);
+            let mut packages: Vec<&str> = std::iter::once(member)
+                .chain(reached.iter().copied())
+                .flat_map(|number| projects[number].packages.iter().map(String::as_str))
+                .collect();
+            packages.sort_unstable();
+            packages.dedup();
             manifest.projects.push(ManifestProject {
                 name: &project.name,
                 files,
                 // Every project it reaches, directly or through another, as MSBuild
                 // gives them to the compiler.
-                references: reachable(projects, member)
+                references: reached
                     .iter()
                     .filter_map(|other| group.iter().position(|member| member == other))
                     .collect(),
                 usings: &project.usings,
                 uncertain_usings: project.uncertain_usings,
+                web: std::iter::once(member)
+                    .chain(reached.iter().copied())
+                    .any(|number| projects[number].web),
+                packages,
             });
         }
         let count = manifest.files.len();
@@ -964,6 +1082,8 @@ mod tests {
             references: references.to_vec(),
             usings: Vec::new(),
             uncertain_usings: false,
+            web: false,
+            packages: Vec::new(),
         }
     }
 

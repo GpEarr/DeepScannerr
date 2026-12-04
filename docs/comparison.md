@@ -49,7 +49,7 @@ The reference covers only what the compilers could settle without building the p
 
 ## Findings
 
-- **Speed and memory.** DeepScannerr was the fastest on every repository: 27 s for all 33, against 374 s for Graphify (plus one run stopped at the 30-minute limit, on webpack) and 197 s for CodeGraph. Per repository, Graphify took a median of 19 times as long (from 5 to 100 times) and CodeGraph 8 times (from 3 to 84 times); they used a median of 2.4 and 5.8 times as much memory.
+- **Speed and memory.** DeepScannerr was the fastest on every repository: 27 s for all 33, against 373 s for Graphify (plus one run stopped at the 30-minute limit, on webpack) and 197 s for CodeGraph. Per repository, Graphify took a median of 19 times as long (from 5 to 100 times) and CodeGraph 8 times (from 3 to 84 times); they used a median of 2.4 and 5.8 times as much memory.
 - **Without the network.** All three tools completed every run with the network denied (CodeGraph with its telemetry turned off).
 - **Determinism.** All three gave the same files, symbols and call pairs on a second run.
 - **Call graph against the compiler**, on the 18 repositories a compiler could check:
@@ -126,7 +126,7 @@ Wall-clock seconds and peak memory (MiB) of one full run, without the network.
 | react/react | 3.88 | 21 | 13 | 354 | 791 | 2,329 |
 | expressjs/express | 0.04 | 2.03 | 0.60 | 39 | 123 | 299 |
 | webpack/webpack | 3.30 | timeout | 25 | 656 | — | 3,166 |
-| jellyfin/jellyfin | 0.46 | 7.34 | 4.06 | 249 | 402 | 1,362 |
+| jellyfin/jellyfin | 0.46 | 6.98 | 4.12 | 243 | 405 | 1,338 |
 | JamesNK/Newtonsoft.Json | 0.33 | 4.63 | 2.25 | 178 | 289 | 733 |
 | ShareX/ShareX | 0.44 | 7.15 | 3.57 | 210 | 399 | 1,342 |
 | spring-projects/spring-boot | 2.03 | 32 | 14 | 902 | 2,149 | 2,913 |
@@ -203,7 +203,7 @@ Recall: share of the caller → callee pairs the compiler binds exactly that the
 | react/react | 6,604 | 80% | 74% | 89% | 98% | 88% | 90% |
 | expressjs/express | 4 | 100% | 100% | 100% | 100% | 100% | 100% |
 | webpack/webpack | 37,331 | 84% | — | 87% | 94% | — | 92% |
-| jellyfin/jellyfin | 11,688 | 86% | 88% | 77% | 82% | 74% | 87% |
+| jellyfin/jellyfin | 13,367 | 82% | 87% | 74% | 81% | 76% | 89% |
 | JamesNK/Newtonsoft.Json | 331 | 81% | 92% | 73% | 96% | 74% | 80% |
 | ShareX/ShareX | 9,767 | 86% | 86% | 79% | 85% | 81% | 86% |
 | spring-projects/spring-boot | 40,409 | 81% | 77% | 81% | 80% | 71% | 88% |
@@ -212,13 +212,13 @@ Recall: share of the caller → callee pairs the compiler binds exactly that the
 | django/django | 42,955 | 94% | 52% | 63% | 98% | 67% | 86% |
 | fastapi/fastapi | 3,547 | 98% | 59% | 55% | 95% | 61% | 98% |
 | pallets/flask | 480 | 93% | 37% | 76% | 94% | 82% | 61% |
-| **All, pooled** | | **86%** | **69%** | **79%** | **92%** | **76%** | **89%** |
+| **All, pooled** | | **86%** | **69%** | **79%** | **92%** | **77%** | **89%** |
 | **Mean of repositories** | | **87%** | **73%** | **81%** | **94%** | **82%** | **88%** |
 
 ### Totals
 
 - DeepScannerr: 33 of 33 runs completed, 27 s in all; identical on a second run: 33 of 33.
-- Graphify: 32 of 33 runs completed, 374 s in all; identical on a second run: 32 of 32.
+- Graphify: 32 of 33 runs completed, 373 s in all; identical on a second run: 32 of 32.
 - CodeGraph: 33 of 33 runs completed, 197 s in all; identical on a second run: 33 of 33.
 
 

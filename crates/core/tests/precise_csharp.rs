@@ -1919,3 +1919,79 @@ public static class Helper
         "{links:?}"
     );
 }
+
+/// A project that uses the shared framework of ASP.NET Core, itself or
+/// through a project it uses, or a package of `Microsoft.Extensions` that
+/// the shared framework also ships, is given its reference assemblies: a
+/// `using` of their namespaces is known, and an extension method of the
+/// project called in that file is linked. Without either, the namespace is
+/// unknown and the call is left to the syntax, since an extension method of
+/// that name might be in it.
+#[test]
+fn projects_that_use_asp_net_core_are_given_its_reference_assemblies() {
+    if !have_sdk() {
+        return;
+    }
+    let project = |extra: &str| {
+        format!(
+            "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    \
+             <TargetFramework>net8.0</TargetFramework>\n  </PropertyGroup>\n  \
+             <ItemGroup>\n{extra}  </ItemGroup>\n</Project>\n"
+        )
+    };
+    let words = |space: &str| {
+        format!(
+            "namespace {space};\n\npublic static class Words\n{{\n    \
+             public static int Tally(this string text)\n    {{\n        return text.Length;\n    }}\n}}\n"
+        )
+    };
+    let page = |space: &str, class: &str, uses: &str| {
+        format!(
+            "using Microsoft.Extensions.Logging;\nusing {uses};\n\nnamespace {space};\n\n\
+             public class {class}\n{{\n    public int Show(ILogger log)\n    {{\n        \
+             log.LogInformation(\"shown\");\n        return \"a b\".Tally();\n    }}\n}}\n"
+        )
+    };
+    let dir = folder(&[
+        (
+            "Web/Web.csproj",
+            &project("    <FrameworkReference Include=\"Microsoft.AspNetCore.App\" />\n"),
+        ),
+        ("Web/Words.cs", &words("Web")),
+        (
+            "Site/Site.csproj",
+            &project("    <ProjectReference Include=\"../Web/Web.csproj\" />\n"),
+        ),
+        ("Site/SitePage.cs", &page("Site", "SitePage", "Web")),
+        (
+            "Packaged/Packaged.csproj",
+            &project(
+                "    <PackageReference Include=\"Microsoft.Extensions.Logging.Abstractions\" Version=\"8.0.0\" />\n",
+            ),
+        ),
+        ("Packaged/Words.cs", &words("Packaged")),
+        (
+            "Packaged/PackagedPage.cs",
+            &page("Packaged", "PackagedPage", "Packaged"),
+        ),
+        ("Plain/Plain.csproj", &project("")),
+        ("Plain/Words.cs", &words("Plain")),
+        ("Plain/PlainPage.cs", &page("Plain", "PlainPage", "Plain")),
+    ]);
+    let scan = scan_of(dir.path(), &precise());
+    assert_eq!(
+        from(&scan, "SitePage.Show"),
+        ["11 Words.Tally (Web/Words.cs:5) exact compiler"]
+    );
+    assert_eq!(
+        from(&scan, "PackagedPage.Show"),
+        ["11 Words.Tally (Packaged/Words.cs:5) exact compiler"]
+    );
+    assert!(
+        from(&scan, "PlainPage.Show")
+            .iter()
+            .all(|edge| !edge.ends_with("compiler")),
+        "{:?}",
+        from(&scan, "PlainPage.Show")
+    );
+}

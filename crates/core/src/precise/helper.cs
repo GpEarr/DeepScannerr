@@ -11,12 +11,17 @@
 //
 // <directory> holds `project.json`:
 //   {"references": the directory of the reference assemblies,
+//    "web_references": the directory of those of ASP.NET Core, or null,
 //    "files": the path of each source, relative to the scanned directory
 //             with "/",
 //    "projects": [{"name", "files": positions in `files`,
 //                  "references": positions in `projects`,
 //                  "usings": the namespaces every file of it uses,
-//                  "uncertain_usings": whether it may use others}]}
+//                  "uncertain_usings": whether it may use others,
+//                  "web": whether it has the shared framework of ASP.NET
+//                         Core, through itself or a project it uses,
+//                  "packages": the packages it or a project it uses
+//                              names}]}
 // and, for the source counted n from 0, a file named n that holds its text
 // as UTF-8. Nothing else is read, but the reference assemblies.
 
@@ -24,6 +29,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Json;
@@ -178,6 +185,10 @@ sealed class Project
     public int[] References;
     public string[] Usings;
     public bool UncertainUsings;
+    public bool Web;
+    public string[] Packages;
+    // The reference assemblies of ASP.NET Core it is given.
+    public readonly List<MetadataReference> WebReferences = new List<MetadataReference>();
     public readonly List<SyntaxTree> Kept = new List<SyntaxTree>();
     public readonly SortedSet<string> LeftOut = new SortedSet<string>(StringComparer.Ordinal);
     public SyntaxTree Implicit;
@@ -306,7 +317,14 @@ sealed class Checker
                 References = given.GetProperty("references").EnumerateArray().Select(other => other.GetInt32()).ToArray(),
                 Usings = given.GetProperty("usings").EnumerateArray().Select(used => used.GetString()).ToArray(),
                 UncertainUsings = given.GetProperty("uncertain_usings").GetBoolean(),
+                Web = given.GetProperty("web").GetBoolean(),
+                Packages = given.GetProperty("packages").EnumerateArray().Select(name => name.GetString()).ToArray(),
             });
+        }
+        JsonElement webDirectory = manifest.GetProperty("web_references");
+        if (webDirectory.ValueKind == JsonValueKind.String)
+        {
+            GiveWebReferences(projects, webDirectory.GetString());
         }
 
         // The same references for every project: a type of a project is
@@ -612,6 +630,79 @@ sealed class Checker
         }
     }
 
+    // Gives each project the reference assemblies of ASP.NET Core it may
+    // use: all of them when it has the shared framework, and otherwise
+    // those its packages are named after (a package of Microsoft.Extensions
+    // that the shared framework also ships), with the assemblies these use
+    // in turn. One reference for each assembly, shared by the projects, so
+    // that a type of it is the same type in all of them.
+    static void GiveWebReferences(List<Project> projects, string directory)
+    {
+        var byName = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string assembly in Directory.GetFiles(directory, "*.dll"))
+        {
+            byName[Path.GetFileNameWithoutExtension(assembly)] = assembly;
+        }
+        var shared = new Dictionary<string, MetadataReference>(StringComparer.OrdinalIgnoreCase);
+        MetadataReference Reference(string name)
+        {
+            if (!shared.TryGetValue(name, out MetadataReference reference))
+            {
+                reference = MetadataReference.CreateFromFile(byName[name]);
+                shared[name] = reference;
+            }
+            return reference;
+        }
+        foreach (Project project in projects)
+        {
+            var wanted = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            var pending = new Stack<string>(project.Web ? byName.Keys : project.Packages.Where(byName.ContainsKey));
+            while (pending.Count > 0)
+            {
+                string name = pending.Pop();
+                if (!wanted.Add(name))
+                {
+                    continue;
+                }
+                foreach (string used in UsedAssemblies(byName[name]))
+                {
+                    if (byName.ContainsKey(used))
+                    {
+                        pending.Push(used);
+                    }
+                }
+            }
+            foreach (string name in wanted)
+            {
+                project.WebReferences.Add(Reference(name));
+            }
+        }
+    }
+
+    // The names of the assemblies an assembly says it uses; none when it
+    // cannot be read.
+    static IEnumerable<string> UsedAssemblies(string path)
+    {
+        var found = new List<string>();
+        try
+        {
+            using (FileStream stream = File.OpenRead(path))
+            using (var image = new PEReader(stream))
+            {
+                MetadataReader reader = image.GetMetadataReader();
+                foreach (AssemblyReferenceHandle handle in reader.AssemblyReferences)
+                {
+                    found.Add(reader.GetString(reader.GetAssemblyReference(handle).Name));
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException || exception is BadImageFormatException
+            || exception is InvalidOperationException || exception is UnauthorizedAccessException)
+        {
+        }
+        return found;
+    }
+
     // The compilation of a project, after those of the projects it uses.
     void Build(List<Project> projects, int index, List<MetadataReference> references, CSharpParseOptions options,
         HashSet<string> names)
@@ -623,6 +714,7 @@ sealed class Checker
         }
         project.Building = true;
         var all = new List<MetadataReference>(references);
+        all.AddRange(project.WebReferences);
         foreach (int other in project.References)
         {
             if (other < 0 || other >= projects.Count || other == index)
