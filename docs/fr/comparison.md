@@ -53,12 +53,13 @@ La référence ne couvre que ce que les compilateurs ont pu trancher sans constr
 - **Sans réseau.** Les trois outils ont mené à bien toutes leurs exécutions avec le réseau interdit (CodeGraph avec sa télémétrie désactivée).
 - **Déterminisme.** Les trois ont donné les mêmes fichiers, symboles et paires d'appels lors d'une seconde exécution.
 - **Graphe d'appels par rapport au compilateur**, sur les 18 dépôts qu'un compilateur a pu vérifier :
-  - DeepScannerr a la meilleure précision : 94 % en moyenne par dépôt, contre 82 % pour Graphify et 88 % pour CodeGraph, et 92 % sur l'ensemble des paires, contre 76 % et 89 %. Quand il relie un appel, c'est lui qui a raison le plus souvent.
-  - DeepScannerr a aussi le meilleur rappel : 87 % en moyenne, contre 81 % pour CodeGraph et 73 % pour Graphify, et 86 % sur l'ensemble des paires, contre 79 % et 69 %. CodeGraph trouve davantage sur Go, React et webpack ; DeepScannerr sur Python, Java et les workspaces TypeScript.
+  - DeepScannerr a la meilleure précision : 94 % en moyenne par dépôt, contre 82 % pour Graphify et 88 % pour CodeGraph, et 92 % sur l'ensemble des paires, contre 77 % et 89 %. Quand il relie un appel, c'est lui qui a raison le plus souvent.
+  - DeepScannerr a aussi le meilleur rappel : 88 % en moyenne, contre 81 % pour CodeGraph et 73 % pour Graphify, et 86 % sur l'ensemble des paires, contre 79 % et 69 %. CodeGraph trouve davantage sur Go, React et webpack ; DeepScannerr sur Python, Java et les workspaces TypeScript.
 - **Méthodes des types JavaScript standard.** En JavaScript, une variable n'a pas de type déclaré : une méthode appelée sur elle était donc reliée à toutes les méthodes de ce nom dans le projet, en `possible`. Sur webpack, cela reliait `items.push()` à `ESMStarExportsList.push` et `CssParser.push`, ainsi qu'à des méthodes déclarées dans `types.d.ts`, un fichier de déclarations sans code : 14 208 de ses 14 413 liens erronés. Un nom que portent aussi les tableaux, les chaînes, les maps, les sets, les promesses, les expressions régulières ou `console` n'est désormais relié que si le nom de l'objet évoque le type (`logger.log`), et les fichiers de déclarations ne sont plus des candidats. La précision est passée sur webpack de 66 % à 92 %, sur vue de 80 % à 98 %, sur react de 93 % à 98 % ; le rappel a baissé de trois points sur react et augmenté d'un point et demi sur webpack.
 - **Appels entre les paquets d'un workspace.** Dans un monorepo dont les paquets s'importent par leur nom (`@excalidraw/element`, `@nestjs/common`), DeepScannerr relie les appels d'un paquet vers un autre grâce au nom que déclare chaque `package.json`, comme Graphify et CodeGraph les relient par correspondance de noms. Il l'a appris pendant ces mesures : avant, son rappel était de 65 % sur excalidraw et de 56 % sur nest, après de 96 % et 80 %, avec une précision de 96 % et 98 %. Une version antérieure de cette page lui attribuait 96 % sur excalidraw même alors : la référence ne contenait pas non plus ces appels, car la passe compilateur ne reliait pas davantage les paquets du workspace, et les liens corrects des autres outils étaient comptés comme erronés (leur précision y est passée de 66–68 % à 91 % une fois ces appels dans la référence).
 - **Python : bases et paquets.** En lisant la syntaxe, DeepScannerr ne suivait pas une classe Python jusque dans ses bases, ni un nom importé d'un paquet (`from django.urls import reverse`) jusque dans le module du paquet qui le déclare : le rappel était de 44 % sur django, 51 % sur flask et 60 % sur fastapi. Il ordonne désormais les bases de chaque classe comme le fait Python, y trouve les méthodes et les constructeurs qu'une classe ne déclare pas, suit `super()` à travers chaque ordre où la classe apparaît, et suit un nom importé à travers les modules que le paquet importe. Le rappel est monté à 94 %, 93 % et 98 %, la précision de 96 %, 91 % et 92 % à 98 %, 94 % et 95 % ; l'analyse de django prend 1,3 s, contre 0,8 s auparavant.
 - **JavaScript : exports par défaut, JSDoc et héritage.** Un module appelé comme un tout (`new Graph()` après `const Graph = require('./Graph')`) n'était pas relié à ce qu'il exporte, les types écrits dans les commentaires JSDoc n'étaient pas lus, et une méthode héritée par une classe n'était pas trouvée dans la classe qu'elle étend. DeepScannerr lit désormais `export default`, `module.exports =` et `export =`, les balises JSDoc `@param`, `@type`, `@typedef {import(...)}` et `@import`, ainsi que le `extends` de chaque classe : `this.save()`, `super.save()` et `super()` atteignent donc ce dont la classe hérite. Le rappel est passé sur webpack de 78 % à 84 %, sur react de 76 % à 80 %, sur nest de 80 % à 84 % ; la précision sur webpack de 92 % à 94 %, et sur nest elle a baissé de 98 % à 97 %. La plupart des appels que webpack manque encore passent par une instance créée au niveau du module dans un fichier et utilisée dans un autre.
+- **JavaScript : réexportations.** Un nom importé d'un module qui ne fait que le transmettre (`export * from './store'`, `export { default as User } from './user'`, `export { tick as now } from './clock'`), comme le fait le fichier `index` d'un paquet ou d'un dossier, n'était pas relié : le module ne le déclare pas. DeepScannerr suit désormais ces modules, jusqu'à huit à la suite, jusqu'au fichier qui déclare la fonction ou la classe. Le rappel est passé sur react de 80 % à 85 %, sur nest de 84 % à 87 %, sur vue de 87 % à 90 %, avec la même précision ; webpack, écrit avec `require`, n'a pas changé.
 - **Là où DeepScannerr est plus faible.** Un appel sur un objet dont le fichier ne déclare pas le type n'est pas relié, à dessein, plutôt que deviné : en Python une instance au niveau du module (`apps.populate()`), en JavaScript une valeur renvoyée par une fonction. La plupart des appels Python encore manqués sont de ce type. Avec `--precise`, les compilateurs relient ces appels ; ce niveau ne fait pas partie de cette comparaison, puisqu'il sert de référence.
 - **Bash et PowerShell.** DeepScannerr lit les fonctions qu'ils déclarent mais ne construit pas de graphe d'appels pour eux, à dessein ; Graphify relie bien les fonctions shell, et CodeGraph lit peu de fichiers shell. Les appels externes des scripts shell (`curl`, `ssh`, `Invoke-WebRequest`…) ne sont inventoriés que par DeepScannerr.
 - **Fichiers lus.** Les nombres diffèrent parce que les outils couvrent des langages différents : sur PostgreSQL, Graphify et CodeGraph analysent aussi le C, que DeepScannerr ne lit pas ; DeepScannerr lit les fichiers SQL, les fichiers de configuration et les manifestes.
@@ -120,12 +121,12 @@ Secondes de temps réel et mémoire maximale (Mio) d'une exécution complète, s
 | gin-gonic/gin | 0,10 | 1,83 | 0,64 | 47 | 127 | 301 |
 | hashicorp/terraform | 1,06 | 9,78 | 6,06 | 392 | 636 | 1 652 |
 | ollama/ollama | 0,72 | 9,29 | 4,98 | 319 | 394 | 1 599 |
-| vuejs/core | 0,21 | 4,17 | 2,23 | 134 | 196 | 754 |
-| nestjs/nest | 0,55 | 7,54 | 3,80 | 256 | 368 | 1 321 |
-| excalidraw/excalidraw | 0,26 | 7,40 | 3,57 | 156 | 250 | 1 140 |
-| react/react | 3,88 | 21 | 13 | 354 | 791 | 2 329 |
-| expressjs/express | 0,04 | 2,03 | 0,60 | 39 | 123 | 299 |
-| webpack/webpack | 3,30 | délai dépassé | 25 | 656 | — | 3 166 |
+| vuejs/core | 0,24 | 4,17 | 2,23 | 123 | 196 | 754 |
+| nestjs/nest | 0,58 | 7,54 | 3,80 | 256 | 368 | 1 321 |
+| excalidraw/excalidraw | 0,28 | 7,40 | 3,57 | 163 | 250 | 1 140 |
+| react/react | 3,92 | 21 | 13 | 374 | 791 | 2 329 |
+| expressjs/express | 0,04 | 2,03 | 0,60 | 37 | 123 | 299 |
+| webpack/webpack | 2,37 | délai dépassé | 25 | 660 | — | 3 166 |
 | jellyfin/jellyfin | 0,46 | 6,98 | 4,12 | 243 | 405 | 1 338 |
 | JamesNK/Newtonsoft.Json | 0,33 | 4,63 | 2,25 | 178 | 289 | 733 |
 | ShareX/ShareX | 0,44 | 7,15 | 3,57 | 210 | 399 | 1 342 |
@@ -160,12 +161,12 @@ Fichiers analysés, symboles (fonctions, méthodes, types déclarés…) et pair
 | gin-gonic/gin | 99 | 120 | 110 | 1 617 | 1 877 | 2 047 | 1 911 | 1 466 | 2 624 |
 | hashicorp/terraform | 2 112 | 2 234 | 3 976 | 23 458 | 25 618 | 29 163 | 36 933 | 33 592 | 53 310 |
 | ollama/ollama | 1 351 | 1 507 | 1 405 | 15 975 | 19 645 | 25 891 | 28 503 | 27 520 | 35 731 |
-| vuejs/core | 529 | 620 | 553 | 5 164 | 5 340 | 9 041 | 4 036 | 3 622 | 4 946 |
-| nestjs/nest | 2 398 | 2 716 | 2 410 | 11 627 | 18 469 | 17 807 | 7 663 | 5 132 | 7 659 |
-| excalidraw/excalidraw | 812 | 929 | 831 | 4 421 | 7 809 | 9 684 | 7 364 | 7 307 | 8 737 |
-| react/react | 4 611 | 6 853 | 4 624 | 24 146 | 30 451 | 47 861 | 11 001 | 10 944 | 15 966 |
+| vuejs/core | 529 | 620 | 553 | 5 164 | 5 340 | 9 041 | 4 163 | 3 622 | 4 946 |
+| nestjs/nest | 2 398 | 2 716 | 2 410 | 11 627 | 18 469 | 17 807 | 7 929 | 5 132 | 7 659 |
+| excalidraw/excalidraw | 812 | 929 | 831 | 4 421 | 7 809 | 9 684 | 7 389 | 7 307 | 8 737 |
+| react/react | 4 611 | 6 853 | 4 624 | 24 146 | 30 451 | 47 861 | 11 342 | 10 944 | 15 966 |
 | expressjs/express | 142 | 175 | 149 | 129 | 622 | 1 061 | 4 | 5 | 15 |
-| webpack/webpack | 35 057 | — | 36 942 | 34 675 | — | 68 508 | 38 371 | — | 42 730 |
+| webpack/webpack | 35 057 | — | 36 942 | 34 675 | — | 68 508 | 38 383 | — | 42 730 |
 | jellyfin/jellyfin | 2 295 | 2 367 | 2 320 | 14 507 | 22 314 | 24 885 | 15 404 | 17 274 | 13 925 |
 | JamesNK/Newtonsoft.Json | 956 | 968 | 955 | 10 334 | 13 752 | 14 709 | 22 806 | 22 027 | 13 967 |
 | ShareX/ShareX | 1 490 | 1 534 | 1 497 | 16 685 | 34 581 | 39 882 | 20 721 | 20 760 | 19 172 |
@@ -197,10 +198,10 @@ Rappel : part des paires appelant → appelé que le compilateur lie de façon e
 | gin-gonic/gin | 521 | 89 % | 76 % | 100 % | 100 % | 99 % | 97 % |
 | hashicorp/terraform | 16 378 | 75 % | 68 % | 94 % | 100 % | 94 % | 91 % |
 | ollama/ollama | 10 516 | 88 % | 84 % | 98 % | 100 % | 96 % | 91 % |
-| vuejs/core | 4 059 | 87 % | 72 % | 85 % | 98 % | 88 % | 86 % |
-| nestjs/nest | 7 625 | 84 % | 54 % | 68 % | 97 % | 83 % | 88 % |
+| vuejs/core | 4 059 | 90 % | 72 % | 85 % | 98 % | 88 % | 86 % |
+| nestjs/nest | 7 625 | 87 % | 54 % | 68 % | 97 % | 83 % | 88 % |
 | excalidraw/excalidraw | 7 359 | 96 % | 82 % | 95 % | 99 % | 91 % | 91 % |
-| react/react | 6 604 | 80 % | 74 % | 89 % | 98 % | 88 % | 90 % |
+| react/react | 6 604 | 85 % | 74 % | 89 % | 98 % | 88 % | 90 % |
 | expressjs/express | 4 | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
 | webpack/webpack | 37 331 | 84 % | — | 87 % | 94 % | — | 92 % |
 | jellyfin/jellyfin | 13 367 | 82 % | 87 % | 74 % | 81 % | 76 % | 89 % |
@@ -213,7 +214,7 @@ Rappel : part des paires appelant → appelé que le compilateur lie de façon e
 | fastapi/fastapi | 3 547 | 98 % | 59 % | 55 % | 95 % | 61 % | 98 % |
 | pallets/flask | 480 | 93 % | 37 % | 76 % | 94 % | 82 % | 61 % |
 | **Tous, sur l'ensemble des paires** | | **86 %** | **69 %** | **79 %** | **92 %** | **77 %** | **89 %** |
-| **Moyenne des dépôts** | | **87 %** | **73 %** | **81 %** | **94 %** | **82 %** | **88 %** |
+| **Moyenne des dépôts** | | **88 %** | **73 %** | **81 %** | **94 %** | **82 %** | **88 %** |
 
 ### Totaux
 

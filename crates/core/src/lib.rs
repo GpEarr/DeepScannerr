@@ -193,8 +193,13 @@ pub fn scan_at_level(
 
     // What a call reaches depends on every file: it is worked out again at
     // each scan, from what each file gave.
-    let resolver =
-        calls::Resolver::new(root, &discovery.files, &analysis.symbols, &analysis.imports);
+    let resolver = calls::Resolver::new(
+        root,
+        &discovery.files,
+        &analysis.symbols,
+        &analysis.imports,
+        &analysis.reexports,
+    );
     let calls = resolver.edges(&analysis.calls);
     let mut flows = flows::resolve(&analysis.flows, &resolver);
     // The one place of a scan that may start a program, and only when the

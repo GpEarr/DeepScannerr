@@ -488,6 +488,41 @@ impl Language for JavaScript {
                     }
                 }
             }
+            // export * from 'module', export * as name from 'module',
+            // export { a, b as c } from 'module': the file imports the module
+            // and passes on its names.
+            "export_statement" => {
+                let Some(specifier) = field(node, "source") else {
+                    return;
+                };
+                let Literal::Text(specifier) = string(specifier, source, STRING_CONTENT) else {
+                    return;
+                };
+                let module = module_name(&specifier);
+                scope.module(&module, line(node));
+                let written = |name: Node| text(name, source).trim_matches(['"', '\'']).to_string();
+                let mut names = None;
+                for part in children(node) {
+                    match part.kind() {
+                        // The whole module under one name: what is called
+                        // through it is not followed.
+                        "namespace_export" => names = Some(Vec::new()),
+                        "export_clause" => {
+                            let found = children(part)
+                                .into_iter()
+                                .filter_map(|specifier| {
+                                    let name = field(specifier, "name")?;
+                                    let alias = field(specifier, "alias").unwrap_or(name);
+                                    Some((written(alias), written(name)))
+                                })
+                                .collect();
+                            names = Some(found);
+                        }
+                        _ => {}
+                    }
+                }
+                scope.reexport(&module, names);
+            }
             // const name = require('module'), const { a, b: c } = require('module')
             "variable_declarator" => {
                 let Some(module) = field(node, "value").and_then(|value| required(value, source))

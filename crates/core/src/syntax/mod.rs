@@ -129,6 +129,16 @@ pub(crate) struct Imported {
     pub module: String,
 }
 
+/// Names a JavaScript or TypeScript module passes on from another module:
+/// `export * from './b'`, `export { a, b as c } from './b'`.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Reexported {
+    pub module: String,
+    /// Each name the module exports with the name it has in `module`;
+    /// `None` for every name but the default one.
+    pub names: Option<Vec<(String, String)>>,
+}
+
 /// The value of an argument, as far as the file itself tells.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Value {
@@ -194,6 +204,7 @@ pub(crate) struct Hook {
 pub(crate) struct Facts {
     pub symbols: Vec<Declared>,
     pub imports: Vec<Imported>,
+    pub reexports: Vec<Reexported>,
     pub calls: Vec<Call>,
     pub hooks: Vec<Hook>,
     /// The line of the first statement that runs when the file is started
@@ -234,6 +245,8 @@ pub(crate) fn analyse(format: Format, path: &str, source: &str, sql_patterns: &[
     facts.symbols.dedup();
     facts.imports.sort();
     facts.imports.dedup();
+    facts.reexports.sort();
+    facts.reexports.dedup();
     facts.wildcards.sort();
     facts.wildcards.dedup();
     facts

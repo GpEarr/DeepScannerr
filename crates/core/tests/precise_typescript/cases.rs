@@ -136,6 +136,9 @@ pub const CASES: &[Case] = &[
             "usecjs.js:3 go -> one (cjs.js:1) exact syntax",
             "usecjs.js:3 go -> two (cjs.js:2) exact syntax",
             "useeq.ts:5 go -> def (def.ts:1) exact syntax",
+            // Through `export *` and `export { original as renamed }`.
+            "useeq.ts:5 go -> original (star.ts:2) exact syntax",
+            "useeq.ts:5 go -> starred (star.ts:1) exact syntax",
             "usego.js:2 start -> go (usecjs.js:3) exact syntax",
             "usego.js:3 - -> start (usego.js:2) exact syntax",
         ],
@@ -244,12 +247,16 @@ pub const CASES: &[Case] = &[
             "main.ts:10 main -> Box.grow (box.ts:6) likely syntax",
             "main.ts:7 main -> Box.constructor (box.ts:3) exact syntax",
             "main.ts:8 main -> start (box.ts:13) exact syntax",
+            // Through `export { format as fmt }` of `index.ts`.
+            "main.ts:9 main -> format (box.ts:10) exact syntax",
         ],
         precise: &[
             "main.ts:10 main -> Box.grow (box.ts:6) exact compiler",
             "main.ts:7 main -> Box.constructor (box.ts:3) exact compiler",
             "main.ts:8 main -> start (box.ts:13) exact compiler",
             "main.ts:9 main -> format (box.ts:10) exact compiler",
+            // `export * as kit` is followed by the compiler only.
+            "main.ts:9 main -> measure (box.ts:16) exact compiler",
         ],
         modules: &[("", "", 3, &[])],
         warnings: &[],

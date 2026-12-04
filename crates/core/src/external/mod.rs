@@ -125,6 +125,17 @@ pub struct Import {
     pub module: String,
 }
 
+/// Names a JavaScript or TypeScript file passes on from another module:
+/// `export * from './b'`, `export { a, b as c } from './b'`.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub(crate) struct Reexport {
+    pub file: String,
+    pub module: String,
+    /// Each name the file exports with the name it has in `module`; `None`
+    /// for every name but the default one.
+    pub names: Option<Vec<(String, String)>>,
+}
+
 /// A file found by discovery and left out of the analysis.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 pub struct SkippedFile {
@@ -139,6 +150,7 @@ pub(crate) struct Analysis {
     pub skipped_files: Vec<SkippedFile>,
     pub symbols: Vec<Symbol>,
     pub imports: Vec<Import>,
+    pub reexports: Vec<Reexport>,
     pub external_calls: Vec<ExternalCall>,
     /// The calls of each source file whose calls are linked.
     pub calls: Vec<FileCalls>,
@@ -172,6 +184,9 @@ struct FileResult {
     skipped: Option<SkippedFile>,
     symbols: Vec<Symbol>,
     imports: Vec<Import>,
+    /// What a JavaScript or TypeScript file passes on from other modules.
+    #[serde(default)]
+    reexports: Vec<Reexport>,
     /// The calls that may reach another function of the project.
     #[serde(default)]
     invocations: Vec<Invocation>,
@@ -259,6 +274,13 @@ fn source(
     }
     if calls::covers(format) {
         result.invocations = calls::invocations(&facts);
+    }
+    for reexport in &facts.reexports {
+        result.reexports.push(Reexport {
+            file: path.to_string(),
+            module: reexport.module.clone(),
+            names: reexport.names.clone(),
+        });
     }
     for import in &facts.imports {
         result.imports.push(Import {
@@ -602,6 +624,7 @@ pub(crate) fn analyse(
     for result in &results {
         analysis.symbols.extend(result.symbols.iter().cloned());
         analysis.imports.extend(result.imports.iter().cloned());
+        analysis.reexports.extend(result.reexports.iter().cloned());
         analysis.warnings.extend(result.warnings.iter().cloned());
         analysis
             .skipped_files
@@ -620,6 +643,8 @@ pub(crate) fn analyse(
     analysis.symbols.dedup();
     analysis.imports.sort();
     analysis.imports.dedup();
+    analysis.reexports.sort();
+    analysis.reexports.dedup();
     analysis.external_calls.sort();
     analysis.external_calls.dedup();
     analysis

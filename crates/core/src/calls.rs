@@ -30,7 +30,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::discovery::{DiscoveredFile, FileKind, Format};
-use crate::external::{Import, Symbol};
+use crate::external::{Import, Reexport, Symbol};
 use crate::syntax::{Facts, SymbolKind};
 
 /// Methods of the standard JavaScript types (arrays, strings, maps and
@@ -424,6 +424,13 @@ pub(crate) fn relative(file: &str, module: &str) -> Option<String> {
     Some(parts.join("/"))
 }
 
+/// Whether `symbol` is declared in the JavaScript module at `target`: the
+/// file with that path, or the `index` file of that directory.
+fn in_module(symbol: &Symbol, target: &str) -> bool {
+    let path = without_extension(&symbol.file);
+    path == target || path.strip_suffix("/index") == Some(target)
+}
+
 /// A path without the extension of a JavaScript or TypeScript file.
 pub(crate) fn without_extension(path: &str) -> &str {
     for extension in [
@@ -485,6 +492,10 @@ fn ends_with_path(path: &str, end: &str) -> bool {
 /// How many imports a Python name is followed through, from the module
 /// the caller names to the one that declares it.
 const MAX_HANDED_ON: usize = 3;
+
+/// How many modules a JavaScript name is followed through when one passes
+/// it on from another: `export * from './b'`.
+const MAX_PASSED_ON: usize = 8;
 
 /// The Go modules of the project: the directory of each `go.mod` and the
 /// import path it declares.
@@ -621,6 +632,9 @@ struct Index<'a> {
     /// Types by language family and name.
     types: HashMap<Format, HashMap<&'a str, Vec<usize>>>,
     imports: HashMap<&'a str, Vec<&'a str>>,
+    /// What each JavaScript module passes on from another module of the
+    /// project, by the path of its file without the extension.
+    reexports: HashMap<&'a str, Vec<&'a Reexport>>,
     /// Constructors by the name of the type they build, in the order of
     /// `symbols`: looking one up never walks every symbol of the project.
     constructors_of: HashMap<&'a str, Vec<usize>>,
@@ -824,17 +838,35 @@ impl<'a> Index<'a> {
                     .default_export(&target)
                     .filter(|&default| self.symbols[default].kind == SymbolKind::Class);
             }
-            let found: Vec<usize> = self
-                .types
-                .get(&family(format))?
-                .get(rest)?
-                .iter()
-                .copied()
-                .filter(|&index| {
-                    let path = without_extension(&self.symbols[index].file);
-                    path == target || path.strip_suffix("/index") == Some(target.as_str())
-                })
-                .collect();
+            let types = self.types.get(&family(format))?;
+            let in_target = |name: &str, target: &str| -> Vec<usize> {
+                types
+                    .get(name)
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .filter(|&index| in_module(&self.symbols[index], target))
+                    .collect()
+            };
+            let mut found = in_target(rest, &target);
+            // A class the module passes on from another one.
+            if found.is_empty() && !rest.contains(separator) {
+                for (module, original) in self.passed_on(&target, rest) {
+                    let reached = if original == "default" {
+                        self.default_export(&module)
+                            .filter(|&default| self.symbols[default].kind == SymbolKind::Class)
+                            .into_iter()
+                            .collect()
+                    } else {
+                        in_target(&original, &module)
+                    };
+                    for one in reached {
+                        if !found.contains(&one) {
+                            found.push(one);
+                        }
+                    }
+                }
+            }
             return match found[..] {
                 [only] => Some(only),
                 _ => None,
@@ -1115,6 +1147,91 @@ impl<'a> Index<'a> {
         self.inherited_constructor(default)
     }
 
+    /// Where the JavaScript module at `target` takes `name` from when it
+    /// passes it on from other modules of the project, `export * from
+    /// './b'` or `export { a as name } from './b'`, through at most
+    /// `MAX_PASSED_ON` modules: each module, by path, with the name there.
+    fn passed_on(&self, target: &str, name: &str) -> Vec<(String, String)> {
+        let mut found: Vec<(String, String)> = Vec::new();
+        let mut frontier = vec![(target.to_string(), name.to_string())];
+        for _ in 0..MAX_PASSED_ON {
+            let mut next = Vec::new();
+            for (target, name) in frontier {
+                let index = format!("{target}/index");
+                let passing = [target.as_str(), index.as_str()]
+                    .into_iter()
+                    .filter_map(|path| self.reexports.get(path))
+                    .flatten();
+                for reexport in passing {
+                    let original = match &reexport.names {
+                        // `export *` passes on every name but the default.
+                        None if name != "default" => name.clone(),
+                        None => continue,
+                        Some(names) => match names.iter().find(|(exported, _)| *exported == name) {
+                            Some((_, original)) => original.clone(),
+                            None => continue,
+                        },
+                    };
+                    let Some(module) =
+                        relative(&reexport.file, without_extension(&reexport.module))
+                    else {
+                        continue;
+                    };
+                    let step = (module, original);
+                    if step.0 != target && !found.contains(&step) {
+                        found.push(step.clone());
+                        next.push(step);
+                    }
+                }
+            }
+            if next.is_empty() {
+                break;
+            }
+            frontier = next;
+        }
+        found
+    }
+
+    /// What a call of `name`, after the words `words`, reaches in the
+    /// modules the JavaScript module at `target` passes the first of them
+    /// on from: `Store.load()` after `import { Store } from './models'`
+    /// when `models/index.js` says `export * from './store'`.
+    fn through_reexports(
+        &self,
+        format: Format,
+        target: &str,
+        name: &str,
+        words: &[&str],
+    ) -> Vec<(usize, Certainty)> {
+        let exported = words.first().copied().unwrap_or(name);
+        let mut found = Vec::new();
+        for (module, original) in self.passed_on(target, exported) {
+            let reached = match (original.as_str(), words) {
+                ("default", []) => self.default_called(&module),
+                ("default", [_]) => self.default_method(format, &module, name),
+                ("default", _) => Vec::new(),
+                (original, []) => rated(
+                    self.imported(format, original, &[], |symbol| in_module(symbol, &module)),
+                    true,
+                ),
+                (original, [_, rest @ ..]) => {
+                    let mut renamed = vec![original];
+                    renamed.extend_from_slice(rest);
+                    rated(
+                        self.imported(format, name, &renamed, |symbol| in_module(symbol, &module)),
+                        true,
+                    )
+                }
+            };
+            for one in reached {
+                if !found.contains(&one) {
+                    found.push(one);
+                }
+            }
+        }
+        found
+    }
+
     /// The static method `name` of the class the JavaScript module at
     /// `target` exports as its default: `Graph.of()` after `const Graph =
     /// require('./Graph')`.
@@ -1243,7 +1360,14 @@ impl<'a> Index<'a> {
                 // The default export of a module of the project: `new
                 // Graph()` after `const Graph = require('./Graph')`.
                 return match relative(file, without_extension(module)) {
-                    Some(target) if module.starts_with('.') => self.default_called(&target),
+                    Some(target) if module.starts_with('.') => {
+                        let called = self.default_called(&target);
+                        if called.is_empty() {
+                            self.through_reexports(format, &target, "default", &[])
+                        } else {
+                            called
+                        }
+                    }
                     _ => Vec::new(),
                 };
             }
@@ -1276,10 +1400,16 @@ impl<'a> Index<'a> {
                         };
                         let found =
                             self.imported(format, name, &words, |symbol| is(&symbol.file, &target));
-                        if !found.is_empty() || !words.is_empty() {
+                        if !found.is_empty() {
                             return exact(found);
                         }
-                        return self.default_method(format, &target, name);
+                        if words.is_empty() {
+                            let method = self.default_method(format, &target, name);
+                            if !method.is_empty() {
+                                return method;
+                            }
+                        }
+                        return self.through_reexports(format, &target, name, &words);
                     }
                     // A package is part of the project only when one of its
                     // `package.json` gives it that name. What the package
@@ -1562,6 +1692,7 @@ impl<'a> Resolver<'a> {
         discovered: &'a [DiscoveredFile],
         symbols: &'a [Symbol],
         imports: &'a [Import],
+        reexports: &'a [Reexport],
     ) -> Resolver<'a> {
         let formats: HashMap<&str, Format> = discovered
             .iter()
@@ -1576,6 +1707,7 @@ impl<'a> Resolver<'a> {
             named: HashMap::new(),
             types: HashMap::new(),
             imports: HashMap::new(),
+            reexports: HashMap::new(),
             constructors_of: HashMap::new(),
             go_modules: go_modules(root, discovered),
             rust_crates: rust_crates(root, discovered),
@@ -1628,6 +1760,15 @@ impl<'a> Resolver<'a> {
                 .entry(symbol.name.as_str())
                 .or_default()
                 .push(position);
+        }
+        for reexport in reexports {
+            if reexport.module.starts_with('.') {
+                index
+                    .reexports
+                    .entry(without_extension(&reexport.file))
+                    .or_default()
+                    .push(reexport);
+            }
         }
         for import in imports {
             index

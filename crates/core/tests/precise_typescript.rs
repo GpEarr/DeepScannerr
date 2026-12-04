@@ -179,16 +179,18 @@ fn module(directory: &str, module: &str, packages: usize, failed: &[&str]) -> Pr
     }
 }
 
-const SYNTACTIC: [&str; 11] = [
+const SYNTACTIC: [&str; 13] = [
     "src/base.ts:13 Shape.describe -> Shape.area (src/base.ts:10) exact syntax",
     "src/legacy.js:4 run -> twice (src/numbers.js:1) exact syntax",
     "src/main.ts:21 keep -> Store.save (src/store.ts:2) likely syntax",
+    "src/main.ts:26 main -> format (src/format.ts:3) exact syntax",
     "src/main.ts:26 main -> keep (src/main.ts:20) exact syntax",
     "src/main.ts:30 main -> make (src/main.ts:16) exact syntax",
     "src/main.ts:31 main -> helper (src/helper.ts:1) exact syntax",
     "src/main.ts:32 main -> Csv.read (src/csv.ts:2) possible syntax",
     "src/main.ts:32 main -> Json.read (src/json.ts:2) possible syntax",
     "src/main.ts:32 main -> Shape.describe (src/base.ts:12) likely syntax",
+    "src/main.ts:32 main -> pick (src/util/pick.ts:1) exact syntax",
     "src/main.ts:32 main -> run (src/legacy.js:3) exact syntax",
     "src/shapes/disk.ts:6 DiskStore.save -> Base.log (src/base.ts:2) exact syntax",
 ];
@@ -901,11 +903,11 @@ fn the_flow_of_a_function_shows_the_calls_the_compiler_linked() {
         "{after}"
     );
     assert!(
-        !before.contains("call ./index.fmt  -> format (box.ts:10)"),
+        !before.contains("call ./index.kit.measure  -> measure (box.ts:16)"),
         "{before}"
     );
     assert!(
-        after.contains("call ./index.fmt  -> format (box.ts:10)"),
+        after.contains("call ./index.kit.measure  -> measure (box.ts:16)"),
         "{after}"
     );
 }

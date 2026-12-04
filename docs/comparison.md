@@ -53,12 +53,13 @@ The reference covers only what the compilers could settle without building the p
 - **Without the network.** All three tools completed every run with the network denied (CodeGraph with its telemetry turned off).
 - **Determinism.** All three gave the same files, symbols and call pairs on a second run.
 - **Call graph against the compiler**, on the 18 repositories a compiler could check:
-  - DeepScannerr has the highest precision: 94% on average per repository, against 82% for Graphify and 88% for CodeGraph, and 92% pooled over all pairs, against 76% and 89%. When it links a call, it is the most often right.
-  - DeepScannerr also has the highest recall: 87% on average, against 81% for CodeGraph and 73% for Graphify, and 86% pooled, against 79% and 69%. CodeGraph finds more on Go, React and webpack; DeepScannerr on Python, Java and the TypeScript workspaces.
+  - DeepScannerr has the highest precision: 94% on average per repository, against 82% for Graphify and 88% for CodeGraph, and 92% pooled over all pairs, against 77% and 89%. When it links a call, it is the most often right.
+  - DeepScannerr also has the highest recall: 88% on average, against 81% for CodeGraph and 73% for Graphify, and 86% pooled, against 79% and 69%. CodeGraph finds more on Go, React and webpack; DeepScannerr on Python, Java and the TypeScript workspaces.
 - **Methods of the standard JavaScript types.** In JavaScript a variable has no stated type, so a method called on it was linked to every method of that name in the project, as `possible`. On webpack that linked `items.push()` to `ESMStarExportsList.push` and `CssParser.push`, and to methods declared in `types.d.ts`, a file of declarations with no code: 14,208 of its 14,413 wrong links. A name that arrays, strings, maps, sets, promises, regular expressions or `console` also have is now linked only when the object's name recalls the type (`logger.log`), and declaration files are no candidates. Precision rose on webpack from 66% to 92%, on vue from 80% to 98%, on react from 93% to 98%; recall fell by three points on react and rose by one and a half on webpack.
 - **Calls between the packages of a workspace.** In a monorepo whose packages import each other by name (`@excalidraw/element`, `@nestjs/common`), DeepScannerr links the calls from one package into another through the name each `package.json` declares, as Graphify and CodeGraph link them by matching names. It learned to while these measurements were made: before, its recall was 65% on excalidraw and 56% on nest, after 96% and 80%, with a precision of 96% and 98%. An earlier version of this page gave it 96% on excalidraw even then: the reference lacked those calls too, because the compiler pass did not link workspace packages either, and the other tools' correct links were counted as wrong (their precision there rose from 66–68% to 91% once the reference had them).
 - **Python: bases and packages.** Reading the syntax, DeepScannerr did not follow a Python class into its bases, nor a name imported from a package (`from django.urls import reverse`) into the module of the package that declares it: recall was 44% on django, 51% on flask and 60% on fastapi. It now orders the bases of each class as Python does, finds there the methods and constructors a class does not declare, follows `super()` through every order the class appears in, and follows an imported name through the modules the package imports. Recall rose to 94%, 93% and 98%, precision from 96%, 91% and 92% to 98%, 94% and 95%; the scan of django takes 1.3 s, against 0.8 s before.
 - **JavaScript: default exports, JSDoc and inheritance.** A module called as a whole (`new Graph()` after `const Graph = require('./Graph')`) was not linked to what it exports, the types written in JSDoc comments were not read, and a method a class inherits was not found in the class it extends. DeepScannerr now reads `export default`, `module.exports =` and `export =`, the JSDoc tags `@param`, `@type`, `@typedef {import(...)}` and `@import`, and the `extends` of each class, so `this.save()`, `super.save()` and `super()` reach what the class inherits. Recall rose on webpack from 78% to 84%, on react from 76% to 80%, on nest from 80% to 84%; precision on webpack from 92% to 94%, on nest it fell from 98% to 97%. Most calls webpack still misses go through an instance made at module level in one file and used in another.
+- **JavaScript: re-exports.** A name imported from a module that only passes it on (`export * from './store'`, `export { default as User } from './user'`, `export { tick as now } from './clock'`), as the `index` file of a package or a directory does, was not linked: the module does not declare it. DeepScannerr now follows such modules, through up to eight of them, to the file that declares the function or the class. Recall rose on react from 80% to 85%, on nest from 84% to 87%, on vue from 87% to 90%, with the same precision; webpack, written with `require`, did not change.
 - **Where DeepScannerr is weaker.** A call on an object whose type the file does not state is not linked, by design, rather than guessed: in Python a module-level instance (`apps.populate()`), in JavaScript a value returned by a function. Most of the Python calls still missed are of that kind. With `--precise`, the compilers link those calls; that level is not part of this comparison, since it is the reference.
 - **Bash and PowerShell.** DeepScannerr reads the functions they declare but builds no call graph for them, by design; Graphify does link shell functions, and CodeGraph reads few shell files. External calls of shell scripts (`curl`, `ssh`, `Invoke-WebRequest`…) are inventoried by DeepScannerr only.
 - **Files read.** The counts differ because the tools cover different languages: on PostgreSQL, Graphify and CodeGraph also parse C, which DeepScannerr does not read; DeepScannerr reads the SQL files, configuration files and manifests.
@@ -120,12 +121,12 @@ Wall-clock seconds and peak memory (MiB) of one full run, without the network.
 | gin-gonic/gin | 0.10 | 1.83 | 0.64 | 47 | 127 | 301 |
 | hashicorp/terraform | 1.06 | 9.78 | 6.06 | 392 | 636 | 1,652 |
 | ollama/ollama | 0.72 | 9.29 | 4.98 | 319 | 394 | 1,599 |
-| vuejs/core | 0.21 | 4.17 | 2.23 | 134 | 196 | 754 |
-| nestjs/nest | 0.55 | 7.54 | 3.80 | 256 | 368 | 1,321 |
-| excalidraw/excalidraw | 0.26 | 7.40 | 3.57 | 156 | 250 | 1,140 |
-| react/react | 3.88 | 21 | 13 | 354 | 791 | 2,329 |
-| expressjs/express | 0.04 | 2.03 | 0.60 | 39 | 123 | 299 |
-| webpack/webpack | 3.30 | timeout | 25 | 656 | — | 3,166 |
+| vuejs/core | 0.24 | 4.17 | 2.23 | 123 | 196 | 754 |
+| nestjs/nest | 0.58 | 7.54 | 3.80 | 256 | 368 | 1,321 |
+| excalidraw/excalidraw | 0.28 | 7.40 | 3.57 | 163 | 250 | 1,140 |
+| react/react | 3.92 | 21 | 13 | 374 | 791 | 2,329 |
+| expressjs/express | 0.04 | 2.03 | 0.60 | 37 | 123 | 299 |
+| webpack/webpack | 2.37 | timeout | 25 | 660 | — | 3,166 |
 | jellyfin/jellyfin | 0.46 | 6.98 | 4.12 | 243 | 405 | 1,338 |
 | JamesNK/Newtonsoft.Json | 0.33 | 4.63 | 2.25 | 178 | 289 | 733 |
 | ShareX/ShareX | 0.44 | 7.15 | 3.57 | 210 | 399 | 1,342 |
@@ -160,12 +161,12 @@ Files analysed, symbols (declared functions, methods, types…) and distinct cal
 | gin-gonic/gin | 99 | 120 | 110 | 1,617 | 1,877 | 2,047 | 1,911 | 1,466 | 2,624 |
 | hashicorp/terraform | 2,112 | 2,234 | 3,976 | 23,458 | 25,618 | 29,163 | 36,933 | 33,592 | 53,310 |
 | ollama/ollama | 1,351 | 1,507 | 1,405 | 15,975 | 19,645 | 25,891 | 28,503 | 27,520 | 35,731 |
-| vuejs/core | 529 | 620 | 553 | 5,164 | 5,340 | 9,041 | 4,036 | 3,622 | 4,946 |
-| nestjs/nest | 2,398 | 2,716 | 2,410 | 11,627 | 18,469 | 17,807 | 7,663 | 5,132 | 7,659 |
-| excalidraw/excalidraw | 812 | 929 | 831 | 4,421 | 7,809 | 9,684 | 7,364 | 7,307 | 8,737 |
-| react/react | 4,611 | 6,853 | 4,624 | 24,146 | 30,451 | 47,861 | 11,001 | 10,944 | 15,966 |
+| vuejs/core | 529 | 620 | 553 | 5,164 | 5,340 | 9,041 | 4,163 | 3,622 | 4,946 |
+| nestjs/nest | 2,398 | 2,716 | 2,410 | 11,627 | 18,469 | 17,807 | 7,929 | 5,132 | 7,659 |
+| excalidraw/excalidraw | 812 | 929 | 831 | 4,421 | 7,809 | 9,684 | 7,389 | 7,307 | 8,737 |
+| react/react | 4,611 | 6,853 | 4,624 | 24,146 | 30,451 | 47,861 | 11,342 | 10,944 | 15,966 |
 | expressjs/express | 142 | 175 | 149 | 129 | 622 | 1,061 | 4 | 5 | 15 |
-| webpack/webpack | 35,057 | — | 36,942 | 34,675 | — | 68,508 | 38,371 | — | 42,730 |
+| webpack/webpack | 35,057 | — | 36,942 | 34,675 | — | 68,508 | 38,383 | — | 42,730 |
 | jellyfin/jellyfin | 2,295 | 2,367 | 2,320 | 14,507 | 22,314 | 24,885 | 15,404 | 17,274 | 13,925 |
 | JamesNK/Newtonsoft.Json | 956 | 968 | 955 | 10,334 | 13,752 | 14,709 | 22,806 | 22,027 | 13,967 |
 | ShareX/ShareX | 1,490 | 1,534 | 1,497 | 16,685 | 34,581 | 39,882 | 20,721 | 20,760 | 19,172 |
@@ -197,10 +198,10 @@ Recall: share of the caller → callee pairs the compiler binds exactly that the
 | gin-gonic/gin | 521 | 89% | 76% | 100% | 100% | 99% | 97% |
 | hashicorp/terraform | 16,378 | 75% | 68% | 94% | 100% | 94% | 91% |
 | ollama/ollama | 10,516 | 88% | 84% | 98% | 100% | 96% | 91% |
-| vuejs/core | 4,059 | 87% | 72% | 85% | 98% | 88% | 86% |
-| nestjs/nest | 7,625 | 84% | 54% | 68% | 97% | 83% | 88% |
+| vuejs/core | 4,059 | 90% | 72% | 85% | 98% | 88% | 86% |
+| nestjs/nest | 7,625 | 87% | 54% | 68% | 97% | 83% | 88% |
 | excalidraw/excalidraw | 7,359 | 96% | 82% | 95% | 99% | 91% | 91% |
-| react/react | 6,604 | 80% | 74% | 89% | 98% | 88% | 90% |
+| react/react | 6,604 | 85% | 74% | 89% | 98% | 88% | 90% |
 | expressjs/express | 4 | 100% | 100% | 100% | 100% | 100% | 100% |
 | webpack/webpack | 37,331 | 84% | — | 87% | 94% | — | 92% |
 | jellyfin/jellyfin | 13,367 | 82% | 87% | 74% | 81% | 76% | 89% |
@@ -213,7 +214,7 @@ Recall: share of the caller → callee pairs the compiler binds exactly that the
 | fastapi/fastapi | 3,547 | 98% | 59% | 55% | 95% | 61% | 98% |
 | pallets/flask | 480 | 93% | 37% | 76% | 94% | 82% | 61% |
 | **All, pooled** | | **86%** | **69%** | **79%** | **92%** | **77%** | **89%** |
-| **Mean of repositories** | | **87%** | **73%** | **81%** | **94%** | **82%** | **88%** |
+| **Mean of repositories** | | **88%** | **73%** | **81%** | **94%** | **82%** | **88%** |
 
 ### Totals
 

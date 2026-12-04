@@ -6,6 +6,6 @@ import * as all from "./index";
 export function main(): string {
   const box = new Box(1);
   begin();
-  all.fmt(2);
+  all.fmt(2); all.kit.measure();
   return f(box.grow());
 }

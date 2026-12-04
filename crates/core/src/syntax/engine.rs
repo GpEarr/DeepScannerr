@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 use tree_sitter::{Node, Parser, Tree};
 
 use super::flow::{Controls, Flow, Reader};
-use super::{Argument, Call, Declared, Facts, Hook, Imported, SymbolKind, Value};
+use super::{Argument, Call, Declared, Facts, Hook, Imported, Reexported, SymbolKind, Value};
 
 /// Expressions nested deeper than this are not followed.
 const MAX_DEPTH: usize = 48;
@@ -171,6 +171,7 @@ pub(super) struct Scope {
     /// Names assigned a string once, or always the same one.
     constants: HashMap<String, Option<String>>,
     imports: Vec<Imported>,
+    reexports: Vec<Reexported>,
     wildcards: Vec<String>,
 }
 
@@ -199,6 +200,15 @@ impl Scope {
         self.imports.push(Imported {
             line,
             module: module.to_string(),
+        });
+    }
+
+    /// Records that the file passes on `names` from `module`, all of them
+    /// but the default one when `None`.
+    pub(super) fn reexport(&mut self, module: &str, names: Option<Vec<(String, String)>>) {
+        self.reexports.push(Reexported {
+            module: module.to_string(),
+            names,
         });
     }
 
@@ -767,6 +777,7 @@ pub(super) fn analyse<L: Language>(language: &L, source: &str) -> Facts {
         symbol.default = symbol.container.is_none() && defaults.contains(&symbol.name);
     }
     facts.imports = analysis.scope.imports;
+    facts.reexports = analysis.scope.reexports;
     facts.wildcards = analysis.scope.wildcards;
     facts
 }

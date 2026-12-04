@@ -13,3 +13,6 @@ export function format(n: number): string {
 export default function start(): number {
   return 1;
 }
+export function measure(): number {
+  return 2;
+}

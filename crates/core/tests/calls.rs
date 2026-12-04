@@ -234,6 +234,56 @@ fn javascript_default_exports_jsdoc_types_and_bases_are_followed() {
 }
 
 #[test]
+fn javascript_names_are_followed_through_the_modules_that_pass_them_on() {
+    let found = edges(&[
+        (
+            "src/models/store.ts",
+            "export class Store {\n  static open() { return new Store(); }\n  constructor() {}\n}\n\
+             export function load() {}\n",
+        ),
+        (
+            "src/models/user.ts",
+            "export default class User {\n  constructor() {}\n  static find() {}\n}\n",
+        ),
+        ("src/models/clock.ts", "export function tick() {}\n"),
+        (
+            "src/models/index.ts",
+            "export * from \"./store\";\nexport { default as User } from \"./user\";\n\
+             export { tick as now } from \"./clock\";\n",
+        ),
+        // Two steps: the package root passes on what `models` passes on.
+        ("src/api.ts", "export * from \"./models\";\n"),
+        // Functions of the same names that nothing passes on.
+        (
+            "src/other.ts",
+            "export function load() {}\nexport function tick() {}\nexport function now() {}\n",
+        ),
+        (
+            "src/app.ts",
+            "import { load, Store, User, now } from \"./api\";\n\n\
+             function run() {\n  load();\n  Store.open();\n  new User();\n  User.find();\n  now();\n}\n\
+             class Admin extends Store {\n  constructor() { super(); }\n}\n",
+        ),
+    ]);
+
+    assert_eq!(
+        found,
+        [
+            "src/app.ts:4 run -> load (src/models/store.ts:5) exact",
+            "src/app.ts:5 run -> Store.open (src/models/store.ts:2) exact",
+            // `export { default as User }`: the default export of `user.ts`.
+            "src/app.ts:6 run -> User.constructor (src/models/user.ts:2) exact",
+            "src/app.ts:7 run -> User.find (src/models/user.ts:3) exact",
+            // `export { tick as now }`.
+            "src/app.ts:8 run -> tick (src/models/clock.ts:1) exact",
+            // `extends Store` finds the class through the same modules.
+            "src/app.ts:11 Admin.constructor -> Store.constructor (src/models/store.ts:3) exact",
+            "src/models/store.ts:2 Store.open -> Store.constructor (src/models/store.ts:3) exact",
+        ]
+    );
+}
+
+#[test]
 fn a_javascript_method_is_not_linked_by_a_name_the_standard_types_have() {
     // `items.push` on an object of unknown type is nearly always an array;
     // a declaration file holds no code to reach.
