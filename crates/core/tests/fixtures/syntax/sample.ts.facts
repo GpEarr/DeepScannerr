@@ -1,0 +1,16 @@
+6 class Api
+7 method load
+14 function helper
+15 function arrow
+16 interface Shape
+17 enum Color
+1 import axios
+2 import child_process
+3 import http
+4 import pg
+5 import pg
+8 call fetch("https://api.example.com/items/"…)
+9 call pg.Client(?, host="db.internal")
+10 call axios.get(env:API_URL)
+11 call WebSocket("wss://x.example.com")
+15 call child_process.exec("ls")

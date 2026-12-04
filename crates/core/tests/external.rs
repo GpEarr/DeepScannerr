@@ -1,0 +1,538 @@
+use std::fs;
+use std::path::Path;
+
+use deepscannerr_core::external::{Catalog, ExternalCall};
+use deepscannerr_core::licenses::Caches;
+use deepscannerr_core::{Scan, scan, scan_using, store};
+
+fn write(root: &Path, relative: &str, content: &str) {
+    let path = root.join(relative);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, content).unwrap();
+}
+
+/// One line per external call: where, what kind, what and where to.
+fn lines(calls: &[ExternalCall]) -> Vec<String> {
+    calls
+        .iter()
+        .map(|call| {
+            format!(
+                "{}:{} {} {} {} {} -> {} [{}]",
+                call.file,
+                call.line,
+                call.category.name(),
+                call.evidence.name(),
+                call.origin.name(),
+                call.symbol,
+                call.destination.as_deref().unwrap_or("?"),
+                call.destination_state.name(),
+            )
+        })
+        .collect()
+}
+
+fn scanned(files: &[(&str, &str)]) -> Scan {
+    let dir = tempfile::tempdir().unwrap();
+    for (path, content) in files {
+        write(dir.path(), path, content);
+    }
+    scan(dir.path()).unwrap()
+}
+
+#[test]
+fn each_of_the_ten_formats_reports_its_external_calls() {
+    let scan = scanned(&[
+        (
+            "app.py",
+            "import requests\nrequests.get(\"https://py.example.com/a\")\n",
+        ),
+        (
+            "app.js",
+            "const axios = require('axios');\naxios.post(\"https://js.example.com/b\");\n",
+        ),
+        (
+            "app.ts",
+            "import { Client } from 'pg';\nnew Client({ connectionString: \"postgres://u:pw@ts.example.com/db\" });\n",
+        ),
+        (
+            "main.go",
+            "package main\nimport \"net/http\"\nfunc main() { http.Get(\"https://go.example.com/c\") }\n",
+        ),
+        (
+            "App.java",
+            "import java.sql.DriverManager;\nclass App { void f() throws Exception {\n  DriverManager.getConnection(\"jdbc:mysql://java.example.com/db\");\n} }\n",
+        ),
+        (
+            "App.cs",
+            "using System.Net.Sockets;\nclass App { void F() {\n  var c = new TcpClient(\"cs.example.com\", 443);\n} }\n",
+        ),
+        (
+            "main.rs",
+            "use std::process::Command;\nfn main() {\n    Command::new(\"rsync\").spawn();\n}\n",
+        ),
+        (
+            "run.sh",
+            "#!/bin/sh\nscp build.tgz deploy@sh.example.com:/srv/\n",
+        ),
+        (
+            "run.ps1",
+            "Send-MailMessage -SmtpServer \"ps.example.com\" -To \"a@b.c\"\n",
+        ),
+        (
+            "run.sql",
+            "EXEC sp_addlinkedserver @server = N'X', @datasrc = N'sql.example.com';\n",
+        ),
+    ]);
+
+    assert_eq!(scan.warnings, []);
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "App.cs:3 socket call inferred TcpClient -> cs.example.com [resolved]",
+            "App.java:3 database call extracted java.sql.DriverManager.getConnection -> jdbc:mysql://java.example.com/db [resolved]",
+            "app.js:2 http call extracted axios.post -> https://js.example.com/b [resolved]",
+            "app.py:2 http call extracted requests.get -> https://py.example.com/a [resolved]",
+            "app.ts:2 database call extracted pg.Client -> postgres://u:***@ts.example.com/db [resolved]",
+            "main.go:3 http call extracted net/http.Get -> https://go.example.com/c [resolved]",
+            "main.rs:3 process call extracted std::process::Command::new -> rsync [resolved]",
+            "run.ps1:1 mail call extracted send-mailmessage -> ps.example.com [resolved]",
+            "run.sh:2 file_transfer call extracted scp -> deploy@sh.example.com:/srv/ [resolved]",
+            "run.sql:1 database call extracted SP_ADDLINKEDSERVER -> sql.example.com [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn a_destination_computed_at_run_time_is_marked_and_never_guessed() {
+    let scan = scanned(&[(
+        "client.py",
+        "import requests
+         BASE = \"https://api.example.com\"
+         def load(session, item, url):
+         \x20   requests.get(url)
+         \x20   requests.get(BASE + \"/items/\" + item)
+         \x20   requests.get(BASE + \"/health\")
+",
+    )]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "client.py:4 http call extracted requests.get -> ? [unresolved]",
+            "client.py:5 http call inferred requests.get -> https://api.example.com/items/ [partial]",
+            "client.py:6 http call inferred requests.get -> https://api.example.com/health [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn a_destination_read_by_key_is_looked_up_in_the_configuration_files() {
+    let code = "import os, requests
+requests.get(os.environ[\"API_URL\"])
+";
+
+    let unset = scanned(&[("app.py", code)]);
+    assert_eq!(
+        lines(&unset.external_calls),
+        ["app.py:2 http call extracted requests.get -> ? [unresolved]"]
+    );
+    assert_eq!(
+        unset.external_calls[0].detail.as_deref(),
+        Some("read from API_URL, which no configuration file sets")
+    );
+
+    let set = scanned(&[
+        ("app.py", code),
+        (".env", "API_URL=https://api.example.com/v2\n"),
+    ]);
+    assert_eq!(
+        lines(&set.external_calls),
+        [
+            ".env:1 http configuration extracted API_URL -> https://api.example.com/v2 [resolved]",
+            "app.py:2 http call inferred requests.get -> https://api.example.com/v2 [resolved]",
+        ]
+    );
+    assert_eq!(
+        set.external_calls[1].detail.as_deref(),
+        Some("value of API_URL in .env:1")
+    );
+
+    let ambiguous = scanned(&[
+        ("app.py", code),
+        (".env", "API_URL=https://api.example.com/v2\n"),
+        (".env.staging", "API_URL=https://staging.example.com/v2\n"),
+    ]);
+    let call = ambiguous
+        .external_calls
+        .iter()
+        .find(|call| call.file == "app.py")
+        .unwrap();
+    assert_eq!(call.destination, None);
+    assert_eq!(
+        call.detail.as_deref(),
+        Some("read from API_URL, set to 2 different values in .env, .env.staging")
+    );
+}
+
+#[test]
+fn dotnet_code_finds_its_connection_string_in_the_settings() {
+    let scan = scanned(&[
+        (
+            "Repo.cs",
+            "using Microsoft.Data.SqlClient;
+             class Repo {
+             \x20 void Open(IConfiguration configuration) {
+             \x20   var c = new SqlConnection(configuration.GetConnectionString(\"Main\"));
+             \x20 }
+             }
+",
+        ),
+        (
+            "appsettings.json",
+            "{
+  \"ConnectionStrings\": {
+    \"Main\": \"Server=sql.internal;Database=app;User Id=svc;Password=hunter2;\"
+  }
+}
+",
+        ),
+    ]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "Repo.cs:4 database call inferred SqlConnection -> Server=sql.internal;Database=app;User Id=svc;Password=***; [resolved]",
+            "appsettings.json:3 database configuration extracted Main -> Server=sql.internal;Database=app;User Id=svc;Password=***; [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn no_secret_reaches_the_scan_result_or_the_graph() {
+    let dir = tempfile::tempdir().unwrap();
+    let output = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "db.py",
+        "import psycopg2
+psycopg2.connect(\"postgres://app:hunter2@db.internal/orders\")
+",
+    );
+    write(
+        dir.path(),
+        "deploy.sh",
+        "curl -H \"Authorization: Bearer hunter2token\" \"https://api.example.com/deploy?api_key=hunter2key\"
+sqlplus scott/hunter2@orcl
+",
+    );
+    write(
+        dir.path(),
+        "config/app.properties",
+        "db.url=jdbc:postgresql://db.internal/app?user=svc&password=hunter2
+broker=amqp://guest:hunter2@mq.internal/
+",
+    );
+
+    let scan = scan(dir.path()).unwrap();
+    let graph = output.path().join("graph.db");
+    store::write(&scan, &graph).unwrap();
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "config/app.properties:1 database configuration extracted db.url -> jdbc:postgresql://db.internal/app?user=svc&password=*** [resolved]",
+            "config/app.properties:2 queue configuration extracted broker -> amqp://guest:***@mq.internal/ [resolved]",
+            "db.py:2 database call extracted psycopg2.connect -> postgres://app:***@db.internal/orders [resolved]",
+            "deploy.sh:1 http call extracted curl -> https://api.example.com/deploy?api_key=*** [resolved]",
+            "deploy.sh:2 database call extracted sqlplus -> scott/***@orcl [resolved]",
+        ]
+    );
+    let json = serde_json::to_string(&scan).unwrap();
+    assert!(!json.contains("hunter2"), "{json}");
+    let stored = fs::read(&graph).unwrap();
+    assert!(!String::from_utf8_lossy(&stored).contains("hunter2"));
+}
+
+#[test]
+fn a_name_stands_for_what_its_own_function_binds_it_to() {
+    // `client` is two different things in two functions, and nothing the
+    // file tells in a third.
+    let scan = scanned(&[(
+        "app.py",
+        "import requests\nimport smtplib\n\n\ndef fetch():\n    client = requests.Session()\n    \
+         client.get(\"https://a.example.com/x\")\n\n\ndef mail():\n    \
+         client = smtplib.SMTP(\"mail.internal\")\n    client.noop()\n\n\n\
+         def other(factory):\n    client = factory.make()\n    \
+         client.get(\"https://b.example.com/y\")\n",
+    )]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "app.py:6 http call extracted requests.Session -> ? [unresolved]",
+            "app.py:7 http call inferred requests.Session.get -> https://a.example.com/x [resolved]",
+            "app.py:11 mail call extracted smtplib.SMTP -> mail.internal [resolved]",
+            // Nothing at line 17: what `factory.make()` returns is not known.
+        ]
+    );
+}
+
+#[test]
+fn a_library_imported_and_never_called_is_reported_once_as_an_import() {
+    let scan = scanned(&[
+        (
+            "mailer.py",
+            "import smtplib
+import boto3
+from smtplib import SMTP
+
+def later():
+    pass
+",
+        ),
+        (
+            "used.py",
+            "import smtplib
+smtplib.SMTP(\"mail.internal\")
+",
+        ),
+    ]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "mailer.py:1 mail import extracted smtplib -> ? [unresolved]",
+            "mailer.py:2 cloud import extracted boto3 -> ? [unresolved]",
+            "used.py:2 mail call extracted smtplib.SMTP -> mail.internal [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn a_copy_between_local_paths_is_not_reported() {
+    let scan = scanned(&[(
+        "backup.sh",
+        "rsync -a /data/ /backup/
+rsync -a /data/ backup@vault.internal:/data/
+cp a b
+",
+    )]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "backup.sh:2 file_transfer call extracted rsync -> backup@vault.internal:/data/ [resolved]"
+        ]
+    );
+}
+
+#[test]
+fn rules_of_the_user_are_applied_with_the_default_ones() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "app.py",
+        "import requests
+from acme import bus
+bus.publish(\"x\", topic=\"orders.eu\")
+requests.get(\"https://a.example.com/\")
+",
+    );
+    let catalog = Catalog::builtin()
+        .extended_with(
+            "[[rule]]
+id = \"acme-bus\"
+languages = [\"python\"]
+category = \"queue\"
+library = \"Acme bus\"
+modules = [\"acme.bus\"]
+call = [{ names = [\"publish\"], keyword = [\"topic\"] }]
+",
+        )
+        .unwrap();
+
+    let scan = scan_using(dir.path(), &Caches::none(), &catalog).unwrap();
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "app.py:3 queue call extracted acme.bus.publish -> orders.eu [resolved]",
+            "app.py:4 http call extracted requests.get -> https://a.example.com/ [resolved]",
+        ]
+    );
+    assert_eq!(scan.external_calls[0].library, "Acme bus");
+    assert_eq!(scan.external_calls[0].rule, "acme-bus");
+}
+
+#[test]
+fn rules_are_never_read_from_the_scanned_directory() {
+    // A repository cannot switch off what the audit looks for.
+    let scan = scanned(&[
+        (
+            "app.py",
+            "import requests
+requests.get(\"https://a.example.com/\")
+",
+        ),
+        (
+            "rules.toml",
+            "[[rule]]
+id = \"python-requests\"
+languages = [\"python\"]
+category = \"http\"
+library = \"x\"
+",
+        ),
+        (
+            ".deepscannerr/rules.toml",
+            "[[rule]]
+id = \"python-requests\"
+",
+        ),
+    ]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        ["app.py:2 http call extracted requests.get -> https://a.example.com/ [resolved]"]
+    );
+}
+
+#[test]
+fn symbols_and_imports_are_listed_with_their_lines() {
+    let scan = scanned(&[
+        (
+            "shop/cart.py",
+            "import os
+from decimal import Decimal
+
+class Cart:
+    def total(self):
+        return 0
+
+def empty():
+    return Cart()
+",
+        ),
+        (
+            "db/schema.sql",
+            "CREATE TABLE cart (id int);
+CREATE VIEW open_carts AS SELECT 1;
+",
+        ),
+    ]);
+
+    let symbols = scan
+        .symbols
+        .iter()
+        .map(|symbol| {
+            format!(
+                "{}:{} {} {}",
+                symbol.file,
+                symbol.line,
+                symbol.kind.name(),
+                symbol.name
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        symbols,
+        [
+            "db/schema.sql:1 table CART",
+            "db/schema.sql:2 view OPEN_CARTS",
+            "shop/cart.py:4 class Cart",
+            "shop/cart.py:5 method total",
+            "shop/cart.py:8 function empty",
+        ]
+    );
+    let imports = scan
+        .imports
+        .iter()
+        .map(|import| format!("{}:{} {}", import.file, import.line, import.module))
+        .collect::<Vec<_>>();
+    assert_eq!(imports, ["shop/cart.py:1 os", "shop/cart.py:2 decimal"]);
+}
+
+#[test]
+fn a_file_that_cannot_be_fully_read_is_a_warning_not_a_silence() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "broken.py",
+        "import requests
+def f(:
+    pass
+requests.get(\"https://a.example.com/\")
+",
+    );
+    write(dir.path(), "huge.js", &" ".repeat(5 * 1024 * 1024 + 1));
+
+    let scan = scan(dir.path()).unwrap();
+
+    let warnings = scan
+        .warnings
+        .iter()
+        .map(|warning| warning.message.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        warnings,
+        [
+            "broken.py: syntax not understood at line 2; what the file declares and calls may be incomplete",
+            "huge.js: not analysed, larger than 5 MiB",
+        ]
+    );
+    // What could be read of the broken file is still reported.
+    assert_eq!(
+        lines(&scan.external_calls),
+        ["broken.py:4 http call extracted requests.get -> https://a.example.com/ [resolved]"]
+    );
+}
+
+#[test]
+fn a_script_saved_as_utf16_is_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let script =
+        "Invoke-WebRequest -Uri \"https://ps.example.com/setup.exe\" -OutFile setup.exe\r\n";
+    let mut bytes = vec![0xFF, 0xFE];
+    bytes.extend(script.encode_utf16().flat_map(u16::to_le_bytes));
+    fs::write(dir.path().join("install.ps1"), bytes).unwrap();
+
+    let scan = scan(dir.path()).unwrap();
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "install.ps1:1 http call extracted invoke-webrequest -> https://ps.example.com/setup.exe [resolved]"
+        ]
+    );
+}
+
+#[test]
+fn the_scan_is_the_same_every_time() {
+    let dir = tempfile::tempdir().unwrap();
+    for index in 0..40 {
+        write(
+            dir.path(),
+            &format!("pkg{}/mod{index}.py", index % 7),
+            &format!(
+                "import requests
+class C{index}:
+    def f(self):
+        requests.get(\"https://h{index}.example.com/\")
+"
+            ),
+        );
+    }
+    write(
+        dir.path(),
+        ".env",
+        "A=https://a.example.com\nB=redis://cache.internal:6379\n",
+    );
+
+    let first = serde_json::to_string(&scan(dir.path()).unwrap()).unwrap();
+    for _ in 0..3 {
+        assert_eq!(
+            first,
+            serde_json::to_string(&scan(dir.path()).unwrap()).unwrap()
+        );
+    }
+}

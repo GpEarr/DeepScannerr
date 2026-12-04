@@ -1,0 +1,2 @@
+function only() {}
+export = only;

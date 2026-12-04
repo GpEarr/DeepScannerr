@@ -1,0 +1,385 @@
+//! What a source file declares, imports and calls, read from its syntax alone.
+//!
+//! Every format but SQL is parsed with tree-sitter; the grammars are compiled
+//! into the executable. SQL is read by a scanner of its own (see [`sql`]),
+//! because no grammar holds across the dialects an audit meets.
+//!
+//! Nothing here knows which calls leave the program: this module only names
+//! what is called. A call is named by where its first identifier comes from,
+//! so `rq.get(…)` after `import requests as rq` is `requests.get`. The names
+//! are matched against the rule catalog elsewhere.
+
+use serde::{Deserialize, Serialize};
+
+use crate::discovery::Format;
+
+mod bash;
+mod cobol;
+mod cobol_flow;
+mod csharp;
+mod engine;
+pub(crate) mod flow;
+mod go;
+mod java;
+mod javascript;
+pub(crate) mod jcl;
+mod powershell;
+mod python;
+mod rust;
+pub(crate) mod sql;
+
+/// Source files larger than this are not parsed.
+pub(crate) const MAX_SOURCE_BYTES: u64 = 5 * 1024 * 1024;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SymbolKind {
+    Function,
+    Method,
+    Class,
+    Struct,
+    Interface,
+    Enum,
+    Trait,
+    /// A module, namespace or package.
+    Module,
+    Table,
+    View,
+    Procedure,
+    Trigger,
+    /// A COBOL program.
+    Program,
+    /// A section of the procedure division of a COBOL program.
+    Section,
+    /// A paragraph of a COBOL program.
+    Paragraph,
+}
+
+impl SymbolKind {
+    pub fn name(self) -> &'static str {
+        match self {
+            SymbolKind::Function => "function",
+            SymbolKind::Method => "method",
+            SymbolKind::Class => "class",
+            SymbolKind::Struct => "struct",
+            SymbolKind::Interface => "interface",
+            SymbolKind::Enum => "enum",
+            SymbolKind::Trait => "trait",
+            SymbolKind::Module => "module",
+            SymbolKind::Table => "table",
+            SymbolKind::View => "view",
+            SymbolKind::Procedure => "procedure",
+            SymbolKind::Trigger => "trigger",
+            SymbolKind::Program => "program",
+            SymbolKind::Section => "section",
+            SymbolKind::Paragraph => "paragraph",
+        }
+    }
+}
+
+/// Something a file declares.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Declared {
+    pub line: u32,
+    /// The last line of the declaration; the first one when it is not known.
+    pub end_line: u32,
+    pub kind: SymbolKind,
+    pub name: String,
+    /// The type a function or a method belongs to.
+    pub container: Option<String>,
+    /// The types a class is declared to extend, named as the file names
+    /// them.
+    pub bases: Vec<String>,
+}
+
+impl SymbolKind {
+    /// Something that holds methods.
+    pub(crate) fn is_type(self) -> bool {
+        matches!(
+            self,
+            SymbolKind::Class
+                | SymbolKind::Struct
+                | SymbolKind::Interface
+                | SymbolKind::Enum
+                | SymbolKind::Trait
+        )
+    }
+
+    /// Something that can be called.
+    pub(crate) fn is_callable(self) -> bool {
+        matches!(
+            self,
+            SymbolKind::Function
+                | SymbolKind::Method
+                | SymbolKind::Procedure
+                | SymbolKind::Program
+                | SymbolKind::Section
+                | SymbolKind::Paragraph
+        )
+    }
+}
+
+/// A module, package or file that a file imports.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Imported {
+    pub line: u32,
+    pub module: String,
+}
+
+/// The value of an argument, as far as the file itself tells.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Value {
+    /// Written in full in the file.
+    Text(String),
+    /// Starts with this text; the rest is computed when the program runs.
+    Prefix(String),
+    /// Read from the environment variable or configuration key of this name.
+    Environment(String),
+    Unknown,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Argument {
+    /// Set for a keyword argument, a named parameter or a command option.
+    pub name: Option<String>,
+    pub value: Value,
+    /// True when the value was followed through a constant of the file.
+    pub inferred: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Call {
+    pub line: u32,
+    /// What is called, named from the import or the type it starts at.
+    pub callee: String,
+    /// True when the name was followed through a variable of the file.
+    pub inferred: bool,
+    pub arguments: Vec<Argument>,
+}
+
+/// Something that may hand a function to a framework: a decorator, an
+/// annotation or an attribute on a declaration, or a call that is passed a
+/// string or a function.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Hook {
+    /// Where its arguments start: in a chain of calls written one per line,
+    /// the line of this call and not the one the chain starts at.
+    pub line: u32,
+    /// For a call: the line the call itself is reported at.
+    pub call: u32,
+    /// The decorator, annotation, attribute or call, as the file names it.
+    pub name: String,
+    /// The strings written among its arguments, in order, each with the
+    /// name of its argument when it has one.
+    pub texts: Vec<(Option<String>, String)>,
+    /// For a decorator, annotation or attribute: its arguments as written.
+    pub written: String,
+    /// For a call: the names passed as arguments, in order, each with the
+    /// name of its argument when it has one.
+    pub passed: Vec<(Option<String>, String)>,
+    /// For a call: how many of its arguments are functions written in place.
+    pub inline: usize,
+    /// For a call: how many arguments it has.
+    pub arguments: usize,
+    /// For a call: where its arguments start and end in the file, in bytes.
+    pub span: (usize, usize),
+    /// For a decorator, annotation or attribute: the line of what it marks.
+    pub marks: Option<u32>,
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct Facts {
+    pub symbols: Vec<Declared>,
+    pub imports: Vec<Imported>,
+    pub calls: Vec<Call>,
+    pub hooks: Vec<Hook>,
+    /// The line of the first statement that runs when the file is started
+    /// as a program, in the languages where the syntax tells.
+    pub starts: Option<u32>,
+    /// The steps of each function, in the languages parsed with
+    /// tree-sitter.
+    pub flows: Vec<flow::Flow>,
+    /// Namespaces whose members are usable without a prefix.
+    pub wildcards: Vec<String>,
+    /// Line of the first syntax error, when the file has any.
+    pub error_line: Option<u32>,
+}
+
+/// Reads the facts of one source file. `sql_patterns` are the keyword
+/// sequences to report as calls in SQL, upper-case.
+pub(crate) fn analyse(format: Format, path: &str, source: &str, sql_patterns: &[String]) -> Facts {
+    let mut facts = match format {
+        Format::Python => engine::analyse(&python::Python, source),
+        Format::JavaScript => {
+            engine::analyse(&javascript::JavaScript::for_path(path, false), source)
+        }
+        Format::TypeScript => {
+            engine::analyse(&javascript::JavaScript::for_path(path, true), source)
+        }
+        Format::Go => engine::analyse(&go::Go, source),
+        Format::Java => engine::analyse(&java::Java, source),
+        Format::CSharp => engine::analyse(&csharp::CSharp, source),
+        Format::Rust => engine::analyse(&rust::Rust, source),
+        Format::Bash => bash::analyse(source),
+        Format::PowerShell => powershell::analyse(source),
+        Format::Sql => sql::analyse(source, sql_patterns),
+        Format::Cobol => cobol::analyse(source),
+        Format::Jcl => jcl::analyse(source),
+        Format::Csd => jcl::analyse_definitions(source),
+    };
+    facts.symbols.sort();
+    facts.symbols.dedup();
+    facts.imports.sort();
+    facts.imports.dedup();
+    facts.wildcards.sort();
+    facts.wildcards.dedup();
+    facts
+        .calls
+        .sort_by(|left, right| (left.line, &left.callee).cmp(&(right.line, &right.callee)));
+    facts
+}
+
+/// One line per fact, for compact assertions in tests.
+#[cfg(test)]
+pub(crate) fn render(facts: &Facts) -> Vec<String> {
+    let value = |argument: &Argument| {
+        let text = match &argument.value {
+            Value::Text(text) => format!("\"{text}\""),
+            Value::Prefix(text) => format!("\"{text}\"…"),
+            Value::Environment(name) => format!("env:{name}"),
+            Value::Unknown => "?".to_string(),
+        };
+        let name = argument
+            .name
+            .as_ref()
+            .map(|name| format!("{name}="))
+            .unwrap_or_default();
+        let inferred = if argument.inferred { "~" } else { "" };
+        format!("{name}{inferred}{text}")
+    };
+    let mut lines = Vec::new();
+    for symbol in &facts.symbols {
+        lines.push(format!(
+            "{} {} {}",
+            symbol.line,
+            symbol.kind.name(),
+            symbol.name
+        ));
+    }
+    for import in &facts.imports {
+        lines.push(format!("{} import {}", import.line, import.module));
+    }
+    for wildcard in &facts.wildcards {
+        lines.push(format!("wildcard {wildcard}"));
+    }
+    for call in &facts.calls {
+        let arguments = call.arguments.iter().map(value).collect::<Vec<_>>();
+        let inferred = if call.inferred { "~" } else { "" };
+        lines.push(format!(
+            "{} call {inferred}{}({})",
+            call.line,
+            call.callee,
+            arguments.join(", ")
+        ));
+    }
+    if let Some(line) = facts.error_line {
+        lines.push(format!("error at {line}"));
+    }
+    lines
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+    use crate::external::Catalog;
+
+    /// Compares the facts of a sample with the ones recorded next to it.
+    /// Run the tests with `UPDATE_FACTS=1` to record them again after a
+    /// change that is meant to alter them, and review the difference.
+    fn check(name: &str, format: Format) {
+        let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/syntax");
+        let source = std::fs::read_to_string(directory.join(name)).unwrap();
+        let patterns = Catalog::builtin().sql_patterns();
+        let mut facts = render(&analyse(format, name, &source, &patterns)).join("\n");
+        facts.push('\n');
+        let recorded = directory.join(format!("{name}.facts"));
+        if std::env::var_os("UPDATE_FACTS").is_some() {
+            std::fs::write(&recorded, &facts).unwrap();
+        }
+        assert_eq!(facts, std::fs::read_to_string(&recorded).unwrap(), "{name}");
+    }
+
+    #[test]
+    fn python() {
+        check("sample.py", Format::Python);
+    }
+
+    #[test]
+    fn typescript() {
+        check("sample.ts", Format::TypeScript);
+    }
+
+    #[test]
+    fn go() {
+        check("sample.go", Format::Go);
+    }
+
+    #[test]
+    fn java() {
+        check("Sample.java", Format::Java);
+    }
+
+    #[test]
+    fn csharp() {
+        check("Sample.cs", Format::CSharp);
+    }
+
+    #[test]
+    fn rust() {
+        check("sample.rs", Format::Rust);
+    }
+
+    #[test]
+    fn bash() {
+        check("sample.sh", Format::Bash);
+    }
+
+    #[test]
+    fn powershell() {
+        check("sample.ps1", Format::PowerShell);
+    }
+
+    #[test]
+    fn sql() {
+        check("sample.sql", Format::Sql);
+    }
+
+    #[test]
+    fn cobol() {
+        check("sample.cbl", Format::Cobol);
+    }
+
+    #[test]
+    fn jcl() {
+        check("sample.jcl", Format::Jcl);
+    }
+
+    #[test]
+    fn cics_definitions() {
+        check("sample.csd", Format::Csd);
+    }
+
+    #[test]
+    fn a_file_with_a_syntax_error_still_gives_what_is_readable() {
+        let facts = analyse(
+            Format::Python,
+            "broken.py",
+            "import requests\ndef f(:\n    pass\nrequests.get('https://a.example/')\n",
+            &[],
+        );
+        assert_eq!(facts.error_line, Some(2));
+        assert!(facts.calls.iter().any(|call| call.callee == "requests.get"));
+    }
+}

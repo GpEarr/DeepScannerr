@@ -1,0 +1,13 @@
+4 function Get-Data
+14 method Run
+14 class Thing
+1 import SqlServer
+2 import .\lib.ps1
+6 call invoke-restmethod(uri=~"https://api.example.com/items/"…, method="Get")
+7 call invoke-webrequest("https://x.example.com/file.zip", outfile="f.zip")
+8 call invoke-sqlcmd(serverinstance="db.internal", query="select 1")
+9 call new-object("System.Net.WebClient")
+9 call system.net.webclient()
+10 call system.net.dns.gethostentry("x")
+11 call curl("https://y.example.com")
+12 call start-process("notepad.exe")

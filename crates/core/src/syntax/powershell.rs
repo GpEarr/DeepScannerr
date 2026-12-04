@@ -1,0 +1,345 @@
+//! PowerShell: commands with named parameters, and calls into .NET types.
+//! Names are case-insensitive, so everything is reported in lower case.
+
+use std::collections::HashMap;
+
+use tree_sitter::Node;
+
+use super::engine::{children, end_line, first_error, line, parse, text, walk};
+use super::{Argument, Call, Declared, Facts, Imported, SymbolKind, Value};
+
+/// Variables assigned a plain string once, or always the same one.
+type Constants = HashMap<String, Option<String>>;
+
+pub(super) fn analyse(source: &str) -> Facts {
+    let Some(tree) = parse(&tree_sitter_powershell::LANGUAGE.into(), source) else {
+        return Facts {
+            error_line: Some(1),
+            ..Facts::default()
+        };
+    };
+
+    let mut constants = Constants::new();
+    walk(&tree, |node| {
+        if node.kind() != "assignment_expression" {
+            return;
+        }
+        let parts = children(node);
+        let (Some(left), Some(right)) = (parts.first(), parts.last()) else {
+            return;
+        };
+        let Some(name) = variable_name(text(*left, source).trim()) else {
+            return;
+        };
+        let value = match value(*right, source, &Constants::new()) {
+            (Value::Text(text), _) => Some(text),
+            _ => None,
+        };
+        constants
+            .entry(name)
+            .and_modify(|known| {
+                if *known != value {
+                    *known = None;
+                }
+            })
+            .or_insert(value);
+    });
+
+    let mut facts = Facts {
+        error_line: first_error(&tree),
+        ..Facts::default()
+    };
+    walk(&tree, |node| {
+        let named = |kind: &str, symbol: SymbolKind| {
+            children(node)
+                .into_iter()
+                .find(|child| child.kind() == kind)
+                .map(|name| Declared {
+                    line: line(node),
+                    end_line: end_line(node),
+                    kind: symbol,
+                    name: text(name, source).to_string(),
+                    container: None,
+                    bases: Vec::new(),
+                })
+        };
+        match node.kind() {
+            "function_statement" => facts
+                .symbols
+                .extend(named("function_name", SymbolKind::Function)),
+            "class_statement" => facts
+                .symbols
+                .extend(named("simple_name", SymbolKind::Class)),
+            "class_method_definition" => facts
+                .symbols
+                .extend(named("simple_name", SymbolKind::Method)),
+            "command" => command(node, source, &constants, &mut facts),
+            "invokation_expression" => facts.calls.extend(static_call(node, source, &constants)),
+            _ => {}
+        }
+    });
+    facts
+}
+
+/// `$name` or `${name}` as a lower-case name, when the text is only that.
+fn variable_name(written: &str) -> Option<String> {
+    let name = written.strip_prefix('$')?;
+    let name = name
+        .strip_prefix('{')
+        .and_then(|name| name.strip_suffix('}'))
+        .unwrap_or(name);
+    let valid = !name.is_empty()
+        && name
+            .chars()
+            .all(|character| character.is_alphanumeric() || "_:".contains(character));
+    valid.then(|| name.to_lowercase())
+}
+
+fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
+    let parts = children(node);
+    let Some(name) = parts
+        .iter()
+        .find(|part| matches!(part.kind(), "command_name" | "command_name_expr"))
+    else {
+        return;
+    };
+    let written = text(*name, source).trim();
+    if written.contains('$') {
+        // The command itself is computed: nothing can be said about it.
+        return;
+    }
+    // `. .\lib.ps1` runs another script in this one.
+    let dot_sourced = parts
+        .iter()
+        .any(|part| part.kind() == "command_invokation_operator" && text(*part, source) == ".");
+    if dot_sourced {
+        facts.imports.push(Imported {
+            line: line(node),
+            module: written.to_string(),
+        });
+        return;
+    }
+
+    let mut arguments = Vec::new();
+    let mut parameter: Option<String> = None;
+    let elements = parts
+        .iter()
+        .find(|part| part.kind() == "command_elements")
+        .map(|elements| children(*elements))
+        .unwrap_or_default();
+    for element in elements {
+        match element.kind() {
+            "command_argument_sep" => {}
+            "command_parameter" => {
+                let written = text(element, source).trim_start_matches('-');
+                // -Name:value carries its value.
+                match written.split_once(':') {
+                    Some((name, rest)) if !rest.is_empty() => arguments.push(Argument {
+                        name: Some(name.to_lowercase()),
+                        value: Value::Text(rest.to_string()),
+                        inferred: false,
+                    }),
+                    _ => parameter = Some(written.trim_end_matches(':').to_lowercase()),
+                }
+            }
+            _ => {
+                let (value, inferred) = value(element, source, constants);
+                arguments.push(Argument {
+                    name: parameter.take(),
+                    value,
+                    inferred,
+                });
+            }
+        }
+    }
+
+    let callee = written.rsplit(['\\', '/']).next().unwrap_or(written);
+    let callee = callee.to_lowercase();
+    let callee = callee.strip_suffix(".exe").unwrap_or(&callee).to_string();
+
+    let positional = |arguments: &[Argument], name: &str| {
+        arguments
+            .iter()
+            .find(|argument| argument.name.as_deref() == Some(name))
+            .or_else(|| arguments.iter().find(|argument| argument.name.is_none()))
+            .and_then(|argument| match &argument.value {
+                Value::Text(text) => Some(text.clone()),
+                _ => None,
+            })
+    };
+    match callee.as_str() {
+        "import-module" => {
+            if let Some(module) = positional(&arguments, "name") {
+                facts.imports.push(Imported {
+                    line: line(node),
+                    module,
+                });
+            }
+            return;
+        }
+        // New-Object Some.Type arguments: also a use of the type.
+        "new-object" => {
+            if let Some(kind) = positional(&arguments, "typename") {
+                let rest = arguments
+                    .iter()
+                    .filter(
+                        |argument| !matches!(&argument.value, Value::Text(text) if *text == kind),
+                    )
+                    .map(|argument| Argument {
+                        name: None,
+                        ..argument.clone()
+                    })
+                    .collect();
+                facts.calls.push(Call {
+                    line: line(node),
+                    callee: kind.to_lowercase(),
+                    inferred: false,
+                    arguments: rest,
+                });
+            }
+        }
+        _ => {}
+    }
+    facts.calls.push(Call {
+        line: line(node),
+        callee,
+        inferred: false,
+        arguments,
+    });
+}
+
+/// `[Some.Type]::Member(arguments)`, named `some.type.member`; `new` builds
+/// the type and is named after it.
+fn static_call(node: Node, source: &str, constants: &Constants) -> Option<Call> {
+    let parts = children(node);
+    let kind = parts.iter().find(|part| part.kind() == "type_literal")?;
+    let member = parts.iter().find(|part| part.kind() == "member_name")?;
+    let kind = text(*kind, source).trim_matches(['[', ']']).to_lowercase();
+    let member = text(*member, source).to_lowercase();
+    let callee = if member == "new" {
+        kind
+    } else {
+        format!("{kind}.{member}")
+    };
+
+    let mut arguments = Vec::new();
+    let mut stack = parts
+        .iter()
+        .filter(|part| part.kind() == "argument_list")
+        .copied()
+        .collect::<Vec<_>>();
+    while let Some(current) = stack.pop() {
+        for child in children(current).into_iter().rev() {
+            if child.kind() == "argument_expression" {
+                let (value, inferred) = value(child, source, constants);
+                arguments.insert(
+                    0,
+                    Argument {
+                        name: None,
+                        value,
+                        inferred,
+                    },
+                );
+            } else if child.kind() == "argument_expression_list" {
+                stack.push(child);
+            }
+        }
+    }
+    Some(Call {
+        line: line(node),
+        callee,
+        inferred: false,
+        arguments,
+    })
+}
+
+/// The value of an expression, which the grammar wraps in many layers: the
+/// one string, variable or bare word it comes down to, if it is only that.
+fn value(node: Node, source: &str, constants: &Constants) -> (Value, bool) {
+    let mut current = node;
+    loop {
+        match current.kind() {
+            "generic_token" => return (Value::Text(text(current, source).to_string()), false),
+            "verbatim_string_literal" => {
+                let written = text(current, source);
+                let inner = written
+                    .strip_prefix('\'')
+                    .and_then(|inner| inner.strip_suffix('\''))
+                    .unwrap_or(written);
+                return (Value::Text(inner.replace("''", "'")), false);
+            }
+            "expandable_string_literal" => {
+                let written = text(current, source);
+                let inner = written
+                    .strip_prefix('"')
+                    .and_then(|inner| inner.strip_suffix('"'))
+                    .unwrap_or(written);
+                return expand(inner, constants);
+            }
+            "variable" => {
+                return match variable_name(text(current, source)) {
+                    Some(name) => match constants.get(&name).cloned().flatten() {
+                        Some(value) => (Value::Text(value), true),
+                        None => (Value::Environment(environment_name(&name)), false),
+                    },
+                    None => (Value::Unknown, false),
+                };
+            }
+            _ => {}
+        }
+        // Go down only while the node is a wrapper around a single child.
+        match children(current).as_slice() {
+            [only] if only.byte_range() == current.byte_range() => current = *only,
+            _ => return (Value::Unknown, false),
+        }
+    }
+}
+
+/// `env:name` names an environment variable; any other variable not set in
+/// the script is reported under its own name.
+fn environment_name(variable: &str) -> String {
+    variable
+        .strip_prefix("env:")
+        .unwrap_or(variable)
+        .to_string()
+}
+
+/// Replaces the variables of a double-quoted string that the script sets
+/// itself; stops at the first one it does not.
+fn expand(written: &str, constants: &Constants) -> (Value, bool) {
+    let mut built = String::new();
+    let mut inferred = false;
+    let mut rest = written;
+    while let Some(position) = rest.find('$') {
+        built.push_str(&rest[..position]);
+        let after = &rest[position + 1..];
+        let (name, remaining) = match after.strip_prefix('{') {
+            Some(braced) => match braced.split_once('}') {
+                Some((name, remaining)) => (name, remaining),
+                None => (braced, ""),
+            },
+            None => {
+                let end = after
+                    .find(|character: char| {
+                        !(character.is_alphanumeric() || "_:".contains(character))
+                    })
+                    .unwrap_or(after.len());
+                after.split_at(end)
+            }
+        };
+        let name = name.to_lowercase();
+        match constants.get(&name).cloned().flatten() {
+            Some(value) => {
+                built.push_str(&value);
+                inferred = true;
+            }
+            None if built.is_empty() && !name.is_empty() => {
+                return (Value::Environment(environment_name(&name)), false);
+            }
+            None => return (Value::Prefix(built), inferred),
+        }
+        rest = remaining;
+    }
+    built.push_str(rest);
+    (Value::Text(built), inferred)
+}

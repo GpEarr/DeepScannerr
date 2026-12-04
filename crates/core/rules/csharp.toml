@@ -1,0 +1,210 @@
+# -------------------------------------------------------------------- C#
+
+[[rule]]
+id = "csharp-httpclient"
+languages = ["csharp"]
+category = "http"
+library = "System.Net.Http"
+modules = ["System.Net.Http"]
+call = [
+  { names = ["HttpClient.GetAsync", "HttpClient.GetStringAsync", "HttpClient.GetStreamAsync", "HttpClient.GetByteArrayAsync", "HttpClient.PostAsync", "HttpClient.PutAsync", "HttpClient.DeleteAsync", "HttpClient.PatchAsync", "HttpClient.GetFromJsonAsync", "HttpClient.PostAsJsonAsync", "HttpClient.PutAsJsonAsync"], argument = 0, keyword = ["requestUri"] },
+  { names = ["HttpRequestMessage"], argument = 1, keyword = ["requestUri"] },
+  { names = ["HttpClient", "HttpClient.SendAsync", "HttpClient.Send", "HttpClientHandler", "SocketsHttpHandler"] },
+]
+
+[[rule]]
+id = "csharp-httpclient-factory"
+import_is_evidence = false
+languages = ["csharp"]
+category = "http"
+library = "System.Net.Http"
+modules = ["System.Net.Http", "System.Net.Http.Json"]
+call = [
+  { names = ["GetAsync", "GetStringAsync", "GetStreamAsync", "GetByteArrayAsync", "PostAsync", "PutAsync", "DeleteAsync", "PatchAsync", "GetFromJsonAsync", "PostAsJsonAsync", "PutAsJsonAsync"], argument = 0, keyword = ["requestUri"], any_receiver = true },
+]
+
+[[rule]]
+id = "csharp-webrequest"
+import_is_evidence = false
+languages = ["csharp"]
+category = "http"
+library = "System.Net"
+modules = ["System.Net"]
+call = [
+  { names = ["WebRequest.Create", "WebRequest.CreateHttp", "HttpWebRequest.Create", "HttpWebRequest.CreateHttp", "WebClient.DownloadString", "WebClient.DownloadData", "WebClient.DownloadFile", "WebClient.DownloadStringTaskAsync", "WebClient.DownloadFileTaskAsync", "WebClient.DownloadDataTaskAsync", "WebClient.UploadString", "WebClient.UploadData", "WebClient.UploadFile", "WebClient.UploadValues", "WebClient.OpenRead", "WebClient.OpenWrite"], argument = 0, keyword = ["requestUriString", "address", "requestUri"] },
+  { names = ["WebClient"] },
+]
+
+[[rule]]
+id = "csharp-http-clients"
+languages = ["csharp"]
+category = "http"
+library = "RestSharp, Flurl or Refit"
+modules = ["RestSharp", "Flurl.Http", "Refit", "GraphQL.Client.Http"]
+call = [
+  { names = ["RestClient", "RestRequest", "RestClientOptions", "FlurlClient", "GraphQLHttpClient"], argument = 0, keyword = ["baseUrl", "resource"] },
+  { names = ["RestService.For"], argument = 0, keyword = ["hostUrl"] },
+]
+
+[[rule]]
+id = "csharp-sqlserver"
+languages = ["csharp"]
+category = "database"
+library = "SQL Server driver"
+modules = ["System.Data.SqlClient", "Microsoft.Data.SqlClient"]
+call = [
+  { names = ["SqlConnection", "SqlConnectionStringBuilder", "SqlDataAdapter", "SqlBulkCopy"], argument = 0, keyword = ["connectionString"] },
+]
+
+[[rule]]
+id = "csharp-sql-drivers"
+languages = ["csharp"]
+category = "database"
+library = "ADO.NET driver"
+modules = ["Npgsql", "MySql.Data.MySqlClient", "MySqlConnector", "Oracle.ManagedDataAccess.Client", "Oracle.DataAccess.Client", "System.Data.OracleClient", "System.Data.Odbc", "System.Data.OleDb", "Microsoft.Data.Sqlite", "System.Data.SQLite", "IBM.Data.DB2", "IBM.Data.DB2.Core", "FirebirdSql.Data.FirebirdClient", "Snowflake.Data.Client", "Teradata.Client.Provider"]
+call = [
+  { names = ["NpgsqlConnection", "NpgsqlDataSource.Create", "NpgsqlDataSourceBuilder", "NpgsqlConnectionStringBuilder", "MySqlConnection", "MySqlConnectionStringBuilder", "OracleConnection", "OdbcConnection", "OleDbConnection", "SqliteConnection", "SQLiteConnection", "DB2Connection", "FbConnection", "SnowflakeDbConnection", "TdConnection"], argument = 0, keyword = ["connectionString"] },
+]
+
+[[rule]]
+id = "csharp-entity-framework"
+languages = ["csharp"]
+category = "database"
+library = "Entity Framework"
+modules = ["Microsoft.EntityFrameworkCore", "System.Data.Entity", "Dapper", "NHibernate.Cfg", "LinqToDB"]
+call = [
+  { names = ["UseSqlServer", "UseNpgsql", "UseMySql", "UseMySQL", "UseSqlite", "UseOracle", "UseCosmos", "UseInMemoryDatabase", "UseAzureSql"], argument = 0, keyword = ["connectionString"], any_receiver = true },
+]
+
+[[rule]]
+id = "csharp-configuration-connection"
+import_is_evidence = false
+languages = ["csharp"]
+category = "database"
+library = "System.Configuration"
+modules = ["System.Data.Common", "System.Data"]
+call = [
+  { names = ["DbProviderFactories.GetFactory", "DbProviderFactory.CreateConnection", "IDbConnection.Open", "DbConnection.Open", "DbConnection.OpenAsync"] },
+]
+
+[[rule]]
+id = "csharp-nosql"
+languages = ["csharp"]
+category = "database"
+library = "MongoDB, Redis or other store"
+modules = ["MongoDB.Driver", "StackExchange.Redis", "ServiceStack.Redis", "Nest", "Elasticsearch.Net", "Elastic.Clients.Elasticsearch", "Cassandra", "Couchbase", "Neo4j.Driver", "Microsoft.Azure.Cosmos", "Microsoft.Azure.Documents.Client", "LiteDB", "Raven.Client.Documents", "Enyim.Caching"]
+call = [
+  { names = ["MongoClient", "MongoUrl", "MongoClientSettings.FromConnectionString", "ConnectionMultiplexer.Connect", "ConnectionMultiplexer.ConnectAsync", "ConfigurationOptions.Parse", "RedisClient", "RedisManagerPool", "ConnectionSettings", "ElasticClient", "ElasticsearchClient", "ElasticsearchClientSettings", "CosmosClient", "DocumentClient", "GraphDatabase.Driver", "LiteDatabase", "Cluster.ConnectAsync"], argument = 0, keyword = ["connectionString", "configuration", "accountEndpoint", "uri"] },
+  { names = ["Cluster.Builder().AddContactPoint", "Cluster.Builder().AddContactPoints"], argument = 0 },
+]
+
+[[rule]]
+id = "csharp-messaging"
+languages = ["csharp"]
+category = "queue"
+library = "message broker client"
+modules = ["RabbitMQ.Client", "Confluent.Kafka", "Azure.Messaging.ServiceBus", "Microsoft.Azure.ServiceBus", "Microsoft.ServiceBus.Messaging", "Azure.Messaging.EventHubs", "Azure.Messaging.EventHubs.Producer", "Azure.Storage.Queues", "System.Messaging", "MassTransit", "NServiceBus", "NATS.Client", "NATS.Client.Core", "MQTTnet", "MQTTnet.Client", "IBM.WMQ", "Apache.NMS", "Apache.NMS.ActiveMQ", "NetMQ", "EasyNetQ", "Rebus.Config"]
+call = [
+  { names = ["ServiceBusClient", "QueueClient", "TopicClient", "EventHubProducerClient", "EventHubConsumerClient", "MessageQueue", "ConnectionFactory.CreateConnection", "NatsConnection", "MQQueueManager", "RabbitHutch.CreateBus", "NMSConnectionFactory", "QueueClient.CreateFromConnectionString", "MessagingFactory.CreateFromConnectionString"], argument = 0, keyword = ["connectionString", "fullyQualifiedNamespace", "path"] },
+  { names = ["ConnectionFactory", "ProducerBuilder", "ConsumerBuilder", "ProducerConfig", "ConsumerConfig", "AdminClientBuilder", "MqttFactory", "MqttClientOptionsBuilder"] },
+  { names = ["UsingRabbitMq", "UsingAzureServiceBus", "UseRabbitMq", "WithTcpServer"], argument = 0, any_receiver = true },
+]
+
+[[rule]]
+id = "csharp-grpc-wcf"
+languages = ["csharp"]
+category = "rpc"
+library = "gRPC, WCF or SignalR"
+modules = ["Grpc.Net.Client", "Grpc.Core", "System.ServiceModel", "System.ServiceModel.Channels", "System.Runtime.Remoting", "System.Runtime.Remoting.Channels", "Microsoft.AspNetCore.SignalR.Client", "System.Web.Services.Protocols", "System.DirectoryServices", "System.DirectoryServices.Protocols", "System.Management"]
+call = [
+  { names = ["GrpcChannel.ForAddress", "Channel", "EndpointAddress", "LdapConnection", "DirectoryEntry", "ManagementScope", "LdapDirectoryIdentifier", "Activator.GetObject"], argument = 0, keyword = ["address", "target", "uri", "path"] },
+  { names = ["ChannelFactory", "HubConnectionBuilder", "RemotingConfiguration.Configure", "ChannelServices.RegisterChannel"] },
+  { names = ["WithUrl"], argument = 0, any_receiver = true },
+]
+
+[[rule]]
+id = "csharp-sockets"
+import_is_evidence = false
+languages = ["csharp"]
+category = "socket"
+library = "System.Net.Sockets"
+modules = ["System.Net.Sockets", "System.Net.WebSockets", "System.Net.Security", "System.Net", "System.Net.NetworkInformation", "System.IO.Pipes", "WebSocketSharp", "Websocket.Client"]
+call = [
+  { names = ["TcpClient", "TcpClient.Connect", "TcpClient.ConnectAsync", "UdpClient", "UdpClient.Connect", "Socket.Connect", "Socket.ConnectAsync", "ClientWebSocket.ConnectAsync", "Dns.GetHostEntry", "Dns.GetHostAddresses", "Dns.GetHostEntryAsync", "Dns.GetHostAddressesAsync", "Ping.Send", "Ping.SendPingAsync", "IPAddress.Parse", "DnsEndPoint", "WebSocket", "WebsocketClient"], argument = 0, keyword = ["hostname", "host", "uri", "hostNameOrAddress"] },
+  { names = ["NamedPipeClientStream"], argument = 0, keyword = ["serverName"] },
+  { names = ["Socket", "ClientWebSocket", "SslStream"] },
+]
+
+[[rule]]
+id = "csharp-ssh-ftp"
+import_is_evidence = false
+languages = ["csharp"]
+category = "file_transfer"
+library = "SSH, SFTP or FTP client"
+modules = ["Renci.SshNet", "FluentFTP", "WinSCP", "System.Net", "Rebex.Net", "SMBLibrary.Client", "LibGit2Sharp"]
+call = [
+  { names = ["SshClient", "SftpClient", "ScpClient", "ConnectionInfo", "PasswordConnectionInfo", "PrivateKeyConnectionInfo", "FtpClient", "AsyncFtpClient", "FtpWebRequest.Create", "Repository.Clone"], argument = 0, keyword = ["host", "requestUriString", "sourceUrl"] },
+  { names = ["SessionOptions", "Session.Open"], keyword = ["HostName"] },
+]
+
+[[rule]]
+id = "csharp-process"
+import_is_evidence = false
+languages = ["csharp"]
+category = "process"
+library = "System.Diagnostics"
+modules = ["System.Diagnostics"]
+call = [
+  { names = ["Process.Start", "ProcessStartInfo"], argument = 0, keyword = ["fileName"] },
+  { names = ["Process"] },
+]
+
+[[rule]]
+id = "csharp-powershell-host"
+languages = ["csharp"]
+category = "process"
+library = "System.Management.Automation"
+modules = ["System.Management.Automation", "System.Management.Automation.Runspaces", "CliWrap"]
+call = [
+  { names = ["PowerShell.Create().AddScript", "PowerShell.AddScript", "PowerShell.AddCommand", "Cli.Wrap"], argument = 0 },
+  { names = ["PowerShell.Create", "RunspaceFactory.CreateRunspace"] },
+]
+
+[[rule]]
+id = "csharp-mail"
+languages = ["csharp"]
+category = "mail"
+library = "System.Net.Mail or MailKit"
+modules = ["System.Net.Mail", "MailKit.Net.Smtp", "MailKit.Net.Imap", "MailKit.Net.Pop3", "SendGrid", "FluentEmail.Smtp", "Microsoft.Exchange.WebServices.Data"]
+call = [
+  { names = ["SmtpClient", "SmtpClient.Connect", "SmtpClient.ConnectAsync", "ImapClient.Connect", "ImapClient.ConnectAsync", "Pop3Client.Connect", "Pop3Client.ConnectAsync", "SendGridClient"], argument = 0, keyword = ["host"] },
+  { names = ["SmtpClient.Send", "SmtpClient.SendAsync", "SmtpClient.SendMailAsync", "ExchangeService"] },
+]
+
+[[rule]]
+id = "csharp-aws"
+languages = ["csharp"]
+category = "cloud"
+library = "AWS SDK"
+modules = ["Amazon", "Amazon.*", "AWSSDK.*"]
+
+[[rule]]
+id = "csharp-azure"
+languages = ["csharp"]
+category = "cloud"
+library = "Azure SDK"
+modules = ["Azure.*", "Microsoft.Azure.*", "Microsoft.WindowsAzure.*", "Microsoft.Graph", "Microsoft.Graph.*", "Microsoft.Identity.Client", "Microsoft.Identity.Web"]
+
+[[rule]]
+id = "csharp-google-cloud"
+languages = ["csharp"]
+category = "cloud"
+library = "Google Cloud SDK"
+modules = ["Google.Cloud.*", "Google.Apis.*", "Google.Apis", "FirebaseAdmin", "FirebaseAdmin.*"]
+
+[[rule]]
+id = "csharp-saas"
+languages = ["csharp"]
+category = "cloud"
+library = "hosted service SDK"
+modules = ["OpenAI", "OpenAI.*", "Anthropic", "Anthropic.*", "Stripe", "Twilio", "Twilio.*", "SlackNet", "Sentry", "Octokit", "k8s", "Docker.DotNet", "Minio", "Datadog.Trace", "Okta.Sdk", "Auth0.*", "Salesforce.*", "Microsoft.SharePoint.Client", "Microsoft.Xrm.Sdk", "Microsoft.Xrm.Sdk.*"]

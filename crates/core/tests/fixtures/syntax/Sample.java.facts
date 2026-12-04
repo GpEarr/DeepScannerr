@@ -1,0 +1,19 @@
+1 module com.example.app
+7 class Service
+9 interface Inner
+10 enum Mode
+11 method run
+20 class Point
+3 import java.net.http.HttpClient
+4 import java.sql
+5 import java.lang.System.getenv
+wildcard java.lang
+wildcard java.sql
+12 call java.net.http.HttpClient.newHttpClient()
+13 call ~java.net.http.HttpClient.send(?, ?)
+14 call DriverManager.getConnection(~"jdbc:postgresql://db.internal:5432/app", "user", "secret")
+15 call java.net.URL("https://x.example.com/"…)
+15 call java.net.URL.openConnection()
+16 call Runtime.getRuntime()
+16 call Runtime.getRuntime().exec("ls")
+17 call Socket(?, ?)

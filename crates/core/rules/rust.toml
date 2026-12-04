@@ -1,0 +1,176 @@
+# ------------------------------------------------------------------ Rust
+
+[[rule]]
+id = "rust-reqwest"
+languages = ["rust"]
+category = "http"
+library = "reqwest"
+modules = ["reqwest", "reqwest::blocking"]
+call = [
+  { names = ["get", "Client::get", "Client::post", "Client::put", "Client::delete", "Client::patch", "Client::head", "Url::parse"], argument = 0 },
+  { names = ["Client::request", "Request::new"], argument = 1 },
+  { names = ["Client::new", "Client::builder", "ClientBuilder::new", "Client::execute"] },
+]
+
+[[rule]]
+id = "rust-http-clients"
+languages = ["rust"]
+category = "http"
+library = "HTTP client"
+modules = ["ureq", "isahc", "surf", "attohttpc", "minreq", "awc", "curl::easy", "hyper", "hyper::client", "hyper_util::client::legacy", "reqwest_middleware", "graphql_client"]
+call = [
+  { names = ["get", "post", "put", "delete", "patch", "head", "get_async", "post_async", "Client::get", "Client::post", "Agent::get", "Agent::post", "Easy::url", "Request::get", "Request::post"], argument = 0 },
+  { names = ["request", "Agent::request"], argument = 1 },
+  { names = ["agent", "Agent::new", "AgentBuilder::new", "Client::new", "Client::builder", "Easy::new", "Client::request", "client"] },
+]
+
+[[rule]]
+id = "rust-sqlx"
+languages = ["rust"]
+category = "database"
+library = "sqlx"
+modules = ["sqlx", "sqlx::postgres", "sqlx::mysql", "sqlx::sqlite", "sqlx::any", "sqlx::pool"]
+call = [
+  { names = ["PgPool::connect", "MySqlPool::connect", "SqlitePool::connect", "AnyPool::connect", "Pool::connect", "PgPool::connect_lazy", "MySqlPool::connect_lazy", "SqlitePool::connect_lazy", "PgConnection::connect", "MySqlConnection::connect", "SqliteConnection::connect", "AnyConnection::connect", "PgConnectOptions::from_str", "MySqlConnectOptions::from_str", "SqliteConnectOptions::from_str"], argument = 0 },
+  { names = ["PgPoolOptions::new", "MySqlPoolOptions::new", "SqlitePoolOptions::new", "PoolOptions::new", "PgConnectOptions::new", "MySqlConnectOptions::new", "SqliteConnectOptions::new"] },
+]
+
+[[rule]]
+id = "rust-sql-drivers"
+languages = ["rust"]
+category = "database"
+library = "SQL driver"
+modules = ["tokio_postgres", "postgres", "rusqlite", "mysql", "mysql_async", "diesel", "diesel::pg", "diesel::mysql", "diesel::sqlite", "diesel::prelude", "diesel::r2d2", "diesel_async", "sea_orm", "tiberius", "oracle", "odbc_api", "duckdb", "deadpool_postgres", "libsql", "clickhouse"]
+call = [
+  { names = ["connect", "Client::connect", "Connection::open", "Connection::open_with_flags", "Pool::new", "Opts::from_url", "Conn::new", "PgConnection::establish", "MysqlConnection::establish", "SqliteConnection::establish", "AsyncPgConnection::establish", "ConnectionManager::new", "Database::connect", "Config::from_ado_string", "Config::from_jdbc_string", "Connection::connect", "Client::default().with_url"], argument = 0 },
+  { names = ["Connection::open_in_memory", "Config::new", "Client::default"] },
+]
+
+[[rule]]
+id = "rust-nosql"
+languages = ["rust"]
+category = "database"
+library = "MongoDB, Redis or other store"
+modules = ["mongodb", "mongodb::options", "mongodb::sync", "redis", "redis::aio", "fred::prelude", "deadpool_redis", "elasticsearch", "elasticsearch::http::transport", "scylla", "cassandra_cpp", "neo4rs", "memcache", "etcd_client", "sled", "rocksdb"]
+call = [
+  { names = ["Client::with_uri_str", "ClientOptions::parse", "Client::open", "Config::from_url", "RedisConfig::from_url", "Transport::single_node", "SessionBuilder::new().known_node", "Graph::new", "connect", "Client::connect", "open", "DB::open_default"], argument = 0 },
+  { names = ["Client::with_options", "SessionBuilder::new"] },
+]
+
+[[rule]]
+id = "rust-queues"
+languages = ["rust"]
+category = "queue"
+library = "message broker client"
+modules = ["lapin", "amqprs", "rdkafka", "rdkafka::config", "rdkafka::producer", "rdkafka::consumer", "kafka", "async_nats", "nats", "rumqttc", "paho_mqtt", "zmq", "pulsar", "fluvio"]
+call = [
+  { names = ["Connection::connect", "connect", "Client::new", "Context::new().socket", "Pulsar::builder", "CreateOptionsBuilder::new().server_uri"], argument = 0 },
+  { names = ["MqttOptions::new"], argument = 1 },
+  { names = ["ClientConfig::new", "ConnectOptions::new", "Context::new"] },
+]
+
+[[rule]]
+id = "rust-grpc"
+languages = ["rust"]
+category = "rpc"
+library = "tonic or other RPC client"
+modules = ["tonic::transport", "tonic", "grpcio", "tarpc", "jsonrpsee", "jsonrpsee::http_client", "jsonrpsee::ws_client", "jsonrpc_core_client", "ldap3", "capnp_rpc"]
+call = [
+  { names = ["Channel::from_static", "Channel::from_shared", "Endpoint::from_static", "Endpoint::from_shared", "Endpoint::new", "transport::Channel::from_static", "transport::Endpoint::from_static", "transport::Endpoint::new", "HttpClientBuilder::default().build", "WsClientBuilder::default().build", "LdapConn::new", "LdapConnAsync::new", "ChannelBuilder::new().connect"], argument = 0 },
+  { names = ["HttpClientBuilder::default", "WsClientBuilder::default", "ChannelBuilder::new"] },
+]
+
+[[rule]]
+id = "rust-net"
+languages = ["rust"]
+category = "socket"
+library = "std::net or async runtime sockets"
+modules = ["std::net", "tokio::net", "async_std::net", "smol::net", "mio::net", "socket2", "std::os::unix::net"]
+call = [
+  { names = ["TcpStream::connect", "TcpStream::connect_timeout", "UnixStream::connect", "lookup_host", "UdpSocket::connect"], argument = 0 },
+  { names = ["UdpSocket::bind", "Socket::new", "TcpSocket::new_v4", "TcpSocket::new_v6"] },
+]
+
+[[rule]]
+id = "rust-tls-websocket"
+languages = ["rust"]
+category = "socket"
+library = "TLS or WebSocket client"
+modules = ["tokio_tungstenite", "tungstenite", "async_tungstenite", "tokio_native_tls", "native_tls", "tokio_rustls", "rustls", "openssl::ssl", "quinn", "trust_dns_resolver", "hickory_resolver", "dns_lookup"]
+call = [
+  { names = ["connect_async", "connect", "client", "lookup_host", "TokioAsyncResolver::tokio_from_system_conf().lookup_ip"], argument = 0 },
+  { names = ["TlsConnector::new", "TlsConnector::builder", "TlsConnector::from", "ClientConfig::builder", "SslConnector::builder", "Endpoint::client", "Resolver::new", "TokioAsyncResolver::tokio_from_system_conf"] },
+]
+
+[[rule]]
+id = "rust-ssh-ftp"
+languages = ["rust"]
+category = "file_transfer"
+library = "SSH, SFTP or FTP client"
+modules = ["ssh2", "russh", "russh::client", "openssh", "async_ssh2_tokio", "suppaftp", "ftp", "git2", "git2::build", "remotefs"]
+call = [
+  { names = ["Session::connect", "Session::connect_mux", "FtpStream::connect", "AsyncFtpStream::connect", "Repository::clone", "Client::connect"], argument = 0 },
+  { names = ["connect"], argument = 1 },
+  { names = ["Session::new", "RepoBuilder::new"] },
+]
+
+[[rule]]
+id = "rust-process"
+import_is_evidence = false
+languages = ["rust"]
+category = "process"
+library = "std::process"
+modules = ["std::process", "tokio::process", "async_process", "async_std::process"]
+call = [
+  { names = ["Command::new"], argument = 0 },
+]
+
+[[rule]]
+id = "rust-process-wrappers"
+languages = ["rust"]
+category = "process"
+library = "duct, xshell or subprocess"
+modules = ["duct", "xshell", "subprocess", "cmd_lib", "portable_pty", "nix::unistd"]
+call = [
+  { names = ["cmd", "Exec::cmd", "Exec::shell", "Popen::create", "CommandBuilder::new", "execv", "execvp", "execve"], argument = 0 },
+  { names = ["Shell::new"] },
+]
+
+[[rule]]
+id = "rust-mail"
+languages = ["rust"]
+category = "mail"
+library = "lettre or other mail client"
+modules = ["lettre", "lettre::transport::smtp", "mail_send", "imap", "async_imap", "sendgrid"]
+call = [
+  { names = ["SmtpTransport::relay", "SmtpTransport::starttls_relay", "SmtpTransport::builder_dangerous", "SmtpTransport::from_url", "AsyncSmtpTransport::relay", "AsyncSmtpTransport::starttls_relay", "AsyncSmtpTransport::builder_dangerous", "AsyncSmtpTransport::from_url", "SmtpClientBuilder::new", "ClientBuilder::new", "connect"], argument = 0 },
+  { names = ["SmtpTransport::unencrypted_localhost"] },
+]
+
+[[rule]]
+id = "rust-aws"
+languages = ["rust"]
+category = "cloud"
+library = "AWS SDK"
+modules = ["aws_sdk_*", "aws_config", "aws_config::*", "aws_types", "rusoto_*", "aws_smithy_*", "aws_credential_types", "lambda_runtime", "object_store", "object_store::*"]
+
+[[rule]]
+id = "rust-google-cloud"
+languages = ["rust"]
+category = "cloud"
+library = "Google Cloud SDK"
+modules = ["google_cloud_*", "gcp_auth", "cloud_storage", "yup_oauth2", "google_*"]
+
+[[rule]]
+id = "rust-azure"
+languages = ["rust"]
+category = "cloud"
+library = "Azure SDK"
+modules = ["azure_*"]
+
+[[rule]]
+id = "rust-saas"
+languages = ["rust"]
+category = "cloud"
+library = "hosted service SDK"
+modules = ["async_openai", "async_openai::*", "openai_api_rs", "stripe", "octocrab", "octocrab::*", "sentry", "sentry::*", "kube", "kube::*", "k8s_openapi", "bollard", "bollard::*", "vaultrs", "slack_morphism", "opentelemetry_otlp"]

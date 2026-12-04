@@ -1,0 +1,11 @@
+5 function deploy
+12 function other
+2 import ./lib.sh
+3 import /etc/profile
+6 call curl(X="POST", ~"https://api.example.com/v1/deploy", H="Authorization: Bearer "…)
+7 call wget("https://x.example.com/file.tgz")
+8 call ssh(i="key", "deploy@host.internal", "systemctl restart app")
+9 call grep("1")
+9 call psql(host="db.internal", U="app", c="select 1")
+10 call aws("s3", "cp", "a", "s3://bucket/key")
+12 call scp("f", "user@h:/tmp")

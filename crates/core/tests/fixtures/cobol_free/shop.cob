@@ -1,0 +1,68 @@
+*> Several programs in one file, in the free layout, as written for
+*> GnuCOBOL: CALL "Shop-Commented" is not a call.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. Shop-Main.
+
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+    COPY DD-ITEM.
+    01 HANDLER-PTR              PROGRAM-POINTER.
+    01 TOTAL                    BINARY-LONG.
+
+PROCEDURE DIVISION.
+    *> The program is called later, through the pointer.
+    SET HANDLER-PTR TO ENTRY "Shop-OnSale"
+    CALL "Shop-Register" USING HANDLER-PTR
+    CALL "Shop-Total" USING TOTAL
+    IF TOTAL > 0
+        COPY CHECK-TOTAL REPLACING ==:AFTER:== BY ==DISPLAY "checked".==.
+        CALL "Shop-Total" USING TOTAL
+    END-IF
+    GOBACK.
+
+END PROGRAM Shop-Main.
+
+IDENTIFICATION DIVISION.
+PROGRAM-ID. Shop-Register.
+
+DATA DIVISION.
+LINKAGE SECTION.
+    01 LK-HANDLER               PROGRAM-POINTER.
+
+PROCEDURE DIVISION USING LK-HANDLER.
+    CALL LK-HANDLER
+    GOBACK.
+
+END PROGRAM Shop-Register.
+
+IDENTIFICATION DIVISION.
+PROGRAM-ID. Shop-Total.
+
+DATA DIVISION.
+LINKAGE SECTION.
+    01 LK-TOTAL                 BINARY-LONG.
+
+PROCEDURE DIVISION USING LK-TOTAL.
+    IF LK-TOTAL > 1000
+        CALL "Shop-Total" USING LK-TOTAL
+    END-IF
+    GOBACK.
+
+END PROGRAM Shop-Total.
+
+IDENTIFICATION DIVISION.
+PROGRAM-ID. Shop-OnSale.
+
+PROCEDURE DIVISION.
+    DISPLAY "sale"
+    GOBACK.
+
+END PROGRAM Shop-OnSale.
+
+IDENTIFICATION DIVISION.
+PROGRAM-ID. Shop-Unused.
+
+PROCEDURE DIVISION.
+    GOBACK.
+
+END PROGRAM Shop-Unused.

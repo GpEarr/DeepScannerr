@@ -1,0 +1,166 @@
+//! Starts the programs of the precise level: the one place of the core
+//! that does. Every program runs with standard input closed and standard
+//! error never read (it may quote the code), its standard output read up
+//! to [`MAX_OUTPUT`], within [`TIME_LIMIT`]; what it needs to write goes
+//! to a temporary directory outside the scanned one, removed when dropped.
+
+use std::ffi::OsString;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+/// The longest any one program may run.
+pub(super) const TIME_LIMIT: Duration = Duration::from_secs(300);
+/// The most of an answer that is read.
+pub(super) const MAX_OUTPUT: u64 = 256 * 1024 * 1024;
+
+/// Why a program gave nothing.
+pub(super) enum Failure {
+    NotStarted,
+    TimedOut,
+    Exit(Option<i32>),
+    Unreadable,
+}
+
+impl Failure {
+    pub(super) fn describe(&self) -> String {
+        match self {
+            Failure::NotStarted => "could not be started".to_string(),
+            Failure::TimedOut => {
+                format!("did not finish within {} seconds", TIME_LIMIT.as_secs())
+            }
+            Failure::Exit(Some(code)) => format!("stopped with exit status {code}"),
+            Failure::Exit(None) => "was stopped by a signal".to_string(),
+            Failure::Unreadable => "gave an answer that could not be read".to_string(),
+        }
+    }
+}
+
+/// A directory of its own under the temporary directory of the system,
+/// removed when dropped.
+pub(super) struct TempDir(PathBuf);
+
+impl TempDir {
+    /// `None` when the temporary directory is inside `root`, which is
+    /// canonical, or nothing can be created there. `language` is part of
+    /// its name.
+    pub(super) fn create(root: &Path, language: &str) -> Option<TempDir> {
+        let base = std::env::temp_dir();
+        let base = std::fs::canonicalize(&base).ok()?;
+        if base.starts_with(root) {
+            return None;
+        }
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |time| time.subsec_nanos());
+        (0..16).find_map(|attempt| {
+            let path = base.join(format!(
+                "deepscannerr-{language}-{}-{nanos}-{attempt}",
+                std::process::id()
+            ));
+            let mut builder = std::fs::DirBuilder::new();
+            #[cfg(unix)]
+            std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+            // A name that is taken, also by a link, is never used.
+            builder.create(&path).ok().map(|()| TempDir(path))
+        })
+    }
+
+    pub(super) fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Runs a program to its end, within the time limit, and gives what it
+/// wrote to standard output.
+pub(super) fn run(command: &mut Command) -> Result<Vec<u8>, Failure> {
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    let mut child = command.spawn().map_err(|_| Failure::NotStarted)?;
+    let Some(stdout) = child.stdout.take() else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(Failure::NotStarted);
+    };
+    let reader = std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = stdout.take(MAX_OUTPUT).read_to_end(&mut bytes);
+        bytes
+    });
+    let started = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if started.elapsed() < TIME_LIMIT => {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            Ok(None) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(Failure::TimedOut);
+            }
+            Err(_) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(Failure::NotStarted);
+            }
+        }
+    };
+    // After a failure the reader is left behind: a program the failed one
+    // started may still hold the pipe open.
+    if !status.success() {
+        return Err(Failure::Exit(status.code()));
+    }
+    reader.join().map_err(|_| Failure::Unreadable)
+}
+
+/// Whether `path` is `root` or inside it, or would be once created: what
+/// counts is where the part of it that exists really is. `root` is
+/// canonical. A path of which nothing can be resolved counts as inside.
+pub(super) fn inside(path: &Path, root: &Path) -> bool {
+    path.ancestors()
+        .find_map(|ancestor| std::fs::canonicalize(ancestor).ok())
+        .is_none_or(|real| real.starts_with(root))
+}
+
+/// Whether a file starts as a program of the machine does (ELF, Mach-O,
+/// PE), and not as a script.
+pub(super) fn native(path: &Path) -> bool {
+    let mut start = [0u8; 4];
+    let read = std::fs::File::open(path).and_then(|mut file| file.read_exact(&mut start));
+    read.is_ok()
+        && (matches!(
+            start,
+            [0x7f, b'E', b'L', b'F']
+                | [0xfe, 0xed, 0xfa, 0xce | 0xcf]
+                | [0xce | 0xcf, 0xfa, 0xed, 0xfe]
+                | [0xca, 0xfe, 0xba, 0xbe]
+                | [0xbe, 0xba, 0xfe, 0xca]
+        ) || start.starts_with(b"MZ"))
+}
+
+/// Those of `names` that start as one of `prefixes`, without regard to
+/// case, sorted.
+pub(super) fn removed_variables(
+    names: impl IntoIterator<Item = OsString>,
+    prefixes: &[&str],
+) -> Vec<OsString> {
+    let mut removed: Vec<OsString> = names
+        .into_iter()
+        .filter(|name| {
+            let name = name.to_string_lossy().to_ascii_uppercase();
+            prefixes.iter().any(|prefix| name.starts_with(prefix))
+        })
+        .collect();
+    removed.sort();
+    removed
+}

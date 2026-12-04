@@ -1,0 +1,436 @@
+//! The tools the server offers, as an agent reads them.
+
+use deepscannerr_core::external::Category;
+use deepscannerr_core::query::{DEFAULT_LIMIT, MAX_LIMIT};
+use serde_json::{Map, Value, json};
+
+/// What a tool does to the directories it is given.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Effect {
+    Reads,
+    Writes,
+}
+
+fn text(description: &str) -> Value {
+    json!({"type": "string", "description": description})
+}
+
+fn one_of(description: &str, values: &[&str]) -> Value {
+    json!({"type": "string", "description": description, "enum": values})
+}
+
+const ECOSYSTEMS: [&str; 6] = ["cargo", "go", "npm", "nuget", "maven", "pypi"];
+const PATH: &str = "A file, or a directory for everything under it; relative to the scanned \
+                    directory, with / separators.";
+const PROJECT: &str = "The manifest or lockfile a project was read from, as list_dependencies \
+                       gives it.";
+
+fn tool(
+    name: &str,
+    title: &str,
+    description: &str,
+    effect: Effect,
+    paged: bool,
+    properties: Value,
+    required: &[&str],
+) -> Value {
+    let Value::Object(mut properties) = properties else {
+        unreachable!("the properties of a tool are an object");
+    };
+    properties.insert(
+        "root".to_string(),
+        text(
+            "One of the directories the server was started with, as scan_status names it. \
+             Needed only when the server holds several.",
+        ),
+    );
+    if paged {
+        properties.insert(
+            "limit".to_string(),
+            json!({
+                "type": "integer",
+                "minimum": 1,
+                "maximum": MAX_LIMIT,
+                "description": format!("Entries in a page; {DEFAULT_LIMIT} when not given."),
+            }),
+        );
+        properties.insert(
+            "cursor".to_string(),
+            text("The next_cursor of the previous page, to continue the same list."),
+        );
+    }
+    let reads = effect == Effect::Reads;
+    json!({
+        "name": name,
+        "title": title,
+        "description": description,
+        "inputSchema": {
+            "type": "object",
+            "properties": properties,
+            "required": required,
+            "additionalProperties": false,
+        },
+        "annotations": {
+            "readOnlyHint": reads,
+            "destructiveHint": false,
+            "idempotentHint": true,
+            "openWorldHint": false,
+        },
+    })
+}
+
+/// Every tool, in the order an agent would use them.
+pub fn definitions() -> Vec<Value> {
+    let categories = Category::ALL.map(Category::name);
+    vec![
+        tool(
+            "scan_status",
+            "Scan status",
+            "What the server holds. For each scanned directory: whether its scan is finished \
+             and the counts of files, dependencies, licences, external calls and warnings. \
+             Call it first. For a single directory it also lists the files that were not \
+             analysed and the warnings, a page at a time.",
+            Effect::Reads,
+            true,
+            json!({}),
+            &[],
+        ),
+        tool(
+            "list_dependencies",
+            "List dependencies",
+            "The third-party packages each project depends on, with version, relation \
+             (direct or transitive) and licence. One entry per project that lists the package.",
+            Effect::Reads,
+            true,
+            json!({
+                "project": text(PROJECT),
+                "ecosystem": one_of("Only packages of this ecosystem.", &ECOSYSTEMS),
+                "license": text(
+                    "Only packages under this licence: an SPDX identifier such as MIT or \
+                     GPL-3.0-only, or \"unknown\" for packages whose licence was not found.",
+                ),
+                "relation": one_of(
+                    "Only dependencies with this relation to the project.",
+                    &["direct", "transitive", "unknown"],
+                ),
+                "name": text("Part of the name of the package, in any case."),
+            }),
+            &[],
+        ),
+        tool(
+            "get_dependency",
+            "Get dependency",
+            "Everything known about one package: its licence and where it was read from, \
+             the projects that list it, the direct dependencies that pull it in, what it \
+             requires and what requires it. One entry per version in use.",
+            Effect::Reads,
+            false,
+            json!({
+                "name": text("The exact name of the package."),
+                "version": text("Only this version."),
+                "ecosystem": one_of("Only this ecosystem.", &ECOSYSTEMS),
+            }),
+            &["name"],
+        ),
+        tool(
+            "list_licenses",
+            "List licences",
+            "The licences in use and how many distinct packages are under each, most used \
+             first. Packages with no known licence are counted by the reason it is unknown.",
+            Effect::Reads,
+            true,
+            json!({
+                "project": text(PROJECT),
+                "ecosystem": one_of("Only packages of this ecosystem.", &ECOSYSTEMS),
+            }),
+            &[],
+        ),
+        tool(
+            "list_external_calls",
+            "List external calls",
+            "The places where the code communicates with something outside itself: HTTP, \
+             database, queue, RPC, socket, file transfer, process execution, mail, cloud \
+             SDK. Each entry names file and line, the library, what is called and the \
+             destination when the code or the configuration writes it. Passwords, tokens \
+             and keys are replaced by ***.",
+            Effect::Reads,
+            true,
+            json!({
+                "category": one_of("Only this kind of communication.", &categories),
+                "path": text(PATH),
+                "library": text("Part of the name of the library, in any case."),
+                "evidence": one_of(
+                    "call: a call was found. import: the library is imported and no call of \
+                     it was recognised. configuration: a destination in a configuration file.",
+                    &["call", "import", "configuration"],
+                ),
+                "destination_state": one_of(
+                    "resolved: written in full. partial: only its beginning is written. \
+                     unresolved: computed at run time.",
+                    &["resolved", "partial", "unresolved"],
+                ),
+                "destination": text("Part of the destination, in any case: a host, a URL."),
+            }),
+            &[],
+        ),
+        tool(
+            "list_binaries",
+            "List binary files",
+            "The compiled and packaged files found among the code: jar, dll, so and the \
+             like, with their size. Their content is not analysed, so what they depend on, \
+             their licence and what they reach outside are not known.",
+            Effect::Reads,
+            true,
+            json!({
+                "kind": one_of(
+                    "Only files of this kind.",
+                    &[
+                        "java_archive", "java_class", "windows_binary", "nuget_package",
+                        "shared_library", "static_library", "object_file", "python_bytecode",
+                        "python_package", "web_assembly", "node_addon",
+                    ],
+                ),
+                "path": text(PATH),
+            }),
+            &[],
+        ),
+        tool(
+            "search_symbols",
+            "Search symbols",
+            "The functions, methods, classes, types, modules, tables and procedures the \
+             source files declare, found by a part of their name. A name equal to the \
+             query comes first, then names that start with it, then names that contain it.",
+            Effect::Reads,
+            true,
+            json!({
+                "query": text("Part of the name, in any case. Without it, every symbol."),
+                "kind": one_of(
+                    "Only symbols of this kind.",
+                    &[
+                        "function", "method", "class", "struct", "interface", "enum", "trait",
+                        "module", "table", "view", "procedure", "trigger", "program", "section",
+                        "paragraph",
+                    ],
+                ),
+                "path": text(PATH),
+            }),
+            &[],
+        ),
+        tool(
+            "list_entrypoints",
+            "List entrypoints",
+            "Where the program is entered from outside: main functions, scripts, HTTP \
+             routes, commands of the command line, queue consumers, scheduled jobs, \
+             stored procedures and database triggers. Each has its file and line, its \
+             name (the route with its verb, the command, the queue, the schedule), what \
+             shows it in the file (a decorator, an annotation, the call that registers \
+             it) and the function of the project that runs, when it is found: \
+             get_callees follows it from there. Read from the syntax, for the frameworks \
+             the tool knows; a prefix set in another file is not added to a route.",
+            Effect::Reads,
+            true,
+            json!({
+                "kind": one_of(
+                    "Only entrypoints of this kind.",
+                    &[
+                        "main", "script", "http_route", "cli_command", "queue_consumer",
+                        "scheduled_job", "stored_procedure", "trigger", "program",
+                        "transaction", "batch_job",
+                    ],
+                ),
+                "path": text(PATH),
+                "query": text(
+                    "Part of the route, command, queue, schedule or procedure, or of the \
+                     name of the function that runs, in any case.",
+                ),
+            }),
+            &[],
+        ),
+        tool(
+            "get_flow",
+            "Get flow",
+            "What an entrypoint or a function does, in order: its calls, with the branches, \
+             loops and error handlers around them, followed into the functions of the \
+             project it calls. A call that leaves the program says where to. As an outline, \
+             one step a line, or as a Mermaid flowchart. Read from the syntax: a function \
+             passed to another is shown where it is written, and what happens inside a \
+             library is not shown. Strings in conditions are replaced by \"…\".",
+            Effect::Reads,
+            false,
+            json!({
+                "entrypoint": text(
+                    "Part of the name of an entrypoint: its route, command, queue or schedule, \
+                     or the function it runs. list_entrypoints lists them. Give this or name.",
+                ),
+                "name": text(
+                    "The name of a function, alone or with its type: run, Server.run, \
+                     Server::run. Give this or entrypoint.",
+                ),
+                "path": text(
+                    "A file or a directory: to tell apart entrypoints or functions of the \
+                     same name.",
+                ),
+                "depth": json!({
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5,
+                    "description": "How many levels of calls to follow into other functions \
+                                    of the project. 1 when not given; 0 for the function alone.",
+                }),
+                "format": one_of(
+                    "outline when not given.",
+                    &["outline", "mermaid"],
+                ),
+            }),
+            &[],
+        ),
+        tool(
+            "get_callers",
+            "Get callers",
+            "The functions of the project that call a function, each with the file and \
+             line of the call and how sure the link is: exact (same file or type, or the \
+             call names the type or module), likely (the type was followed through a \
+             variable, or the object is named like the type), possible (the name alone). \
+             Read from the syntax, without a compiler: a call through an interface, a \
+             callback or reflection is not seen. Only when the server was started with \
+             --precise, the calls of Go are also linked by the Go type checker, those of \
+             Java by the Java compiler, those of C# by the C# compiler, those of \
+             JavaScript and TypeScript by the TypeScript compiler and those of Python by \
+             mypy: those links carry resolved_by: compiler.",
+            Effect::Reads,
+            true,
+            json!({
+                "name": text(
+                    "The name of the function, alone or with its type: run, Server.run, \
+                     Server::run. search_symbols finds the names.",
+                ),
+                "path": text(
+                    "The file that declares the function, or a directory: to tell apart \
+                     functions of the same name.",
+                ),
+                "include_possible": json!({
+                    "type": "boolean",
+                    "description": "Also the links that rest on the name alone. They are \
+                                    left out when not given.",
+                }),
+            }),
+            &["name"],
+        ),
+        tool(
+            "get_callees",
+            "Get callees",
+            "The functions of the project that a function calls, each with the file and \
+             line of the call and how sure the link is (exact, likely, possible). Calls \
+             to libraries are not listed here: list_external_calls has those that leave \
+             the program.",
+            Effect::Reads,
+            true,
+            json!({
+                "name": text(
+                    "The name of the function, alone or with its type: run, Server.run, \
+                     Server::run. search_symbols finds the names.",
+                ),
+                "path": text(
+                    "The file that declares the function, or a directory: to tell apart \
+                     functions of the same name.",
+                ),
+                "include_possible": json!({
+                    "type": "boolean",
+                    "description": "Also the links that rest on the name alone. They are \
+                                    left out when not given.",
+                }),
+            }),
+            &["name"],
+        ),
+        tool(
+            "get_impact",
+            "Get impact",
+            "What a change reaches: the entrypoints that run what changes and the \
+             functions that call it, directly or through others. Each says how many calls \
+             away it is (1 calls it directly; 0 for an entrypoint that runs it), how sure \
+             the surest way is (exact, likely, possible), and the first call of that way. \
+             Functions in files of tests are marked. The change is a function, by name, or \
+             a file, whole or some of its lines. The entrypoints are listed first, then \
+             the functions, nearest first; summary counts all of them. Only calls are \
+             followed: what uses a type, a constant or a setting that changes is not known.",
+            Effect::Reads,
+            true,
+            json!({
+                "name": text(
+                    "The function that changes, alone or with its type: run, Server.run, \
+                     Server::run. Give this or path.",
+                ),
+                "path": text(
+                    "With name, a file or a directory to tell apart functions of the same \
+                     name. Without name, the file that changes, or a directory.",
+                ),
+                "lines": text(
+                    "With path alone: the lines of the file that change, 40 or 40-58. Every \
+                     function those lines touch is taken as changed.",
+                ),
+                "depth": json!({
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "How many calls away from the change to look. To the end \
+                                    when not given.",
+                }),
+                "include_possible": json!({
+                    "type": "boolean",
+                    "description": "Also the links that rest on the name alone. When not \
+                                    given they are left out, and a note counts what they add.",
+                }),
+                "show": one_of(
+                    "What to list: all when not given; tests for the functions in files of \
+                     tests.",
+                    &["all", "entrypoints", "functions", "tests"],
+                ),
+            }),
+            &[],
+        ),
+        tool(
+            "get_file_summary",
+            "Get file summary",
+            "What one file is and what was found in it: the symbols it declares, what it \
+             imports, its external calls and its warnings; for a manifest, how many \
+             dependencies it lists. Much shorter than the file itself.",
+            Effect::Reads,
+            false,
+            json!({
+                "path": text(
+                    "Path of the file relative to the scanned directory, with / separators.",
+                ),
+            }),
+            &["path"],
+        ),
+        tool(
+            "reindex",
+            "Scan again",
+            "Scan a directory again after its files changed, and replace what the server \
+             holds for it. Returns the new counts and whether anything changed.",
+            Effect::Writes,
+            false,
+            json!({}),
+            &[],
+        ),
+        tool(
+            "generate_report",
+            "Write the audit report",
+            "Write the audit report of a directory to disk as Markdown, HTML, JSON and \
+             CycloneDX, and return the paths of the files. They go to the report directory \
+             fixed when the server was started, which scan_status names.",
+            Effect::Writes,
+            false,
+            json!({}),
+            &[],
+        ),
+    ]
+}
+
+/// The arguments of a call, which may be absent or null.
+pub fn arguments(params: &Value) -> Result<Map<String, Value>, String> {
+    match params.get("arguments") {
+        None | Some(Value::Null) => Ok(Map::new()),
+        Some(Value::Object(arguments)) => Ok(arguments.clone()),
+        Some(_) => Err("arguments must be an object".to_string()),
+    }
+}

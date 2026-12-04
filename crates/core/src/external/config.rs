@@ -1,0 +1,707 @@
+//! Destinations written in configuration files: URLs, connection strings and
+//! host names, with the key each one is set under.
+//!
+//! The files are read line by line, whatever their format: a destination is
+//! recognised by its own shape, and the line gives its position. JSON and
+//! .NET `.config` files are also read as a whole, to know the full name of
+//! each key (`ConnectionStrings:Default`), which is how code asks for it.
+
+use super::catalog::Category;
+
+/// A value of a configuration file that names a destination.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Found {
+    pub line: u32,
+    pub category: Category,
+    /// `url`, `connection-string` or `host`.
+    pub shape: &'static str,
+    pub key: String,
+    /// Not yet redacted.
+    pub value: String,
+    /// True when the value holds a placeholder filled in elsewhere.
+    pub partial: bool,
+}
+
+/// A key and its value, kept to resolve what code reads by key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Setting {
+    pub line: u32,
+    pub key: String,
+    pub value: String,
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct Read {
+    pub found: Vec<Found>,
+    pub settings: Vec<Setting>,
+}
+
+/// Hosts that only name a format: an XML namespace is not a destination.
+const SCHEMA_HOSTS: [&str; 14] = [
+    "www.w3.org",
+    "schemas.microsoft.com",
+    "schemas.xmlsoap.org",
+    "schemas.openxmlformats.org",
+    "json-schema.org",
+    "json.schemastore.org",
+    "xmlns.jcp.org",
+    "java.sun.com",
+    "maven.apache.org",
+    "schemas.android.com",
+    "www.springframework.org",
+    "purl.org",
+    "www.omg.org",
+    "tempuri.org",
+];
+
+/// The category of what a URL scheme reaches, or `None` for schemes that
+/// stay on the machine or name no destination.
+fn category_of_scheme(scheme: &str) -> Option<Category> {
+    let scheme = scheme.to_ascii_lowercase();
+    if scheme.starts_with("jdbc:") {
+        return Some(Category::Database);
+    }
+    Some(match scheme.as_str() {
+        "http" | "https" => Category::Http,
+        "ws" | "wss" | "tcp" | "udp" | "tls" | "ssl" | "unix" => Category::Socket,
+        "postgres"
+        | "postgresql"
+        | "mysql"
+        | "mariadb"
+        | "mongodb"
+        | "mongodb+srv"
+        | "redis"
+        | "rediss"
+        | "sqlserver"
+        | "mssql"
+        | "oracle"
+        | "cassandra"
+        | "clickhouse"
+        | "couchbase"
+        | "neo4j"
+        | "bolt"
+        | "memcached"
+        | "etcd"
+        | "influxdb"
+        | "cockroachdb"
+        | "db2"
+        | "odbc"
+        | "postgresql+psycopg2"
+        | "postgresql+asyncpg"
+        | "mysql+pymysql"
+        | "mssql+pyodbc"
+        | "oracle+cx_oracle"
+        | "elasticsearch"
+        | "opensearch" => Category::Database,
+        "amqp" | "amqps" | "kafka" | "nats" | "mqtt" | "mqtts" | "sb" | "pulsar" | "pulsar+ssl"
+        | "activemq" | "stomp" | "sqs" | "failover" | "nsq" | "zmq" => Category::Queue,
+        "ftp" | "ftps" | "sftp" | "ssh" | "scp" | "smb" | "cifs" | "nfs" | "git" | "svn"
+        | "git+ssh" | "git+https" | "rsync" | "webdav" | "davs" => Category::FileTransfer,
+        "smtp" | "smtps" | "imap" | "imaps" | "pop3" | "pop3s" | "mailto" => Category::Mail,
+        "grpc" | "grpcs" | "dns" | "ldap" | "ldaps" | "rmi" | "iiop" | "thrift" | "jnp" | "t3"
+        | "t3s" | "net.tcp" | "net.pipe" | "soap.tcp" => Category::Rpc,
+        "s3" | "s3a" | "s3n" | "gs" | "abfs" | "abfss" | "wasb" | "wasbs" | "adl" | "az"
+        | "azure" | "gcs" | "oss" | "docker" | "oci" => Category::Cloud,
+        _ => return None,
+    })
+}
+
+fn ends_url(character: char) -> bool {
+    character.is_whitespace() || matches!(character, '"' | '\'' | '<' | '>' | '`' | '|' | '\\')
+}
+
+/// Cuts a value at the first placeholder, and says whether it had one.
+pub(crate) fn before_placeholder(value: &str) -> (&str, bool) {
+    let cut = ["${", "{{", "$(", "#{", "%(", "{0}", "<"]
+        .iter()
+        .filter_map(|mark| value.find(mark))
+        .min();
+    match cut {
+        Some(position) => (&value[..position], true),
+        None => (value, false),
+    }
+}
+
+/// The URLs of a line, each with its category.
+fn urls(line: &str) -> Vec<(Category, String, bool)> {
+    let mut found = Vec::new();
+    let mut searched = 0;
+    while let Some(position) = line[searched..].find("://") {
+        let separator = searched + position;
+        searched = separator + 3;
+        let scheme_start = line[..separator]
+            .rfind(|character: char| {
+                !(character.is_ascii_alphanumeric() || matches!(character, '+' | '.' | '-'))
+            })
+            .map(|position| position + 1)
+            .unwrap_or(0);
+        let mut start = scheme_start;
+        // jdbc:postgresql://host/db
+        if line[..scheme_start].ends_with("jdbc:") {
+            start -= "jdbc:".len();
+        }
+        let scheme = &line[start..separator];
+        if !scheme.starts_with(|first: char| first.is_ascii_alphabetic()) {
+            continue;
+        }
+        let Some(category) = category_of_scheme(scheme) else {
+            continue;
+        };
+        let end = line[searched..]
+            .find(ends_url)
+            .map(|end| searched + end)
+            .unwrap_or(line.len());
+        let url = line[start..end].trim_end_matches(['.', ',', ';', ')', ']', '}']);
+        searched = end;
+        let (url, partial) = before_placeholder(url);
+        let authority = url[separator - start + 3..]
+            .split(['/', '?', '#'])
+            .next()
+            .unwrap_or_default();
+        let host = authority.rsplit('@').next().unwrap_or(authority);
+        let host = host.split(':').next().unwrap_or(host);
+        if SCHEMA_HOSTS.contains(&host.to_ascii_lowercase().as_str()) {
+            continue;
+        }
+        if host.is_empty() && !partial {
+            continue;
+        }
+        found.push((category, url.to_string(), partial));
+    }
+    // jdbc:oracle:thin:@host:1521:sid has no `://`.
+    let mut searched = 0;
+    while let Some(position) = line[searched..].find("jdbc:") {
+        let start = searched + position;
+        let end = line[start..]
+            .find(ends_url)
+            .map(|end| start + end)
+            .unwrap_or(line.len());
+        searched = end;
+        let url = line[start..end].trim_end_matches(['.', ',', ';', ')']);
+        if url.contains("://") || url.len() <= "jdbc:".len() {
+            continue;
+        }
+        let (url, partial) = before_placeholder(url);
+        found.push((Category::Database, url.to_string(), partial));
+    }
+    found
+}
+
+/// True for `Server=db;Database=app;…`: several `key=value` pairs joined by
+/// `;`, one of which names where to connect.
+fn is_connection_string(value: &str) -> bool {
+    let pairs = value
+        .split(';')
+        .filter_map(|pair| pair.split_once('='))
+        .map(|(key, _)| key.trim().to_ascii_lowercase())
+        .collect::<Vec<_>>();
+    const PLACES: [&str; 14] = [
+        "server",
+        "data source",
+        "datasource",
+        "host",
+        "hostname",
+        "addr",
+        "address",
+        "endpoint",
+        "accountname",
+        "network address",
+        "dsn",
+        "uri",
+        "url",
+        "provider",
+    ];
+    pairs.len() >= 2 && pairs.iter().any(|key| PLACES.contains(&key.as_str()))
+}
+
+fn category_of_connection_string(value: &str) -> Category {
+    let value = value.to_ascii_lowercase();
+    if value.contains("sb://")
+        || value.contains("sharedaccesskeyname")
+        || value.contains("servicebus")
+    {
+        Category::Queue
+    } else if value.contains("accountname=") || value.contains("core.windows.net") {
+        Category::Cloud
+    } else if value.contains("smtp") {
+        Category::Mail
+    } else {
+        Category::Database
+    }
+}
+
+/// The category a key gives to a bare host name, or `None` when the key
+/// does not name a place.
+fn category_of_host_key(key: &str) -> Option<Category> {
+    let key = key.to_ascii_lowercase();
+    let last = key
+        .rsplit(['.', '_', '-', ':'])
+        .next()
+        .unwrap_or(key.as_str());
+    const PLACES: [&str; 14] = [
+        "host", "hostname", "server", "servers", "endpoint", "broker", "brokers", "addr",
+        "address", "url", "uri", "dsn", "hosts", "nodes",
+    ];
+    if !PLACES.contains(&last) {
+        return None;
+    }
+    let has = |words: &[&str]| words.iter().any(|word| key.contains(word));
+    Some(if has(&["smtp", "mail", "imap", "pop3"]) {
+        Category::Mail
+    } else if has(&[
+        "kafka",
+        "amqp",
+        "rabbit",
+        "broker",
+        "bootstrap",
+        "mqtt",
+        "nats",
+        "queue",
+        "jms",
+    ]) {
+        Category::Queue
+    } else if has(&["ftp", "ssh", "sftp", "smb"]) {
+        Category::FileTransfer
+    } else if has(&["ldap", "grpc", "rpc"]) {
+        Category::Rpc
+    } else if has(&[
+        "db",
+        "database",
+        "sql",
+        "postgres",
+        "pg",
+        "mongo",
+        "redis",
+        "oracle",
+        "jdbc",
+        "datasource",
+        "elastic",
+        "cassandra",
+        "cache",
+    ]) {
+        Category::Database
+    } else if has(&["http", "api", "rest", "web", "proxy"]) {
+        Category::Http
+    } else {
+        Category::Socket
+    })
+}
+
+/// True for a host name or address, with an optional port.
+fn is_host(value: &str) -> bool {
+    let host = value.rsplit_once(':').map_or(value, |(host, port)| {
+        if port.chars().all(|character| character.is_ascii_digit()) {
+            host
+        } else {
+            value
+        }
+    });
+    let plain = !host.is_empty()
+        && host.chars().all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '.' | '-' | '_')
+        });
+    let listens = matches!(host, "0.0.0.0" | "true" | "false" | "null" | "none");
+    let named = host.contains('.')
+        && host
+            .chars()
+            .any(|character| character.is_ascii_alphabetic());
+    let address =
+        host.split('.').count() == 4 && host.split('.').all(|part| part.parse::<u8>().is_ok());
+    plain && !listens && (named || address || host == "localhost")
+}
+
+fn unquote(value: &str) -> &str {
+    let value = value.trim().trim_end_matches(',').trim();
+    for quote in ['"', '\''] {
+        if let Some(inner) = value
+            .strip_prefix(quote)
+            .and_then(|rest| rest.strip_suffix(quote))
+        {
+            return inner;
+        }
+    }
+    // A comment after an unquoted YAML or properties value.
+    match value.find(" #") {
+        Some(position) => value[..position].trim_end(),
+        None => value,
+    }
+}
+
+/// The value of the attribute `name` of an XML tag written on this line.
+fn attribute<'l>(line: &'l str, name: &str) -> Option<&'l str> {
+    let mut searched = 0;
+    while let Some(position) = line[searched..].find(name) {
+        let start = searched + position;
+        searched = start + name.len();
+        let boundary = start == 0
+            || line[..start].ends_with(|before: char| before.is_whitespace() || before == '<');
+        let rest = line[searched..].trim_start();
+        if !boundary || !rest.starts_with('=') {
+            continue;
+        }
+        let rest = rest[1..].trim_start();
+        let quote = rest
+            .chars()
+            .next()
+            .filter(|quote| matches!(quote, '"' | '\''))?;
+        let inner = &rest[1..];
+        return Some(&inner[..inner.find(quote)?]);
+    }
+    None
+}
+
+/// The key and the value a line sets, when it sets one.
+fn pair(line: &str) -> Option<(String, &str)> {
+    let trimmed = line.trim();
+    if trimmed.starts_with('<') {
+        let key = attribute(trimmed, "name").or_else(|| attribute(trimmed, "key"))?;
+        let value =
+            attribute(trimmed, "connectionString").or_else(|| attribute(trimmed, "value"))?;
+        return Some((key.to_string(), value));
+    }
+    let trimmed = trimmed.strip_prefix("export ").unwrap_or(trimmed);
+    let trimmed = trimmed.strip_prefix("- ").unwrap_or(trimmed);
+    let position = trimmed.find(['=', ':'])?;
+    // The `:` of `https://…` separates nothing.
+    if trimmed[position..].starts_with("://") {
+        return None;
+    }
+    let key = trimmed[..position].trim().trim_matches(['"', '\'']);
+    let valid = !key.is_empty()
+        && key.len() <= 120
+        && !key.contains(char::is_whitespace)
+        && !key.starts_with(['{', '[', '<']);
+    valid.then(|| (key.to_string(), unquote(&trimmed[position + 1..])))
+}
+
+fn is_comment(line: &str) -> bool {
+    let line = line.trim_start();
+    ["#", "//", ";", "--", "<!--", "REM ", "rem "]
+        .iter()
+        .any(|mark| line.starts_with(mark))
+}
+
+fn line_number(position: usize) -> u32 {
+    u32::try_from(position + 1).unwrap_or(u32::MAX)
+}
+
+/// Adds the full names of the keys of a JSON document: `A:B:C`.
+fn flatten(value: &serde_json::Value, path: &str, text: &str, settings: &mut Vec<Setting>) {
+    match value {
+        serde_json::Value::Object(members) => {
+            for (name, member) in members {
+                let path = if path.is_empty() {
+                    name.clone()
+                } else {
+                    format!("{path}:{name}")
+                };
+                flatten(member, &path, text, settings);
+            }
+        }
+        serde_json::Value::String(value) if path.contains(':') => {
+            // The line is that of the first place the member name appears.
+            let name = path.rsplit(':').next().unwrap_or(path);
+            let quoted = format!("\"{name}\"");
+            let line = text
+                .lines()
+                .position(|line| line.contains(&quoted))
+                .map(line_number)
+                .unwrap_or(1);
+            settings.push(Setting {
+                line,
+                key: path.to_string(),
+                value: value.clone(),
+            });
+        }
+        _ => {}
+    }
+}
+
+/// Adds the settings of a .NET configuration file under the names code
+/// uses for them.
+fn dotnet_settings(text: &str, settings: &mut Vec<Setting>) {
+    let Ok(document) = roxmltree::Document::parse(text) else {
+        return;
+    };
+    for node in document
+        .descendants()
+        .filter(|node| node.has_tag_name("add"))
+    {
+        let section = node
+            .parent()
+            .map(|parent| parent.tag_name().name().to_string());
+        let line = document.text_pos_at(node.range().start).row;
+        let setting = match section.as_deref() {
+            Some("connectionStrings") => node
+                .attribute("name")
+                .zip(node.attribute("connectionString"))
+                .map(|(name, value)| (format!("ConnectionStrings:{name}"), value)),
+            Some("appSettings") => node
+                .attribute("key")
+                .zip(node.attribute("value"))
+                .map(|(key, value)| (key.to_string(), value)),
+            _ => None,
+        };
+        if let Some((key, value)) = setting {
+            settings.push(Setting {
+                line,
+                key,
+                value: value.to_string(),
+            });
+        }
+    }
+}
+
+/// Reads the destinations and the settings of one configuration file.
+pub(crate) fn read(path: &str, text: &str) -> Read {
+    let lowered = path.to_ascii_lowercase();
+    let nested = lowered.ends_with(".yml") || lowered.ends_with(".yaml");
+    // The keys a YAML line is nested under, each with its indentation.
+    let mut parents: Vec<(usize, String)> = Vec::new();
+    let mut read = Read::default();
+    for (position, line) in text.lines().enumerate() {
+        if is_comment(line) {
+            continue;
+        }
+        let line_number = line_number(position);
+        let mut set = pair(line);
+        if nested && let Some((key, value)) = &mut set {
+            let indent = line.len() - line.trim_start().len();
+            parents.retain(|(depth, _)| *depth < indent);
+            let own = key.clone();
+            let path = parents.iter().map(|(_, parent)| parent.as_str());
+            *key = path.chain([own.as_str()]).collect::<Vec<_>>().join(".");
+            if value.is_empty() {
+                parents.push((indent, own));
+            }
+        }
+        let key = set
+            .as_ref()
+            .map(|(key, _)| key.as_str())
+            .unwrap_or_default();
+        let lowered = key.to_ascii_lowercase();
+        if lowered.starts_with("xmlns") || lowered.contains("schema") || lowered == "doctype" {
+            continue;
+        }
+        let mut add = |category: Category, shape: &'static str, value: &str, partial: bool| {
+            read.found.push(Found {
+                line: line_number,
+                category,
+                shape,
+                key: key.to_string(),
+                value: value.to_string(),
+                partial,
+            });
+        };
+        match &set {
+            Some((_, value)) if is_connection_string(value) => {
+                let (value, partial) = before_placeholder(value);
+                add(
+                    category_of_connection_string(value),
+                    "connection-string",
+                    value,
+                    partial,
+                );
+            }
+            _ => {
+                let urls = urls(line);
+                for (category, url, partial) in &urls {
+                    add(*category, "url", url, *partial);
+                }
+                if let Some((key, value)) = &set
+                    && urls.is_empty()
+                    && let Some(category) = category_of_host_key(key)
+                {
+                    // A list of brokers or nodes names several hosts.
+                    for host in value
+                        .split(',')
+                        .map(|host| unquote(host).trim_matches(['[', ']', ' ']))
+                    {
+                        if is_host(host) {
+                            add(category, "host", host, false);
+                        }
+                    }
+                }
+            }
+        }
+        if let Some((key, value)) = set
+            && !value.is_empty()
+        {
+            read.settings.push(Setting {
+                line: line_number,
+                key,
+                value: value.to_string(),
+            });
+        }
+    }
+
+    if lowered.ends_with(".json") {
+        if let Ok(document) = serde_json::from_str::<serde_json::Value>(text) {
+            flatten(&document, "", text, &mut read.settings);
+        }
+    } else if lowered.ends_with(".config") {
+        dotnet_settings(text, &mut read.settings);
+    }
+    read
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn found(path: &str, text: &str) -> Vec<String> {
+        read(path, text)
+            .found
+            .iter()
+            .map(|found| {
+                let partial = if found.partial { "…" } else { "" };
+                format!(
+                    "{} {} {} {}={}{partial}",
+                    found.line,
+                    found.category.name(),
+                    found.shape,
+                    found.key,
+                    found.value
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn urls_are_found_with_their_key_and_category() {
+        assert_eq!(
+            found(
+                ".env",
+                "# API_URL=https://old.example.com\n\
+                 API_URL=https://api.example.com/v1\n\
+                 export DATABASE_URL=\"postgres://app:secret@db.internal:5432/orders\"\n\
+                 BROKER=amqps://mq.internal:5671/vhost\n\
+                 DEBUG=true\n"
+            ),
+            [
+                "2 http url API_URL=https://api.example.com/v1",
+                "3 database url DATABASE_URL=postgres://app:secret@db.internal:5432/orders",
+                "4 queue url BROKER=amqps://mq.internal:5671/vhost",
+            ]
+        );
+    }
+
+    #[test]
+    fn jdbc_urls_are_databases_with_or_without_slashes() {
+        assert_eq!(
+            found(
+                "application.properties",
+                "spring.datasource.url=jdbc:postgresql://db.internal:5432/app\n\
+                 legacy.url = jdbc:oracle:thin:@ora.internal:1521:ORCL\n"
+            ),
+            [
+                "1 database url spring.datasource.url=jdbc:postgresql://db.internal:5432/app",
+                "2 database url legacy.url=jdbc:oracle:thin:@ora.internal:1521:ORCL",
+            ]
+        );
+    }
+
+    #[test]
+    fn yaml_and_json_values_are_read_without_their_quotes() {
+        assert_eq!(
+            found(
+                "application.yml",
+                "spring:\n  mail:\n    host: smtp.internal\n  kafka:\n    bootstrap-servers: \"k1.internal:9092, k2.internal:9092\"\n\
+                 service:\n  url: 'https://billing.internal/api'  \n  port: 8080\n  name: billing.core\n"
+            ),
+            [
+                "3 mail host spring.mail.host=smtp.internal",
+                "5 queue host spring.kafka.bootstrap-servers=k1.internal:9092",
+                "5 queue host spring.kafka.bootstrap-servers=k2.internal:9092",
+                "7 http url service.url=https://billing.internal/api",
+            ]
+        );
+        assert_eq!(
+            found(
+                "appsettings.json",
+                "{\n  \"ConnectionStrings\": {\n    \"Default\": \"Server=db.internal;Database=app;User Id=sa;Password=secret;\"\n  },\n  \"Smtp\": { \"Host\": \"mail.internal\" },\n  \"AllowedHosts\": \"*\"\n}\n"
+            ),
+            [
+                "3 database connection-string Default=Server=db.internal;Database=app;User Id=sa;Password=secret;"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_host_is_reported_only_under_a_key_that_names_a_place() {
+        assert_eq!(
+            found(
+                "app.ini",
+                "[mail]\nsmtp_host = mail.internal\n[db]\ndb.host=10.0.0.12:5432\nversion = 1.2.3\nserver.address=0.0.0.0\nREDIS_HOST=localhost\nmodule = app.core.main\n"
+            ),
+            [
+                "2 mail host smtp_host=mail.internal",
+                "4 database host db.host=10.0.0.12:5432",
+                "7 database host REDIS_HOST=localhost",
+            ]
+        );
+    }
+
+    #[test]
+    fn dotnet_configuration_files_are_read_tag_by_tag() {
+        let text = "<?xml version=\"1.0\"?>\n<configuration xmlns:xdt=\"http://schemas.microsoft.com/XML-Document-Transform\">\n  <connectionStrings>\n    <add name=\"Main\" connectionString=\"Data Source=sql.internal;Initial Catalog=app;Integrated Security=True\" />\n  </connectionStrings>\n  <appSettings>\n    <add key=\"ApiBase\" value=\"https://api.internal/\" />\n  </appSettings>\n</configuration>\n";
+        assert_eq!(
+            found("web.config", text),
+            [
+                "4 database connection-string Main=Data Source=sql.internal;Initial Catalog=app;Integrated Security=True",
+                "7 http url ApiBase=https://api.internal/",
+            ]
+        );
+        let settings = read("web.config", text).settings;
+        assert!(settings.contains(&Setting {
+            line: 4,
+            key: "ConnectionStrings:Main".to_string(),
+            value:
+                "Data Source=sql.internal;Initial Catalog=app;Integrated Security=True".to_string(),
+        }));
+        assert!(
+            settings
+                .iter()
+                .any(|setting| setting.key == "ApiBase" && setting.line == 7)
+        );
+    }
+
+    #[test]
+    fn json_keys_are_also_known_by_their_full_name() {
+        let settings = read(
+            "appsettings.json",
+            "{\n  \"ConnectionStrings\": {\n    \"Default\": \"Server=db;Database=app;\"\n  }\n}\n",
+        )
+        .settings;
+        assert!(settings.contains(&Setting {
+            line: 3,
+            key: "ConnectionStrings:Default".to_string(),
+            value: "Server=db;Database=app;".to_string(),
+        }));
+    }
+
+    #[test]
+    fn placeholders_make_a_destination_partial() {
+        assert_eq!(
+            found(
+                "docker-compose.yml",
+                "      API: https://${API_HOST}/v1\n      DB: postgres://db.internal/${NAME}\n"
+            ),
+            [
+                "1 http url API=https://…",
+                "2 database url DB=postgres://db.internal/…",
+            ]
+        );
+    }
+
+    #[test]
+    fn schemas_and_local_schemes_are_not_destinations() {
+        assert!(
+            found(
+                "settings.yaml",
+                "$schema: https://json-schema.org/draft/2020-12/schema\nxmlns: http://www.w3.org/2001/XMLSchema\nlog: file:///var/log/app.log\nicon: classpath://icons/app.png\n"
+            )
+            .is_empty()
+        );
+    }
+}

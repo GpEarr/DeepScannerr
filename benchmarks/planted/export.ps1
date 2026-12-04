@@ -1,0 +1,36 @@
+# Planted external calls: PowerShell.
+$Api = 'https://api.example.com'
+$BackupHost = 'backup.example.com'
+
+$orders = Invoke-RestMethod -Uri "$Api/orders" -Method Get # EXPECT http
+Invoke-WebRequest -Uri 'https://downloads.example.com/tools/latest.zip' -OutFile "$env:TEMP\tools.zip" # EXPECT http
+iwr https://api.example.com/health -UseBasicParsing | Out-Null # EXPECT http
+
+$client = New-Object System.Net.WebClient # ALLOW @webclient
+$client.DownloadFile('https://legacy.example.com/export.csv', "$env:TEMP\export.csv") # EXPECT http @webclient
+
+Invoke-Sqlcmd -ServerInstance 'sql.example.com' -Database 'Orders' -Query 'SELECT COUNT(*) FROM Orders' # EXPECT database
+
+$connection = New-Object System.Data.SqlClient.SqlConnection('Server=sql.example.com;Database=Orders;Integrated Security=true') # EXPECT database @ado
+$connection.Open() # ALLOW @ado
+
+$session = New-PSSession -ComputerName $BackupHost # EXPECT file_transfer
+Invoke-Command -ComputerName 'app01.example.com' -ScriptBlock { Restart-Service Orders } # EXPECT file_transfer
+
+Get-WmiObject -Class Win32_Service -ComputerName 'app01.example.com' # EXPECT rpc
+Get-CimInstance -ClassName Win32_OperatingSystem -ComputerName $BackupHost # EXPECT rpc
+
+Test-NetConnection -ComputerName 'cache.example.com' -Port 6379 # EXPECT socket
+$tcp = New-Object System.Net.Sockets.TcpClient('cache.example.com', 6379) # EXPECT socket
+
+Start-Process -FilePath 'robocopy.exe' -ArgumentList 'C:\Orders', 'D:\Backup', '/MIR' -Wait # EXPECT process
+
+Send-MailMessage -SmtpServer 'smtp.example.com' -From 'orders@example.com' -To 'ops@example.com' -Subject 'Orders export' # EXPECT mail
+
+Install-Module -Name SqlServer -Repository PSGallery -Force # EXPECT http
+Write-S3Object -BucketName 'example-backups' -File "$env:TEMP\export.csv" # EXPECT cloud
+az storage blob upload --account-name examplebackups --container-name orders --file "$env:TEMP\export.csv" # EXPECT cloud
+
+# Nothing below talks to anything outside the program.
+Write-Host "Use Invoke-WebRequest to fetch the report by hand"
+Get-ChildItem -Path 'C:\Orders' | Sort-Object Length

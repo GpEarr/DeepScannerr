@@ -1,0 +1,14 @@
+7 class Service
+8 method call
+14 function top
+1 import os
+1 import requests
+2 import urllib.request
+3 import http
+4 import smtplib
+5 import .
+9 call requests.get(~"https://api.example.com/users", timeout=?)
+10 call requests.Session()
+11 call ~requests.Session.post(url="https://x.example.com/"…)
+12 call urllib.request.urlopen(env:TARGET)
+13 call subprocess.run("git status")

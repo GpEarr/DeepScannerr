@@ -1,0 +1,108 @@
+# ----------------------------------------------------------------- COBOL
+#
+# A COBOL rule names statements as they are read, compared without regard to
+# case: `EXEC SQL` with the first word of the statement, `EXEC CICS` with the
+# command, `EXEC DLI`, and `CALL` with the name of the program. The options
+# of a CICS command are its arguments, named in lower case: `keyword` names
+# the one that holds the destination. The items after `USING` are the
+# arguments of a `CALL`, counted from 0.
+
+[[rule]]
+id = "cobol-embedded-sql"
+languages = ["cobol"]
+category = "database"
+library = "embedded SQL"
+call = [
+  { names = ["EXEC SQL CONNECT"], argument = 0 },
+  { names = ["EXEC SQL SELECT", "EXEC SQL INSERT", "EXEC SQL UPDATE", "EXEC SQL DELETE", "EXEC SQL MERGE", "EXEC SQL OPEN", "EXEC SQL FETCH", "EXEC SQL CLOSE", "EXEC SQL CALL", "EXEC SQL COMMIT", "EXEC SQL ROLLBACK", "EXEC SQL EXECUTE", "EXEC SQL PREPARE", "EXEC SQL DESCRIBE", "EXEC SQL SET", "EXEC SQL LOCK", "EXEC SQL TRUNCATE", "EXEC SQL CREATE", "EXEC SQL DROP", "EXEC SQL ALTER", "EXEC SQL GRANT", "EXEC SQL REVOKE", "EXEC SQL SAVEPOINT", "EXEC SQL RELEASE", "EXEC SQL VALUES", "EXEC SQL WITH", "EXEC SQL ALLOCATE", "EXEC SQL ASSOCIATE", "EXEC SQL DISCONNECT"] },
+]
+
+[[rule]]
+id = "cobol-db2-attachment"
+languages = ["cobol"]
+category = "database"
+library = "Db2 attachment facility"
+call = [
+  { names = ["CALL DSNALI", "CALL DSNRLI", "CALL DSNELI", "CALL DSNCLI", "CALL DSNHLI"] },
+]
+
+[[rule]]
+id = "cobol-ims"
+languages = ["cobol"]
+category = "database"
+library = "IMS DL/I"
+call = [
+  { names = ["EXEC DLI", "CALL CBLTDLI", "CALL AIBTDLI", "CALL CEETDLI", "CALL AERTDLI"] },
+]
+
+[[rule]]
+id = "cobol-cics-file"
+languages = ["cobol"]
+category = "database"
+library = "CICS file control"
+call = [
+  { names = ["EXEC CICS READ", "EXEC CICS WRITE", "EXEC CICS REWRITE", "EXEC CICS DELETE", "EXEC CICS STARTBR", "EXEC CICS READNEXT", "EXEC CICS READPREV", "EXEC CICS RESETBR", "EXEC CICS ENDBR", "EXEC CICS UNLOCK"], keyword = ["file", "dataset"] },
+]
+
+[[rule]]
+id = "cobol-cics-queue"
+languages = ["cobol"]
+category = "queue"
+library = "CICS temporary storage and transient data"
+call = [
+  { names = ["EXEC CICS WRITEQ TS", "EXEC CICS READQ TS", "EXEC CICS DELETEQ TS", "EXEC CICS WRITEQ TD", "EXEC CICS READQ TD", "EXEC CICS DELETEQ TD", "EXEC CICS WRITEQ", "EXEC CICS READQ", "EXEC CICS DELETEQ"], keyword = ["queue", "qname"] },
+]
+
+[[rule]]
+id = "cobol-cics-start"
+languages = ["cobol"]
+category = "rpc"
+library = "CICS transaction started"
+call = [
+  { names = ["EXEC CICS START"], keyword = ["transid"] },
+]
+
+[[rule]]
+id = "cobol-cics-remote"
+languages = ["cobol"]
+category = "rpc"
+library = "CICS command sent to another system"
+call = [
+  { names = ["EXEC CICS SYSID"], keyword = ["sysid"] },
+]
+
+[[rule]]
+id = "cobol-cics-web"
+languages = ["cobol"]
+category = "http"
+library = "CICS web support"
+call = [
+  { names = ["EXEC CICS WEB OPEN", "EXEC CICS WEB SEND", "EXEC CICS WEB CONVERSE", "EXEC CICS WEB RECEIVE", "EXEC CICS INVOKE SERVICE", "EXEC CICS INVOKE WEBSERVICE"], keyword = ["host", "uri", "urimap", "service", "webservice", "path"] },
+]
+
+[[rule]]
+id = "cobol-mq"
+languages = ["cobol"]
+category = "queue"
+library = "IBM MQ"
+call = [
+  { names = ["CALL MQCONN", "CALL MQCONNX", "CALL MQOPEN", "CALL MQPUT", "CALL MQPUT1", "CALL MQGET", "CALL MQSUB", "CALL MQCB", "CALL MQCLOSE", "CALL MQDISC"] },
+]
+
+[[rule]]
+id = "cobol-socket"
+languages = ["cobol"]
+category = "socket"
+library = "TCP/IP sockets"
+call = [
+  { names = ["CALL EZASOKET", "CALL EZACICAL"] },
+]
+
+[[rule]]
+id = "cobol-process"
+languages = ["cobol"]
+category = "process"
+library = "operating system command"
+call = [
+  { names = ["CALL SYSTEM", "CALL CBL_EXEC_RUN_UNIT", "CALL C$SYSTEM"], argument = 0 },
+]

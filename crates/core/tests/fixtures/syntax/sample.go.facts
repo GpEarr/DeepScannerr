@@ -1,0 +1,15 @@
+1 module main
+12 struct Server
+13 interface Doer
+15 method Run
+24 function main
+4 import database/sql
+5 import net/http
+6 import github.com/jackc/pgx/v5
+7 import github.com/lib/pq
+16 call net/http.Get(~"https://api.example.com/v1/"…)
+17 call net/http.Client()
+18 call ~net/http.Client.Do(?)
+20 call database/sql.Open("postgres", env:DSN)
+20 call os.Getenv("DSN")
+21 call github.com/jackc/pgx/v5.Connect(?, "postgres://u:p@h/db")

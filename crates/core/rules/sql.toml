@@ -1,0 +1,72 @@
+# ------------------------------------------------------------------- SQL
+#
+# A SQL rule names keyword sequences, compared without regard to case. The
+# arguments of a match are the strings that follow it in the same statement:
+# `argument` counts the ones with no word before them, `keyword` names the
+# word that comes before the string, in lower case.
+
+[[rule]]
+id = "sql-remote-data"
+languages = ["sql"]
+category = "database"
+library = "linked server or remote query"
+call = [
+  { names = ["OPENROWSET", "OPENDATASOURCE"], argument = 1 },
+  { names = ["OPENQUERY", "DBLINK", "DBLINK_CONNECT", "DBLINK_EXEC", "DBLINK_CONNECT_U"], argument = 0 },
+  { names = ["SP_ADDLINKEDSERVER", "SP_ADDLINKEDSRVLOGIN", "SP_SERVEROPTION"], keyword = ["@datasrc", "@server", "@rmtsrvname"], argument = 0 },
+  { names = ["CREATE DATABASE LINK", "CREATE PUBLIC DATABASE LINK", "CREATE SHARED DATABASE LINK"], keyword = ["using"] },
+  { names = ["CREATE SERVER", "CREATE FOREIGN DATA WRAPPER", "CREATE USER MAPPING", "CREATE FOREIGN TABLE", "IMPORT FOREIGN SCHEMA", "CREATE SUBSCRIPTION", "CREATE PUBLICATION"], keyword = ["host", "connection", "dbname"] },
+  { names = ["CREATE EXTERNAL DATA SOURCE", "CREATE EXTERNAL TABLE", "CREATE EXTERNAL FILE FORMAT", "CREATE DATABASE SCOPED CREDENTIAL", "CREATE CREDENTIAL"], keyword = ["location", "identity"] },
+  { names = ["CREATE NICKNAME", "CATALOG TCPIP NODE"], argument = 0 },
+]
+
+[[rule]]
+id = "sql-http"
+languages = ["sql"]
+category = "http"
+library = "HTTP from the database"
+call = [
+  { names = ["UTL_HTTP.REQUEST", "UTL_HTTP.REQUEST_PIECES", "UTL_HTTP.BEGIN_REQUEST", "HTTPURITYPE", "HTTPURITYPE.CREATEURI", "APEX_WEB_SERVICE.MAKE_REST_REQUEST", "APEX_WEB_SERVICE.MAKE_REQUEST", "HTTP_GET", "HTTP_POST", "NET.HTTP_GET", "NET.HTTP_POST", "URL_GET", "SYS_HTTP_REQUEST"], argument = 0, keyword = ["p_url", "url"] },
+  { names = ["SP_INVOKE_EXTERNAL_REST_ENDPOINT"], keyword = ["@url"], argument = 0 },
+  { names = ["SP_OAMETHOD"], argument = 2 },
+  { names = ["SP_OACREATE", "UTL_INADDR.GET_HOST_ADDRESS", "UTL_INADDR.GET_HOST_NAME", "DBMS_NETWORK_ACL_ADMIN.CREATE_ACL", "DBMS_NETWORK_ACL_ADMIN.ASSIGN_ACL", "DBMS_NETWORK_ACL_ADMIN.APPEND_HOST_ACE", "DBMS_LDAP.INIT"], argument = 0, keyword = ["host"] },
+]
+
+[[rule]]
+id = "sql-process"
+languages = ["sql"]
+category = "process"
+library = "operating system command from the database"
+call = [
+  { names = ["XP_CMDSHELL", "SP_EXECUTE_EXTERNAL_SCRIPT", "DBMS_SCHEDULER.CREATE_JOB", "DBMS_SCHEDULER.CREATE_PROGRAM", "SYS_EXEC", "SYS_EVAL", "COPY_PROGRAM"], argument = 0, keyword = ["@script", "job_action", "program_action", "@command"] },
+  { names = ["CREATE ASSEMBLY", "CREATE EXTENSION", "CREATE LIBRARY", "CREATE OR REPLACE LIBRARY", "CREATE OR REPLACE AND COMPILE JAVA", "LOAD_EXTENSION", "LOAD_FILE", "XP_REGREAD", "XP_REGWRITE", "XP_DIRTREE", "XP_FILEEXIST", "XP_SUBDIRS"], keyword = ["from", "as"], argument = 0 },
+]
+
+[[rule]]
+id = "sql-mail"
+languages = ["sql"]
+category = "mail"
+library = "mail from the database"
+call = [
+  { names = ["UTL_SMTP.OPEN_CONNECTION", "UTL_SMTP.CONNECTION"], argument = 0, keyword = ["host"] },
+  { names = ["SP_SEND_DBMAIL", "XP_SENDMAIL", "UTL_MAIL.SEND", "APEX_MAIL.SEND", "SYSMAIL_ADD_ACCOUNT_SP"], keyword = ["@recipients", "recipients", "p_to", "@mailserver_name"] },
+]
+
+[[rule]]
+id = "sql-socket"
+languages = ["sql"]
+category = "socket"
+library = "network access from the database"
+call = [
+  { names = ["UTL_TCP.OPEN_CONNECTION"], argument = 0, keyword = ["remote_host"] },
+]
+
+[[rule]]
+id = "sql-file-transfer"
+languages = ["sql"]
+category = "file_transfer"
+library = "bulk load or unload"
+call = [
+  { names = ["BULK INSERT"], keyword = ["from"] },
+  { names = ["LOAD DATA INFILE", "LOAD DATA LOCAL INFILE", "INTO OUTFILE", "INTO DUMPFILE", "UTL_FILE.FOPEN", "CREATE DIRECTORY", "CREATE OR REPLACE DIRECTORY", "BACKUP DATABASE", "RESTORE DATABASE", "BACKUP LOG", "COPY INTO", "UNLOAD", "CREATE STAGE", "CREATE OR REPLACE STAGE"], argument = 0, keyword = ["disk", "url", "to", "from", "as"] },
+]

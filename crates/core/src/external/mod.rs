@@ -1,0 +1,634 @@
+//! What a program declares, imports and reaches outside itself.
+//!
+//! Source files are parsed (see [`crate::syntax`]) and their calls compared
+//! with the rule [`Catalog`]; configuration files are searched for URLs,
+//! connection strings and host names. A destination that code reads from an
+//! environment variable or a configuration key is looked up among the keys
+//! the configuration files set.
+//!
+//! Every destination is redacted before it is kept: no password, token or
+//! key found here reaches the scan result.
+
+use std::collections::{HashMap, HashSet};
+use std::fs;
+use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
+
+use serde::{Deserialize, Serialize};
+
+pub mod catalog;
+mod config;
+mod destination;
+pub(crate) mod redact;
+
+pub use catalog::{CallRule, Catalog, CatalogError, Category, Find, Rule};
+pub use destination::DestinationState;
+
+use crate::cache::{self, Cache, CacheUse};
+use crate::calls::{self, FileCalls, Invocation};
+use crate::discovery::{DiscoveredFile, FileKind, Format, Warning};
+use crate::entrypoints::{self, Found};
+use crate::syntax::flow::Flow;
+use crate::syntax::{self, MAX_SOURCE_BYTES, SymbolKind, Value};
+
+/// What shows that a file reaches outside.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Evidence {
+    /// A call that a rule names.
+    Call,
+    /// An import of a library a rule names, with none of its calls found.
+    Import,
+    /// A destination written in a configuration file.
+    Configuration,
+}
+
+impl Evidence {
+    pub fn name(self) -> &'static str {
+        match self {
+            Evidence::Call => "call",
+            Evidence::Import => "import",
+            Evidence::Configuration => "configuration",
+        }
+    }
+}
+
+/// Whether a fact was read as written or worked out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Origin {
+    Extracted,
+    Inferred,
+}
+
+impl Origin {
+    pub fn name(self) -> &'static str {
+        match self {
+            Origin::Extracted => "extracted",
+            Origin::Inferred => "inferred",
+        }
+    }
+}
+
+/// A point where the program communicates with something outside itself.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct ExternalCall {
+    pub file: String,
+    pub line: u32,
+    pub category: Category,
+    /// The library used, as the rule names it.
+    pub library: String,
+    /// The `id` of the rule that recognised it.
+    pub rule: String,
+    pub evidence: Evidence,
+    /// What is called, the module imported, or the configuration key.
+    pub symbol: String,
+    /// URL, host, connection string or command, with secrets replaced by
+    /// `***`. `None` when it is computed at run time.
+    pub destination: Option<String>,
+    pub destination_state: DestinationState,
+    /// `inferred` when a name or a value was followed through the file or
+    /// through a configuration file to get here.
+    pub origin: Origin,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+}
+
+/// Something a source file declares.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct Symbol {
+    pub file: String,
+    pub line: u32,
+    pub kind: SymbolKind,
+    pub name: String,
+    /// The last line of the declaration; `line` when it is not known.
+    pub end_line: u32,
+    /// The type a function or a method belongs to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub container: Option<String>,
+    /// The types a class is declared to extend, named as the file names
+    /// them through its imports.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bases: Vec<String>,
+}
+
+/// A module, package or file that a source file imports.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct Import {
+    pub file: String,
+    pub line: u32,
+    pub module: String,
+}
+
+/// A file found by discovery and left out of the analysis.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+pub struct SkippedFile {
+    pub file: String,
+    pub reason: String,
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct Analysis {
+    /// How much of the analysis came from the cache.
+    pub reuse: CacheUse,
+    pub skipped_files: Vec<SkippedFile>,
+    pub symbols: Vec<Symbol>,
+    pub imports: Vec<Import>,
+    pub external_calls: Vec<ExternalCall>,
+    /// The calls of each source file whose calls are linked.
+    pub calls: Vec<FileCalls>,
+    /// The entrypoints each source file shows, before their functions are
+    /// looked up.
+    pub entrypoints: Vec<(String, Vec<Found>)>,
+    /// The steps of the functions of each source file.
+    pub flows: Vec<(String, Vec<Flow>)>,
+    pub warnings: Vec<Warning>,
+}
+
+/// An external call whose destination may still be found in a setting.
+#[derive(Serialize, Deserialize)]
+struct Pending {
+    call: ExternalCall,
+    key: Option<String>,
+}
+
+struct Setting {
+    file: String,
+    setting: config::Setting,
+}
+
+/// What one file gave. For a source file it depends on nothing but the
+/// file, the catalog and this program, which is what lets it be kept from
+/// one scan to the next.
+#[derive(Default, Serialize, Deserialize)]
+struct FileResult {
+    /// Never kept: whether a file can be read is asked at every scan.
+    #[serde(skip)]
+    skipped: Option<SkippedFile>,
+    symbols: Vec<Symbol>,
+    imports: Vec<Import>,
+    /// The calls that may reach another function of the project.
+    #[serde(default)]
+    invocations: Vec<Invocation>,
+    /// Where the program is entered, as this file shows it.
+    #[serde(default)]
+    entrypoints: Vec<Found>,
+    /// The steps of each function of the file.
+    #[serde(default)]
+    flows: Vec<Flow>,
+    pending: Vec<Pending>,
+    /// Never kept: these are values of configuration files as written,
+    /// secrets included.
+    #[serde(skip)]
+    settings: Vec<Setting>,
+    warnings: Vec<Warning>,
+}
+
+/// Text of a file, whatever Unicode encoding it was saved in. Bytes that
+/// are not valid are replaced, never fatal: one odd character must not hide
+/// a whole file from an audit.
+pub(crate) fn decode(bytes: &[u8]) -> String {
+    let utf16 = |bytes: &[u8], read: fn([u8; 2]) -> u16| {
+        let units = bytes
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|pair| read(*pair))
+            .collect::<Vec<_>>();
+        String::from_utf16_lossy(&units)
+    };
+    match bytes {
+        [0xEF, 0xBB, 0xBF, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
+        [0xFF, 0xFE, rest @ ..] => utf16(rest, u16::from_le_bytes),
+        [0xFE, 0xFF, rest @ ..] => utf16(rest, u16::from_be_bytes),
+        _ => String::from_utf8_lossy(bytes).into_owned(),
+    }
+}
+
+/// Reads a file to analyse, or says why it is left out.
+pub(crate) fn load(root: &Path, path: &str) -> Result<Vec<u8>, SkippedFile> {
+    let full = root.join(path);
+    let skip = |reason: String| SkippedFile {
+        file: path.to_string(),
+        reason,
+    };
+    let size = fs::metadata(&full)
+        .map_err(|error| skip(error.to_string()))?
+        .len();
+    if size > MAX_SOURCE_BYTES {
+        return Err(skip(format!(
+            "larger than {} MiB",
+            MAX_SOURCE_BYTES / (1024 * 1024)
+        )));
+    }
+    fs::read(&full).map_err(|error| skip(error.to_string()))
+}
+
+fn source(
+    path: &str,
+    format: Format,
+    text: &str,
+    catalog: &Catalog,
+    patterns: &[String],
+) -> FileResult {
+    let facts = syntax::analyse(format, path, text, patterns);
+    let mut result = FileResult::default();
+    if let Some(line) = facts.error_line {
+        result.warnings.push(Warning {
+            message: format!(
+                "{path}: syntax not understood at line {line}; what the file declares and calls may be incomplete"
+            ),
+        });
+    }
+    for symbol in &facts.symbols {
+        result.symbols.push(Symbol {
+            file: path.to_string(),
+            line: symbol.line,
+            kind: symbol.kind,
+            name: symbol.name.clone(),
+            end_line: symbol.end_line,
+            container: symbol.container.clone(),
+            bases: symbol.bases.clone(),
+        });
+    }
+    if calls::covers(format) {
+        result.invocations = calls::invocations(&facts);
+    }
+    for import in &facts.imports {
+        result.imports.push(Import {
+            file: path.to_string(),
+            line: import.line,
+            module: import.module.clone(),
+        });
+    }
+
+    let ignore_case = matches!(
+        format,
+        Format::PowerShell | Format::Sql | Format::Cobol | Format::Jcl | Format::Csd
+    );
+    let mut matched = Vec::new();
+    for call in &facts.calls {
+        for found in catalog.matches(format, call, &facts.wildcards, &facts.imports) {
+            let rule = &catalog.rules()[found.rule];
+            let call_rule = &rule.calls[found.call];
+            // `git clone`: the first word belongs to the name.
+            let first = call.arguments.iter().find_map(|argument| {
+                match (&argument.name, &argument.value) {
+                    (None, Value::Text(text)) => Some(text.as_str()),
+                    _ => None,
+                }
+            });
+            let skip_first = first.is_some_and(|first| {
+                let spelled = catalog::fold(format, &format!("{} {first}", call.callee));
+                call_rule
+                    .names
+                    .iter()
+                    .any(|name| catalog::fold(format, name) == spelled)
+            });
+            let Some(destination) = destination::of_call(call, call_rule, ignore_case, skip_first)
+            else {
+                continue;
+            };
+            matched.push(found.rule);
+            let inferred = found.inferred || call.inferred || destination.inferred;
+            result.pending.push(Pending {
+                call: ExternalCall {
+                    file: path.to_string(),
+                    line: call.line,
+                    category: rule.category,
+                    library: rule.library.clone(),
+                    rule: rule.id.clone(),
+                    evidence: Evidence::Call,
+                    symbol: match (skip_first, first) {
+                        (true, Some(first)) => format!("{} {first}", call.callee),
+                        _ => call.callee.clone(),
+                    },
+                    destination: destination.text,
+                    destination_state: destination.state,
+                    origin: if inferred {
+                        Origin::Inferred
+                    } else {
+                        Origin::Extracted
+                    },
+                    detail: None,
+                },
+                key: destination.key,
+            });
+        }
+    }
+    let outgoing = result
+        .pending
+        .iter()
+        .map(|pending| pending.call.line)
+        .collect::<Vec<_>>();
+    result.entrypoints = entrypoints::detect(path, format, text, &facts, &outgoing);
+    result.flows = facts.flows;
+
+    // A library shown by a call needs no import to show it again, even when
+    // the call and the import are named by different rules.
+    let shown = matched
+        .iter()
+        .map(|&rule| &catalog.rules()[rule])
+        .map(|rule| (rule.category, rule.library.as_str()))
+        .collect::<Vec<_>>();
+    for (rule, import) in catalog.imported(format, &facts.imports, &matched) {
+        let rule = &catalog.rules()[rule];
+        if shown.contains(&(rule.category, rule.library.as_str())) {
+            continue;
+        }
+        result.pending.push(Pending {
+            call: ExternalCall {
+                file: path.to_string(),
+                line: import.line,
+                category: rule.category,
+                library: rule.library.clone(),
+                rule: rule.id.clone(),
+                evidence: Evidence::Import,
+                symbol: import.module.clone(),
+                destination: None,
+                destination_state: DestinationState::Unresolved,
+                origin: Origin::Extracted,
+                detail: Some(
+                    "imported; no call of the library was recognised in this file".to_string(),
+                ),
+            },
+            key: None,
+        });
+    }
+    result
+}
+
+fn configuration(path: &str, text: &str) -> FileResult {
+    let read = config::read(path, text);
+    let mut result = FileResult::default();
+    for found in read.found {
+        let destination = destination::tidy(&found.value);
+        result.pending.push(Pending {
+            call: ExternalCall {
+                file: path.to_string(),
+                line: found.line,
+                category: found.category,
+                library: "configuration".to_string(),
+                rule: format!("configuration-{}", found.shape),
+                evidence: Evidence::Configuration,
+                symbol: found.key,
+                destination: Some(destination),
+                destination_state: if found.partial {
+                    DestinationState::Partial
+                } else {
+                    DestinationState::Resolved
+                },
+                origin: Origin::Extracted,
+                detail: None,
+            },
+            key: None,
+        });
+    }
+    for setting in read.settings {
+        result.settings.push(Setting {
+            file: path.to_string(),
+            setting,
+        });
+    }
+    result
+}
+
+/// Runs `work` on every item, on as many threads as the machine offers, and
+/// returns the results in the order of the items. Each thread takes the
+/// next item not yet taken, so one slow file does not hold the others back.
+fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let threads = thread::available_parallelism()
+        .map_or(1, usize::from)
+        .min(items.len().max(1));
+    let next = AtomicUsize::new(0);
+    let (work, next) = (&work, &next);
+    let mut done = thread::scope(|scope| {
+        let handles = (0..threads)
+            .map(|_| {
+                scope.spawn(move || {
+                    let mut done = Vec::new();
+                    loop {
+                        let position = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(item) = items.get(position) else {
+                            return done;
+                        };
+                        done.push((position, work(item)));
+                    }
+                })
+            })
+            .collect::<Vec<_>>();
+        handles
+            .into_iter()
+            .flat_map(|handle| handle.join().expect("analysing a file does not panic"))
+            .collect::<Vec<_>>()
+    });
+    done.sort_by_key(|(position, _)| *position);
+    done.into_iter().map(|(_, result)| result).collect()
+}
+
+/// Fills in the destinations that code reads by key, from the settings the
+/// configuration files give.
+fn resolve(pending: Pending, settings: &HashMap<&str, Vec<&Setting>>) -> ExternalCall {
+    let mut call = pending.call;
+    let Some(key) = pending.key else {
+        return call;
+    };
+    let set = settings
+        .get(key.as_str())
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let mut values = set
+        .iter()
+        .map(|setting| setting.setting.value.as_str())
+        .collect::<Vec<_>>();
+    values.sort_unstable();
+    values.dedup();
+    match (values.as_slice(), set.first()) {
+        ([value], Some(setting)) => {
+            let (value, partial) = config::before_placeholder(value);
+            call.destination = Some(destination::tidy(value));
+            call.destination_state = if partial {
+                DestinationState::Partial
+            } else {
+                DestinationState::Resolved
+            };
+            call.origin = Origin::Inferred;
+            call.detail = Some(format!(
+                "value of {key} in {}:{}",
+                setting.file, setting.setting.line
+            ));
+        }
+        ([], _) => call.detail = Some(format!("read from {key}, which no configuration file sets")),
+        _ => {
+            let mut files = set
+                .iter()
+                .map(|setting| setting.file.as_str())
+                .collect::<Vec<_>>();
+            files.dedup();
+            call.detail = Some(format!(
+                "read from {key}, set to {} different values in {}",
+                values.len(),
+                files.join(", ")
+            ));
+        }
+    }
+    call
+}
+
+/// Analyses the source and configuration files of a scan. With a cache,
+/// a source file whose content is the one analysed last time is not
+/// analysed again.
+pub(crate) fn analyse(
+    root: &Path,
+    files: &[DiscoveredFile],
+    catalog: &Catalog,
+    mut cache: Option<&mut Cache>,
+) -> Analysis {
+    let patterns = catalog.sql_patterns();
+    let wanted = files
+        .iter()
+        .filter(|file| !matches!(file.kind, FileKind::Manifest { .. }))
+        .collect::<Vec<_>>();
+    let mut reuse = CacheUse::default();
+    let known = match cache.as_deref().map(Cache::entries) {
+        Some(Ok(known)) => Some(known),
+        Some(Err(error)) => {
+            reuse.problem = Some(error.to_string());
+            cache = None;
+            None
+        }
+        None => None,
+    };
+    // For each file what it gave and, when it was analysed and can be kept,
+    // its hash and what to keep.
+    let outcomes = in_parallel(&wanted, |file| {
+        let bytes = match load(root, &file.path) {
+            Ok(bytes) => bytes,
+            Err(skipped) => {
+                let result = FileResult {
+                    warnings: vec![Warning {
+                        message: format!("{}: not analysed, {}", skipped.file, skipped.reason),
+                    }],
+                    skipped: Some(skipped),
+                    ..FileResult::default()
+                };
+                return (result, None);
+            }
+        };
+        match file.kind {
+            FileKind::Source { format } => {
+                let Some(known) = &known else {
+                    let text = decode(&bytes);
+                    return (source(&file.path, format, &text, catalog, &patterns), None);
+                };
+                let hash = cache::hash(&bytes);
+                let kept = known
+                    .get(&file.path)
+                    .filter(|entry| entry.hash == hash)
+                    .and_then(|entry| serde_json::from_str::<FileResult>(&entry.result).ok());
+                if let Some(kept) = kept {
+                    return (kept, None);
+                }
+                let result = source(&file.path, format, &decode(&bytes), catalog, &patterns);
+                let keep = serde_json::to_string(&result).expect("a result is plain data");
+                (result, Some((hash, keep)))
+            }
+            FileKind::Configuration => (configuration(&file.path, &decode(&bytes)), None),
+            FileKind::Manifest { .. } => (FileResult::default(), None),
+        }
+    });
+    let mut results = Vec::new();
+    let mut calls = Vec::new();
+    let mut entered = Vec::new();
+    let mut flows = Vec::new();
+    let mut analysed = Vec::new();
+    let mut present = HashSet::new();
+    for (file, (result, keep)) in wanted.iter().zip(outcomes) {
+        if matches!(file.kind, FileKind::Source { .. }) && result.skipped.is_none() {
+            present.insert(file.path.as_str());
+            match keep {
+                Some((hash, keep)) => {
+                    reuse.analysed += 1;
+                    analysed.push((file.path.as_str(), hash, keep));
+                }
+                None if known.is_some() => reuse.unchanged += 1,
+                None => reuse.analysed += 1,
+            }
+        }
+        if let FileKind::Source { format } = file.kind
+            && calls::covers(format)
+        {
+            calls.push(FileCalls {
+                file: file.path.clone(),
+                format,
+                calls: result.invocations.clone(),
+            });
+        }
+        if !result.flows.is_empty() {
+            flows.push((file.path.clone(), result.flows.clone()));
+        }
+        if !result.entrypoints.is_empty() {
+            entered.push((file.path.clone(), result.entrypoints.clone()));
+        }
+        results.push(result);
+    }
+    if let Some(cache) = cache
+        && let Err(error) = cache.update(&analysed, &present)
+    {
+        reuse.problem = Some(error.to_string());
+    }
+
+    let mut settings: HashMap<&str, Vec<&Setting>> = HashMap::new();
+    for setting in results.iter().flat_map(|result| &result.settings) {
+        settings
+            .entry(setting.setting.key.as_str())
+            .or_default()
+            .push(setting);
+    }
+    let mut analysis = Analysis {
+        reuse,
+        calls,
+        entrypoints: entered,
+        flows,
+        ..Analysis::default()
+    };
+    let mut pending = Vec::new();
+    for result in &results {
+        analysis.symbols.extend(result.symbols.iter().cloned());
+        analysis.imports.extend(result.imports.iter().cloned());
+        analysis.warnings.extend(result.warnings.iter().cloned());
+        analysis
+            .skipped_files
+            .extend(result.skipped.iter().cloned());
+        pending.extend(result.pending.iter().map(|pending| Pending {
+            call: pending.call.clone(),
+            key: pending.key.clone(),
+        }));
+    }
+    analysis.external_calls = pending
+        .into_iter()
+        .map(|pending| resolve(pending, &settings))
+        .collect();
+
+    analysis.symbols.sort();
+    analysis.symbols.dedup();
+    analysis.imports.sort();
+    analysis.imports.dedup();
+    analysis.external_calls.sort();
+    analysis.external_calls.dedup();
+    analysis
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode;
+
+    #[test]
+    fn files_saved_as_utf16_or_with_a_byte_order_mark_are_read() {
+        assert_eq!(decode(b"\xEF\xBB\xBFcurl x"), "curl x");
+        assert_eq!(decode(b"\xFF\xFEc\x00u\x00"), "cu");
+        assert_eq!(decode(b"\xFE\xFF\x00c\x00u"), "cu");
+        assert_eq!(decode(b"caf\xE9"), "caf\u{FFFD}");
+    }
+}
