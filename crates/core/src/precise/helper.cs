@@ -12,6 +12,7 @@
 // <directory> holds `project.json`:
 //   {"references": the directory of the reference assemblies,
 //    "web_references": the directory of those of ASP.NET Core, or null,
+//    "frameworks": directories of those of .NET Framework,
 //    "files": the path of each source, relative to the scanned directory
 //             with "/",
 //    "projects": [{"name", "files": positions in `files`,
@@ -21,7 +22,10 @@
 //                  "web": whether it has the shared framework of ASP.NET
 //                         Core, through itself or a project it uses,
 //                  "packages": the packages it or a project it uses
-//                              names}]}
+//                              names,
+//                  "framework": the position in `frameworks` of the
+//                               reference assemblies it is given in place
+//                               of those of .NET, or null}]}
 // and, for the source counted n from 0, a file named n that holds its text
 // as UTF-8. Nothing else is read, but the reference assemblies.
 
@@ -187,6 +191,9 @@ sealed class Project
     public bool UncertainUsings;
     public bool Web;
     public string[] Packages;
+    // The position of the reference assemblies of .NET Framework it is
+    // given, or -1 for those of .NET.
+    public int Framework = -1;
     // The reference assemblies of ASP.NET Core it is given.
     public readonly List<MetadataReference> WebReferences = new List<MetadataReference>();
     public readonly List<SyntaxTree> Kept = new List<SyntaxTree>();
@@ -235,6 +242,8 @@ sealed class Checker
     static readonly SymbolEqualityComparer Same = SymbolEqualityComparer.Default;
 
     readonly Dictionary<SyntaxTree, Source> sources = new Dictionary<SyntaxTree, Source>();
+    // The reference assemblies of each version of .NET Framework given.
+    readonly List<List<MetadataReference>> frameworks = new List<List<MetadataReference>>();
     readonly Dictionary<SyntaxTree, SemanticModel> models = new Dictionary<SyntaxTree, SemanticModel>();
     readonly Dictionary<SyntaxTree, Project> owners = new Dictionary<SyntaxTree, Project>();
     // The files nothing is linked of: those with a syntax error.
@@ -319,7 +328,17 @@ sealed class Checker
                 UncertainUsings = given.GetProperty("uncertain_usings").GetBoolean(),
                 Web = given.GetProperty("web").GetBoolean(),
                 Packages = given.GetProperty("packages").EnumerateArray().Select(name => name.GetString()).ToArray(),
+                Framework = given.GetProperty("framework").ValueKind == JsonValueKind.Number
+                    ? given.GetProperty("framework").GetInt32()
+                    : -1,
             });
+        }
+        // A project of .NET Framework has its own libraries: none of ASP.NET
+        // Core is given to it.
+        foreach (Project project in projects.Where(project => project.Framework >= 0))
+        {
+            project.Web = false;
+            project.Packages = new string[0];
         }
         JsonElement webDirectory = manifest.GetProperty("web_references");
         if (webDirectory.ValueKind == JsonValueKind.String)
@@ -335,6 +354,29 @@ sealed class Checker
         foreach (string assembly in assemblies)
         {
             references.Add(MetadataReference.CreateFromFile(assembly));
+        }
+        // Those of each version of .NET Framework: the assemblies of the
+        // directory, then the facades that forward the types of .NET
+        // Standard to them.
+        foreach (JsonElement framework in manifest.GetProperty("frameworks").EnumerateArray())
+        {
+            string directoryOf = framework.GetString();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var given = new List<MetadataReference>();
+            string facades = Path.Combine(directoryOf, "Facades");
+            var files = Directory.GetFiles(directoryOf, "*.dll").OrderBy(path => path, StringComparer.Ordinal).ToList();
+            if (Directory.Exists(facades))
+            {
+                files.AddRange(Directory.GetFiles(facades, "*.dll").OrderBy(path => path, StringComparer.Ordinal));
+            }
+            foreach (string assembly in files)
+            {
+                if (seen.Add(Path.GetFileName(assembly)))
+                {
+                    given.Add(MetadataReference.CreateFromFile(assembly));
+                }
+            }
+            frameworks.Add(given);
         }
 
         // No symbol is defined: of the code under `#if` the compiler reads
@@ -713,7 +755,8 @@ sealed class Checker
             return;
         }
         project.Building = true;
-        var all = new List<MetadataReference>(references);
+        var all = new List<MetadataReference>(
+            project.Framework >= 0 && project.Framework < frameworks.Count ? frameworks[project.Framework] : references);
         all.AddRange(project.WebReferences);
         foreach (int other in project.References)
         {

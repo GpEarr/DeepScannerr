@@ -23,7 +23,7 @@
 //! launcher of that name is not, because what it would start cannot be
 //! checked first. The programs are started by [`super::process`].
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -127,6 +127,9 @@ pub(super) struct Project {
     web: bool,
     /// The packages it names in a `PackageReference`, as written.
     packages: Vec<String>,
+    /// The version of .NET Framework it is built for (`4.7.2`), when it is
+    /// built for .NET Framework only.
+    framework: Option<String>,
 }
 
 /// What the helper says of one group of projects. Every path is relative
@@ -168,6 +171,9 @@ struct Manifest<'a> {
     /// them: all of them for a project that uses the shared framework, and
     /// for the others those its packages are named after.
     web_references: Option<&'a str>,
+    /// The directories of the reference assemblies of .NET Framework the
+    /// projects are given.
+    frameworks: Vec<&'a str>,
     files: Vec<&'a str>,
     projects: Vec<ManifestProject<'a>>,
 }
@@ -185,6 +191,9 @@ struct ManifestProject<'a> {
     /// The packages it or a project it uses names, which MSBuild gives to
     /// it too.
     packages: Vec<&'a str>,
+    /// The position in `frameworks` of the reference assemblies of .NET
+    /// Framework it is given in place of those of .NET.
+    framework: Option<usize>,
 }
 
 /// A .NET installation with an SDK the helper can be compiled and run with.
@@ -481,6 +490,158 @@ fn sdk_attribute(text: &str) -> Option<String> {
     Some(sdk.split('/').next().unwrap_or(&sdk).trim().to_string())
 }
 
+/// The version of .NET Framework a project file builds for, when it builds
+/// for .NET Framework only: `TargetFrameworkVersion` (`v4.7.2`), or every
+/// framework of `TargetFramework` or `TargetFrameworks` written as one of
+/// .NET Framework (`net472`, `net48`), the first of them then.
+fn target_framework(text: &str) -> Option<String> {
+    if let Some(written) = last_element(text, "TargetFrameworkVersion") {
+        let written = written.trim().trim_start_matches(['v', 'V']);
+        return framework_version(written).map(|_| written.to_string());
+    }
+    let written =
+        last_element(text, "TargetFramework").or_else(|| last_element(text, "TargetFrameworks"))?;
+    let mut found = None;
+    for moniker in written
+        .split(';')
+        .map(str::trim)
+        .filter(|moniker| !moniker.is_empty())
+    {
+        // `net472`, and `net48-windows`, but not `net8.0` nor `netstandard2.0`.
+        let digits = moniker.strip_prefix("net")?.split('-').next()?;
+        if !(2..=3).contains(&digits.len())
+            || !digits.bytes().all(|byte| byte.is_ascii_digit())
+            || digits.as_bytes()[0] > b'4'
+        {
+            return None;
+        }
+        let dotted = digits
+            .chars()
+            .map(String::from)
+            .collect::<Vec<_>>()
+            .join(".");
+        found.get_or_insert(dotted);
+    }
+    found
+}
+
+/// A version of .NET Framework as numbers: `4.7.2`, `4.8` or `v4.8` as
+/// written in a directory of reference assemblies.
+fn framework_version(written: &str) -> Option<[u64; 3]> {
+    let mut numbers = [0; 3];
+    let mut parts = written.trim_start_matches(['v', 'V']).split('.');
+    for (at, number) in numbers.iter_mut().enumerate() {
+        match parts.next() {
+            Some(part) if !part.is_empty() && part.len() < 4 => {
+                *number = part.parse().ok()?;
+            }
+            None if at > 0 => break,
+            _ => return None,
+        }
+    }
+    parts.next().is_none().then_some(numbers)
+}
+
+/// The files of an old-style project file that lists the sources it
+/// compiles (`<Compile Include="Folder\File.cs" />`), relative to the
+/// scanned directory; `None` when it lists none or uses a pattern, and
+/// for a project file with an `Sdk`, which compiles every file under it.
+fn listed_sources(text: &str, directory: &str) -> Option<HashSet<String>> {
+    if sdk_attribute(text).is_some() {
+        return None;
+    }
+    let mut listed = HashSet::new();
+    for written in tags(text, "Compile")
+        .into_iter()
+        .filter_map(|rest| attribute(rest, "Include"))
+    {
+        for path in written
+            .split(';')
+            .map(str::trim)
+            .filter(|path| !path.is_empty())
+        {
+            if path.contains(['*', '?']) || path.contains("$(") {
+                return None;
+            }
+            if let Some(path) = normalize(directory, path) {
+                listed.insert(path);
+            }
+        }
+    }
+    (!listed.is_empty()).then_some(listed)
+}
+
+/// The directories of reference assemblies of .NET Framework on the
+/// machine, each with its version: those of the NuGet packages
+/// `microsoft.netframework.referenceassemblies.net*` in the global packages
+/// folder `nuget` names, and, on Windows, those of the targeting packs
+/// under `Reference Assemblies`. A directory is one only if it holds
+/// `mscorlib.dll`, and never one inside the scanned directory `root`.
+fn framework_directories(nuget: Option<&Path>, root: &Path) -> Vec<([u64; 3], PathBuf)> {
+    let mut found = Vec::new();
+    let mut look = |directory: &Path| {
+        for entry in std::fs::read_dir(directory).into_iter().flatten().flatten() {
+            let name = entry.file_name();
+            let Some(number) = name.to_str().and_then(framework_version) else {
+                continue;
+            };
+            let path = entry.path();
+            let real = std::fs::canonicalize(&path);
+            if path.join("mscorlib.dll").is_file() && real.is_ok_and(|real| !real.starts_with(root))
+            {
+                found.push((number, path));
+            }
+        }
+    };
+    if let Some(nuget) = nuget {
+        let mut packages: Vec<PathBuf> = std::fs::read_dir(nuget)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|entry| {
+                entry.file_name().to_str().is_some_and(|name| {
+                    name.to_ascii_lowercase()
+                        .starts_with("microsoft.netframework.referenceassemblies.net")
+                })
+            })
+            .map(|entry| entry.path())
+            .collect();
+        packages.sort();
+        for package in packages {
+            for (_, name) in versions(&package) {
+                look(&package.join(name).join("build").join(".NETFramework"));
+            }
+        }
+    }
+    if cfg!(windows)
+        && let Some(programs) = std::env::var_os("ProgramFiles(x86)")
+    {
+        look(
+            &PathBuf::from(programs)
+                .join("Reference Assemblies")
+                .join("Microsoft")
+                .join("Framework")
+                .join(".NETFramework"),
+        );
+    }
+    // The highest version first, and for one version the first found.
+    found.sort_by_key(|(number, _)| std::cmp::Reverse(*number));
+    found.dedup_by(|later, earlier| later.0 == earlier.0);
+    found
+}
+
+/// The reference assemblies of .NET Framework `version` among `found`:
+/// those of that version, or else those of the nearest version above it,
+/// which have what it has.
+fn framework_for<'f>(version: &str, found: &'f [([u64; 3], PathBuf)]) -> Option<&'f Path> {
+    let wanted = framework_version(version)?;
+    found
+        .iter()
+        .filter(|(number, _)| *number >= wanted)
+        .min_by_key(|(number, _)| *number)
+        .map(|(_, path)| path.as_path())
+}
+
 /// Whether a project file adds or removes a namespace every file uses.
 fn has_using_items(text: &str) -> bool {
     !tags(text, "Using").is_empty()
@@ -668,10 +829,15 @@ pub(super) fn projects(root: &Path, files: &[DiscoveredFile]) -> Vec<Project> {
                 uncertain_usings: false,
                 web: false,
                 packages: Vec::new(),
+                framework: None,
             });
             continue;
         };
         let text = read_text(root, &joined(directory, file));
+        // An old-style project compiles only the files it lists.
+        if let Some(listed) = listed_sources(&text, directory) {
+            files.retain(|path| listed.contains(path));
+        }
         let props = nearest(root, directory, "Directory.Build.props");
         let targets = nearest(root, directory, "Directory.Build.targets");
         let stem = &file[..file.len() - ".csproj".len()];
@@ -730,6 +896,14 @@ pub(super) fn projects(root: &Path, files: &[DiscoveredFile]) -> Vec<Project> {
                 || web_framework(&props)
                 || web_framework(&targets),
             packages,
+            framework: if last_element(&text, "TargetFrameworkVersion").is_some()
+                || last_element(&text, "TargetFramework").is_some()
+                || last_element(&text, "TargetFrameworks").is_some()
+            {
+                target_framework(&text)
+            } else {
+                target_framework(&props)
+            },
         });
     }
     found
@@ -805,6 +979,7 @@ pub(super) fn check(
     groups: &[Vec<usize>],
     programs: &[PathBuf],
     dotnet_root: Option<&Path>,
+    nuget: Option<&Path>,
 ) -> Checked {
     const SYNTAX_ONLY: &str = "C# calls are linked from the syntax only";
     let stopped = |reason: String| Checked {
@@ -962,18 +1137,66 @@ pub(super) fn check(
 
     let mut answers = Vec::new();
     let mut warnings = Vec::new();
+    let frameworks = if projects.iter().any(|project| project.framework.is_some()) {
+        framework_directories(nuget, &root)
+    } else {
+        Vec::new()
+    };
     for (number, group) in groups.iter().enumerate() {
         let shown = shown(projects, group);
+        // The reference assemblies of .NET Framework of each project built
+        // for it, when the machine has them.
+        let mut given: Vec<&str> = Vec::new();
+        let mut chosen: Vec<Option<usize>> = Vec::new();
+        let mut missing: Vec<&str> = Vec::new();
+        for &member in group {
+            let Some(version) = projects[member].framework.as_deref() else {
+                chosen.push(None);
+                continue;
+            };
+            let found = framework_for(version, &frameworks)
+                .and_then(Path::to_str)
+                .filter(|path| !path.contains(['"', '\n', '\r']));
+            match found {
+                Some(path) => {
+                    let at = given
+                        .iter()
+                        .position(|other| *other == path)
+                        .unwrap_or_else(|| {
+                            given.push(path);
+                            given.len() - 1
+                        });
+                    chosen.push(Some(at));
+                }
+                None => {
+                    chosen.push(None);
+                    if !missing.contains(&version) {
+                        missing.push(version);
+                    }
+                }
+            }
+        }
+        for version in &missing {
+            warnings.push(format!(
+                "precise call graph: {shown}: no reference assemblies of .NET Framework {version} \
+                 or later on this machine (the NuGet package \
+                 microsoft.netframework.referenceassemblies.net{} in the global packages \
+                 folder, or a targeting pack on Windows); those of .NET are given instead, and \
+                 the calls the compiler cannot resolve keep the links read from the syntax",
+                version.replace('.', "")
+            ));
+        }
         // The helper reads these copies, the text the scan itself read.
         let sources = temp.path().join(format!("sources-{number}"));
         let mut copied = std::fs::create_dir(&sources);
         let mut manifest = Manifest {
             references: &references,
             web_references: web_references.as_deref(),
+            frameworks: given,
             files: Vec::new(),
             projects: Vec::new(),
         };
-        for &member in group {
+        for (position, &member) in group.iter().enumerate() {
             let project = &projects[member];
             let mut files = Vec::new();
             for path in &project.files {
@@ -1016,6 +1239,7 @@ pub(super) fn check(
                     .chain(reached.iter().copied())
                     .any(|number| projects[number].web),
                 packages,
+                framework: chosen[position],
             });
         }
         let count = manifest.files.len();
@@ -1084,6 +1308,7 @@ mod tests {
             uncertain_usings: false,
             web: false,
             packages: Vec::new(),
+            framework: None,
         }
     }
 

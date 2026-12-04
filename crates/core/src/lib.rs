@@ -217,6 +217,7 @@ pub fn scan_at_level(
                 programs,
                 java_home: java_home.as_deref(),
                 dotnet_root: dotnet_root.as_deref(),
+                nuget_packages: caches.nuget_packages.as_deref(),
                 typescript: typescript.as_deref(),
                 mypy: mypy.as_deref(),
             };

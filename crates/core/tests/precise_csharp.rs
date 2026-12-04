@@ -1995,3 +1995,106 @@ fn projects_that_use_asp_net_core_are_given_its_reference_assemblies() {
         from(&scan, "PlainPage.Show")
     );
 }
+
+#[test]
+fn projects_of_dotnet_framework_are_given_its_reference_assemblies() {
+    if !have_sdk() {
+        return;
+    }
+    // The reference assemblies of .NET Framework 4.8, from the NuGet
+    // package of the global packages folder of this machine.
+    let nuget = Caches::from_environment().nuget_packages;
+    let has_net48 = nuget.as_deref().is_some_and(|nuget| {
+        std::fs::read_dir(nuget.join("microsoft.netframework.referenceassemblies.net48"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .any(|version| {
+                version
+                    .path()
+                    .join("build/.NETFramework/v4.8/mscorlib.dll")
+                    .is_file()
+            })
+    });
+    if !has_net48 {
+        eprintln!(
+            "skipped: no microsoft.netframework.referenceassemblies.net48 in the NuGet folder"
+        );
+        return;
+    }
+    let words = |space: &str| {
+        format!(
+            "namespace {space}\n{{\n    public static class Words\n    {{\n        \
+             public static int Tally(this string text)\n        {{\n            return text.Length;\n        \
+             }}\n    }}\n}}\n"
+        )
+    };
+    // `System.Web.UI` is a namespace of .NET Framework only.
+    let page = |space: &str| {
+        format!(
+            "using System.Web.UI;\n\nnamespace {space}\n{{\n    public class {space}Page : Page\n    {{\n        \
+             public int Show()\n        {{\n            return \"a b\".Tally();\n        }}\n    }}\n}}\n"
+        )
+    };
+    let old_style = |version: &str| {
+        format!(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n\
+             <Project ToolsVersion=\"15.0\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\n  \
+             <PropertyGroup>\n    <TargetFrameworkVersion>{version}</TargetFrameworkVersion>\n  </PropertyGroup>\n  \
+             <ItemGroup>\n    <Reference Include=\"System.Web\" />\n  </ItemGroup>\n  \
+             <ItemGroup>\n    <Compile Include=\"Words.cs\" />\n    <Compile Include=\"Pages\\Page.cs\" />\n  \
+             </ItemGroup>\n</Project>\n"
+        )
+    };
+    let dir = folder(&[
+        ("Legacy/Legacy.csproj", &old_style("v4.8")),
+        ("Legacy/Words.cs", &words("Legacy")),
+        ("Legacy/Pages/Page.cs", &page("Legacy")),
+        // Not listed in the project file: not compiled, so the type it
+        // declares again is not a second one.
+        ("Legacy/Stale.cs", &words("Legacy")),
+        (
+            "Modern/Modern.csproj",
+            "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    \
+             <TargetFramework>net48</TargetFramework>\n  </PropertyGroup>\n</Project>\n",
+        ),
+        ("Modern/Words.cs", &words("Modern")),
+        ("Modern/Page.cs", &page("Modern")),
+        // A version this machine has no reference assemblies for.
+        ("Newer/Newer.csproj", &old_style("v4.8.1")),
+        ("Newer/Words.cs", &words("Newer")),
+        ("Newer/Pages/Page.cs", &page("Newer")),
+    ]);
+    let caches = Caches {
+        nuget_packages: nuget,
+        ..Caches::none()
+    };
+    let scan = scan_at_level(dir.path(), &caches, &Catalog::builtin(), None, &precise())
+        .unwrap()
+        .0;
+    assert_eq!(
+        from(&scan, "LegacyPage.Show"),
+        ["9 Words.Tally (Legacy/Words.cs:5) exact compiler"]
+    );
+    assert_eq!(
+        from(&scan, "ModernPage.Show"),
+        ["9 Words.Tally (Modern/Words.cs:5) exact compiler"]
+    );
+    assert!(
+        from(&scan, "NewerPage.Show")
+            .iter()
+            .all(|edge| !edge.ends_with("compiler")),
+        "{:?}",
+        from(&scan, "NewerPage.Show")
+    );
+    assert!(
+        precise_warnings(&scan).iter().any(|warning| {
+            warning.contains(
+            "no reference assemblies of .NET Framework 4.8.1 or later on this machine (the NuGet \
+             package microsoft.netframework.referenceassemblies.net481"
+        )
+        }),
+        "{:?}",
+        precise_warnings(&scan)
+    );
+}

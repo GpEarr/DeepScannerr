@@ -258,6 +258,9 @@ pub(crate) struct Toolchains<'a> {
     pub java_home: Option<&'a Path>,
     /// The .NET installation `DOTNET_ROOT` names.
     pub dotnet_root: Option<&'a Path>,
+    /// The global packages folder of NuGet, where the reference assemblies
+    /// of .NET Framework are looked for.
+    pub nuget_packages: Option<&'a Path>,
     /// The directory of the `typescript` package
     /// `DEEPSCANNERR_TYPESCRIPT` names.
     pub typescript: Option<&'a Path>,
@@ -288,7 +291,8 @@ pub(crate) fn refine(
     let Toolchains {
         programs,
         java_home,
-        dotnet_root,
+        dotnet_root: _,
+        nuget_packages: _,
         typescript,
         mypy,
     } = *toolchains;
@@ -319,15 +323,7 @@ pub(crate) fn refine(
         );
     }
     if present(Format::CSharp) {
-        refine_csharp(
-            root,
-            files,
-            resolver,
-            programs,
-            dotnet_root,
-            &mut run,
-            &mut linked,
-        );
+        refine_csharp(root, files, resolver, toolchains, &mut run, &mut linked);
     }
     if present(Format::JavaScript) || present(Format::TypeScript) {
         refine_typescript(
@@ -568,15 +564,21 @@ fn refine_csharp(
     root: &Path,
     files: &[DiscoveredFile],
     resolver: &Resolver,
-    programs: &[PathBuf],
-    dotnet_root: Option<&Path>,
+    toolchains: &Toolchains,
     run: &mut PreciseRun,
     linked: &mut Linked,
 ) {
     run.languages.push("csharp".to_string());
     let projects = csharp::projects(root, files);
     let groups = csharp::groups(&projects);
-    let checked = csharp::check(root, &projects, &groups, programs, dotnet_root);
+    let checked = csharp::check(
+        root,
+        &projects,
+        &groups,
+        toolchains.programs,
+        toolchains.dotnet_root,
+        toolchains.nuget_packages,
+    );
     linked.warnings.extend(checked.warnings);
     run.toolchains.push(PreciseToolchain {
         language: "csharp".to_string(),
