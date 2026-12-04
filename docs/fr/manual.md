@@ -1,0 +1,271 @@
+---
+title: Manuel d'utilisation
+nav_order: 2
+---
+
+# Manuel d'utilisation
+{: .no_toc }
+
+1. TOC
+{:toc}
+
+## Installation
+
+DeepScannerr est un exécutable unique, sans aucune dépendance à l'exécution. Il se compile depuis les sources avec une chaîne d'outils (toolchain) Rust stable récente (édition 2024 ; testé avec Rust 1.100) :
+
+```bash
+git clone https://github.com/GpEarr/DeepScannerr.git
+```
+
+```bash
+cd DeepScannerr && cargo build --release --locked
+```
+
+L'exécutable est `target/release/deepscannerr` ; il suffit de le copier n'importe où dans le `PATH`. La compilation a besoin du réseau une seule fois, pour télécharger les crates listées dans `Cargo.lock`. Pour compiler sur une machine isolée, lancer `cargo vendor` sur une machine connectée, y prendre le répertoire `vendor` et compiler avec `--offline`. Tout ce dont l'outil a besoin à l'exécution — les grammaires tree-sitter, la liste des licences SPDX, le catalogue des règles d'appels externes, le moteur SQLite — est compilé dans l'exécutable.
+
+Le [graphe d'appels précis](#the-precise-call-graph), optionnel, utilise des chaînes d'outils à installer soi-même : Go, un JDK (11 ou plus récent), un SDK .NET (6 ou plus récent), Node.js (22.13 ou plus récent) avec le paquet `typescript` (5 ou 6), Python (3.10 ou plus récent) avec `mypy` 2. Aucune n'est nécessaire pour le reste.
+
+## Démarrage rapide
+
+```bash
+deepscannerr doctor ~/src/my-service
+```
+
+```bash
+deepscannerr scan ~/src/my-service
+```
+
+```bash
+deepscannerr report ~/src/my-service --output-dir ~/audits/my-service
+```
+
+`doctor` indique ce qui manque sur la machine pour une analyse complète (par exemple, les caches de paquets dans lesquels les licences sont lues). `scan` affiche un résumé et écrit le graphe. `report` écrit l'audit complet : Markdown, une page HTML autonome, JSON et deux nomenclatures logicielles (SBOM).
+
+## Ce qui est lu, et ce qui ne l'est pas
+
+- **Seulement le répertoire indiqué.** DeepScannerr ne remonte jamais au-dessus et ne suit jamais un lien symbolique, pas même celui qu'un gestionnaire de paquets place dans `node_modules` ou dans un environnement virtuel Python lorsqu'il mène à l'extérieur.
+- **Tout ce qu'il contient.** `.gitignore` n'est pas respecté : un audit doit aussi voir les fichiers laissés hors du contrôle de version. Seuls les répertoires `.git` et `node_modules` sont ignorés (`node_modules` est tout de même lu pour les licences).
+- **Les exclusions propres à l'utilisateur** se placent dans un fichier `.deepscannerrignore` à la racine du répertoire, avec la même syntaxe que `.gitignore`. Seul celui-ci est appliqué : un `.deepscannerrignore` dans un sous-répertoire appartient au code audité ; il est signalé par un avertissement, pas suivi. Tout ce qui est exclu, et chaque répertoire `.git` et `node_modules` ignoré, figure parmi les fichiers non analysés, avec sa raison.
+- **Hors du répertoire**, l'outil lit seulement les caches de paquets locaux, pour trouver la licence des paquets nommés par un fichier de verrouillage (registre Cargo, cache des modules Go, paquets globaux NuGet, caches Maven et Gradle, `node_modules`, un environnement virtuel Python), ainsi que les fichiers passés en ligne de commande (`--rules`, `--policy`).
+- Un fichier impossible à analyser n'arrête jamais l'analyse : il figure, avec la raison, parmi les fichiers non analysés.
+
+## Commandes
+
+### `scan`
+
+```
+deepscannerr scan <PATH> [--format summary|json|cyclonedx|spdx] [--graph FILE | --no-graph]
+                         [--rules FILE] [--no-cache] [--precise]
+```
+
+Analyse le répertoire, écrit le graphe et affiche ce qui a été trouvé.
+
+| Option | Signification |
+|---|---|
+| `--format summary` | Nombre de fichiers, manifestes, dépendances, licences, fichiers de configuration et fichiers binaires (par défaut). |
+| `--format json` | Le résultat complet, selon le schéma qu'affiche `report --schema`. |
+| `--format cyclonedx` / `spdx` | Une nomenclature logicielle (SBOM) en JSON CycloneDX 1.6 ou SPDX 2.3. |
+| `--graph FILE` | Où écrire le graphe ; par défaut `<PATH>/.deepscannerr/graph.db`. |
+| `--no-graph` | Ne pas écrire le graphe du tout (rien n'est écrit dans le répertoire analysé). |
+| `--rules FILE` | Ajouter ses propres règles au catalogue des appels externes ; une règle portant l'id d'une règle intégrée la remplace. |
+| `--no-cache` | Analyser de nouveau chaque fichier ; le résultat est identique. |
+| `--precise` | Relier aussi les appels avec les compilateurs (voir [plus bas](#the-precise-call-graph)). |
+
+### `report`
+
+```
+deepscannerr report [PATH] [--format markdown|html|json|cyclonedx|spdx] [--output FILE]
+                           [--output-dir DIR] [--rules FILE] [--no-cache] [--precise] [--schema]
+```
+
+Produit le rapport d'audit. Il s'ouvre sur un résumé — dépendances, licences trouvées et inconnues, appels externes par catégorie, fichiers non analysés — puis liste chaque dépendance avec sa licence et sa source, chaque appel externe avec fichier, ligne, bibliothèque et destination, les fichiers binaires trouvés, les points d'entrée et les avertissements.
+
+- `--format` choisit une forme (Markdown par défaut) ; `--output FILE` l'écrit dans un fichier.
+- `--output-dir DIR` écrit toutes les formes à la fois : `report.md`, `report.html`, `report.json`, `sbom.cdx.json`, `sbom.spdx.json`, plus `run.json` avec l'heure de l'exécution. L'heure est tenue hors des rapports, de sorte que deux exécutions sur le même code donnent des rapports identiques.
+- `--schema` affiche le JSON Schema de `report.json`. Sa version ne change que lorsqu'un champ est supprimé, renommé ou change de sens.
+- Le rapport HTML est un fichier unique qui ne charge rien de nulle part.
+
+### `doctor`
+
+```
+deepscannerr doctor <PATH> [--format text|json]
+```
+
+Liste les écosystèmes trouvés, indique si leurs caches de paquets locaux sont présents et complets, quelles chaînes d'outils le niveau précis utiliserait et, pour chaque manque, la commande à lancer et ce qui est perdu sans elle (« licence inconnue pour 42 paquets npm »). Il n'exécute rien et n'installe rien.
+
+### `check`
+
+```
+deepscannerr check [PATH] --policy FILE [--format text|json]
+deepscannerr check --example
+```
+
+Vérifie les licences des dépendances au regard d'une politique et se termine avec le code 4 lorsqu'elle est enfreinte, pour un usage dans un pipeline. `--example` affiche une politique avec chaque paramètre expliqué :
+
+```toml
+allow = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC"]
+deny = ["AGPL-3.0-only", "AGPL-3.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later"]
+unlisted = "deny"   # a licence in neither list: deny, warn or allow
+unknown = "deny"    # a package whose licence is not known
+
+[[exception]]
+package = "left-pad"
+ecosystem = "npm"
+version = "1.3.0"
+reason = "Reviewed and approved by legal, 2026-03-01"
+```
+
+Un paquet sous `A OR B` passe si l'une des deux licences passe ; sous `A AND B`, seulement si les deux passent.
+
+### `diff`
+
+```
+deepscannerr diff <OLD> <NEW> [--format text|json] [--rules FILE] [--no-cache]
+```
+
+Indique ce qui a changé entre deux états — paquets, licences, appels externes et fichiers binaires ajoutés ou retirés. Chaque côté est soit un répertoire, soit un `report.json` écrit auparavant : une version peut ainsi être comparée à l'audit de la précédente.
+
+### `flow`
+
+```
+deepscannerr flow <PATH> (--entrypoint TEXT | --function NAME [--in FILE]) [--depth N]
+                         [--format text|mermaid] [--precise]
+```
+
+Montre ce que fait un point d'entrée ou une fonction, dans l'ordre : ses appels, avec les branches, boucles et gestionnaires d'erreurs qui les entourent, en suivant les appels sur `--depth` niveaux dans d'autres fonctions. `--format mermaid` produit un organigramme. `--entrypoint` prend une partie d'une route, d'une commande, d'une file ou d'une planification ; `--in` distingue des fonctions de même nom.
+
+```
+run_scan (cli/src/main.rs:624)
+  call catalog (returns its error)  -> catalog (cli/src/main.rs:598)
+    loop for file in files:
+      call std::fs::read_to_string
+      call deepscannerr_core::external::Catalog::extended_with  -> Catalog::extended_with (core/src/external/catalog.rs:300)
+```
+
+### `impact`
+
+```
+deepscannerr impact <PATH> (--function NAME [--in FILE] | --file FILE [--lines 40-58])
+                           [--depth N] [--include-possible] [--format text|json] [--precise]
+```
+
+Montre ce qu'atteint une modification : les fonctions qui appellent ce qui change, directement ou par l'intermédiaire d'autres, et les points d'entrée qui l'exécutent. Par défaut, seuls les liens qui reposent sur plus qu'un nom sont suivis ; `--include-possible` suit aussi ceux-là.
+
+```
+Changed: 1
+  redact (core/src/external/redact.rs:159)
+Reached: 0 entrypoints, 4 functions in 2 files, 0 in tests
+Functions, by how many calls away:
+  1 tidy (core/src/external/destination.rs:59)  calls redact at line 60
+  2 of_value (core/src/external/destination.rs:71)  calls tidy at line 74
+```
+
+### `rules`
+
+Affiche le catalogue intégré des règles d'appels externes (206 règles, une par bibliothèque et par langage). Il sert de point de départ à son propre fichier pour `--rules`. Chaque règle indique les langages, la catégorie (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), les modules sous lesquels la bibliothèque est importée et les appels à signaler, avec l'argument qui contient la destination :
+
+```toml
+[[rule]]
+id = "python-requests"
+languages = ["python"]
+category = "http"
+library = "requests"
+modules = ["requests"]
+call = [
+  { names = ["get", "post", "put", "delete"], argument = 0, keyword = ["url"] },
+]
+```
+
+Le catalogue n'est jamais lu dans le répertoire analysé : ce n'est pas le code audité qui décide de ce que l'audit recherche.
+
+### `serve`
+
+```
+deepscannerr serve <PATH>... [--http [ADDRESS:]PORT] [--token-file FILE]
+                             [--output-dir DIR] [--rules FILE] [--no-cache] [--precise]
+```
+
+Sert à un agent d'IA ce qu'une analyse a trouvé, via le Model Context Protocol, sur l'entrée et la sortie standard ou, avec `--http`, sur `http://127.0.0.1:8765/mcp` par défaut. Voir [Le serveur MCP](#the-mcp-server).
+
+## Sorties
+
+| Sortie | Emplacement | Remarques |
+|---|---|---|
+| Graphe | `<PATH>/.deepscannerr/graph.db`, ou `--graph FILE` | Un seul fichier SQLite : projets, fichiers, symboles, imports, appels, dépendances, licences, destinations externes, points d'entrée. Chaque nœud et chaque arête indique s'il a été *extracted* ou *inferred*, et depuis quel fichier et quelle ligne. |
+| JSON | `scan --format json`, `report --format json` | Le même document pour les deux commandes, selon un schéma versionné. |
+| SBOM | `--format cyclonedx` / `spdx` | CycloneDX 1.6 et SPDX 2.3, JSON. |
+| Rapport | `report` | Markdown et HTML en un seul fichier. |
+| Cache | `DEEPSCANNERR_CACHE_DIR`, sinon le répertoire de cache de la plateforme | Jamais dans le répertoire analysé. |
+
+Les mots de passe, jetons et clés trouvés dans les destinations et dans les versions des dépendances sont masqués dans toutes les sorties, cache compris : identifiants dans les URL (`postgres://user:secret@host`, `git+https://<token>@github.com/...`), paires `key=value` et paramètres de requête secrets, `Authorization` et autres en-têtes secrets, identifiants en ligne de commande (`mysql -pPASSWORD`, `curl -u user:password`, `--password x`), jetons reconnus à leur forme (GitHub, GitLab, Slack, AWS, Google, npm, Stripe, SendGrid) et partie secrète des URL de webhooks Slack et Discord et de bots Telegram. Un secret écrit sous une forme absente de cette liste n'est pas reconnu.
+
+## Analyses incrémentales
+
+Une deuxième analyse du même répertoire n'analyse que les fichiers dont le contenu a changé, reconnus par leur empreinte SHA-256 — jamais par la date ni par la taille. Le résultat est identique à celui d'une analyse complète. Le cache ne contient que ce que le résultat lui-même contient, avec les destinations déjà masquées ; un cache écrit par une autre version compilée de l'outil ou avec un autre catalogue de règles est écarté. `--no-cache` analyse de nouveau tout.
+
+## Le graphe d'appels précis {#the-precise-call-graph}
+
+Sans option, chaque appel est relié à partir de la syntaxe des fichiers : en suivant les imports du fichier, les types qu'il déclare, le type dans lequel l'appel est écrit, le package (Go), la crate (Rust), les chemins relatifs et les paquets d'un workspace (JavaScript et TypeScript). Chaque lien indique son degré de certitude :
+
+- `exact` — même fichier ou même type, ou l'appel nomme le type ou le module qui déclare la fonction ;
+- `likely` — le type a été suivi à travers une variable, ou le nom de l'objet rappelle le type ;
+- `possible` — le nom seul. En JavaScript et TypeScript, une méthode que possèdent aussi les types standard (`push`, `get`, `map`, `then`, `log`…) n'est pas reliée sur son seul nom, et un fichier de déclarations (`.d.ts`) n'est jamais une cible : sur un objet de type inconnu, un tel appel est presque toujours un appel au langage lui-même.
+
+Avec `--precise` (sur `scan`, `report`, `flow`, `impact` et `serve`), les appels de Go, Java, C#, JavaScript/TypeScript et Python sont aussi reliés par le compilateur propre au langage : le vérificateur de types de Go, `javac`, Roslyn, le compilateur TypeScript et mypy. Cela atteint ce que la syntaxe ne peut pas voir — interfaces, méthodes redéfinies, méthodes d'extension, réexportations. Chaque lien indique alors `resolved_by: compiler` ou `syntax`.
+
+Le niveau précis n'est jamais activé par défaut, et aucun client MCP ne peut l'activer : seule la personne qui lance l'outil le peut. Lorsqu'il s'exécute :
+
+- il utilise la chaîne d'outils installée sur la machine, trouvée via `JAVA_HOME`, `DOTNET_ROOT`, `DEEPSCANNERR_TYPESCRIPT`, `DEEPSCANNERR_MYPY` ou `PATH` — jamais une chaîne d'outils appartenant au projet analysé ;
+- il s'exécute avec le réseau coupé pour la chaîne d'outils (`GOPROXY=off`, pas de restauration, pas de gestionnaire de paquets), sans build, sans plugin, sans processeur d'annotations, sans générateur de sources ;
+- il ne compile et n'exécute rien du projet et n'écrit rien dans le répertoire analysé : chaque programme auxiliaire travaille sur des copies dans un répertoire temporaire qui lui est propre, supprimé ensuite ;
+- le code qui a besoin d'un paquet absent de la machine conserve les liens lus dans la syntaxe, et un avertissement le signale.
+
+## Le serveur MCP {#the-mcp-server}
+
+`deepscannerr serve` expose l'analyse à un agent. Pour l'utiliser depuis Claude Code, ajouter au `.mcp.json` du projet :
+
+```json
+{
+  "mcpServers": {
+    "deepscannerr": { "command": "deepscannerr", "args": ["serve", "/path/to/repo"] }
+  }
+}
+```
+
+| Outil | Effet | Ce qu'il fait |
+|---|---|---|
+| `scan_status` | lecture | État de l'analyse et compteurs ; à appeler en premier. |
+| `list_dependencies`, `get_dependency` | lecture | Dépendances, filtrées par projet, écosystème ou licence. |
+| `list_licenses` | lecture | Licences et paquets sous chacune d'elles. |
+| `list_external_calls` | lecture | Appels externes, filtrés par catégorie, fichier ou bibliothèque. |
+| `list_binaries` | lecture | Fichiers compilés ou compressés trouvés dans le dépôt. |
+| `search_symbols`, `get_file_summary` | lecture | Symboles déclarés ; ce qu'un fichier déclare, importe et appelle. |
+| `list_entrypoints`, `get_flow` | lecture | Points d'entrée ; le flux de l'un d'eux, en texte ou en Mermaid. |
+| `get_callers`, `get_callees`, `get_impact` | lecture | Le graphe d'appels autour d'une fonction, et la portée d'une modification. |
+| `reindex` | écriture | Analyse de nouveau le répertoire (de façon incrémentale). |
+| `generate_report` | écriture | Écrit le rapport dans le répertoire fixé au démarrage (`--output-dir`, sinon `<PATH>/deepscannerr-report`) ; l'agent ne peut pas choisir le chemin. Un répertoire qui est un lien symbolique est refusé, et un lien à la place d'un fichier de rapport est remplacé, pas suivi pour l'écriture. |
+
+Chaque réponse est paginée et plafonnée à 6 KiB (environ 2 000 tokens) ; les filtres sont appliqués par le serveur. Avec plusieurs répertoires, chaque outil prend un argument `root`. Le serveur répond immédiatement pendant la première analyse (`scan_status` indique `scanning`).
+
+En HTTP, le serveur écoute sur `127.0.0.1` sauf indication contraire, et chaque requête doit porter `Authorization: Bearer <token>`. Le jeton est lu depuis `--token-file`, sinon depuis `DEEPSCANNERR_TOKEN`, sinon un jeton aléatoire est généré et affiché ; les jetons de moins de 16 caractères sont refusés. Les requêtes avec un `Origin` non local, ou un `Host` autre que la machine lorsque l'écoute se fait sur `127.0.0.1`, sont refusées : une page web ouverte dans un navigateur sur la même machine ne peut donc pas utiliser le serveur. Les révisions du protocole de 2024-11-05 à 2025-11-25 sont acceptées.
+
+## Codes de sortie
+
+| Code | Signification |
+|---|---|
+| 0 | Succès. |
+| 1 | Erreur : rien de fiable n'a été produit. |
+| 2 | Mauvaise utilisation de la ligne de commande. |
+| 3 | Succès avec avertissements : le résultat est complet pour ce qui a pu être lu, et les avertissements indiquent ce qui n'a pas pu l'être (un fichier non compris, un paquet absent du cache local, une chaîne d'outils qui n'a pas répondu). |
+| 4 | `check` uniquement : la politique de licences est enfreinte. |
+
+## Variables d'environnement
+
+| Variable | Utilisée pour |
+|---|---|
+| `DEEPSCANNERR_CACHE_DIR` | L'emplacement du cache incrémental. |
+| `DEEPSCANNERR_TOKEN` | Le jeton bearer de `serve --http`. |
+| `DEEPSCANNERR_TYPESCRIPT` | Le paquet `typescript` qu'utilise le niveau précis. |
+| `DEEPSCANNERR_MYPY` | Le répertoire du paquet `mypy` qu'utilise le niveau précis. |
+| `JAVA_HOME`, `DOTNET_ROOT` | Le JDK et le SDK .NET qu'utilise le niveau précis. |
+| `CARGO_HOME`, `GOMODCACHE`, `GOPATH`, `NUGET_PACKAGES` | L'emplacement des caches de paquets, pour lire les licences. |

@@ -12,22 +12,47 @@ search_enabled: true
 heading_anchors: true
 aux_links:
   "GitHub repository": "https://github.com/GpEarr/DeepScannerr"
-footer_content: "DeepScannerr is licensed under the Apache License 2.0."
 color_scheme: light
 mermaid:
   version: "11.4.1"
 exclude:
   - "*.sb"
-# The two Italian working documents keep no front matter of their own: they
-# are given a title and a place in the navigation here.
+# Every page has a language: English at the root, Italian, Spanish and French
+# in it/, es/ and fr/, under the same file names. The navigation lists the
+# pages of the page's language and the switch in the header links to the same
+# page in the others (see _data/i18n.yml). Each language has its own search
+# index. The theme files copied under _includes, _layouts and assets/js come
+# from just-the-docs 0.10.1 with the language added: copy them again from the
+# new version if remote_theme changes.
+# The two Italian working documents keep no front matter of their own: they are
+# given a title and a place in the Italian navigation here, and are linked at
+# the end of the other languages' navigation.
 defaults:
+  - scope:
+      path: ""
+    values:
+      lang: en
+  - scope:
+      path: "it"
+    values:
+      lang: it
+  - scope:
+      path: "es"
+    values:
+      lang: es
+  - scope:
+      path: "fr"
+    values:
+      lang: fr
   - scope:
       path: "spec.md"
     values:
-      title: "Product specification (Italian)"
+      lang: it
+      title: "Specifica di prodotto"
       nav_order: 90
   - scope:
       path: "benchmark.md"
     values:
-      title: "V1 measurements (Italian)"
+      lang: it
+      title: "Misure della V1"
       nav_order: 91
