@@ -192,6 +192,7 @@ impl Language for CSharp {
                         name: text(field(declarator, "name")?, source).to_string(),
                         declared: stated(field(node, "type")),
                         value: value_of(declarator),
+                        written: None,
                     })
                 })
                 .collect(),
@@ -200,6 +201,7 @@ impl Language for CSharp {
                     name: text(name, source).to_string(),
                     declared: stated(field(node, "type")),
                     value: None,
+                    written: None,
                 }],
                 None => Vec::new(),
             },
@@ -213,6 +215,7 @@ impl Language for CSharp {
                         name,
                         declared: None,
                         value: field(node, "right"),
+                        written: None,
                     }],
                     None => Vec::new(),
                 }

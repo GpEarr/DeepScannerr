@@ -555,6 +555,7 @@ impl<'t> Reader<'t> {
             name,
             container,
             bases: Vec::new(),
+            default: false,
         });
         self.facts.symbols.len() - 1
     }

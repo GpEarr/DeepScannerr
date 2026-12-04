@@ -289,6 +289,7 @@ impl Language for Rust {
                     name: text(name, source).to_string(),
                     declared,
                     value,
+                    written: None,
                 }]
             }
             _ => Vec::new(),

@@ -55,6 +55,7 @@ pub(super) fn analyse(source: &str) -> Facts {
                     name: text(name, source).to_string(),
                     container: None,
                     bases: Vec::new(),
+                    default: false,
                 });
             }
         }

@@ -60,6 +60,255 @@ fn is_this(node: Node) -> bool {
     node.kind() == "this"
 }
 
+/// The nodes a declaration is written in, up to the statement a JSDoc
+/// comment comes before: `const f = (a) => {}`, `module.exports.f = …`.
+const DECLARING: &[&str] = &[
+    "variable_declarator",
+    "lexical_declaration",
+    "variable_declaration",
+    "export_statement",
+    "expression_statement",
+    "assignment_expression",
+    "pair",
+];
+
+/// The JSDoc comment (`/** … */`) written just before the statement that
+/// declares `node`.
+fn doc<'s>(node: Node, source: &'s str) -> Option<&'s str> {
+    let mut at = node;
+    while let Some(parent) = at
+        .parent()
+        .filter(|parent| DECLARING.contains(&parent.kind()))
+    {
+        at = parent;
+    }
+    let mut previous = at.prev_named_sibling();
+    while let Some(comment) = previous.filter(|comment| comment.kind() == "comment") {
+        let written = text(comment, source);
+        if written.starts_with("/**") {
+            return Some(written);
+        }
+        previous = comment.prev_named_sibling();
+    }
+    None
+}
+
+/// The type in braces at the start of `after`, and what follows it.
+fn braced(after: &str) -> Option<(&str, &str)> {
+    let after = after.trim_start();
+    let inner = after.strip_prefix('{')?;
+    let mut depth = 1;
+    for (at, character) in inner.char_indices() {
+        match character {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some((&inner[..at], &inner[at + 1..]));
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The module and member of `import("./x").Y`, as one name: `./x.Y`.
+fn import_type(written: &str) -> Option<(String, String)> {
+    let rest = written.strip_prefix("import(")?;
+    let rest = rest.trim_start();
+    let quote = rest
+        .chars()
+        .next()
+        .filter(|quote| matches!(quote, '"' | '\''))?;
+    let (module, rest) = rest[1..].split_once(quote)?;
+    let rest = rest.trim_start().strip_prefix(')')?;
+    let member: String = rest
+        .strip_prefix('.')
+        .unwrap_or("")
+        .chars()
+        .take_while(|character| character.is_alphanumeric() || matches!(character, '_' | '$'))
+        .collect();
+    let module = module_name(module);
+    let full = if member.is_empty() {
+        module.clone()
+    } else {
+        format!("{module}.{member}")
+    };
+    Some((module, full))
+}
+
+/// The one type a JSDoc type names, leaving out `null` and `undefined`:
+/// `Chunk`, `Chunk | null`, `Chunk=`, `import("./Chunk")`, `Map<K, V>` as
+/// `Map`. A union of types, an array or a function type names none.
+fn one_type(written: &str) -> Option<String> {
+    let written = written
+        .trim()
+        .trim_start_matches(['!', '?'])
+        .trim_start_matches("...")
+        .trim_end_matches('=')
+        .trim();
+    let mut parts = Vec::new();
+    let (mut depth, mut start) = (0i32, 0);
+    for (at, character) in written.char_indices() {
+        match character {
+            '<' | '(' | '[' | '{' => depth += 1,
+            '>' | ')' | ']' | '}' => depth -= 1,
+            '|' if depth == 0 => {
+                parts.push(&written[start..at]);
+                start = at + 1;
+            }
+            _ => {}
+        }
+    }
+    parts.push(&written[start..]);
+    let parts: Vec<&str> = parts
+        .into_iter()
+        .map(str::trim)
+        .filter(|part| !matches!(*part, "null" | "undefined" | "void" | ""))
+        .collect();
+    let [only] = parts[..] else {
+        return None;
+    };
+    if only.starts_with("import(") {
+        let (module, full) = import_type(only)?;
+        return module.starts_with('.').then_some(full);
+    }
+    let name = only.split('<').next().unwrap_or(only).trim();
+    let is_name = !name.is_empty()
+        && name.split('.').all(|word| {
+            word.chars()
+                .next()
+                .is_some_and(|first| first.is_alphabetic() || matches!(first, '_' | '$'))
+                && word
+                    .chars()
+                    .all(|character| character.is_alphanumeric() || matches!(character, '_' | '$'))
+        });
+    is_name.then(|| name.to_string())
+}
+
+/// The type a JSDoc comment gives with `tag` (`@type`, `@param`), for the
+/// parameter `parameter` when one is named.
+fn doc_type(comment: &str, tags: &[&str], parameter: Option<&str>) -> Option<String> {
+    for (at, _) in comment.match_indices('@') {
+        let rest = &comment[at + 1..];
+        let tag: String = rest
+            .chars()
+            .take_while(|character| character.is_alphabetic())
+            .collect();
+        if !tags.contains(&tag.as_str()) {
+            continue;
+        }
+        let Some((written, after)) = braced(&rest[tag.len()..]) else {
+            continue;
+        };
+        match parameter {
+            None => return one_type(written),
+            Some(parameter) => {
+                // `name`, `[name]`, `[name=default]`.
+                let named: String = after
+                    .trim_start()
+                    .trim_start_matches('[')
+                    .chars()
+                    .take_while(|character| {
+                        character.is_alphanumeric() || matches!(character, '_' | '$')
+                    })
+                    .collect();
+                if named == parameter {
+                    return one_type(written);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// The names a JSDoc comment imports for its types, with the module of
+/// each: `@import X from "./x"`, `@import { A, B as C } from "./x"`,
+/// `@typedef {import("./x").Y} Z`.
+fn doc_imports(comment: &str) -> Vec<(String, String, String)> {
+    let mut found = Vec::new();
+    for (at, _) in comment.match_indices('@') {
+        let rest = &comment[at + 1..];
+        if let Some(rest) = rest.strip_prefix("typedef") {
+            let Some((written, after)) = braced(rest) else {
+                continue;
+            };
+            let Some((module, full)) = import_type(written.trim()) else {
+                continue;
+            };
+            let local: String = after
+                .trim_start()
+                .chars()
+                .take_while(|character| {
+                    character.is_alphanumeric() || matches!(character, '_' | '$')
+                })
+                .collect();
+            if !local.is_empty() {
+                found.push((local, full, module));
+            }
+        } else if let Some(rest) = rest.strip_prefix("import") {
+            let statement = rest.lines().next().unwrap_or(rest);
+            let Some((names, module)) = statement.split_once(" from ") else {
+                continue;
+            };
+            let module = module.trim().trim_end_matches("*/").trim();
+            let module = module.trim_end_matches(';').trim_matches(['"', '\'']);
+            let module = module_name(module);
+            let names = names.trim();
+            if let Some(inside) = names
+                .strip_prefix('{')
+                .and_then(|names| names.strip_suffix('}'))
+            {
+                for name in inside.split(',') {
+                    let name = name.trim();
+                    let (name, local) = name.split_once(" as ").unwrap_or((name, name));
+                    if !name.is_empty() {
+                        found.push((
+                            local.trim().to_string(),
+                            format!("{module}.{}", name.trim()),
+                            module.clone(),
+                        ));
+                    }
+                }
+            } else {
+                let local = names.strip_prefix("* as ").unwrap_or(names).trim();
+                if !local.is_empty() && !local.contains(char::is_whitespace) {
+                    found.push((local.to_string(), module.clone(), module));
+                }
+            }
+        }
+    }
+    found
+}
+
+/// The type a JSDoc cast states: `/** @type {Chunk} */ (value)`.
+fn cast(node: Node, source: &str) -> Option<String> {
+    // The comment is a sibling of the outermost node that starts where the
+    // value starts: `/** @type {X} */ (value).run()`.
+    let mut at = node;
+    let comment = loop {
+        if let Some(previous) = at.prev_sibling() {
+            break previous;
+        }
+        let parent = at.parent()?;
+        if parent.start_byte() != node.start_byte() {
+            return None;
+        }
+        at = parent;
+    };
+    if comment.kind() != "comment" {
+        return None;
+    }
+    let between = source.get(comment.end_byte()..node.start_byte())?;
+    if !between.trim().is_empty() {
+        return None;
+    }
+    let written = text(comment, source);
+    written.starts_with("/**").then_some(())?;
+    doc_type(written, &["type"], None)
+}
+
 impl Language for JavaScript {
     fn grammar(&self) -> tree_sitter::Language {
         match self.grammar {
@@ -95,8 +344,12 @@ impl Language for JavaScript {
     }
 
     fn shape<'t>(&self, node: Node<'t>, source: &'t str) -> Shape<'t> {
-        let first = || match children(node).first() {
-            Some(inner) => Shape::Wrapped(*inner),
+        // A comment inside the parentheses is no part of the value.
+        let first = || match children(node)
+            .into_iter()
+            .find(|inner| inner.kind() != "comment")
+        {
+            Some(inner) => Shape::Wrapped(inner),
             None => Shape::Other,
         };
         match node.kind() {
@@ -104,6 +357,8 @@ impl Language for JavaScript {
             | "type_identifier"
             | "property_identifier"
             | "private_property_identifier" => Shape::Name(text(node, source).to_string()),
+            // `super(…)` and `super.save()`, read with the class's ancestry.
+            "super" => Shape::Name("super".to_string()),
             "member_expression" => {
                 let (Some(object), Some(property)) =
                     (field(node, "object"), field(node, "property"))
@@ -149,8 +404,16 @@ impl Language for JavaScript {
                 Some(name) => Shape::Wrapped(name),
                 None => Shape::Other,
             },
+            "parenthesized_expression" => match cast(node, source) {
+                Some(written) => Shape::Typed {
+                    written,
+                    inner: children(node)
+                        .into_iter()
+                        .find(|inner| inner.kind() != "comment"),
+                },
+                None => first(),
+            },
             "await_expression"
-            | "parenthesized_expression"
             | "non_null_expression"
             | "as_expression"
             | "satisfies_expression"
@@ -261,6 +524,28 @@ impl Language for JavaScript {
                     _ => {}
                 }
             }
+            // The types a JSDoc comment imports. Only those of the project
+            // are recorded as imports of the file: they say where its types
+            // are, and are no use of a library.
+            "comment" => {
+                let written = text(node, source);
+                if !written.starts_with("/**") {
+                    return;
+                }
+                for (local, full, module) in doc_imports(written) {
+                    if module.starts_with('.') {
+                        scope.module(&module, line(node));
+                    }
+                    scope.bring_type(&local, &full);
+                }
+            }
+            // A class the file declares is a name a JSDoc type may use.
+            "class_declaration" | "abstract_class_declaration" => {
+                if let Some(name) = field(node, "name") {
+                    let name = text(name, source);
+                    scope.bring_type(name, name);
+                }
+            }
             // A bare require('module') or import('module').
             "call_expression" => {
                 let declared = node
@@ -279,15 +564,54 @@ impl Language for JavaScript {
             Shape::Name(name) => Some(name),
             _ => None,
         };
-        let (name, declared, value) = match node.kind() {
-            "variable_declarator" | "public_field_definition" | "field_definition" => (
-                field(node, "name").or_else(|| field(node, "property")),
-                field(node, "type"),
-                field(node, "value"),
-            ),
-            "assignment_expression" => (field(node, "left"), None, field(node, "right")),
+        let typed = || doc(node, source).and_then(|comment| doc_type(comment, &["type"], None));
+        let (name, declared, value, written) = match node.kind() {
+            "variable_declarator" | "public_field_definition" | "field_definition" => {
+                let declared = field(node, "type");
+                (
+                    field(node, "name").or_else(|| field(node, "property")),
+                    declared,
+                    field(node, "value"),
+                    declared.is_none().then(typed).flatten(),
+                )
+            }
+            "assignment_expression" => (field(node, "left"), None, field(node, "right"), typed()),
             "required_parameter" | "optional_parameter" => {
-                (field(node, "pattern"), field(node, "type"), None)
+                (field(node, "pattern"), field(node, "type"), None, None)
+            }
+            // A parameter of JavaScript, with the type its function's JSDoc
+            // comment gives it: `@param {Chunk} chunk`.
+            "identifier" | "assignment_pattern" => {
+                let (name, value) = if node.kind() == "identifier" {
+                    (node, None)
+                } else {
+                    match field(node, "left") {
+                        Some(left) if left.kind() == "identifier" => (left, field(node, "right")),
+                        _ => return Vec::new(),
+                    }
+                };
+                // `(a, b) => …`, `function (a, b)`, and `a => …`.
+                let Some(function) = node.parent().and_then(|parent| match parent.kind() {
+                    "formal_parameters" => parent.parent(),
+                    "arrow_function" if field(parent, "parameter") == Some(node) => Some(parent),
+                    _ => None,
+                }) else {
+                    return Vec::new();
+                };
+                // Written before the parameter, `(/** @type {Chunk} */ chunk)`,
+                // or in the comment of the function. A parameter with no type
+                // is bound all the same: within its function it is not what
+                // the name stands for elsewhere in the file.
+                let written = cast(name, source).or_else(|| {
+                    doc(function, source).and_then(|comment| {
+                        doc_type(
+                            comment,
+                            &["param", "arg", "argument"],
+                            Some(text(name, source)),
+                        )
+                    })
+                });
+                (Some(name), None, value, written)
             }
             _ => return Vec::new(),
         };
@@ -296,9 +620,87 @@ impl Language for JavaScript {
                 name,
                 declared,
                 value,
+                written,
             }],
             None => Vec::new(),
         }
+    }
+
+    fn default_export(&self, node: Node, source: &str) -> Option<String> {
+        // Only what the module itself does, at its top.
+        let at_top = |statement: Node| {
+            statement
+                .parent()
+                .is_some_and(|parent| parent.kind() == "program")
+        };
+        let named = |value: Node| match value.kind() {
+            "identifier" => Some(text(value, source).to_string()),
+            "class" | "function_expression" | "function" | "generator_function" => {
+                field(value, "name").map(|name| text(name, source).to_string())
+            }
+            _ => None,
+        };
+        match node.kind() {
+            // export default Store; export default class Store {}; export = Store;
+            "export_statement" if at_top(node) => {
+                let written = text(node, source);
+                let rest = written.strip_prefix("export")?.trim_start();
+                if !rest.starts_with("default") && !rest.starts_with('=') {
+                    return None;
+                }
+                if let Some(declaration) = field(node, "declaration") {
+                    return field(declaration, "name").map(|name| text(name, source).to_string());
+                }
+                field(node, "value")
+                    .or_else(|| {
+                        children(node)
+                            .into_iter()
+                            .find(|child| child.kind() == "identifier")
+                    })
+                    .and_then(named)
+            }
+            // module.exports = Store;
+            "assignment_expression" => {
+                let statement = node.parent()?;
+                if statement.kind() != "expression_statement" || !at_top(statement) {
+                    return None;
+                }
+                let left = field(node, "left")?;
+                (text(left, source) == "module.exports").then_some(())?;
+                named(field(node, "right")?)
+            }
+            _ => None,
+        }
+    }
+
+    fn bases<'t>(&self, node: Node<'t>) -> Vec<Node<'t>> {
+        if !matches!(
+            node.kind(),
+            "class_declaration" | "abstract_class_declaration" | "class"
+        ) {
+            return Vec::new();
+        }
+        // `class A extends B`; in TypeScript `extends B<T> implements C`,
+        // whose interfaces declare no code.
+        let Some(heritage) = children(node)
+            .into_iter()
+            .find(|child| child.kind() == "class_heritage")
+        else {
+            return Vec::new();
+        };
+        let mut bases = Vec::new();
+        for part in children(heritage) {
+            match part.kind() {
+                "extends_clause" => bases.extend(
+                    children(part)
+                        .into_iter()
+                        .filter(|base| matches!(base.kind(), "identifier" | "member_expression")),
+                ),
+                "identifier" | "member_expression" => bases.push(part),
+                _ => {}
+            }
+        }
+        bases
     }
 
     fn symbol(&self, node: Node, source: &str) -> Option<(SymbolKind, String)> {

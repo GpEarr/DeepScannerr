@@ -407,7 +407,7 @@ fn is_constructor(symbol: &Symbol) -> bool {
 }
 
 /// The files a relative JavaScript import may stand for, without extension.
-fn relative(file: &str, module: &str) -> Option<String> {
+pub(crate) fn relative(file: &str, module: &str) -> Option<String> {
     let mut parts: Vec<&str> = directory(file)
         .split('/')
         .filter(|part| !part.is_empty())
@@ -425,7 +425,7 @@ fn relative(file: &str, module: &str) -> Option<String> {
 }
 
 /// A path without the extension of a JavaScript or TypeScript file.
-fn without_extension(path: &str) -> &str {
+pub(crate) fn without_extension(path: &str) -> &str {
     for extension in [
         ".d.ts", ".tsx", ".jsx", ".mjs", ".cjs", ".mts", ".cts", ".ts", ".js",
     ] {
@@ -637,6 +637,9 @@ struct Index<'a> {
     python_packages: HashSet<&'a str>,
     /// The paths of the Python modules by their last word.
     python_modules: HashMap<&'a str, Vec<&'a str>>,
+    /// The functions and classes declared at the top of each JavaScript
+    /// file, by its path without extension.
+    top_level: HashMap<&'a str, Vec<usize>>,
     /// The types that inherit from each type, by position in `symbols`.
     descendants: Vec<Vec<usize>>,
     /// Whether each type has a base the project does not declare, which
@@ -809,6 +812,34 @@ impl<'a> Index<'a> {
     fn type_named(&self, file: &str, format: Format, written: &str) -> Option<usize> {
         let separator = separator(format);
         let imported = self.import_of(file, written, separator);
+        // A JavaScript module of the project: its default export, or the
+        // class it exports under that name.
+        if family(format) == Format::JavaScript
+            && let Some(module) = imported.filter(|module| module.starts_with('.'))
+        {
+            let target = relative(file, without_extension(module))?;
+            let rest = written[module.len()..].trim_start_matches(separator);
+            if rest.is_empty() {
+                return self
+                    .default_export(&target)
+                    .filter(|&default| self.symbols[default].kind == SymbolKind::Class);
+            }
+            let found: Vec<usize> = self
+                .types
+                .get(&family(format))?
+                .get(rest)?
+                .iter()
+                .copied()
+                .filter(|&index| {
+                    let path = without_extension(&self.symbols[index].file);
+                    path == target || path.strip_suffix("/index") == Some(target.as_str())
+                })
+                .collect();
+            return match found[..] {
+                [only] => Some(only),
+                _ => None,
+            };
+        }
         let rest = imported.map_or(written, |module| {
             written[module.len()..].trim_start_matches(separator)
         });
@@ -1046,6 +1077,62 @@ impl<'a> Index<'a> {
     /// The function `name`, or the method of the type the last of `words`
     /// names, declared in a file `in_target` accepts; for a type that is
     /// built, `new Repo()`, its constructor.
+    /// What the JavaScript module at `target` (a path without extension)
+    /// exports as its default: the function or class it names in `export
+    /// default` or `module.exports =`.
+    fn default_export(&self, target: &str) -> Option<usize> {
+        let index = format!("{target}/index");
+        let declared = self
+            .top_level
+            .get(target)
+            .or_else(|| self.top_level.get(index.as_str()))?;
+        let found: Vec<usize> = declared
+            .iter()
+            .copied()
+            .filter(|&position| self.symbols[position].default)
+            .collect();
+        match found[..] {
+            [only] => Some(only),
+            _ => None,
+        }
+    }
+
+    /// What a call of the default export of the JavaScript module at
+    /// `target` reaches: its constructor when it is a class, the function
+    /// itself otherwise.
+    fn default_called(&self, target: &str) -> Vec<(usize, Certainty)> {
+        let Some(default) = self.default_export(target) else {
+            return Vec::new();
+        };
+        let symbol = &self.symbols[default];
+        if symbol.kind != SymbolKind::Class {
+            return rated(vec![default], true);
+        }
+        let own = self.constructors_in(&symbol.name, |other| other.file == symbol.file);
+        if !own.is_empty() {
+            return rated(own, true);
+        }
+        self.inherited_constructor(default)
+    }
+
+    /// The static method `name` of the class the JavaScript module at
+    /// `target` exports as its default: `Graph.of()` after `const Graph =
+    /// require('./Graph')`.
+    fn default_method(&self, format: Format, target: &str, name: &str) -> Vec<(usize, Certainty)> {
+        let Some(default) = self.default_export(target) else {
+            return Vec::new();
+        };
+        let class = &self.symbols[default];
+        if class.kind != SymbolKind::Class {
+            return Vec::new();
+        }
+        let own = self.declared_in(format, default, name);
+        if !own.is_empty() {
+            return rated(own, true);
+        }
+        self.inherited(format, default, name)
+    }
+
     fn imported(
         &self,
         format: Format,
@@ -1152,7 +1239,15 @@ impl<'a> Index<'a> {
             let Some(module) = imported else {
                 return Vec::new();
             };
-            if matches!(family(format), Format::JavaScript | Format::Go) {
+            if family(format) == Format::JavaScript {
+                // The default export of a module of the project: `new
+                // Graph()` after `const Graph = require('./Graph')`.
+                return match relative(file, without_extension(module)) {
+                    Some(target) if module.starts_with('.') => self.default_called(&target),
+                    _ => Vec::new(),
+                };
+            }
+            if family(format) == Format::Go {
                 return Vec::new();
             }
             let mut named = module_words(module);
@@ -1179,9 +1274,12 @@ impl<'a> Index<'a> {
                         let Some(target) = relative(file, without_extension(module)) else {
                             return Vec::new();
                         };
-                        return exact(
-                            self.imported(format, name, &words, |symbol| is(&symbol.file, &target)),
-                        );
+                        let found =
+                            self.imported(format, name, &words, |symbol| is(&symbol.file, &target));
+                        if !found.is_empty() || !words.is_empty() {
+                            return exact(found);
+                        }
+                        return self.default_method(format, &target, name);
                     }
                     // A package is part of the project only when one of its
                     // `package.json` gives it that name. What the package
@@ -1259,6 +1357,15 @@ impl<'a> Index<'a> {
         }
 
         if words.is_empty() {
+            // JavaScript's `super(…)` in a constructor: the constructor of
+            // the class it extends.
+            if name == "super"
+                && family(format) == Format::JavaScript
+                && let Some(container) = container
+                && let Some(owner) = self.type_in(format, file, container)
+            {
+                return self.inherited_constructor(owner);
+            }
             let here: Vec<usize> = self
                 .functions(format, name)
                 .iter()
@@ -1299,8 +1406,9 @@ impl<'a> Index<'a> {
                     return exact(package);
                 }
             }
-            // In Python `self.save()` reads as `save()`: a method the type
-            // the call is written in inherits from a base of the project.
+            // In Python `self.save()` and in JavaScript `this.save()` read as
+            // `save()`: a method the type the call is written in inherits
+            // from a base of the project.
             if let Some(container) = container
                 && let Some(owner) = self.type_in(format, file, container)
             {
@@ -1325,9 +1433,9 @@ impl<'a> Index<'a> {
             return Vec::new();
         }
 
-        // Python's `super().save()`: the method the type the call is written
-        // in inherits, not its own.
-        if let (["super()"], Some(container)) = (&words[..], container)
+        // Python's `super().save()`, JavaScript's `super.save()`: the method
+        // the type the call is written in inherits, not its own.
+        if let (["super()" | "super"], Some(container)) = (&words[..], container)
             && let Some(owner) = self.type_in(format, file, container)
         {
             let found = self.above(format, owner, name);
@@ -1476,6 +1584,7 @@ impl<'a> Resolver<'a> {
             python_imports: HashMap::new(),
             python_packages: HashSet::new(),
             python_modules: HashMap::new(),
+            top_level: HashMap::new(),
             descendants: Vec::new(),
             open: Vec::new(),
             formats,
@@ -1487,6 +1596,16 @@ impl<'a> Resolver<'a> {
             };
             let place = place(symbol, format, &index.rust_crates);
             index.places.push(place);
+            if family(format) == Format::JavaScript
+                && symbol.container.is_none()
+                && matches!(symbol.kind, SymbolKind::Function | SymbolKind::Class)
+            {
+                index
+                    .top_level
+                    .entry(without_extension(&symbol.file))
+                    .or_default()
+                    .push(position);
+            }
             if let Some(container) = symbol.container.as_deref()
                 && is_constructor(symbol)
             {

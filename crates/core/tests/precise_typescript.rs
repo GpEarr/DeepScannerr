@@ -179,16 +179,18 @@ fn module(directory: &str, module: &str, packages: usize, failed: &[&str]) -> Pr
     }
 }
 
-const SYNTACTIC: [&str; 9] = [
+const SYNTACTIC: [&str; 11] = [
     "src/base.ts:13 Shape.describe -> Shape.area (src/base.ts:10) exact syntax",
     "src/legacy.js:4 run -> twice (src/numbers.js:1) exact syntax",
     "src/main.ts:21 keep -> Store.save (src/store.ts:2) likely syntax",
     "src/main.ts:26 main -> keep (src/main.ts:20) exact syntax",
     "src/main.ts:30 main -> make (src/main.ts:16) exact syntax",
+    "src/main.ts:31 main -> helper (src/helper.ts:1) exact syntax",
     "src/main.ts:32 main -> Csv.read (src/csv.ts:2) possible syntax",
     "src/main.ts:32 main -> Json.read (src/json.ts:2) possible syntax",
     "src/main.ts:32 main -> Shape.describe (src/base.ts:12) likely syntax",
     "src/main.ts:32 main -> run (src/legacy.js:3) exact syntax",
+    "src/shapes/disk.ts:6 DiskStore.save -> Base.log (src/base.ts:2) exact syntax",
 ];
 
 const PRECISE: [&str; 18] = [

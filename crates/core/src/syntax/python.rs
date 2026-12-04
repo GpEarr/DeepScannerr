@@ -196,6 +196,7 @@ impl Language for Python {
                     name,
                     declared: field(node, "type"),
                     value: field(node, "right"),
+                    written: None,
                 }]
             }
             "typed_parameter" => {
@@ -206,6 +207,7 @@ impl Language for Python {
                     name,
                     declared: field(node, "type"),
                     value: None,
+                    written: None,
                 }]
             }
             "typed_default_parameter" => match field(node, "name").and_then(name_of) {
@@ -213,6 +215,7 @@ impl Language for Python {
                     name,
                     declared: field(node, "type"),
                     value: None,
+                    written: None,
                 }],
                 None => Vec::new(),
             },
@@ -226,6 +229,7 @@ impl Language for Python {
                         name,
                         declared: None,
                         value: Some(*value),
+                        written: None,
                     }],
                     _ => Vec::new(),
                 }

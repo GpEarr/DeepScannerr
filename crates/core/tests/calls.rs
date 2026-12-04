@@ -181,6 +181,59 @@ fn a_workspace_package_is_reached_by_the_name_its_manifest_gives_it() {
 }
 
 #[test]
+fn javascript_default_exports_jsdoc_types_and_bases_are_followed() {
+    let found = edges(&[
+        (
+            "lib/Graph.js",
+            "class Graph {\n\tconstructor() {}\n\tstatic of() { return new Graph(); }\n\
+             \tsize() { return 0; }\n}\nmodule.exports = Graph;\n",
+        ),
+        (
+            "lib/Tree.js",
+            "const Graph = require(\"./Graph\");\n\
+             class Tree extends Graph {\n\tconstructor() { super(); }\n\
+             \tsize() { return super.size() + this.depth(); }\n\tdepth() { return 1; }\n}\n\
+             module.exports = Tree;\n",
+        ),
+        // The default export is the function, not the class beside it.
+        (
+            "lib/start.js",
+            "class Helper {}\nexport default function start() {}\n",
+        ),
+        (
+            "lib/use.js",
+            "const Graph = require(\"./Graph\");\nconst Tree = require(\"./Tree\");\n\
+             import start from \"./start\";\n\
+             /** @typedef {import(\"./Graph\")} GraphType */\n\
+             /** @import Leaf from \"./Tree\" */\n\n\
+             /**\n * @param {GraphType} graph a graph\n * @param {Leaf} leaf a tree\n */\n\
+             function measure(graph, leaf) {\n\
+             \tgraph.size();\n\tleaf.depth();\n\
+             \t/** @type {GraphType} */ (leaf).size();\n}\n\n\
+             function build() {\n\tnew Tree();\n\tGraph.of();\n\tstart();\n}\n",
+        ),
+    ]);
+
+    assert_eq!(
+        found,
+        [
+            "lib/Graph.js:3 Graph.of -> Graph.constructor (lib/Graph.js:2) exact",
+            // `super()`, `super.size()` and `this.depth()` through `extends`.
+            "lib/Tree.js:3 Tree.constructor -> Graph.constructor (lib/Graph.js:2) exact",
+            "lib/Tree.js:4 Tree.size -> Graph.size (lib/Graph.js:4) exact",
+            "lib/Tree.js:4 Tree.size -> Tree.depth (lib/Tree.js:5) exact",
+            // The types of JSDoc, through `@typedef` and `@import`.
+            "lib/use.js:12 measure -> Graph.size (lib/Graph.js:4) likely",
+            "lib/use.js:13 measure -> Tree.depth (lib/Tree.js:5) likely",
+            // Default exports: the constructor, a static method, a function.
+            "lib/use.js:18 build -> Tree.constructor (lib/Tree.js:3) exact",
+            "lib/use.js:19 build -> Graph.of (lib/Graph.js:3) exact",
+            "lib/use.js:20 build -> start (lib/start.js:2) exact",
+        ]
+    );
+}
+
+#[test]
 fn a_javascript_method_is_not_linked_by_a_name_the_standard_types_have() {
     // `items.push` on an object of unknown type is nearly always an array;
     // a declaration file holds no code to reach.

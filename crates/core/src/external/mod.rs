@@ -111,6 +111,10 @@ pub struct Symbol {
     /// them through its imports.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bases: Vec<String>,
+    /// Whether its module exports it as its default (JavaScript and
+    /// TypeScript).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub default: bool,
 }
 
 /// A module, package or file that a source file imports.
@@ -250,6 +254,7 @@ fn source(
             end_line: symbol.end_line,
             container: symbol.container.clone(),
             bases: symbol.bases.clone(),
+            default: symbol.default,
         });
     }
     if calls::covers(format) {

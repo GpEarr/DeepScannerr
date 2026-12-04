@@ -90,6 +90,9 @@ pub(crate) struct Declared {
     /// The types a class is declared to extend, named as the file names
     /// them.
     pub bases: Vec<String>,
+    /// Whether the module exports it as its default: `export default`,
+    /// `module.exports =`.
+    pub default: bool,
 }
 
 impl SymbolKind {

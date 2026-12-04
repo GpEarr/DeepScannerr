@@ -2005,7 +2005,7 @@ fn scan_text_with_precise_says_how_many_calls_the_typescript_compiler_linked() {
         "{text}\n{}",
         stderr(&precise)
     );
-    assert!(plain.contains("Calls between functions: 9\n"), "{plain}");
+    assert!(plain.contains("Calls between functions: 11\n"), "{plain}");
     assert!(!plain.contains("linked by"), "{plain}");
     assert!(
         stderr(&precise)
@@ -2113,7 +2113,7 @@ fn a_node_that_is_not_node_is_never_run_with_precise() {
         stderr(&output)
     );
     let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(json["summary"]["calls"], 9);
+    assert_eq!(json["summary"]["calls"], 11);
     assert_eq!(json["summary"]["calls_from_compiler"], 0);
     assert_eq!(json["precise"]["modules"][0]["checked"], false);
 }

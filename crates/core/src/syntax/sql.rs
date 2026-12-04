@@ -219,6 +219,7 @@ fn created(tokens: &[Lexed], start: usize) -> Option<Declared> {
         name,
         container: None,
         bases: Vec::new(),
+        default: false,
     })
 }
 

@@ -52,7 +52,7 @@ pub const CASES: &[Case] = &[
             "a.ts:4 f -> Job.run (lib.ts:3) possible syntax",
             "a.ts:6 h -> Job.run (lib.ts:3) possible syntax",
             "b.js:1 plain -> Job.run (lib.ts:3) possible syntax",
-            "b.js:2 typed -> Job.run (lib.ts:3) possible syntax",
+            "b.js:2 typed -> Job.run (lib.ts:3) likely syntax",
         ],
         precise: &[
             "a.ts:3 go -> load (lib.ts:2) exact compiler",
@@ -135,6 +135,8 @@ pub const CASES: &[Case] = &[
             "a.ts:6 use -> fn (a.ts:1) exact syntax",
             "usecjs.js:3 go -> one (cjs.js:1) exact syntax",
             "usecjs.js:3 go -> two (cjs.js:2) exact syntax",
+            "useeq.ts:5 go -> def (def.ts:1) exact syntax",
+            "usego.js:2 start -> go (usecjs.js:3) exact syntax",
             "usego.js:3 - -> start (usego.js:2) exact syntax",
         ],
         precise: &[
@@ -241,6 +243,7 @@ pub const CASES: &[Case] = &[
         syntax: &[
             "main.ts:10 main -> Box.grow (box.ts:6) likely syntax",
             "main.ts:7 main -> Box.constructor (box.ts:3) exact syntax",
+            "main.ts:8 main -> start (box.ts:13) exact syntax",
         ],
         precise: &[
             "main.ts:10 main -> Box.grow (box.ts:6) exact compiler",

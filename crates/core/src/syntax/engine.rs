@@ -34,6 +34,14 @@ pub(super) enum Shape<'t> {
     },
     /// A node that stands for one of its children: parentheses, `await`, a pointer type.
     Wrapped(Node<'t>),
+    /// A value of the type a comment states: `/** @type {Chunk} */ (x)`.
+    /// The type is a name the file imports or declares, or a module path
+    /// (starting with `.`); any other is not known, and the value is read
+    /// from `inner` as if no type were written.
+    Typed {
+        written: String,
+        inner: Option<Node<'t>>,
+    },
     Other,
 }
 
@@ -66,6 +74,9 @@ pub(super) struct Binding<'t> {
     pub declared: Option<Node<'t>>,
     /// The value the declaration assigns.
     pub value: Option<Node<'t>>,
+    /// The type a comment states, where the language reads types from
+    /// comments (JSDoc), as `Shape::Typed` reads it.
+    pub written: Option<String>,
 }
 
 pub(super) trait Language {
@@ -130,6 +141,12 @@ pub(super) trait Language {
         None
     }
 
+    /// The name a statement exports as the module's default: `export
+    /// default Store`, `module.exports = Store`.
+    fn default_export(&self, _node: Node, _source: &str) -> Option<String> {
+        None
+    }
+
     /// The type a call returns, when the name of what is called tells:
     /// a Python class, a Rust associated function.
     fn result_type(&self, _callee: &str) -> Option<String> {
@@ -167,6 +184,14 @@ impl Scope {
                 inferred: false,
             }),
         );
+    }
+
+    /// Brings `local` into the file as a name of a type only: what the code
+    /// itself brings under that name comes first.
+    pub(super) fn bring_type(&mut self, local: &str, full: &str) {
+        if !self.names.contains_key(local) {
+            self.bring(local, full);
+        }
     }
 
     /// Records that the file imports `module` at `line`.
@@ -338,6 +363,28 @@ impl<L: Language> Analysis<'_, L> {
                 Some(named)
             }
             Shape::Wrapped(inner) => self.name(inner, depth + 1),
+            Shape::Typed { written, inner } => {
+                if written.starts_with('.') {
+                    return Some(Named {
+                        text: written,
+                        inferred: true,
+                    });
+                }
+                let (first, rest) = match written.split_once('.') {
+                    Some((first, rest)) => (first.to_string(), Some(rest.to_string())),
+                    None => (written, None),
+                };
+                if !matches!(self.scope.names.get(&first), Some(Some(bound)) if !bound.inferred) {
+                    return inner.and_then(|inner| self.name(inner, depth + 1));
+                }
+                let mut named = self.name_of(Shape::Name(first), depth + 1)?;
+                if let Some(rest) = rest {
+                    named.text.push_str(self.language.separator());
+                    named.text.push_str(&rest);
+                }
+                named.inferred = true;
+                Some(named)
+            }
             Shape::Other => None,
         }
     }
@@ -432,6 +479,16 @@ impl<L: Language> Analysis<'_, L> {
             let declared = binding
                 .declared
                 .and_then(|declared| self.name(declared, 0))
+                .or_else(|| {
+                    let written = binding.written.clone()?;
+                    self.name_of(
+                        Shape::Typed {
+                            written,
+                            inner: None,
+                        },
+                        0,
+                    )
+                })
                 .map(|named| named.text);
             let built = || {
                 let value = binding.value?;
@@ -626,6 +683,7 @@ pub(super) fn analyse<L: Language>(language: &L, source: &str) -> Facts {
     let mut named: HashMap<usize, String> = HashMap::new();
     let mut functions: Vec<Node> = Vec::new();
     let mut in_place: Vec<(u32, Node)> = Vec::new();
+    let mut defaults: Vec<String> = Vec::new();
     walk(&tree, |node| {
         analysis.within.at(node, scopes(node));
         if let Some((kind, name)) = language.symbol(node, source) {
@@ -644,6 +702,7 @@ pub(super) fn analyse<L: Language>(language: &L, source: &str) -> Facts {
                     .filter_map(|base| analysis.name(base, 0))
                     .map(|base| base.text)
                     .collect(),
+                default: false,
             });
         }
         if let Some((kind, _)) = language.symbol(node, source)
@@ -653,6 +712,7 @@ pub(super) fn analyse<L: Language>(language: &L, source: &str) -> Facts {
                 facts.hooks.push(marker_hook(marker, source, line(node)));
             }
         }
+        defaults.extend(language.default_export(node, source));
         if facts.starts.is_none() && language.starts(node, source) {
             facts.starts = Some(line(node));
         }
@@ -703,6 +763,9 @@ pub(super) fn analyse<L: Language>(language: &L, source: &str) -> Facts {
         });
     }
     contain(&mut facts.symbols);
+    for symbol in &mut facts.symbols {
+        symbol.default = symbol.container.is_none() && defaults.contains(&symbol.name);
+    }
     facts.imports = analysis.scope.imports;
     facts.wildcards = analysis.scope.wildcards;
     facts

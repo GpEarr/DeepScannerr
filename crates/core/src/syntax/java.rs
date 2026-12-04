@@ -172,6 +172,7 @@ impl Language for Java {
                             name: text(field(declarator, "name")?, source).to_string(),
                             declared: stated(field(node, "type")),
                             value: field(declarator, "value"),
+                            written: None,
                         })
                     })
                     .collect()
@@ -181,6 +182,7 @@ impl Language for Java {
                     name: text(name, source).to_string(),
                     declared: stated(field(node, "type")),
                     value: field(node, "value"),
+                    written: None,
                 }],
                 None => Vec::new(),
             },
@@ -194,6 +196,7 @@ impl Language for Java {
                         name,
                         declared: None,
                         value: field(node, "right"),
+                        written: None,
                     }],
                     None => Vec::new(),
                 }

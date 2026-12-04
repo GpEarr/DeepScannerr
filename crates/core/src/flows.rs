@@ -16,7 +16,7 @@ use std::fmt::Write;
 use serde::Serialize;
 
 use crate::Scan;
-use crate::calls::{Certainty, Resolver};
+use crate::calls::{Certainty, Resolver, relative, without_extension};
 use crate::external::ExternalCall;
 use crate::precise::{ReadFunctions, SettledFunctions};
 use crate::syntax::flow::Flow;
@@ -166,9 +166,44 @@ pub(crate) fn relink(flows: &mut [FunctionFlow], settled: &SettledFunctions, rea
                 || function.open.contains(&name(&reach.function))
                 || read.get(&(reach.file.clone(), reach.line)) != Some(&function.unit)
         });
-        for (callee, line) in written {
-            let found = function.reached.get(&(line, name(callee)));
-            for reached in found.into_iter().flatten() {
+        let alone = |line: u32| written.iter().filter(|(_, at)| *at == line).count() == 1;
+        for (callee, line) in &written {
+            let (callee, line) = (*callee, *line);
+            let mut found: Vec<_> = function
+                .reached
+                .get(&(line, name(callee)))
+                .into_iter()
+                .flatten()
+                .collect();
+            // A JavaScript module called as a whole, its default export, is
+            // written by the path of its file: what the compiler says the
+            // call at that line reaches in that file.
+            if found.is_empty()
+                && callee.starts_with('.')
+                && let Some(target) = relative(&flow.file, without_extension(callee))
+            {
+                found = function
+                    .reached
+                    .iter()
+                    .filter(|((at, _), _)| *at == line)
+                    .flat_map(|(_, reached)| reached)
+                    .filter(|reached| {
+                        let path = without_extension(&reached.file);
+                        path == target || path.strip_suffix("/index") == Some(target.as_str())
+                    })
+                    .collect();
+            }
+            // `super()`, or a call written by another name than the compiler
+            // gives: what it says the only call of the line reaches.
+            if found.is_empty() && alone(line) {
+                found = function
+                    .reached
+                    .iter()
+                    .filter(|((at, _), _)| *at == line)
+                    .flat_map(|(_, reached)| reached)
+                    .collect();
+            }
+            for reached in found {
                 let known = reaches.iter_mut().find(|reach| {
                     reach.callee == callee
                         && reach.file == reached.file

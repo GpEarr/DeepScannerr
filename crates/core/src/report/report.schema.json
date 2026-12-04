@@ -91,9 +91,13 @@
             "type": "string"
           },
           "bases": {
-            "description": "The types a class is declared to extend, named as the file names them through its imports. Present for Python classes that extend something.",
+            "description": "The types a class is declared to extend, named as the file names them through its imports. Present for Python, JavaScript and TypeScript classes that extend something.",
             "type": "array",
             "items": { "type": "string" }
+          },
+          "default": {
+            "description": "Present and true when the module exports the symbol as its default: `export default`, `module.exports =`, `export =` (JavaScript and TypeScript).",
+            "type": "boolean"
           }
         }
       }

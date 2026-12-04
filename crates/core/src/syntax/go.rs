@@ -244,6 +244,7 @@ impl Language for Go {
                             name: name?,
                             declared: None,
                             value,
+                            written: None,
                         })
                     })
                     .collect()
@@ -257,6 +258,7 @@ impl Language for Go {
                         name,
                         declared: field(node, "type"),
                         value: values.get(position).copied(),
+                        written: None,
                     })
                     .collect()
             }
@@ -266,6 +268,7 @@ impl Language for Go {
                     name,
                     declared: field(node, "type"),
                     value: None,
+                    written: None,
                 })
                 .collect(),
             _ => Vec::new(),
