@@ -203,7 +203,12 @@ Il costo è un inventario fatto a mano: lento, incompleto e impossibile da rifar
 
 I valori nella colonna Graphify sono attese ricavate a memoria, non misure: vanno verificati alla prima esecuzione del benchmark. I target sono proposte.
 
-Le misure fatte finora, con il modo di ripeterle, sono in [benchmark.md](benchmark.md): coprono ciò che non richiede altri strumenti (rete, determinismo, formati, chiamate inserite apposta, velocità, dimensione delle risposte MCP). Il confronto con syft, ScanCode e Graphify e l'insieme di repository a commit bloccato sono ancora da fare.
+Le misure, con il modo di ripeterle, sono in [benchmark.md](benchmark.md). Coprono rete, determinismo, formati, chiamate inserite apposta, velocità e dimensione delle risposte MCP. Il 5 dicembre 2026 sono state misurate sui 33 repository a commit bloccato del confronto con Graphify ([comparison.md](comparison.md)) anche tre metriche, nessuna delle quali raggiunge il target:
+- **Dipendenze rispetto a syft:** 37,9%. È il 100% su ogni lockfile che DeepScannerr legge e lo 0% su `yarn.lock` e `pnpm-lock.yaml`, che non legge ancora, contrariamente alla sezione 4.
+- **Chiamate esterne segnalate a torto:** 38,5% nel campione manuale di 200 voci. Gli errori sono URL nei file di dati e di documentazione, richieste di test che restano nel processo, tipi che rappresentano un indirizzo e alcune regole PowerShell e SQL.
+- **Token per domanda di audit:** 1,7 volte meno token nuovi e il 43% di costo in meno, su 30 domande sui lockfile.
+
+Resta da fare il confronto delle licenze con ScanCode.
 
 ### Metriche attive dalla V1
 

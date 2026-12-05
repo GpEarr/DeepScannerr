@@ -1,0 +1,802 @@
+{
+ "1": {
+  "right": false,
+  "why": "in-process test request (no network)"
+ },
+ "2": {
+  "right": true,
+  "why": ""
+ },
+ "3": {
+  "right": true,
+  "why": ""
+ },
+ "4": {
+  "right": true,
+  "why": ""
+ },
+ "5": {
+  "right": false,
+  "why": "request served in-process with ServeHTTP"
+ },
+ "6": {
+  "right": false,
+  "why": "request object for an in-process test context"
+ },
+ "7": {
+  "right": true,
+  "why": ""
+ },
+ "8": {
+  "right": true,
+  "why": ""
+ },
+ "9": {
+  "right": false,
+  "why": "avatar URL in a data file"
+ },
+ "10": {
+  "right": true,
+  "why": ""
+ },
+ "11": {
+  "right": true,
+  "why": ""
+ },
+ "12": {
+  "right": true,
+  "why": ""
+ },
+ "13": {
+  "right": false,
+  "why": "import of java.net.URI, a value type"
+ },
+ "14": {
+  "right": true,
+  "why": ""
+ },
+ "15": {
+  "right": true,
+  "why": ""
+ },
+ "16": {
+  "right": true,
+  "why": ""
+ },
+ "17": {
+  "right": true,
+  "why": ""
+ },
+ "18": {
+  "right": true,
+  "why": ""
+ },
+ "19": {
+  "right": true,
+  "why": ""
+ },
+ "20": {
+  "right": true,
+  "why": ""
+ },
+ "21": {
+  "right": false,
+  "why": "Add-Type compiles code in-process"
+ },
+ "22": {
+  "right": false,
+  "why": "CREATE EXTENSION loads an extension, not an OS command"
+ },
+ "23": {
+  "right": false,
+  "why": "Get-Process reads local process data, not RPC"
+ },
+ "24": {
+  "right": true,
+  "why": ""
+ },
+ "25": {
+  "right": true,
+  "why": ""
+ },
+ "26": {
+  "right": true,
+  "why": ""
+ },
+ "27": {
+  "right": false,
+  "why": "SqlConnectionStringBuilder parses a string; the connection is on another line"
+ },
+ "28": {
+  "right": true,
+  "why": ""
+ },
+ "29": {
+  "right": false,
+  "why": "profile URL in a data file"
+ },
+ "30": {
+  "right": true,
+  "why": ""
+ },
+ "31": {
+  "right": false,
+  "why": "profile URL in a data file"
+ },
+ "32": {
+  "right": true,
+  "why": ""
+ },
+ "33": {
+  "right": true,
+  "why": ""
+ },
+ "34": {
+  "right": false,
+  "why": "profile URL in a data file"
+ },
+ "35": {
+  "right": true,
+  "why": ""
+ },
+ "36": {
+  "right": false,
+  "why": "new URI(...) value in a test"
+ },
+ "37": {
+  "right": false,
+  "why": "profile URL in a data file"
+ },
+ "38": {
+  "right": false,
+  "why": "type-only import of AddressInfo"
+ },
+ "39": {
+  "right": true,
+  "why": ""
+ },
+ "40": {
+  "right": true,
+  "why": ""
+ },
+ "41": {
+  "right": false,
+  "why": "request served in-process"
+ },
+ "42": {
+  "right": true,
+  "why": ""
+ },
+ "43": {
+  "right": true,
+  "why": ""
+ },
+ "44": {
+  "right": false,
+  "why": "profile URL in a data file"
+ },
+ "45": {
+  "right": true,
+  "why": ""
+ },
+ "46": {
+  "right": false,
+  "why": "System.Management.Automation is the PowerShell engine, not a process API"
+ },
+ "47": {
+  "right": true,
+  "why": ""
+ },
+ "48": {
+  "right": true,
+  "why": ""
+ },
+ "49": {
+  "right": false,
+  "why": "import of java.net.URL used for class path entries"
+ },
+ "50": {
+  "right": true,
+  "why": ""
+ },
+ "51": {
+  "right": false,
+  "why": "documentation link in a JSON schema description"
+ },
+ "52": {
+  "right": true,
+  "why": ""
+ },
+ "53": {
+  "right": false,
+  "why": "documentation link in a JSON schema description"
+ },
+ "54": {
+  "right": false,
+  "why": "profile URL in a data file"
+ },
+ "55": {
+  "right": false,
+  "why": "System.Management.Automation import"
+ },
+ "56": {
+  "right": true,
+  "why": ""
+ },
+ "57": {
+  "right": true,
+  "why": ""
+ },
+ "58": {
+  "right": true,
+  "why": ""
+ },
+ "59": {
+  "right": true,
+  "why": ""
+ },
+ "60": {
+  "right": false,
+  "why": "CREATE EXTENSION loads an extension"
+ },
+ "61": {
+  "right": true,
+  "why": ""
+ },
+ "62": {
+  "right": true,
+  "why": ""
+ },
+ "63": {
+  "right": true,
+  "why": ""
+ },
+ "64": {
+  "right": false,
+  "why": "fake Kubernetes client for tests"
+ },
+ "65": {
+  "right": false,
+  "why": "avatar URL in a data file"
+ },
+ "66": {
+  "right": true,
+  "why": ""
+ },
+ "67": {
+  "right": true,
+  "why": ""
+ },
+ "68": {
+  "right": false,
+  "why": "documentation link in a JSON schema description"
+ },
+ "69": {
+  "right": true,
+  "why": ""
+ },
+ "70": {
+  "right": true,
+  "why": ""
+ },
+ "71": {
+  "right": false,
+  "why": "file_fdw foreign table reads a local file"
+ },
+ "72": {
+  "right": false,
+  "why": "documentation link in a JSON schema description"
+ },
+ "73": {
+  "right": true,
+  "why": ""
+ },
+ "74": {
+  "right": true,
+  "why": ""
+ },
+ "75": {
+  "right": false,
+  "why": "HttpClient of WebApplicationFactory: in-memory test server"
+ },
+ "76": {
+  "right": false,
+  "why": "import of java.net.InetAddress, a value type"
+ },
+ "77": {
+  "right": true,
+  "why": ""
+ },
+ "78": {
+  "right": false,
+  "why": "http.Client with an in-process transport"
+ },
+ "79": {
+  "right": false,
+  "why": "avatar URL in a data file"
+ },
+ "80": {
+  "right": false,
+  "why": "SqlConnectionStringBuilder parses a string"
+ },
+ "81": {
+  "right": true,
+  "why": ""
+ },
+ "82": {
+  "right": true,
+  "why": ""
+ },
+ "83": {
+  "right": true,
+  "why": ""
+ },
+ "84": {
+  "right": true,
+  "why": ""
+ },
+ "85": {
+  "right": true,
+  "why": ""
+ },
+ "86": {
+  "right": true,
+  "why": ""
+ },
+ "87": {
+  "right": false,
+  "why": "request served in-process"
+ },
+ "88": {
+  "right": true,
+  "why": ""
+ },
+ "89": {
+  "right": true,
+  "why": ""
+ },
+ "90": {
+  "right": false,
+  "why": "System.Management.Automation import"
+ },
+ "91": {
+  "right": true,
+  "why": ""
+ },
+ "92": {
+  "right": true,
+  "why": ""
+ },
+ "93": {
+  "right": false,
+  "why": "profile URL in a data file"
+ },
+ "94": {
+  "right": true,
+  "why": ""
+ },
+ "95": {
+  "right": true,
+  "why": ""
+ },
+ "96": {
+  "right": false,
+  "why": "Get-Service queries the local service manager"
+ },
+ "97": {
+  "right": false,
+  "why": "file_fdw foreign table reads a local file"
+ },
+ "98": {
+  "right": false,
+  "why": "ALTER FUNCTION changes a property of dblink_connect_u, no call"
+ },
+ "99": {
+  "right": true,
+  "why": ""
+ },
+ "100": {
+  "right": false,
+  "why": "http.Client with a mock RoundTripper"
+ },
+ "101": {
+  "right": true,
+  "why": ""
+ },
+ "102": {
+  "right": true,
+  "why": ""
+ },
+ "103": {
+  "right": false,
+  "why": "Get-Process reads local process data, not RPC"
+ },
+ "104": {
+  "right": false,
+  "why": "System.Management.Automation import"
+ },
+ "105": {
+  "right": true,
+  "why": ""
+ },
+ "106": {
+  "right": true,
+  "why": ""
+ },
+ "107": {
+  "right": true,
+  "why": ""
+ },
+ "108": {
+  "right": false,
+  "why": "Invoke-Expression runs code in-process"
+ },
+ "109": {
+  "right": true,
+  "why": ""
+ },
+ "110": {
+  "right": true,
+  "why": ""
+ },
+ "111": {
+  "right": true,
+  "why": ""
+ },
+ "112": {
+  "right": true,
+  "why": ""
+ },
+ "113": {
+  "right": false,
+  "why": "new URI(...) value"
+ },
+ "114": {
+  "right": true,
+  "why": ""
+ },
+ "115": {
+  "right": true,
+  "why": ""
+ },
+ "116": {
+  "right": true,
+  "why": ""
+ },
+ "117": {
+  "right": true,
+  "why": ""
+ },
+ "118": {
+  "right": true,
+  "why": ""
+ },
+ "119": {
+  "right": true,
+  "why": ""
+ },
+ "120": {
+  "right": false,
+  "why": "issue template contact link"
+ },
+ "121": {
+  "right": true,
+  "why": ""
+ },
+ "122": {
+  "right": false,
+  "why": "gh auth token reads a local token"
+ },
+ "123": {
+  "right": false,
+  "why": "profile URL in a data file"
+ },
+ "124": {
+  "right": true,
+  "why": ""
+ },
+ "125": {
+  "right": true,
+  "why": ""
+ },
+ "126": {
+  "right": true,
+  "why": ""
+ },
+ "127": {
+  "right": false,
+  "why": "request for an in-process test context"
+ },
+ "128": {
+  "right": true,
+  "why": ""
+ },
+ "129": {
+  "right": true,
+  "why": ""
+ },
+ "130": {
+  "right": false,
+  "why": "documentation link in a JSON schema description"
+ },
+ "131": {
+  "right": false,
+  "why": "documentation link in a JSON schema description"
+ },
+ "132": {
+  "right": true,
+  "why": ""
+ },
+ "133": {
+  "right": false,
+  "why": "avatar URL in a data file"
+ },
+ "134": {
+  "right": false,
+  "why": "profile URL in a data file"
+ },
+ "135": {
+  "right": false,
+  "why": "profile URL in a data file"
+ },
+ "136": {
+  "right": true,
+  "why": ""
+ },
+ "137": {
+  "right": true,
+  "why": ""
+ },
+ "138": {
+  "right": false,
+  "why": "documentation link in a JSON schema description"
+ },
+ "139": {
+  "right": true,
+  "why": ""
+ },
+ "140": {
+  "right": true,
+  "why": ""
+ },
+ "141": {
+  "right": true,
+  "why": ""
+ },
+ "142": {
+  "right": true,
+  "why": ""
+ },
+ "143": {
+  "right": true,
+  "why": ""
+ },
+ "144": {
+  "right": true,
+  "why": ""
+ },
+ "145": {
+  "right": false,
+  "why": "CREATE EXTENSION loads an extension"
+ },
+ "146": {
+  "right": false,
+  "why": "in-memory test server (WebApplicationFactory)"
+ },
+ "147": {
+  "right": true,
+  "why": ""
+ },
+ "148": {
+  "right": false,
+  "why": "new URI(...) value"
+ },
+ "149": {
+  "right": true,
+  "why": ""
+ },
+ "150": {
+  "right": false,
+  "why": "new URI(...) value"
+ },
+ "151": {
+  "right": true,
+  "why": ""
+ },
+ "152": {
+  "right": false,
+  "why": "avatar URL in a data file"
+ },
+ "153": {
+  "right": false,
+  "why": "avatar URL in a data file"
+ },
+ "154": {
+  "right": true,
+  "why": ""
+ },
+ "155": {
+  "right": false,
+  "why": "image URL embedded in a Slack message, not contacted"
+ },
+ "156": {
+  "right": true,
+  "why": ""
+ },
+ "157": {
+  "right": true,
+  "why": ""
+ },
+ "158": {
+  "right": false,
+  "why": "new URL(file://...) value"
+ },
+ "159": {
+  "right": true,
+  "why": ""
+ },
+ "160": {
+  "right": true,
+  "why": ""
+ },
+ "161": {
+  "right": true,
+  "why": ""
+ },
+ "162": {
+  "right": false,
+  "why": "IPAddress.Parse, no communication"
+ },
+ "163": {
+  "right": true,
+  "why": ""
+ },
+ "164": {
+  "right": true,
+  "why": ""
+ },
+ "165": {
+  "right": true,
+  "why": ""
+ },
+ "166": {
+  "right": true,
+  "why": ""
+ },
+ "167": {
+  "right": true,
+  "why": ""
+ },
+ "168": {
+  "right": true,
+  "why": ""
+ },
+ "169": {
+  "right": true,
+  "why": ""
+ },
+ "170": {
+  "right": false,
+  "why": "System.Management.Automation import"
+ },
+ "171": {
+  "right": true,
+  "why": ""
+ },
+ "172": {
+  "right": false,
+  "why": "avatar URL in a data file"
+ },
+ "173": {
+  "right": true,
+  "why": ""
+ },
+ "174": {
+  "right": true,
+  "why": ""
+ },
+ "175": {
+  "right": false,
+  "why": "documentation link in AsciiDoc attributes"
+ },
+ "176": {
+  "right": false,
+  "why": "stubbing a mock (Mockito when), no request"
+ },
+ "177": {
+  "right": true,
+  "why": ""
+ },
+ "178": {
+  "right": true,
+  "why": ""
+ },
+ "179": {
+  "right": false,
+  "why": "avatar URL in a data file"
+ },
+ "180": {
+  "right": true,
+  "why": ""
+ },
+ "181": {
+  "right": false,
+  "why": "avatar URL in a data file"
+ },
+ "182": {
+  "right": true,
+  "why": ""
+ },
+ "183": {
+  "right": true,
+  "why": ""
+ },
+ "184": {
+  "right": false,
+  "why": "Invoke-Expression runs code in-process"
+ },
+ "185": {
+  "right": true,
+  "why": ""
+ },
+ "186": {
+  "right": false,
+  "why": "avatar URL in a data file"
+ },
+ "187": {
+  "right": false,
+  "why": "System.Management.Automation import"
+ },
+ "188": {
+  "right": true,
+  "why": ""
+ },
+ "189": {
+  "right": true,
+  "why": ""
+ },
+ "190": {
+  "right": true,
+  "why": ""
+ },
+ "191": {
+  "right": false,
+  "why": "avatar URL in a data file"
+ },
+ "192": {
+  "right": true,
+  "why": ""
+ },
+ "193": {
+  "right": false,
+  "why": "issue template contact link"
+ },
+ "194": {
+  "right": true,
+  "why": ""
+ },
+ "195": {
+  "right": false,
+  "why": "link in issue template text"
+ },
+ "196": {
+  "right": false,
+  "why": "avatar URL in a data file"
+ },
+ "197": {
+  "right": true,
+  "why": ""
+ },
+ "198": {
+  "right": true,
+  "why": ""
+ },
+ "199": {
+  "right": true,
+  "why": ""
+ },
+ "200": {
+  "right": true,
+  "why": ""
+ }
+}

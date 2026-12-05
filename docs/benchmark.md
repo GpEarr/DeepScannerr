@@ -30,9 +30,103 @@ Lo script usa solo la libreria standard di Python e la build di release; lavora 
 | Determinismo | 100% identico | Scansione in JSON e i cinque file del report, due esecuzioni: identici | Raggiunto |
 | Formati coperti | 10 su 10 | 10 su 10, nessun file non analizzato | Raggiunto |
 | Chiamate esterne trovate | ≥ 90% | 153 su 169 (90,5%) localizzate sulla riga; altre 10 con la libreria segnalata per il file ma la chiamata non localizzata (96,4% in tutto) | Raggiunto, di poco |
-| Chiamate esterne segnalate a torto | ≤ 10% | 0 su 174 segnalazioni, sui file con chiamate inserite apposta | Raggiunto su questo insieme; manca il campione manuale di 200 voci su codice reale |
+| Chiamate esterne segnalate a torto | ≤ 10% | 0 su 174 segnalazioni sui file con chiamate inserite apposta; **77 su 200 (38,5%)** nel campione manuale su codice reale (vedi sotto) | Non raggiunto su codice reale |
+| Completezza delle dipendenze rispetto a syft | ≥ 98% di quelle nei lockfile | 8.922 su 23.516 (37,9%); 100% su `Cargo.lock`, `go.mod`, `package-lock.json`, `packages.lock.json`, `uv.lock`, 0% su `yarn.lock` e `pnpm-lock.yaml` (vedi sotto) | Non raggiunto: mancano due formati di lockfile |
+| Token per domanda di audit | ≥ 10 volte meno | 1,7 volte meno token letti per la prima volta (4.604 contro 7.700); in totale, contando la cache, il 3% in più; costo il 43% in meno (vedi sotto) | Non raggiunto |
 | Velocità di scansione | < 5 minuti e < 5 secondi | 1.028.766 righe in 2.573 file: prima scansione 1,5 s; dopo la modifica di 10 file 0,9 s (con grafo delle chiamate, entrypoint e flussi; con il solo grafo erano 1,0 s e 0,6 s, senza 0,7 s e 0,3 s) | Raggiunto |
 | Dimensione delle risposte MCP | ≤ 2.000 token | Risposta più grande 6.162 byte: tra 1.540 e 2.050 token stimati | Raggiunto secondo la stima; non misurato con un tokenizzatore |
+
+## Misure su repository reali
+
+Misurate il 5 dicembre 2026, con la build di release dopo il commit `a90145d`, sui 33 repository del confronto con Graphify e CodeGraph, ai commit elencati in [comparison.md](comparison.md) (`repos.tsv` nella cartella del benchmark). Ogni strumento gira dentro `sandbox-exec` con la rete negata.
+
+### Dipendenze rispetto a syft
+
+```bash
+python3 -I benchmarks/syft_compare.py ~/.cache/deepscannerr-bench run
+```
+
+```bash
+python3 -I benchmarks/syft_compare.py ~/.cache/deepscannerr-bench table
+```
+
+syft 1.57.2 (`syft scan dir:<repo> -o syft-json`, con le dipendenze di sviluppo npm incluse) fa da riferimento; DeepScannerr gira con `scan --format json --no-graph`. Un pacchetto di syft è trovato quando DeepScannerr riporta lo stesso ecosistema, nome e versione. Sono esclusi da entrambe le parti i pacchetti del repository stesso (membri di un workspace, riferimenti a progetti, moduli locali), le GitHub Actions, i binari e gli archivi.
+
+| Ecosistema | Pacchetti nei lockfile (syft) | Trovati da DeepScannerr |
+|---|---:|---:|
+| Cargo | 1.735 | 100% |
+| Go | 1.400 | 100% |
+| npm, `package-lock.json` | 5.159 | 100% |
+| npm, `yarn.lock` | 7.889 | 0% |
+| npm, `pnpm-lock.yaml` | 6.705 | 0% |
+| NuGet | 376 | 100% |
+| PyPI | 252 | 100% |
+| **Tutti** | **23.516** | **37,9%** |
+
+Tutte le 14.594 mancate vengono da `yarn.lock` e `pnpm-lock.yaml`, che DeepScannerr non legge ancora: lo dice un avviso, e le versioni restano quelle chieste in `package.json`, non risolte. La sezione 4 della spec li dà invece come letti. I repository colpiti sono react, webpack, vuejs/core, excalidraw, tauri (la parte npm) e grafana (la parte npm). Senza lockfile syft legge solo i `pom.xml` e i requirement Python: 131 pacchetti dichiarati, tutti trovati per nome.
+
+### Token per domanda di audit
+
+```bash
+python3 -I benchmarks/audit_bench.py ~/.cache/deepscannerr-bench/audit questions
+```
+
+```bash
+python3 -I benchmarks/audit_bench.py ~/.cache/deepscannerr-bench/audit run
+```
+
+```bash
+python3 -I benchmarks/audit_bench.py ~/.cache/deepscannerr-bench/audit table
+```
+
+Servono Python 3.11 o successivo e il comando `claude`. Trenta domande fisse, tre per ciascun lockfile di dieci repository (ripgrep, alacritty, tauri, nest, ollama, winutil, fastapi, flask, terraform, gin):
+- quanti pacchetti di terzi blocca;
+- quale versione di un pacchetto blocca;
+- quali dipendenze dirette portano dentro un pacchetto. Per `go.mod`, che non registra il grafo, la terza domanda chiede invece quanti requisiti sono indiretti.
+
+Le risposte attese sono lette dai lockfile dallo script stesso, con parser propri e non con DeepScannerr. Coincidono con ciò che DeepScannerr riporta in tutti gli otto casi in cui si possono confrontare. Ogni domanda è posta una volta a `claude -p` con il modello claude-sonnet-5-5, con gli strumenti Read, Grep e Glob, una volta da solo e una volta con il server MCP di DeepScannerr, come in [mcp-benchmark.md](mcp-benchmark.md). Costo dell'intera misura: circa 2 USD.
+
+| Domande | Impostazione | Punteggio | Token in media | Non dalla cache | Costo medio (USD) | Turni | Chiamate MCP |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Conteggi (12) | solo grep | 92% | 49.631 | 11.640 | 0,064 | 4,7 | 0 |
+| Conteggi (12) | + DeepScannerr | 100% | 42.599 | 6.477 | 0,033 | 3,1 | 0,6 |
+| Versione (10) | solo grep | 100% | 12.853 | 1.830 | 0,010 | 2,0 | 0 |
+| Versione (10) | + DeepScannerr | 100% | 29.690 | 3.124 | 0,017 | 2,0 | 0 |
+| Chi la porta dentro (8) | solo grep | 100% | 47.844 | 9.128 | 0,049 | 6,5 | 0 |
+| Chi la porta dentro (8) | + DeepScannerr | 100% | 41.870 | 3.644 | 0,021 | 2,9 | 1,4 |
+| **Tutte (30)** | solo grep | 97% | 36.895 | 7.700 | 0,042 | 4,3 | 0 |
+| **Tutte (30)** | + DeepScannerr | 100% | 38.102 | 4.604 | 0,024 | 2,7 | 0,6 |
+
+Con DeepScannerr l'agente legge 1,7 volte meno token nuovi e spende il 43% in meno, con le risposte tutte giuste contro il 97%. Il target di 10 volte non è raggiunto:
+- **Domande puntuali.** Per la versione di un pacchetto basta un Grep su una riga: le definizioni degli strumenti MCP costano più di quanto fanno risparmiare (0,9 volte).
+- **Domande sull'intero lockfile.** Il risparmio arriva da 4 a 9 volte: il conteggio di nest (1.419 pacchetti, 8,8 volte), chi porta dentro `html-void-elements` in winutil (8,5 volte), il grafo di alacritty (6,7 volte).
+- **Il confronto con Graphify.** Le «70 volte meno» che Graphify dichiara sono rispetto alla lettura dei file interi, non rispetto a un agente che usa Grep. Contro la lettura dei file interi il confronto sarebbe più favorevole, ma non è quello misurato qui.
+
+Una risposta di grep è sbagliata: il conteggio di ollama, 877 invece di 875. Due risposte di versione con una nota in coda («v1.1.0 (indirect)») sono contate giuste: conta solo la prima parola.
+
+### Chiamate esterne segnalate a torto
+
+```bash
+python3 -I benchmarks/external_sample.py ~/.cache/deepscannerr-bench draw
+```
+
+```bash
+python3 -I benchmarks/external_sample.py ~/.cache/deepscannerr-bench table
+```
+
+Le scansioni dei 33 repository riportano 15.849 voci. Ne sono state estratte 200 a caso, con un seme fisso, tutte insieme, così che ogni voce avesse la stessa probabilità. Ogni voce è stata giudicata a mano leggendo le righe intorno (`show`). I giudizi, con il motivo di ogni voce sbagliata, sono in `benchmarks/external_verdicts.json`. Una voce è giusta quando quella riga comunica con qualcosa fuori dal processo, o configura una destinazione che un programma o una pipeline usa, nella categoria indicata. Creare un client o una connessione conta come giusto; un client che non esce dal processo (server di test in memoria, trasporto finto) no.
+
+**Risultato: 77 voci sbagliate su 200 (38,5%)**, contro un target del 10%. Per tipo di prova: chiamate 32 su 99, configurazioni 34 su 53, import 11 su 48.
+
+| Causa | Voci | Esempi |
+|---|---:|---|
+| URL in file di dati o di documentazione, letti come destinazioni | 34 | avatar e profili GitHub nei YAML della documentazione di FastAPI (22); link nelle `description` degli schemi JSON di Tauri (7); link nei modelli di issue (3) |
+| Richieste che restano nel processo, doppi di test | 12 | `http.NewRequest` servita con `ServeHTTP` nei test Go; client di `WebApplicationFactory`; `http.Client` con trasporto finto; stub di Mockito |
+| Tipi che rappresentano un indirizzo, senza comunicare | 12 | `new URI(...)`, `import java.net.URL`, `InetAddress`, `IPAddress.Parse`, `SqlConnectionStringBuilder` |
+| Regole PowerShell | 13 | `using System.Management.Automation` contato come esecuzione di processi (6); `Get-Process` e `Get-Service` come RPC; `Invoke-Expression` e `Add-Type` come processi; `gh auth token` |
+| Regole SQL | 6 | `CREATE EXTENSION` come comando del sistema operativo; tabelle `file_fdw`, che leggono un file locale; `ALTER FUNCTION dblink_connect_u` |
+
+Le chiamate inserite apposta in `benchmarks/planted` (0 errori su 174) non rappresentano il codice reale: lì non ci sono file di dati, test o tipi usati come valori.
 
 ## Come è stata fatta ogni misura
 
@@ -151,9 +245,6 @@ Queste misure richiedono di scaricare strumenti o repository, quindi una decisio
 
 | Metrica | Cosa serve |
 |---|---|
-| Completezza delle dipendenze rispetto a syft | syft, e l'insieme di repository open source a commit bloccato (almeno due per linguaggio) |
-| Accuratezza delle licenze rispetto a ScanCode; licenze sconosciute a torto | ScanCode Toolkit, lo stesso insieme di repository e le cache dei pacchetti popolate |
-| Chiamate esterne segnalate a torto, campione di 200 voci | Lo stesso insieme di repository e una verifica manuale |
-| Token per domanda di audit | 30 domande fisse e un modello linguistico con cui eseguirle |
+| Accuratezza delle licenze rispetto a ScanCode; licenze sconosciute a torto | ScanCode Toolkit e le cache dei pacchetti popolate per i repository del confronto |
 
 Il confronto con Graphify e CodeGraph sul grafo del codice (velocità, memoria, determinismo, esecuzione senza rete, archi di chiamata rispetto al compilatore) è stato misurato sui tre repository con più stelle di ogni linguaggio: risultati e metodo in [comparison.md](comparison.md), in inglese. Le altre attese della colonna Graphify nella spec restano attese, non misure.
