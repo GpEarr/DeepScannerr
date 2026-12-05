@@ -851,6 +851,18 @@ fn print_symbols(result: &Scan) {
                 .filter(|module| module.language == toolchain.language)
                 .collect();
             let checked = modules.iter().filter(|module| module.checked).count();
+            // The SQL files are read together, as one.
+            if toolchain.language == "sql" {
+                let (given, unread) = modules.first().map_or((0, 0), |module| {
+                    (module.packages, module.failed_packages.len())
+                });
+                println!(
+                    "  linked by the T-SQL parser: {} (SQL files read: {} of {given})",
+                    toolchain.edges,
+                    given - unread
+                );
+                continue;
+            }
             let (by, of) = match toolchain.language.as_str() {
                 "go" => ("the Go type checker", "Go modules"),
                 "java" => ("the Java compiler", "Java projects"),

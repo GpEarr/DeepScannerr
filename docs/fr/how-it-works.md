@@ -75,7 +75,7 @@ Dans un graphe d'appels obtenu en lisant la syntaxe, les appels via des interfac
 
 ### 7. Graphe d'appels — compilateurs (`--precise`)
 
-Avec `--precise`, un programme auxiliaire écrit pour chaque langage (`precise/helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`) s'exécute dans la chaîne d'outils (toolchain) du langage et demande à son compilateur de résoudre chaque appel :
+Avec `--precise`, un programme auxiliaire écrit pour chaque langage (`precise/helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`, et `helper_tsql.cs` pour le T-SQL) s'exécute dans la chaîne d'outils (toolchain) du langage et demande à son compilateur de résoudre chaque appel :
 
 | Langage | Compilateur utilisé | Lancé comme |
 |---|---|---|
@@ -84,6 +84,7 @@ Avec `--precise`, un programme auxiliaire écrit pour chaque langage (`precise/h
 | C# | Roslyn, du SDK .NET | `dotnet` avec la télémétrie désactivée, sans MSBuild, sans restore, sans analyseur ni générateur |
 | JavaScript, TypeScript | le compilateur TypeScript | `node` sous le modèle de permissions de Node.js, ne lisant que ses copies et le paquet `typescript` |
 | Python | mypy, utilisé comme bibliothèque | `python3` avec un audit hook qui arrête l'auxiliaire si quoi que ce soit lance un programme, écrit un fichier ou en ouvre un hors de ses copies |
+| T-SQL | ScriptDom, l'analyseur T-SQL de Microsoft (paquet NuGet `microsoft.sqlserver.transactsql.scriptdom`, du dossier global des paquets) : un analyseur, il n'exécute rien et n'atteint aucune base de données | `dotnet`, comme pour le C# |
 
 L'auxiliaire lit des copies des sources placées dans un répertoire temporaire, répond sur la sortie standard et est arrêté au bout de 300 secondes. La réponse est fusionnée avec le graphe syntaxique : là où le compilateur a résolu un appel, son lien remplace celui obtenu en lisant la syntaxe et indique `resolved_by: compiler` ; là où il n'a pas pu (un paquet absent de la machine, une valeur sans type), le lien syntaxique reste et un avertissement indique ce qui n'a pas été résolu.
 

@@ -138,7 +138,7 @@
       "type": "object",
       "required": ["languages", "toolchains", "modules", "edges"],
       "properties": {
-        "languages": { "description": "The languages of the scanned directory whose calls a compiler links, sorted: csharp, go, java, javascript (JavaScript and TypeScript together), python.", "type": "array", "items": { "type": "string" } },
+        "languages": { "description": "The languages of the scanned directory whose calls a compiler links, sorted: csharp, go, java, javascript (JavaScript and TypeScript together), python, sql (read by ScriptDom, the T-SQL parser of Microsoft).", "type": "array", "items": { "type": "string" } },
         "toolchains": {
           "description": "What linked the calls of each language, in the order of languages.",
           "type": "array",
@@ -146,7 +146,7 @@
             "type": "object",
             "required": ["language", "version", "platform", "edges"],
             "properties": {
-              "language": { "description": "csharp, go, java, javascript or python.", "type": "string" },
+              "language": { "description": "csharp, go, java, javascript, python or sql.", "type": "string" },
               "version": { "description": "The version of the toolchain, as it names itself (go1.22.3; for Java the version of the JDK, 21.0.2+13; for C# the version of the .NET SDK and of the runtime it ran on, 10.0.400 (runtime 10.0.11); for JavaScript and TypeScript the version of the typescript package and of the Node.js it ran on, 6.0.3 (node 24.18.0); for Python the version of mypy and of the Python it ran on, 2.4.1 (python 3.13.1)); null when it gave no answer.", "type": ["string", "null"] },
               "platform": { "description": "Go only: the platform the files were chosen for (linux/amd64); files built only for another one keep the links read from the syntax. Null for Java, C#, JavaScript, TypeScript and Python, and when Go gave no answer.", "type": ["string", "null"] },
               "edges": { "description": "The calls of this language in the graph that its compiler linked.", "type": "integer" }
@@ -154,13 +154,13 @@
           }
         },
         "modules": {
-          "description": "The Go modules, the Java projects, the C# projects, the JavaScript/TypeScript projects and the Python projects found, by language, then by directory. A Java project is the Java files under the outermost directory of a chain of directories that each hold a build file (pom.xml, settings.gradle, build.gradle, build.xml), or those under no build file. A C# project is the C# files under the nearest directory with a project file (.csproj), those under its bin and obj left out, or those under no project file; the projects that use one another (ProjectReference) are read together. A JavaScript/TypeScript project is the JavaScript and TypeScript files under the nearest directory with a tsconfig.json or, without one, a jsconfig.json, or those under neither; node_modules is never read. A Python project is the Python files under the nearest directory with a pyproject.toml, a setup.py or a setup.cfg (none of them is read), or those under none; the files under a site-packages or a dist-packages directory, or under a directory with a pyvenv.cfg (a virtual environment), are in no project and are never given to mypy.",
+          "description": "The Go modules, the Java projects, the C# projects, the JavaScript/TypeScript projects and the Python projects found, by language, then by directory. A Java project is the Java files under the outermost directory of a chain of directories that each hold a build file (pom.xml, settings.gradle, build.gradle, build.xml), or those under no build file. A C# project is the C# files under the nearest directory with a project file (.csproj), those under its bin and obj left out, or those under no project file; the projects that use one another (ProjectReference) are read together. A JavaScript/TypeScript project is the JavaScript and TypeScript files under the nearest directory with a tsconfig.json or, without one, a jsconfig.json, or those under neither; node_modules is never read. A Python project is the Python files under the nearest directory with a pyproject.toml, a setup.py or a setup.cfg (none of them is read), or those under none; the files under a site-packages or a dist-packages directory, or under a directory with a pyvenv.cfg (a virtual environment), are in no project and are never given to mypy. The SQL files are one module of language sql, with an empty directory and module: its packages are the SQL files given to the T-SQL parser, its failed_packages those it could not read.",
           "type": "array",
           "items": {
             "type": "object",
             "required": ["language", "directory", "module", "checked", "packages", "failed_packages"],
             "properties": {
-              "language": { "description": "go for a Go module, java for a Java project, csharp for a C# project, javascript for a JavaScript/TypeScript project, python for a Python project.", "type": "string" },
+              "language": { "description": "go for a Go module, java for a Java project, csharp for a C# project, javascript for a JavaScript/TypeScript project, python for a Python project, sql for the SQL files.", "type": "string" },
               "directory": { "description": "The directory of go.mod, of the build file of the Java project, of the project file of the C# project, of the tsconfig.json or jsconfig.json of the JavaScript/TypeScript project, or of the pyproject.toml, setup.py or setup.cfg of the Python project, relative to the scanned directory; empty for the directory itself.", "type": "string" },
               "module": { "description": "The module path go.mod declares; for Java, the name of the build file that marks the project (pom.xml), empty when there is none; for C#, the name of the project file (App.csproj), empty when there is none; for JavaScript and TypeScript, tsconfig.json or jsconfig.json, empty when there is none; for Python, pyproject.toml, setup.py or setup.cfg, the first found in this order, empty when there is none.", "type": "string" },
               "checked": { "description": "Whether the compiler ran on the module or project and gave an answer. When false every call of it is linked from the syntax, and a warning says why.", "type": "boolean" },

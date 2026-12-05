@@ -37,9 +37,7 @@ use crate::doctor;
 
 /// The helper, as C# source.
 const HELPER: &str = include_str!("helper.cs");
-const HELPER_SOURCE: &str = "DeepScannerrCSharp.cs";
-const HELPER_ASSEMBLY: &str = "DeepScannerrCSharp.dll";
-const HELPER_CONFIG: &str = "DeepScannerrCSharp.runtimeconfig.json";
+const HELPER_NAME: &str = "DeepScannerrCSharp";
 
 /// The compiler as a library: what the helper is compiled against and
 /// runs with, copied beside it.
@@ -197,7 +195,7 @@ struct ManifestProject<'a> {
 }
 
 /// A .NET installation with an SDK the helper can be compiled and run with.
-struct Installation {
+pub(super) struct Installation {
     /// Its host: `<root>/dotnet`.
     dotnet: PathBuf,
     /// The version of the SDK chosen, and the directory of its compiler.
@@ -212,6 +210,13 @@ struct Installation {
     /// The directory of the reference assemblies of ASP.NET Core for that
     /// runtime, when the installation has them.
     web_references: Option<PathBuf>,
+}
+
+impl Installation {
+    /// The version of the runtime the helpers run on: `10.0.11`.
+    pub(super) fn runtime(&self) -> &str {
+        &self.runtime
+    }
 }
 
 /// A version written as three numbers: `10.0.400`. A preview
@@ -973,28 +978,20 @@ fn shown(projects: &[Project], group: &[usize]) -> String {
 /// looked for in the installation `dotnet_root` names, then in `programs`;
 /// one that is not the host of an installation with an SDK (see
 /// [`installation`]) is passed over.
-pub(super) fn check(
+/// The .NET installation to run the helpers with, for the scanned
+/// directory `root` (a canonical path): the first `dotnet` found in the
+/// installation `dotnet_root` names, then in `programs`, that is the host
+/// of an installation with all a helper needs and is neither inside `root`
+/// nor around it. Otherwise why none is, in words.
+pub(super) fn choose(
     root: &Path,
-    projects: &[Project],
-    groups: &[Vec<usize>],
     programs: &[PathBuf],
     dotnet_root: Option<&Path>,
-    nuget: Option<&Path>,
-) -> Checked {
-    const SYNTAX_ONLY: &str = "C# calls are linked from the syntax only";
-    let stopped = |reason: String| Checked {
-        version: None,
-        answers: groups.iter().map(|_| None).collect(),
-        warnings: vec![format!("precise call graph: {reason}; {SYNTAX_ONLY}")],
-    };
-    let Ok(root) = std::fs::canonicalize(root) else {
-        return stopped("the scanned directory could not be resolved".to_string());
-    };
+) -> Result<Installation, String> {
     let (candidates, relative) = candidates(programs, dotnet_root);
-    let mut chosen = None;
     let (mut any_inside, mut not_host, mut around) = (false, false, false);
     for candidate in &candidates {
-        if inside(candidate, &root) {
+        if inside(candidate, root) {
             any_inside = true;
         } else if candidate
             .parent()
@@ -1004,57 +1001,67 @@ pub(super) fn check(
             // the scanned directory.
             around = true;
         } else if let Some(found) = installation(candidate) {
-            chosen = Some(found);
-            break;
+            return Ok(found);
         } else {
             not_host = true;
         }
     }
-    let Some(installation) = chosen else {
-        let mut reasons = Vec::new();
-        if candidates.is_empty() && !relative {
-            reasons.push("no `dotnet` program found in DOTNET_ROOT or PATH");
-        }
-        if not_host {
-            reasons.push(
-                "the `dotnet` program found is not the host of a .NET SDK, 6 or later, and is \
-                 not run (a script or a launcher, or an installation without the C# compiler, \
-                 its runtime or its reference assemblies): set DOTNET_ROOT to the directory of \
-                 a .NET SDK",
-            );
-        }
-        if any_inside {
-            reasons
-                .push("the `dotnet` program found is inside the scanned directory and is not run");
-        }
-        if around {
-            reasons.push(
-                "the scanned directory is inside the .NET installation found, which is not used",
-            );
-        }
-        if relative {
-            reasons.push(
-                "a `dotnet` program found through a relative DOTNET_ROOT or a relative directory \
-                 of PATH is not run",
-            );
-        }
-        return stopped(reasons.join("; "));
-    };
-    let Some(temp) = TempDir::create(&root, "csharp") else {
-        return stopped("no temporary directory outside the scanned directory".to_string());
-    };
+    let mut reasons = Vec::new();
+    if candidates.is_empty() && !relative {
+        reasons.push("no `dotnet` program found in DOTNET_ROOT or PATH");
+    }
+    if not_host {
+        reasons.push(
+            "the `dotnet` program found is not the host of a .NET SDK, 6 or later, and is \
+             not run (a script or a launcher, or an installation without the C# compiler, \
+             its runtime or its reference assemblies): set DOTNET_ROOT to the directory of \
+             a .NET SDK",
+        );
+    }
+    if any_inside {
+        reasons.push("the `dotnet` program found is inside the scanned directory and is not run");
+    }
+    if around {
+        reasons
+            .push("the scanned directory is inside the .NET installation found, which is not used");
+    }
+    if relative {
+        reasons.push(
+            "a `dotnet` program found through a relative DOTNET_ROOT or a relative directory \
+             of PATH is not run",
+        );
+    }
+    Err(reasons.join("; "))
+}
 
-    // The helper, with the compiler it is made of beside it.
-    let helper = temp.path().join("helper");
-    let config = helper.join(HELPER_CONFIG);
-    let assembly = helper.join(HELPER_ASSEMBLY);
+/// Compiles the helper `source`, named `name`, in `temp` with the C#
+/// compiler of `installation`, against the reference assemblies of its
+/// runtime and `libraries`, which are copied beside it to run with it.
+/// The helper assembly and the configuration to run it with; otherwise
+/// what went wrong, in words, `what` naming the helper.
+pub(super) fn compile(
+    installation: &Installation,
+    temp: &Path,
+    name: &str,
+    source: &str,
+    libraries: &[PathBuf],
+    what: &str,
+) -> Result<(PathBuf, PathBuf), String> {
+    let helper = temp.join(format!("{name}-helper"));
+    let config = helper.join(format!("{name}.runtimeconfig.json"));
+    let assembly = helper.join(format!("{name}.dll"));
+    let source_path = helper.join(format!("{name}.cs"));
     let mut written = std::fs::create_dir(&helper)
-        .and_then(|()| std::fs::write(helper.join(HELPER_SOURCE), HELPER))
-        .and_then(|()| std::fs::write(&config, runtime_config(&installation)));
-    for library in COMPILER_LIBRARIES {
-        written = written.and_then(|()| {
-            std::fs::copy(installation.compiler.join(library), helper.join(library)).map(|_| ())
-        });
+        .and_then(|()| std::fs::write(&source_path, source))
+        .and_then(|()| std::fs::write(&config, runtime_config(installation)));
+    let mut copied = Vec::new();
+    for library in libraries {
+        let Some(file) = library.file_name() else {
+            return Err(format!("{what} could not be written"));
+        };
+        let beside = helper.join(file);
+        written = written.and_then(|()| std::fs::copy(library, &beside).map(|_| ()));
+        copied.push(beside);
     }
     let mut assemblies: Vec<PathBuf> = std::fs::read_dir(&installation.references)
         .into_iter()
@@ -1064,11 +1071,7 @@ pub(super) fn check(
         .filter(|path| path.extension().is_some_and(|extension| extension == "dll"))
         .collect();
     assemblies.sort();
-    assemblies.extend(
-        COMPILER_LIBRARIES
-            .iter()
-            .map(|library| helper.join(library)),
-    );
+    assemblies.extend(copied);
     // One reference on each line, between quotes.
     let mut response = String::new();
     for path in &assemblies {
@@ -1076,7 +1079,7 @@ pub(super) fn check(
             .to_str()
             .filter(|path| !path.contains(['"', '\n', '\r']))
         else {
-            return stopped(
+            return Err(
                 "the .NET installation or the temporary directory is at a path the C# \
                  compiler cannot be given"
                     .to_string(),
@@ -1084,23 +1087,18 @@ pub(super) fn check(
         };
         response.push_str(&format!("-r:\"{path}\"\n"));
     }
-    let references = installation.references.to_str().map(str::to_string);
-    // A directory whose path is not text is as if the installation had none.
-    let web_references = installation
-        .web_references
-        .as_deref()
-        .and_then(Path::to_str)
-        .map(str::to_string);
-    let written = written.and_then(|()| std::fs::write(helper.join("build.rsp"), response));
-    let (Ok(()), Some(references)) = (written, references) else {
-        return stopped("the C# helper could not be written".to_string());
-    };
-
+    let rsp = helper.join("build.rsp");
+    if written
+        .and_then(|()| std::fs::write(&rsp, response))
+        .is_err()
+    {
+        return Err(format!("{what} could not be written"));
+    }
     let mut out = OsString::from("-out:");
     out.push(&assembly);
     let mut response = OsString::from("@");
-    response.push(helper.join("build.rsp"));
-    let compiled = run(dotnet_command(&installation.dotnet, temp.path())
+    response.push(&rsp);
+    let compiled = run(dotnet_command(&installation.dotnet, temp)
         .arg("exec")
         .arg("--runtimeconfig")
         .arg(&config)
@@ -1119,7 +1117,7 @@ pub(super) fn check(
         ])
         .arg(out)
         .arg(response)
-        .arg(helper.join(HELPER_SOURCE)))
+        .arg(&source_path))
     .and_then(|_| {
         if assembly.is_file() {
             Ok(())
@@ -1127,13 +1125,81 @@ pub(super) fn check(
             Err(Failure::Unreadable)
         }
     });
-    if let Err(failure) = compiled {
-        return stopped(format!(
-            "the C# helper could not be compiled with the .NET SDK {}: the C# compiler {}",
+    match compiled {
+        Ok(()) => Ok((assembly, config)),
+        Err(failure) => Err(format!(
+            "{what} could not be compiled with the .NET SDK {}: the C# compiler {}",
             installation.sdk,
             failure.describe()
-        ));
+        )),
     }
+}
+
+/// The command that runs a helper compiled by [`compile`] with `arguments`.
+pub(super) fn helper_command(
+    installation: &Installation,
+    temp: &Path,
+    config: &Path,
+    assembly: &Path,
+) -> Command {
+    let mut command = dotnet_command(&installation.dotnet, temp);
+    command
+        .arg("exec")
+        .arg("--runtimeconfig")
+        .arg(config)
+        .arg(assembly);
+    command
+}
+
+pub(super) fn check(
+    root: &Path,
+    projects: &[Project],
+    groups: &[Vec<usize>],
+    programs: &[PathBuf],
+    dotnet_root: Option<&Path>,
+    nuget: Option<&Path>,
+) -> Checked {
+    const SYNTAX_ONLY: &str = "C# calls are linked from the syntax only";
+    let stopped = |reason: String| Checked {
+        version: None,
+        answers: groups.iter().map(|_| None).collect(),
+        warnings: vec![format!("precise call graph: {reason}; {SYNTAX_ONLY}")],
+    };
+    let Ok(root) = std::fs::canonicalize(root) else {
+        return stopped("the scanned directory could not be resolved".to_string());
+    };
+    let installation = match choose(&root, programs, dotnet_root) {
+        Ok(installation) => installation,
+        Err(reasons) => return stopped(reasons),
+    };
+    let Some(temp) = TempDir::create(&root, "csharp") else {
+        return stopped("no temporary directory outside the scanned directory".to_string());
+    };
+    // The helper, with the compiler it is made of beside it.
+    let libraries: Vec<PathBuf> = COMPILER_LIBRARIES
+        .iter()
+        .map(|library| installation.compiler.join(library))
+        .collect();
+    let (assembly, config) = match compile(
+        &installation,
+        temp.path(),
+        HELPER_NAME,
+        HELPER,
+        &libraries,
+        "the C# helper",
+    ) {
+        Ok(compiled) => compiled,
+        Err(reason) => return stopped(reason),
+    };
+    let Some(references) = installation.references.to_str().map(str::to_string) else {
+        return stopped("the C# helper could not be written".to_string());
+    };
+    // A directory whose path is not text is as if the installation had none.
+    let web_references = installation
+        .web_references
+        .as_deref()
+        .and_then(Path::to_str)
+        .map(str::to_string);
 
     let mut answers = Vec::new();
     let mut warnings = Vec::new();
@@ -1257,13 +1323,11 @@ pub(super) fn check(
             let _ = std::fs::remove_dir_all(&sources);
             continue;
         }
-        let answer = run(dotnet_command(&installation.dotnet, temp.path())
-            .arg("exec")
-            .arg("--runtimeconfig")
-            .arg(&config)
-            .arg(&assembly)
-            .arg("check")
-            .arg(&sources))
+        let answer = run(
+            helper_command(&installation, temp.path(), &config, &assembly)
+                .arg("check")
+                .arg(&sources),
+        )
         .and_then(|bytes| {
             serde_json::from_slice::<Answer>(&bytes)
                 .ok()

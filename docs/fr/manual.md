@@ -23,7 +23,7 @@ cd DeepScannerr && cargo build --release --locked
 
 L'exécutable est `target/release/deepscannerr` ; il suffit de le copier n'importe où dans le `PATH`. La compilation a besoin du réseau une seule fois, pour télécharger les crates listées dans `Cargo.lock`. Pour compiler sur une machine isolée, lancer `cargo vendor` sur une machine connectée, y prendre le répertoire `vendor` et compiler avec `--offline`. Tout ce dont l'outil a besoin à l'exécution — les grammaires tree-sitter, la liste des licences SPDX, le catalogue des règles d'appels externes, le moteur SQLite — est compilé dans l'exécutable.
 
-Le [graphe d'appels précis](#the-precise-call-graph), optionnel, utilise des chaînes d'outils à installer soi-même : Go, un JDK (11 ou plus récent), un SDK .NET (6 ou plus récent), Node.js (22.13 ou plus récent) avec le paquet `typescript` (5 ou 6), Python (3.10 ou plus récent) avec `mypy` 2. Aucune n'est nécessaire pour le reste.
+Le [graphe d'appels précis](#the-precise-call-graph), optionnel, utilise des chaînes d'outils à installer soi-même : Go, un JDK (11 ou plus récent), un SDK .NET (6 ou plus récent), Node.js (22.13 ou plus récent) avec le paquet `typescript` (5 ou 6), Python (3.10 ou plus récent) avec `mypy` 2 ; pour le T-SQL, le paquet NuGet `microsoft.sqlserver.transactsql.scriptdom` dans le dossier global des paquets, à côté du SDK .NET. Aucune n'est nécessaire pour le reste.
 
 ## Démarrage rapide
 
@@ -211,7 +211,7 @@ Sans option, chaque appel est relié à partir de la syntaxe des fichiers : en s
 - `likely` — le type a été suivi à travers une variable, ou le nom de l'objet rappelle le type ;
 - `possible` — le nom seul. En JavaScript et TypeScript, une méthode que possèdent aussi les types standard (`push`, `get`, `map`, `then`, `log`…) n'est pas reliée sur son seul nom, et un fichier de déclarations (`.d.ts`) n'est jamais une cible : sur un objet de type inconnu, un tel appel est presque toujours un appel au langage lui-même.
 
-Avec `--precise` (sur `scan`, `report`, `flow`, `impact` et `serve`), les appels de Go, Java, C#, JavaScript/TypeScript et Python sont aussi reliés par le compilateur propre au langage : le vérificateur de types de Go, `javac`, Roslyn, le compilateur TypeScript et mypy. Cela atteint ce que la syntaxe ne peut pas voir — interfaces, méthodes redéfinies, méthodes d'extension, réexportations. Chaque lien indique alors `resolved_by: compiler` ou `syntax`.
+Avec `--precise` (sur `scan`, `report`, `flow`, `impact` et `serve`), les appels de Go, Java, C#, JavaScript/TypeScript et Python sont aussi reliés par le compilateur propre au langage : le vérificateur de types de Go, `javac`, Roslyn, le compilateur TypeScript et mypy ; les fichiers T-SQL sont lus par ScriptDom, l'analyseur T-SQL de Microsoft, qui ajoute les fonctions qui renvoient une table et le SQL dynamique écrit comme littéral (`EXEC ('...')`, `sp_executesql N'...'`). Cela atteint ce que la syntaxe ne peut pas voir — interfaces, méthodes redéfinies, méthodes d'extension, réexportations. Chaque lien indique alors `resolved_by: compiler` ou `syntax`.
 
 Le niveau précis n'est jamais activé par défaut, et aucun client MCP ne peut l'activer : seule la personne qui lance l'outil le peut. Lorsqu'il s'exécute :
 

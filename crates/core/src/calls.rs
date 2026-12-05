@@ -1930,6 +1930,16 @@ impl<'a> Resolver<'a> {
         Resolver { index, declared }
     }
 
+    /// The routines of the SQL files a SQL call written in `file` reaches,
+    /// as the syntactic level links it: `DBO.SAVE`, `SAVE`.
+    pub(crate) fn sql_routines(&self, file: &str, callee: &str) -> Vec<(&'a Symbol, Certainty)> {
+        self.index
+            .sql(file, callee)
+            .into_iter()
+            .map(|(index, certainty)| (&self.index.symbols[index], certainty))
+            .collect()
+    }
+
     /// The function declared at a line of a file.
     pub(crate) fn declared_at(&self, file: &str, line: u32) -> Option<&'a Symbol> {
         self.declared.get(&(file, line)).copied()
