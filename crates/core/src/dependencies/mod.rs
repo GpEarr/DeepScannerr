@@ -21,6 +21,7 @@ use crate::licenses::License;
 mod cargo;
 mod go;
 mod graph;
+mod jslock;
 mod maven;
 mod npm;
 mod nuget;
@@ -184,10 +185,11 @@ impl Planner<'_> {
                     self.read_project(Npm, path, npm::from_manifest);
                 }
             }
-            "yarn.lock" | "pnpm-lock.yaml" => self.warn(
-                path,
-                "this lockfile format is not read yet; versions come from package.json and are not resolved",
-            ),
+            "yarn.lock" => {
+                let manifests = self.yarn_manifests(dir);
+                self.read_project(Npm, path, |text| jslock::from_yarn_lock(text, &manifests));
+            }
+            "pnpm-lock.yaml" => self.read_project(Npm, path, jslock::from_pnpm_lock),
             "packages.lock.json" => self.read_project(NuGet, path, nuget::from_lock),
             "packages.config" => self.read_project(NuGet, path, nuget::from_packages_config),
             "pom.xml" => self.read_project(Maven, path, maven::from_pom),
@@ -309,22 +311,83 @@ impl Planner<'_> {
         false
     }
 
-    /// True when a `package-lock.json` sits next to the manifest, or one above
-    /// lists this directory as a workspace member.
+    /// True when a lockfile sits next to the manifest, or one above lists
+    /// this directory as a workspace member.
     fn package_lock_covers(&mut self, dir: &str) -> bool {
-        if self.has_sibling(dir, "package-lock.json") {
+        if self.has_sibling(dir, "package-lock.json") || self.has_sibling(dir, "yarn.lock") {
+            return true;
+        }
+        if let Some(text) = self.read_sibling(dir, "pnpm-lock.yaml")
+            && jslock::pnpm_lock_readable(&text)
+        {
             return true;
         }
         for ancestor in ancestors(dir).skip(1) {
+            let member = relative(dir, ancestor);
             let lock = join(ancestor, "package-lock.json");
             if self.manifests.contains(lock.as_str())
                 && let Some(text) = self.read(&lock)
-                && npm::lock_has_member(&text, relative(dir, ancestor))
+                && npm::lock_has_member(&text, member)
+            {
+                return true;
+            }
+            let lock = join(ancestor, "pnpm-lock.yaml");
+            if self.manifests.contains(lock.as_str())
+                && let Some(text) = self.read(&lock)
+                && jslock::pnpm_lock_members(&text).iter().any(|m| m == member)
+            {
+                return true;
+            }
+            let lock = join(ancestor, "yarn.lock");
+            if self.manifests.contains(lock.as_str())
+                && let Some(text) = self.read(&lock)
+                && (jslock::yarn_lock_members(&text).iter().any(|m| m == member)
+                    || self.yarn_workspaces(ancestor).iter().any(|m| m == dir))
             {
                 return true;
             }
         }
         false
+    }
+
+    /// The `package.json` of the project of a yarn 1 lockfile and of its
+    /// workspace members, which the lockfile itself does not record.
+    fn yarn_manifests(&mut self, dir: &str) -> Vec<String> {
+        let mut found = Vec::new();
+        if let Some(text) = self.read_sibling(dir, "package.json") {
+            found.push(text);
+        }
+        for member in self.yarn_workspaces(dir) {
+            if let Some(text) = self.read_sibling(&member, "package.json") {
+                found.push(text);
+            }
+        }
+        found
+    }
+
+    /// The directories, relative to the root, that the `workspaces` of the
+    /// `package.json` in `dir` name, among those that have a `package.json`.
+    fn yarn_workspaces(&mut self, dir: &str) -> Vec<String> {
+        let Some(text) = self.read_sibling(dir, "package.json") else {
+            return Vec::new();
+        };
+        let patterns = npm::workspace_patterns(&text);
+        if patterns.is_empty() {
+            return Vec::new();
+        }
+        self.manifests
+            .iter()
+            .filter_map(|path| path.strip_suffix("package.json"))
+            .map(|member| member.trim_end_matches('/'))
+            .filter(|member| *member != dir)
+            .filter(|member| {
+                ancestors(member).skip(1).any(|ancestor| ancestor == dir)
+                    && patterns
+                        .iter()
+                        .any(|pattern| npm::glob_matches(pattern, relative(member, dir)))
+            })
+            .map(str::to_string)
+            .collect()
     }
 
     fn python_lock_covers(&mut self, dir: &str) -> bool {

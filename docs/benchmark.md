@@ -31,7 +31,7 @@ Lo script usa solo la libreria standard di Python e la build di release; lavora 
 | Formati coperti | 10 su 10 | 10 su 10, nessun file non analizzato | Raggiunto |
 | Chiamate esterne trovate | ≥ 90% | 153 su 169 (90,5%) localizzate sulla riga; altre 10 con la libreria segnalata per il file ma la chiamata non localizzata (96,4% in tutto) | Raggiunto, di poco |
 | Chiamate esterne segnalate a torto | ≤ 10% | 0 su 174 segnalazioni sui file con chiamate inserite apposta; **77 su 200 (38,5%)** nel campione manuale su codice reale (vedi sotto) | Non raggiunto su codice reale |
-| Completezza delle dipendenze rispetto a syft | ≥ 98% di quelle nei lockfile | 8.922 su 23.516 (37,9%); 100% su `Cargo.lock`, `go.mod`, `package-lock.json`, `packages.lock.json`, `uv.lock`, 0% su `yarn.lock` e `pnpm-lock.yaml` (vedi sotto) | Non raggiunto: mancano due formati di lockfile |
+| Completezza delle dipendenze rispetto a syft | ≥ 98% di quelle nei lockfile | 23.515 su 23.516 (100%), dopo BUG2; alla prima misura 37,9%, perché `yarn.lock` e `pnpm-lock.yaml` non erano letti (vedi sotto) | Raggiunto |
 | Token per domanda di audit | ≥ 10 volte meno | 1,7 volte meno token letti per la prima volta (4.604 contro 7.700); in totale, contando la cache, il 3% in più; costo il 43% in meno (vedi sotto) | Non raggiunto |
 | Velocità di scansione | < 5 minuti e < 5 secondi | 1.028.766 righe in 2.573 file: prima scansione 1,5 s; dopo la modifica di 10 file 0,9 s (con grafo delle chiamate, entrypoint e flussi; con il solo grafo erano 1,0 s e 0,6 s, senza 0,7 s e 0,3 s) | Raggiunto |
 | Dimensione delle risposte MCP | ≤ 2.000 token | Risposta più grande 6.162 byte: tra 1.540 e 2.050 token stimati | Raggiunto secondo la stima; non misurato con un tokenizzatore |
@@ -52,18 +52,18 @@ python3 -I benchmarks/syft_compare.py ~/.cache/deepscannerr-bench table
 
 syft 1.57.2 (`syft scan dir:<repo> -o syft-json`, con le dipendenze di sviluppo npm incluse) fa da riferimento; DeepScannerr gira con `scan --format json --no-graph`. Un pacchetto di syft è trovato quando DeepScannerr riporta lo stesso ecosistema, nome e versione. Sono esclusi da entrambe le parti i pacchetti del repository stesso (membri di un workspace, riferimenti a progetti, moduli locali), le GitHub Actions, i binari e gli archivi.
 
-| Ecosistema | Pacchetti nei lockfile (syft) | Trovati da DeepScannerr |
-|---|---:|---:|
-| Cargo | 1.735 | 100% |
-| Go | 1.400 | 100% |
-| npm, `package-lock.json` | 5.159 | 100% |
-| npm, `yarn.lock` | 7.889 | 0% |
-| npm, `pnpm-lock.yaml` | 6.705 | 0% |
-| NuGet | 376 | 100% |
-| PyPI | 252 | 100% |
-| **Tutti** | **23.516** | **37,9%** |
+| Ecosistema | Pacchetti nei lockfile (syft) | Trovati, prima misura | Trovati, dopo BUG2 |
+|---|---:|---:|---:|
+| Cargo | 1.735 | 100% | 100% |
+| Go | 1.400 | 100% | 100% |
+| npm, `package-lock.json` | 5.159 | 100% | 100% |
+| npm, `yarn.lock` | 7.889 | 0% | 100% (7.888) |
+| npm, `pnpm-lock.yaml` | 6.705 | 0% | 100% |
+| NuGet | 376 | 100% | 100% |
+| PyPI | 252 | 100% | 100% |
+| **Tutti** | **23.516** | **37,9%** | **100% (23.515)** |
 
-Tutte le 14.594 mancate vengono da `yarn.lock` e `pnpm-lock.yaml`, che DeepScannerr non legge ancora: lo dice un avviso, e le versioni restano quelle chieste in `package.json`, non risolte. La sezione 4 della spec li dà invece come letti. I repository colpiti sono react, webpack, vuejs/core, excalidraw, tauri (la parte npm) e grafana (la parte npm). Senza lockfile syft legge solo i `pom.xml` e i requirement Python: 131 pacchetti dichiarati, tutti trovati per nome.
+Alla prima misura tutte le 14.594 mancate venivano da `yarn.lock` e `pnpm-lock.yaml`, che DeepScannerr non leggeva ancora, contrariamente alla sezione 4 della spec (BUG2). I repository colpiti erano react, webpack, vuejs/core, excalidraw e la parte npm di tauri e grafana. Ora sono letti `yarn.lock` di yarn 1 e di yarn 2 o successivo e `pnpm-lock.yaml` della versione 9, anche con più documenti YAML. L'unica differenza rimasta è un errore di syft: per `@unicode/unicode-8.0.0` riporta la versione `8.0.0-2.1.0`, presa dal nome, mentre il lockfile dice `2.1.0`, come DeepScannerr. Senza lockfile syft legge solo i `pom.xml` e i requirement Python: 131 pacchetti dichiarati, tutti trovati per nome.
 
 ### Token per domanda di audit
 
