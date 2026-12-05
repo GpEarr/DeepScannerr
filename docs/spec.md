@@ -6,7 +6,7 @@ Stato: bozza 1, 2 dicembre 2026. Nome di lavoro: vedi la domanda aperta D1.
 
 DeepScannerr è uno strumento a riga di comando che analizza una codebase e ne costruisce un grafo interrogabile, senza mai aprire connessioni verso l'esterno. È pensato per ambienti enterprise isolati dalla rete (air-gapped), dove il codice non può uscire dalla macchina.
 
-Il prodotto cresce in tre versioni:
+Il prodotto cresce per versioni:
 
 | Versione | Tema | Cosa aggiunge |
 |---|---|---|
@@ -15,6 +15,7 @@ Il prodotto cresce in tre versioni:
 | **V3** | Modernizzazione legacy | COBOL, analisi precisa di .NET Framework, T-SQL e PowerShell tramite un helper .NET opzionale |
 | **V4** | Base di conoscenza per agenti | Piano di documentazione, verifica delle affermazioni di un agente, annotazioni separate dai fatti, uso dei dati e decisioni: vedi [spec-knowledge-base.md](spec-knowledge-base.md) |
 | **V5** | Pipeline di verifica | Verifica del codice di DeepScannerr legata all'hook `pre-push` e alla CI: lint, test, catena di fornitura, segreti, CodeQL, fuzzing, test del server HTTP. Vedi [spec-verification.md](spec-verification.md) |
+| **V6** | Documentazione del codice in inglese | Documentazione del codice analizzato, scritta in inglese, ricavata dal grafo e dal piano di documentazione della V4: da dettagliare |
 
 Questo documento dettaglia la V1 e fissa i vincoli che valgono per tutte le versioni.
 
@@ -349,6 +350,10 @@ Requisiti in formato EARS, e licenze degli strumenti, in [spec-verification.md](
 7. S9: CI su GitHub che ripete la verifica. Fatto `.github/workflows/verify.yml`: livello completo su Linux, S3 su Windows e macOS, CodeQL di GitHub con caricamento dei risultati. La protezione del ramo `main` (S9.4) va impostata a mano; il workflow settimanale (S9.5) attende S7 e S8.
 8. S7 e S8: fuzzing degli scanner e test dinamici del server MCP.
 9. S10: piano di test completo (livelli, ambienti, dati, criteri di uscita, tracciabilità tra requisiti e test, copertura, mutanti, benchmark di rilascio).
+
+### V6 — Documentazione del codice in inglese
+
+Da dettagliare in una specifica propria. Obiettivo: la documentazione del codice analizzato, scritta in inglese, qualunque sia la lingua dei commenti e dei nomi del progetto. Parte da ciò che la V4 prepara: l'ordine di lettura e il piano di documentazione (K3), le annotazioni separate dai fatti (K4) e la verifica delle affermazioni (K2), che controlla ogni nome e relazione citati nel testo prima che sia accettato.
 
 ### Senza versione assegnata
 
