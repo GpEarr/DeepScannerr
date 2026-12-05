@@ -337,11 +337,7 @@ fn locations(ecosystem: Ecosystem, caches: &Caches) -> Vec<Location> {
     };
     let outside = |description: &str, path: &Option<PathBuf>, below: &str| {
         path.as_ref().map(|path| {
-            let path = if below.is_empty() {
-                path.clone()
-            } else {
-                path.join(below)
-            };
+            let path = crate::licenses::below(path, below);
             Location {
                 description: description.to_string(),
                 present: Some(path.is_dir()),
