@@ -61,7 +61,7 @@ La référence ne couvre que ce que les compilateurs ont pu trancher sans constr
 - **JavaScript : exports par défaut, JSDoc et héritage.** Un module appelé comme un tout (`new Graph()` après `const Graph = require('./Graph')`) n'était pas relié à ce qu'il exporte, les types écrits dans les commentaires JSDoc n'étaient pas lus, et une méthode héritée par une classe n'était pas trouvée dans la classe qu'elle étend. DeepScannerr lit désormais `export default`, `module.exports =` et `export =`, les balises JSDoc `@param`, `@type`, `@typedef {import(...)}` et `@import`, ainsi que le `extends` de chaque classe : `this.save()`, `super.save()` et `super()` atteignent donc ce dont la classe hérite. Le rappel est passé sur webpack de 78 % à 84 %, sur react de 76 % à 80 %, sur nest de 80 % à 84 % ; la précision sur webpack de 92 % à 94 %, et sur nest elle a baissé de 98 % à 97 %. La plupart des appels que webpack manque encore passent par une instance créée au niveau du module dans un fichier et utilisée dans un autre.
 - **JavaScript : réexportations.** Un nom importé d'un module qui ne fait que le transmettre (`export * from './store'`, `export { default as User } from './user'`, `export { tick as now } from './clock'`), comme le fait le fichier `index` d'un paquet ou d'un dossier, n'était pas relié : le module ne le déclare pas. DeepScannerr suit désormais ces modules, jusqu'à huit à la suite, jusqu'au fichier qui déclare la fonction ou la classe. Le rappel est passé sur react de 80 % à 85 %, sur nest de 84 % à 87 %, sur vue de 87 % à 90 %, avec la même précision ; webpack, écrit avec `require`, n'a pas changé.
 - **Là où DeepScannerr est plus faible.** Un appel sur un objet dont le fichier ne déclare pas le type n'est pas relié, à dessein, plutôt que deviné : en Python une instance au niveau du module (`apps.populate()`), en JavaScript une valeur renvoyée par une fonction. La plupart des appels Python encore manqués sont de ce type. Avec `--precise`, les compilateurs relient ces appels ; ce niveau ne fait pas partie de cette comparaison, puisqu'il sert de référence.
-- **Bash et PowerShell.** DeepScannerr lit les fonctions qu'ils déclarent mais ne construit pas de graphe d'appels pour eux, à dessein ; Graphify relie bien les fonctions shell, et CodeGraph lit peu de fichiers shell. Les appels externes des scripts shell (`curl`, `ssh`, `Invoke-WebRequest`…) ne sont inventoriés que par DeepScannerr.
+- **Bash et PowerShell.** DeepScannerr relie une commande PowerShell à la fonction du projet qu'elle nomme : celle du même fichier, ou d'un script que le fichier exécute par dot-sourcing ou d'un module qu'il importe, est `exact` ; sinon celle de ce nom ailleurs dans le projet est `likely`. Sur les trois dépôts PowerShell, il trouve désormais à peu près autant de paires que Graphify (685, 731 et 627 contre 591, 718 et 719). Pour Bash, il ne construit pas de graphe d'appels, à dessein ; Graphify relie bien les fonctions shell, et CodeGraph lit peu de fichiers shell. Les appels externes des scripts shell (`curl`, `ssh`, `Invoke-WebRequest`…) ne sont inventoriés que par DeepScannerr.
 - **Fichiers lus.** Les nombres diffèrent parce que les outils couvrent des langages différents : sur PostgreSQL, Graphify et CodeGraph analysent aussi le C, que DeepScannerr ne lit pas ; DeepScannerr lit les fichiers SQL, les fichiers de configuration et les manifestes.
 - **Ce que seul DeepScannerr fournit.** Les dépendances avec leurs licences, les appels externes avec leurs destinations, les points d'entrée, les flux, les SBOM, et un graphe d'appels vérifié par les compilateurs avec `--precise`.
 
@@ -139,15 +139,15 @@ Secondes de temps réel et mémoire maximale (Mio) d'une exécution complète, s
 | nvm-sh/nvm | 0,03 | 2,13 | 0,27 | 21 | 128 | 172 |
 | acmesh-official/acme.sh | 0,05 | 2,04 | 0,26 | 34 | 134 | 157 |
 | ohmyzsh/ohmyzsh | 0,03 | 2,09 | 0,34 | 23 | 124 | 180 |
-| ChrisTitusTech/winutil | 0,05 | 2,11 | 0,44 | 39 | 126 | 265 |
-| ScoopInstaller/Scoop | 0,02 | 1,66 | 0,27 | 28 | 114 | 155 |
-| Raphire/Win11Debloat | 0,03 | 1,83 | 0,26 | 31 | 113 | 132 |
+| ChrisTitusTech/winutil | 0,06 | 2,11 | 0,44 | 42 | 126 | 265 |
+| ScoopInstaller/Scoop | 0,02 | 1,66 | 0,27 | 32 | 114 | 155 |
+| Raphire/Win11Debloat | 0,03 | 1,83 | 0,26 | 34 | 113 | 132 |
 | bitwarden/server | 2,96 | 34 | 20 | 1 362 | 3 211 | 3 665 |
 | timescale/timescaledb | 0,06 | 3,88 | 1,79 | 44 | 221 | 818 |
 | postgres/postgres | 0,11 | 11 | 9,26 | 75 | 802 | 1 913 |
 | tauri-apps/tauri | 0,33 | 4,42 | 2,10 | 114 | 271 | 1 176 |
 | grafana/grafana | 5,42 | 123 | 44 | 1 946 | 5 174 | 6 910 |
-| PowerShell/PowerShell | 0,88 | 10 | 5,47 | 410 | 841 | 1 817 |
+| PowerShell/PowerShell | 0,81 | 10 | 5,47 | 427 | 841 | 1 817 |
 
 ### Ce que chaque outil a extrait
 
@@ -179,15 +179,15 @@ Fichiers analysés, symboles (fonctions, méthodes, types déclarés…) et pair
 | nvm-sh/nvm | 9 | 523 | 20 | 207 | 3 243 | 0 | 0 | 451 | 0 |
 | acmesh-official/acme.sh | 307 | 348 | 34 | 1 784 | 3 737 | 0 | 0 | 2 869 | 0 |
 | ohmyzsh/ohmyzsh | 27 | 477 | 25 | 297 | 780 | 158 | 71 | 452 | 64 |
-| ChrisTitusTech/winutil | 233 | 407 | 73 | 674 | 1 235 | 340 | 209 | 591 | 229 |
-| ScoopInstaller/Scoop | 83 | 93 | 6 | 316 | 464 | 23 | 14 | 718 | 5 |
-| Raphire/Win11Debloat | 139 | 158 | 7 | 447 | 795 | 0 | 0 | 719 | 0 |
+| ChrisTitusTech/winutil | 233 | 407 | 73 | 674 | 1 235 | 340 | 685 | 591 | 229 |
+| ScoopInstaller/Scoop | 83 | 93 | 6 | 316 | 464 | 23 | 731 | 718 | 5 |
+| Raphire/Win11Debloat | 139 | 158 | 7 | 447 | 795 | 0 | 627 | 719 | 0 |
 | bitwarden/server | 7 990 | 7 061 | 6 654 | 47 555 | 90 688 | 63 149 | 59 277 | 67 259 | 48 116 |
 | timescale/timescaledb | 754 | 703 | 617 | 4 508 | 6 683 | 6 734 | 77 | 72 | 64 |
 | postgres/postgres | 874 | 2 618 | 2 575 | 10 966 | 37 573 | 57 309 | 62 | 62 | 61 |
 | tauri-apps/tauri | 442 | 736 | 544 | 6 657 | 11 229 | 9 190 | 4 483 | 3 681 | 7 021 |
 | grafana/grafana | 19 606 | 19 952 | 18 461 | 122 503 | 166 023 | 200 968 | 132 281 | 133 310 | 184 162 |
-| PowerShell/PowerShell | 1 800 | 2 162 | 1 458 | 28 162 | 43 928 | 49 662 | 48 969 | 44 631 | 36 959 |
+| PowerShell/PowerShell | 1 800 | 2 162 | 1 458 | 28 162 | 43 928 | 49 662 | 49 770 | 44 631 | 36 959 |
 
 ### Graphe d'appels par rapport au compilateur
 

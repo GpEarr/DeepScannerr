@@ -247,10 +247,11 @@ pub(crate) struct FileCalls {
     pub calls: Vec<Invocation>,
 }
 
-/// Whether the calls of this format are linked. Shell scripts call
-/// commands, which are found as external calls.
+/// Whether the calls of this format are linked. Bash scripts call
+/// commands, which are found as external calls; a PowerShell command is
+/// linked when it is a function of the project.
 pub(crate) fn covers(format: Format) -> bool {
-    !matches!(format, Format::Bash | Format::PowerShell)
+    format != Format::Bash
 }
 
 /// The calls of a file, each with the function it is written in. A function
@@ -295,6 +296,74 @@ fn separator(format: Format) -> &'static str {
     match format {
         Format::Rust => "::",
         _ => ".",
+    }
+}
+
+/// The PowerShell file of the project a file runs or imports, in lower
+/// case: `module` is what it wrote, a path relative to the file
+/// (`$PSScriptRoot\lib.ps1`, `.\lib.ps1`) or the name of a module
+/// (`Tools`, found as `Tools.psm1`). A path built from anything but
+/// `$PSScriptRoot` says nothing.
+fn powershell_loaded(file: &str, module: &str, files: &[&str]) -> Option<String> {
+    let written = module.trim_matches(['"', '\'']).replace('\\', "/");
+    let lower = written.to_lowercase();
+    let relative = [
+        "$psscriptroot/",
+        "${psscriptroot}/",
+        "$using:psscriptroot/",
+        "./",
+    ]
+    .iter()
+    .find_map(|prefix| lower.strip_prefix(prefix))
+    .unwrap_or(&lower);
+    if relative.contains('$') || relative.is_empty() {
+        return None;
+    }
+    let by_path = relative.ends_with(".ps1")
+        || relative.ends_with(".psm1")
+        || relative.ends_with(".psd1")
+        || relative.contains('/');
+    if by_path {
+        // The module of a manifest is the one beside it of the same name.
+        let relative = match relative.strip_suffix(".psd1") {
+            Some(stem) => format!("{stem}.psm1"),
+            None => relative.to_string(),
+        };
+        let mut parts: Vec<&str> = directory(file)
+            .split('/')
+            .filter(|part| !part.is_empty())
+            .collect();
+        for part in relative.split('/') {
+            match part {
+                "" | "." => {}
+                ".." => {
+                    parts.pop()?;
+                }
+                part => parts.push(part),
+            }
+        }
+        let path = parts.join("/").to_lowercase();
+        let path = if path.ends_with(".ps1") || path.ends_with(".psm1") {
+            path
+        } else {
+            // A directory of a module: `./Tools` is `./Tools/Tools.psm1`.
+            let name = path.rsplit('/').next().unwrap_or(&path).to_string();
+            format!("{path}/{name}.psm1")
+        };
+        return files
+            .iter()
+            .any(|found| found.to_lowercase() == path)
+            .then_some(path);
+    }
+    // A module by its name: the one file of the project named so.
+    let wanted = format!("{relative}.psm1");
+    let mut named = files.iter().filter(|found| {
+        let lower = found.to_lowercase();
+        lower == wanted || lower.ends_with(&format!("/{wanted}"))
+    });
+    match (named.next(), named.next()) {
+        (Some(only), None) => Some(only.to_lowercase()),
+        _ => None,
     }
 }
 
@@ -657,6 +726,16 @@ struct Index<'a> {
     /// The procedures, functions and triggers of the SQL files, by their
     /// name without the schema.
     sql_routines: HashMap<&'a str, Vec<usize>>,
+    /// The functions of the PowerShell files, by their name in lower case.
+    powershell_functions: HashMap<String, Vec<usize>>,
+    /// The PowerShell functions only their own file reaches: one declared
+    /// inside another function, and one of a Pester test (`*.Tests.ps1`),
+    /// which most often stands in for a command while the test runs.
+    powershell_local: HashSet<usize>,
+    /// The PowerShell files each one runs (`. ./lib.ps1`) or imports
+    /// (`Import-Module ./Tools.psm1`), directly or through another, in
+    /// lower case.
+    powershell_loaded: HashMap<&'a str, Vec<String>>,
     /// The types that inherit from each type, by position in `symbols`.
     descendants: Vec<Vec<usize>>,
     /// Whether each type has a base the project does not declare, which
@@ -1332,6 +1411,69 @@ impl<'a> Index<'a> {
             .collect()
     }
 
+    /// The function of the project a PowerShell command names, in lower
+    /// case: one of the file itself, then one of a file it runs or imports,
+    /// each `exact` when it is the only one; otherwise, as PowerShell also
+    /// finds the functions of the modules loaded elsewhere, those that
+    /// share the most directories with the file, then the nearest:
+    /// `likely` when one is left, `possible` otherwise.
+    fn powershell(&self, file: &str, callee: &str) -> Vec<(usize, Certainty)> {
+        let Some(found) = self.powershell_functions.get(callee) else {
+            return Vec::new();
+        };
+        let rated = |found: Vec<usize>, sure: Certainty| {
+            let certainty = if found.len() == 1 {
+                sure
+            } else {
+                Certainty::Possible
+            };
+            found
+                .into_iter()
+                .take(MAX_CANDIDATES)
+                .map(|index| (index, certainty))
+                .collect()
+        };
+        let here: Vec<usize> = found
+            .iter()
+            .copied()
+            .filter(|&index| self.symbols[index].file == file)
+            .collect();
+        if !here.is_empty() {
+            return rated(here, Certainty::Exact);
+        }
+        let found: Vec<usize> = found
+            .iter()
+            .copied()
+            .filter(|index| !self.powershell_local.contains(index))
+            .collect();
+        let loaded = self.powershell_loaded.get(file);
+        let imported: Vec<usize> = found
+            .iter()
+            .copied()
+            .filter(|&index| {
+                let declared = self.symbols[index].file.to_lowercase();
+                loaded.is_some_and(|loaded| loaded.contains(&declared))
+            })
+            .collect();
+        if !imported.is_empty() {
+            return rated(imported, Certainty::Exact);
+        }
+        let shared = |index: usize| {
+            directory(file)
+                .split('/')
+                .zip(directory(&self.symbols[index].file).split('/'))
+                .take_while(|(left, right)| left == right)
+                .count()
+        };
+        let closest = found.iter().map(|&index| shared(index)).max();
+        let found: Vec<usize> = found
+            .iter()
+            .copied()
+            .filter(|&index| Some(shared(index)) == closest)
+            .collect();
+        rated(self.nearest(file, found), Certainty::Likely)
+    }
+
     /// What a COBOL statement reaches: `PERFORM` a section or a paragraph
     /// of the program it is written in, `CALL` a program of the project. A
     /// step of a job and a transaction reach the program they run.
@@ -1397,6 +1539,9 @@ impl<'a> Index<'a> {
         }
         if format == Format::Sql {
             return self.sql(file, callee);
+        }
+        if format == Format::PowerShell {
+            return self.powershell(file, callee);
         }
         let separator = separator(format);
         let exact = |found: Vec<usize>| rated(found, true);
@@ -1781,6 +1926,9 @@ impl<'a> Resolver<'a> {
             python_modules: HashMap::new(),
             top_level: HashMap::new(),
             sql_routines: HashMap::new(),
+            powershell_functions: HashMap::new(),
+            powershell_local: HashSet::new(),
+            powershell_loaded: HashMap::new(),
             descendants: Vec::new(),
             open: Vec::new(),
             formats,
@@ -1805,6 +1953,13 @@ impl<'a> Resolver<'a> {
             if format == Format::Sql && symbol.kind.is_callable() {
                 let name = symbol.name.rsplit('.').next().unwrap_or(&symbol.name);
                 index.sql_routines.entry(name).or_default().push(position);
+            }
+            if format == Format::PowerShell && symbol.kind == SymbolKind::Function {
+                index
+                    .powershell_functions
+                    .entry(symbol.name.to_lowercase())
+                    .or_default()
+                    .push(position);
             }
             if let Some(container) = symbol.container.as_deref()
                 && is_constructor(symbol)
@@ -1844,6 +1999,61 @@ impl<'a> Resolver<'a> {
                 .entry(import.file.as_str())
                 .or_default()
                 .push(import.module.as_str());
+        }
+        for found in index.powershell_functions.values() {
+            for &position in found {
+                let symbol = &symbols[position];
+                let test = symbol.file.to_lowercase().ends_with(".tests.ps1");
+                // The symbols are sorted by file and line.
+                let first = symbols.partition_point(|other| other.file < symbol.file);
+                let nested = symbols[first..position].iter().any(|other| {
+                    other.file == symbol.file
+                        && other.kind == SymbolKind::Function
+                        && other.line < symbol.line
+                        && other.end_line >= symbol.end_line
+                });
+                if test || nested {
+                    index.powershell_local.insert(position);
+                }
+            }
+        }
+        // The PowerShell files each one runs or imports.
+        let powershell_files: Vec<&str> = index
+            .formats
+            .iter()
+            .filter(|(_, format)| **format == Format::PowerShell)
+            .map(|(file, _)| *file)
+            .collect();
+        for &file in &powershell_files {
+            let loaded: Vec<String> = index
+                .imports
+                .get(file)
+                .into_iter()
+                .flatten()
+                .filter_map(|module| powershell_loaded(file, module, &powershell_files))
+                .collect();
+            if !loaded.is_empty() {
+                index.powershell_loaded.insert(file, loaded);
+            }
+        }
+        // What a file runs or imports runs in it too, with what that one
+        // runs or imports, and so on.
+        let direct: HashMap<String, Vec<String>> = index
+            .powershell_loaded
+            .iter()
+            .map(|(file, loaded)| (file.to_lowercase(), loaded.clone()))
+            .collect();
+        for loaded in index.powershell_loaded.values_mut() {
+            let mut seen: HashSet<String> = loaded.iter().cloned().collect();
+            let mut next = 0;
+            while next < loaded.len() {
+                for further in direct.get(&loaded[next]).into_iter().flatten() {
+                    if seen.insert(further.clone()) {
+                        loaded.push(further.clone());
+                    }
+                }
+                next += 1;
+            }
         }
         // The Python modules, and what each imports, for the names a
         // package hands on from its modules.

@@ -321,6 +321,50 @@ fn sql_routines_are_linked_by_exec_call_and_schema_qualified_functions() {
 }
 
 #[test]
+fn powershell_commands_are_linked_to_the_functions_of_the_project() {
+    let found = edges(&[
+        (
+            "main.ps1",
+            ". $PSScriptRoot\\lib\\helpers.ps1\nImport-Module \"$PSScriptRoot/Tools/Tools.psd1\"\n\n\
+             function Invoke-Main {\n    param($Name)\n    $data = Get-Data -Name $Name\n    \
+             Write-Report $data\n    Format-Thing $data\n    Get-ChildItem .\n    Find-Twice\n}\n\n\
+             invoke-main -Name 'x'\n",
+        ),
+        (
+            "lib/helpers.ps1",
+            "function Get-Data {\n    param($Name)\n    return @{ Name = $Name }\n}\n",
+        ),
+        (
+            "Tools/Tools.psm1",
+            "function Write-Report($data) {\n    Write-Output $data\n}\n\
+             Export-ModuleMember -Function Write-Report\n",
+        ),
+        ("Tools/Tools.psd1", "@{ RootModule = 'Tools.psm1' }\n"),
+        ("other/fmt.ps1", "function Format-Thing($x) { $x }\n"),
+        ("one/twice.ps1", "function Find-Twice { 1 }\n"),
+        ("two/twice.ps1", "function Find-Twice { 2 }\n"),
+        // Bash commands are external calls only.
+        ("run.sh", "setup() { echo hi; }\nsetup\n"),
+    ]);
+
+    assert_eq!(
+        found,
+        [
+            // A dot-sourced script and a module imported through its
+            // manifest, both by a path from `$PSScriptRoot`.
+            "main.ps1:6 Invoke-Main -> Get-Data (lib/helpers.ps1:1) exact",
+            "main.ps1:7 Invoke-Main -> Write-Report (Tools/Tools.psm1:1) exact",
+            // Loaded nowhere the scan can see: the one of that name.
+            "main.ps1:8 Invoke-Main -> Format-Thing (other/fmt.ps1:1) likely",
+            "main.ps1:10 Invoke-Main -> Find-Twice (one/twice.ps1:1) possible",
+            "main.ps1:10 Invoke-Main -> Find-Twice (two/twice.ps1:1) possible",
+            // Names are case-insensitive.
+            "main.ps1:13 - -> Invoke-Main (main.ps1:4) exact",
+        ]
+    );
+}
+
+#[test]
 fn a_javascript_method_is_not_linked_by_a_name_the_standard_types_have() {
     // `items.push` on an object of unknown type is nearly always an array;
     // a declaration file holds no code to reach.

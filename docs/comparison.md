@@ -61,7 +61,7 @@ The reference covers only what the compilers could settle without building the p
 - **JavaScript: default exports, JSDoc and inheritance.** A module called as a whole (`new Graph()` after `const Graph = require('./Graph')`) was not linked to what it exports, the types written in JSDoc comments were not read, and a method a class inherits was not found in the class it extends. DeepScannerr now reads `export default`, `module.exports =` and `export =`, the JSDoc tags `@param`, `@type`, `@typedef {import(...)}` and `@import`, and the `extends` of each class, so `this.save()`, `super.save()` and `super()` reach what the class inherits. Recall rose on webpack from 78% to 84%, on react from 76% to 80%, on nest from 80% to 84%; precision on webpack from 92% to 94%, on nest it fell from 98% to 97%. Most calls webpack still misses go through an instance made at module level in one file and used in another.
 - **JavaScript: re-exports.** A name imported from a module that only passes it on (`export * from './store'`, `export { default as User } from './user'`, `export { tick as now } from './clock'`), as the `index` file of a package or a directory does, was not linked: the module does not declare it. DeepScannerr now follows such modules, through up to eight of them, to the file that declares the function or the class. Recall rose on react from 80% to 85%, on nest from 84% to 87%, on vue from 87% to 90%, with the same precision; webpack, written with `require`, did not change.
 - **Where DeepScannerr is weaker.** A call on an object whose type the file does not state is not linked, by design, rather than guessed: in Python a module-level instance (`apps.populate()`), in JavaScript a value returned by a function. Most of the Python calls still missed are of that kind. With `--precise`, the compilers link those calls; that level is not part of this comparison, since it is the reference.
-- **Bash and PowerShell.** DeepScannerr reads the functions they declare but builds no call graph for them, by design; Graphify does link shell functions, and CodeGraph reads few shell files. External calls of shell scripts (`curl`, `ssh`, `Invoke-WebRequest`…) are inventoried by DeepScannerr only.
+- **Bash and PowerShell.** DeepScannerr links a PowerShell command to the function of the project it names: one of the same file, or of a script the file dot-sources or a module it imports, is `exact`; otherwise the one of that name elsewhere in the project is `likely`. On the three PowerShell repositories it now finds about as many pairs as Graphify (685, 731 and 627 against 591, 718 and 719). It builds no call graph for Bash, by design; Graphify does link shell functions, and CodeGraph reads few shell files. External calls of shell scripts (`curl`, `ssh`, `Invoke-WebRequest`…) are inventoried by DeepScannerr only.
 - **Files read.** The counts differ because the tools cover different languages: on PostgreSQL, Graphify and CodeGraph also parse C, which DeepScannerr does not read; DeepScannerr reads the SQL files, configuration files and manifests.
 - **What only DeepScannerr gives.** Dependencies with their licences, external calls with their destinations, entrypoints, flows, SBOMs, and a call graph checked by the compilers with `--precise`.
 
@@ -139,15 +139,15 @@ Wall-clock seconds and peak memory (MiB) of one full run, without the network.
 | nvm-sh/nvm | 0.03 | 2.13 | 0.27 | 21 | 128 | 172 |
 | acmesh-official/acme.sh | 0.05 | 2.04 | 0.26 | 34 | 134 | 157 |
 | ohmyzsh/ohmyzsh | 0.03 | 2.09 | 0.34 | 23 | 124 | 180 |
-| ChrisTitusTech/winutil | 0.05 | 2.11 | 0.44 | 39 | 126 | 265 |
-| ScoopInstaller/Scoop | 0.02 | 1.66 | 0.27 | 28 | 114 | 155 |
-| Raphire/Win11Debloat | 0.03 | 1.83 | 0.26 | 31 | 113 | 132 |
+| ChrisTitusTech/winutil | 0.06 | 2.11 | 0.44 | 42 | 126 | 265 |
+| ScoopInstaller/Scoop | 0.02 | 1.66 | 0.27 | 32 | 114 | 155 |
+| Raphire/Win11Debloat | 0.03 | 1.83 | 0.26 | 34 | 113 | 132 |
 | bitwarden/server | 2.96 | 34 | 20 | 1,362 | 3,211 | 3,665 |
 | timescale/timescaledb | 0.06 | 3.88 | 1.79 | 44 | 221 | 818 |
 | postgres/postgres | 0.11 | 11 | 9.26 | 75 | 802 | 1,913 |
 | tauri-apps/tauri | 0.33 | 4.42 | 2.10 | 114 | 271 | 1,176 |
 | grafana/grafana | 5.42 | 123 | 44 | 1,946 | 5,174 | 6,910 |
-| PowerShell/PowerShell | 0.88 | 10 | 5.47 | 410 | 841 | 1,817 |
+| PowerShell/PowerShell | 0.81 | 10 | 5.47 | 427 | 841 | 1,817 |
 
 ### What each tool extracted
 
@@ -179,15 +179,15 @@ Files analysed, symbols (declared functions, methods, types…) and distinct cal
 | nvm-sh/nvm | 9 | 523 | 20 | 207 | 3,243 | 0 | 0 | 451 | 0 |
 | acmesh-official/acme.sh | 307 | 348 | 34 | 1,784 | 3,737 | 0 | 0 | 2,869 | 0 |
 | ohmyzsh/ohmyzsh | 27 | 477 | 25 | 297 | 780 | 158 | 71 | 452 | 64 |
-| ChrisTitusTech/winutil | 233 | 407 | 73 | 674 | 1,235 | 340 | 209 | 591 | 229 |
-| ScoopInstaller/Scoop | 83 | 93 | 6 | 316 | 464 | 23 | 14 | 718 | 5 |
-| Raphire/Win11Debloat | 139 | 158 | 7 | 447 | 795 | 0 | 0 | 719 | 0 |
+| ChrisTitusTech/winutil | 233 | 407 | 73 | 674 | 1,235 | 340 | 685 | 591 | 229 |
+| ScoopInstaller/Scoop | 83 | 93 | 6 | 316 | 464 | 23 | 731 | 718 | 5 |
+| Raphire/Win11Debloat | 139 | 158 | 7 | 447 | 795 | 0 | 627 | 719 | 0 |
 | bitwarden/server | 7,990 | 7,061 | 6,654 | 47,555 | 90,688 | 63,149 | 59,277 | 67,259 | 48,116 |
 | timescale/timescaledb | 754 | 703 | 617 | 4,508 | 6,683 | 6,734 | 77 | 72 | 64 |
 | postgres/postgres | 874 | 2,618 | 2,575 | 10,966 | 37,573 | 57,309 | 62 | 62 | 61 |
 | tauri-apps/tauri | 442 | 736 | 544 | 6,657 | 11,229 | 9,190 | 4,483 | 3,681 | 7,021 |
 | grafana/grafana | 19,606 | 19,952 | 18,461 | 122,503 | 166,023 | 200,968 | 132,281 | 133,310 | 184,162 |
-| PowerShell/PowerShell | 1,800 | 2,162 | 1,458 | 28,162 | 43,928 | 49,662 | 48,969 | 44,631 | 36,959 |
+| PowerShell/PowerShell | 1,800 | 2,162 | 1,458 | 28,162 | 43,928 | 49,662 | 49,770 | 44,631 | 36,959 |
 
 ### Call graph against the compiler
 

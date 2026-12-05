@@ -61,7 +61,7 @@ Il riferimento copre solo ciò che i compilatori hanno potuto risolvere senza fa
 - **JavaScript: export default, JSDoc ed ereditarietà.** Un modulo chiamato per intero (`new Graph()` dopo `const Graph = require('./Graph')`) non era collegato a ciò che esporta, i tipi scritti nei commenti JSDoc non erano letti, e un metodo che una classe eredita non era trovato nella classe che estende. Ora DeepScannerr legge `export default`, `module.exports =` e `export =`, i tag JSDoc `@param`, `@type`, `@typedef {import(...)}` e `@import`, e l'`extends` di ogni classe, così `this.save()`, `super.save()` e `super()` raggiungono ciò che la classe eredita. Il recall è salito su webpack dal 78% all'84%, su react dal 76% all'80%, su nest dall'80% all'84%; la precisione su webpack dal 92% al 94%, mentre su nest è scesa dal 98% al 97%. La maggior parte delle chiamate che su webpack mancano ancora passa per un'istanza creata a livello di modulo in un file e usata in un altro.
 - **JavaScript: riesportazioni.** Un nome importato da un modulo che lo passa soltanto (`export * from './store'`, `export { default as User } from './user'`, `export { tick as now } from './clock'`), come fa il file `index` di un pacchetto o di una cartella, non era collegato: il modulo non lo dichiara. DeepScannerr ora segue questi moduli, fino a otto di fila, fino al file che dichiara la funzione o la classe. Il recall è salito su react dall'80% all'85%, su nest dall'84% all'87%, su vue dall'87% al 90%, con la stessa precisione; webpack, scritto con `require`, non è cambiato.
 - **Dove DeepScannerr è più debole.** Una chiamata su un oggetto il cui tipo il file non dichiara non viene collegata, per scelta, invece di tirare a indovinare: in Python un'istanza a livello di modulo (`apps.populate()`), in JavaScript un valore restituito da una funzione. La maggior parte delle chiamate Python ancora mancanti è di questo tipo. Con `--precise` i compilatori collegano quelle chiamate; quel livello non fa parte di questo confronto, perché è il riferimento.
-- **Bash e PowerShell.** DeepScannerr legge le funzioni che dichiarano ma non costruisce per loro un grafo delle chiamate, per scelta; Graphify collega le funzioni shell, e CodeGraph legge pochi file shell. Le chiamate esterne degli script shell (`curl`, `ssh`, `Invoke-WebRequest`…) sono inventariate solo da DeepScannerr.
+- **Bash e PowerShell.** DeepScannerr collega un comando PowerShell alla funzione del progetto che nomina: quella dello stesso file, o di uno script che il file esegue con il dot-sourcing o di un modulo che importa, è `exact`; altrimenti quella con quel nome altrove nel progetto è `likely`. Sui tre repository PowerShell ora trova circa tante coppie quante Graphify (685, 731 e 627 contro 591, 718 e 719). Per Bash non costruisce un grafo delle chiamate, per scelta; Graphify collega le funzioni shell, e CodeGraph legge pochi file shell. Le chiamate esterne degli script shell (`curl`, `ssh`, `Invoke-WebRequest`…) sono inventariate solo da DeepScannerr.
 - **File letti.** I conteggi differiscono perché gli strumenti coprono linguaggi diversi: su PostgreSQL, Graphify e CodeGraph analizzano anche il C, che DeepScannerr non legge; DeepScannerr legge i file SQL, i file di configurazione e i manifest.
 - **Cosa dà solo DeepScannerr.** Le dipendenze con le loro licenze, le chiamate esterne con le loro destinazioni, gli entrypoint, i flussi, gli SBOM, e un grafo delle chiamate verificato dai compilatori con `--precise`.
 
@@ -139,15 +139,15 @@ Secondi di tempo reale e picco di memoria (MiB) di un'esecuzione completa, senza
 | nvm-sh/nvm | 0,03 | 2,13 | 0,27 | 21 | 128 | 172 |
 | acmesh-official/acme.sh | 0,05 | 2,04 | 0,26 | 34 | 134 | 157 |
 | ohmyzsh/ohmyzsh | 0,03 | 2,09 | 0,34 | 23 | 124 | 180 |
-| ChrisTitusTech/winutil | 0,05 | 2,11 | 0,44 | 39 | 126 | 265 |
-| ScoopInstaller/Scoop | 0,02 | 1,66 | 0,27 | 28 | 114 | 155 |
-| Raphire/Win11Debloat | 0,03 | 1,83 | 0,26 | 31 | 113 | 132 |
+| ChrisTitusTech/winutil | 0,06 | 2,11 | 0,44 | 42 | 126 | 265 |
+| ScoopInstaller/Scoop | 0,02 | 1,66 | 0,27 | 32 | 114 | 155 |
+| Raphire/Win11Debloat | 0,03 | 1,83 | 0,26 | 34 | 113 | 132 |
 | bitwarden/server | 2,96 | 34 | 20 | 1.362 | 3.211 | 3.665 |
 | timescale/timescaledb | 0,06 | 3,88 | 1,79 | 44 | 221 | 818 |
 | postgres/postgres | 0,11 | 11 | 9,26 | 75 | 802 | 1.913 |
 | tauri-apps/tauri | 0,33 | 4,42 | 2,10 | 114 | 271 | 1.176 |
 | grafana/grafana | 5,42 | 123 | 44 | 1.946 | 5.174 | 6.910 |
-| PowerShell/PowerShell | 0,88 | 10 | 5,47 | 410 | 841 | 1.817 |
+| PowerShell/PowerShell | 0,81 | 10 | 5,47 | 427 | 841 | 1.817 |
 
 ### Cosa ha estratto ogni strumento
 
@@ -179,15 +179,15 @@ File analizzati, simboli (funzioni, metodi, tipi dichiarati…) e coppie chiaman
 | nvm-sh/nvm | 9 | 523 | 20 | 207 | 3.243 | 0 | 0 | 451 | 0 |
 | acmesh-official/acme.sh | 307 | 348 | 34 | 1.784 | 3.737 | 0 | 0 | 2.869 | 0 |
 | ohmyzsh/ohmyzsh | 27 | 477 | 25 | 297 | 780 | 158 | 71 | 452 | 64 |
-| ChrisTitusTech/winutil | 233 | 407 | 73 | 674 | 1.235 | 340 | 209 | 591 | 229 |
-| ScoopInstaller/Scoop | 83 | 93 | 6 | 316 | 464 | 23 | 14 | 718 | 5 |
-| Raphire/Win11Debloat | 139 | 158 | 7 | 447 | 795 | 0 | 0 | 719 | 0 |
+| ChrisTitusTech/winutil | 233 | 407 | 73 | 674 | 1.235 | 340 | 685 | 591 | 229 |
+| ScoopInstaller/Scoop | 83 | 93 | 6 | 316 | 464 | 23 | 731 | 718 | 5 |
+| Raphire/Win11Debloat | 139 | 158 | 7 | 447 | 795 | 0 | 627 | 719 | 0 |
 | bitwarden/server | 7.990 | 7.061 | 6.654 | 47.555 | 90.688 | 63.149 | 59.277 | 67.259 | 48.116 |
 | timescale/timescaledb | 754 | 703 | 617 | 4.508 | 6.683 | 6.734 | 77 | 72 | 64 |
 | postgres/postgres | 874 | 2.618 | 2.575 | 10.966 | 37.573 | 57.309 | 62 | 62 | 61 |
 | tauri-apps/tauri | 442 | 736 | 544 | 6.657 | 11.229 | 9.190 | 4.483 | 3.681 | 7.021 |
 | grafana/grafana | 19.606 | 19.952 | 18.461 | 122.503 | 166.023 | 200.968 | 132.281 | 133.310 | 184.162 |
-| PowerShell/PowerShell | 1.800 | 2.162 | 1.458 | 28.162 | 43.928 | 49.662 | 48.969 | 44.631 | 36.959 |
+| PowerShell/PowerShell | 1.800 | 2.162 | 1.458 | 28.162 | 43.928 | 49.662 | 49.770 | 44.631 | 36.959 |
 
 ### Grafo delle chiamate rispetto al compilatore
 

@@ -61,7 +61,7 @@ La referencia cubre solo lo que los compiladores pudieron resolver sin compilar 
 - **JavaScript: exports por defecto, JSDoc y herencia.** Un módulo llamado en su conjunto (`new Graph()` después de `const Graph = require('./Graph')`) no se enlazaba con lo que exporta, los tipos escritos en comentarios JSDoc no se leían, y un método que una clase hereda no se encontraba en la clase que extiende. DeepScannerr ahora lee `export default`, `module.exports =` y `export =`, las etiquetas JSDoc `@param`, `@type`, `@typedef {import(...)}` y `@import`, y el `extends` de cada clase, de modo que `this.save()`, `super.save()` y `super()` llegan a lo que hereda la clase. El recall subió en webpack del 78% al 84%, en react del 76% al 80%, en nest del 80% al 84%; la precisión, en webpack del 92% al 94%, y en nest bajó del 98% al 97%. La mayoría de las llamadas que aún faltan en webpack pasan por una instancia creada a nivel de módulo en un archivo y usada en otro.
 - **JavaScript: reexportaciones.** Un nombre importado de un módulo que solo lo pasa (`export * from './store'`, `export { default as User } from './user'`, `export { tick as now } from './clock'`), como hace el archivo `index` de un paquete o de una carpeta, no se enlazaba: el módulo no lo declara. DeepScannerr ahora sigue esos módulos, hasta ocho seguidos, hasta el archivo que declara la función o la clase. El recall subió en react del 80% al 85%, en nest del 84% al 87%, en vue del 87% al 90%, con la misma precisión; webpack, escrito con `require`, no cambió.
 - **Dónde DeepScannerr es más débil.** Una llamada sobre un objeto cuyo tipo no indica el archivo no se enlaza, por diseño, en lugar de adivinarse: en Python, una instancia a nivel de módulo (`apps.populate()`); en JavaScript, un valor devuelto por una función. La mayoría de las llamadas de Python que aún faltan son de ese tipo. Con `--precise`, los compiladores enlazan esas llamadas; ese nivel no forma parte de esta comparación, ya que es la referencia.
-- **Bash y PowerShell.** DeepScannerr lee las funciones que declaran, pero no construye un grafo de llamadas para ellas, por diseño; Graphify sí enlaza funciones de shell, y CodeGraph lee pocos archivos de shell. Las llamadas externas de los scripts de shell (`curl`, `ssh`, `Invoke-WebRequest`…) solo las inventaría DeepScannerr.
+- **Bash y PowerShell.** DeepScannerr enlaza un comando de PowerShell con la función del proyecto que nombra: la del mismo archivo, o de un script que el archivo ejecuta con dot-sourcing o de un módulo que importa, es `exact`; si no, la de ese nombre en otra parte del proyecto es `likely`. En los tres repositorios de PowerShell ahora encuentra aproximadamente tantos pares como Graphify (685, 731 y 627 frente a 591, 718 y 719). Para Bash no construye un grafo de llamadas, por diseño; Graphify sí enlaza funciones de shell, y CodeGraph lee pocos archivos de shell. Las llamadas externas de los scripts de shell (`curl`, `ssh`, `Invoke-WebRequest`…) solo las inventaría DeepScannerr.
 - **Archivos leídos.** Los recuentos difieren porque las herramientas cubren lenguajes distintos: en PostgreSQL, Graphify y CodeGraph también analizan C, que DeepScannerr no lee; DeepScannerr lee los archivos SQL, los archivos de configuración y los manifiestos.
 - **Lo que solo da DeepScannerr.** Dependencias con sus licencias, llamadas externas con sus destinos, puntos de entrada, flujos, SBOM, y un grafo de llamadas verificado por los compiladores con `--precise`.
 
@@ -139,15 +139,15 @@ Segundos de tiempo real y memoria máxima (MiB) de una ejecución completa, sin 
 | nvm-sh/nvm | 0,03 | 2,13 | 0,27 | 21 | 128 | 172 |
 | acmesh-official/acme.sh | 0,05 | 2,04 | 0,26 | 34 | 134 | 157 |
 | ohmyzsh/ohmyzsh | 0,03 | 2,09 | 0,34 | 23 | 124 | 180 |
-| ChrisTitusTech/winutil | 0,05 | 2,11 | 0,44 | 39 | 126 | 265 |
-| ScoopInstaller/Scoop | 0,02 | 1,66 | 0,27 | 28 | 114 | 155 |
-| Raphire/Win11Debloat | 0,03 | 1,83 | 0,26 | 31 | 113 | 132 |
+| ChrisTitusTech/winutil | 0,06 | 2,11 | 0,44 | 42 | 126 | 265 |
+| ScoopInstaller/Scoop | 0,02 | 1,66 | 0,27 | 32 | 114 | 155 |
+| Raphire/Win11Debloat | 0,03 | 1,83 | 0,26 | 34 | 113 | 132 |
 | bitwarden/server | 2,96 | 34 | 20 | 1.362 | 3.211 | 3.665 |
 | timescale/timescaledb | 0,06 | 3,88 | 1,79 | 44 | 221 | 818 |
 | postgres/postgres | 0,11 | 11 | 9,26 | 75 | 802 | 1.913 |
 | tauri-apps/tauri | 0,33 | 4,42 | 2,10 | 114 | 271 | 1.176 |
 | grafana/grafana | 5,42 | 123 | 44 | 1.946 | 5.174 | 6.910 |
-| PowerShell/PowerShell | 0,88 | 10 | 5,47 | 410 | 841 | 1.817 |
+| PowerShell/PowerShell | 0,81 | 10 | 5,47 | 427 | 841 | 1.817 |
 
 ### Qué extrajo cada herramienta
 
@@ -179,15 +179,15 @@ Archivos analizados, símbolos (funciones, métodos, tipos declarados…) y pare
 | nvm-sh/nvm | 9 | 523 | 20 | 207 | 3.243 | 0 | 0 | 451 | 0 |
 | acmesh-official/acme.sh | 307 | 348 | 34 | 1.784 | 3.737 | 0 | 0 | 2.869 | 0 |
 | ohmyzsh/ohmyzsh | 27 | 477 | 25 | 297 | 780 | 158 | 71 | 452 | 64 |
-| ChrisTitusTech/winutil | 233 | 407 | 73 | 674 | 1.235 | 340 | 209 | 591 | 229 |
-| ScoopInstaller/Scoop | 83 | 93 | 6 | 316 | 464 | 23 | 14 | 718 | 5 |
-| Raphire/Win11Debloat | 139 | 158 | 7 | 447 | 795 | 0 | 0 | 719 | 0 |
+| ChrisTitusTech/winutil | 233 | 407 | 73 | 674 | 1.235 | 340 | 685 | 591 | 229 |
+| ScoopInstaller/Scoop | 83 | 93 | 6 | 316 | 464 | 23 | 731 | 718 | 5 |
+| Raphire/Win11Debloat | 139 | 158 | 7 | 447 | 795 | 0 | 627 | 719 | 0 |
 | bitwarden/server | 7.990 | 7.061 | 6.654 | 47.555 | 90.688 | 63.149 | 59.277 | 67.259 | 48.116 |
 | timescale/timescaledb | 754 | 703 | 617 | 4.508 | 6.683 | 6.734 | 77 | 72 | 64 |
 | postgres/postgres | 874 | 2.618 | 2.575 | 10.966 | 37.573 | 57.309 | 62 | 62 | 61 |
 | tauri-apps/tauri | 442 | 736 | 544 | 6.657 | 11.229 | 9.190 | 4.483 | 3.681 | 7.021 |
 | grafana/grafana | 19.606 | 19.952 | 18.461 | 122.503 | 166.023 | 200.968 | 132.281 | 133.310 | 184.162 |
-| PowerShell/PowerShell | 1.800 | 2.162 | 1.458 | 28.162 | 43.928 | 49.662 | 48.969 | 44.631 | 36.959 |
+| PowerShell/PowerShell | 1.800 | 2.162 | 1.458 | 28.162 | 43.928 | 49.662 | 49.770 | 44.631 | 36.959 |
 
 ### Grafo de llamadas frente al compilador
 

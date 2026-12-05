@@ -105,11 +105,8 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
         return;
     };
     let written = text(*name, source).trim();
-    if written.contains('$') {
-        // The command itself is computed: nothing can be said about it.
-        return;
-    }
-    // `. .\lib.ps1` runs another script in this one.
+    // `. .\lib.ps1` runs another script in this one; `$PSScriptRoot` is
+    // the directory of the script.
     let dot_sourced = parts
         .iter()
         .any(|part| part.kind() == "command_invokation_operator" && text(*part, source) == ".");
@@ -120,8 +117,15 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
         });
         return;
     }
+    if written.contains('$') {
+        // The command itself is computed: nothing can be said about it.
+        return;
+    }
 
     let mut arguments = Vec::new();
+    // The text of each argument as written, for a path built on
+    // `$PSScriptRoot`.
+    let mut written_arguments: Vec<(Option<String>, &str)> = Vec::new();
     let mut parameter: Option<String> = None;
     let elements = parts
         .iter()
@@ -144,6 +148,7 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
                 }
             }
             _ => {
+                written_arguments.push((parameter.clone(), text(element, source).trim()));
                 let (value, inferred) = value(element, source, constants);
                 arguments.push(Argument {
                     name: parameter.take(),
@@ -170,7 +175,17 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
     };
     match callee.as_str() {
         "import-module" => {
-            if let Some(module) = positional(&arguments, "name") {
+            let from_script = written_arguments
+                .iter()
+                .find(|(name, _)| name.as_deref() == Some("name"))
+                .or_else(|| written_arguments.iter().find(|(name, _)| name.is_none()))
+                .map(|(_, written)| written.trim_matches(['"', '\'']))
+                .filter(|written| {
+                    let lower = written.to_lowercase();
+                    lower.starts_with("$psscriptroot") || lower.starts_with("${psscriptroot}")
+                })
+                .map(str::to_string);
+            if let Some(module) = from_script.or_else(|| positional(&arguments, "name")) {
                 facts.imports.push(Imported {
                     line: line(node),
                     module,
