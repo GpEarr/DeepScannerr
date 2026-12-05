@@ -160,6 +160,32 @@ Functions, by how many calls away:
   2 of_value (core/src/external/destination.rs:71)  calls tidy at line 74
 ```
 
+### `docplan`
+
+```
+deepscannerr docplan <PATH> [--scope FOLDER|FILE|PROGRAM|ENTRYPOINT] [--budget LINES]
+                            [--format text|json] [--precise]
+```
+
+Prints the units of the code in the order to document them, from the bottom up, so that what a unit calls is described before it: functions, methods and COBOL paragraphs; then types, COBOL sections and programs; then files; then folders and modules (a Go or Java package, a crate, a JavaScript package with its `package.json`, a C# project, a Python folder). Within a level each unit comes after the units of the project it calls, units that call each other are one `cycle`, and the rest goes by file and line. Each entry gives its lines and size, the earlier entries it rests on (`after`: what it calls, and what it holds at the level below), its external calls and the entrypoints that run it.
+
+`--scope` keeps only what a folder, a file or a COBOL program holds, or what an entrypoint reaches. `--budget` groups consecutive entries of a file into parts of at most that many lines, and splits a larger entry into the units it holds (the methods of a type, the paragraphs of a section); one that holds none is marked `oversize`.
+
+```
+Level 1: functions, methods and paragraphs
+1. function read  store.py:1-2  2 lines
+2. function load  store.py:5-6  2 lines  after 1
+3. function orders  app.py:8-9  2 lines  after 2
+     entrypoint http_route /orders (app.py:7)
+Level 3: files
+4. file store.py  1-6  6 lines  after 1, 2
+5. file app.py  1-9  9 lines  after 3, 4
+     entrypoint http_route /orders (app.py:7)
+Level 4: folders and modules
+6. module .  15 lines  after 4, 5
+     entrypoint http_route /orders (app.py:7)
+```
+
 ### `rules`
 
 Prints the built-in catalog of external-call rules (206 rules, one per library and language). Use it as the starting point of your own file for `--rules`. Each rule names the languages, the category (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), the modules the library is imported as and the calls to report, with the argument that holds the destination:
@@ -243,6 +269,7 @@ The precise level is never on by default, and no MCP client can turn it on: only
 | `get_source` | read | The text of a symbol, of the function an entrypoint runs, or of lines of a file, numbered, with the SHA-256 of the file. Credentials are masked as in the destinations of external calls, which may also hide the right side of an assignment to a variable named like a credential. Only files of the scan, inside the directory and not reached through a symbolic link. |
 | `check_claims` | read | Checks up to 50 claims about the code against the graph: `exists`, `calls`, `reaches`, `runs`, `depends_on`, `license`, `calls_external` (`accesses` comes with the use of data). Each is `confirmed` with its evidence (file, line, origin, certainty, level), `contradicted` when the graph shows the opposite, `not_found` with the limits of the level that read the file, `ambiguous` with the candidates, or `unsupported` with the reason. A relation the graph does not show is never `contradicted`. |
 | `check_mentions` | read | The names of code in a text of up to 16 KiB (between backticks, with `_`, `.`, `::`, `/`, a capital after a small letter, COBOL names in capitals with a hyphen), each classed as `symbol`, `file`, `package`, `entrypoint`, `table`, `destination` or `unmatched`; the unmatched first, as the ones that may be invented. |
+| `get_doc_plan` | read | The units of the code in the order to document them, from the bottom up, as `docplan` prints them, a page at a time; `scope` and `budget` as there. |
 | `list_entrypoints`, `get_flow` | read | Entrypoints; the flow of one, as text or Mermaid. |
 | `get_callers`, `get_callees`, `get_impact` | read | The call graph around a function, and the reach of a change. |
 | `reindex` | write | Scans the directory again (incrementally). |

@@ -18,6 +18,7 @@ use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
 use deepscannerr_core::cache::{Cache, CacheUse};
 use deepscannerr_core::claims;
+use deepscannerr_core::docplan;
 use deepscannerr_core::external::Catalog;
 use deepscannerr_core::licenses::Caches;
 use deepscannerr_core::query::{self, QueryError};
@@ -367,6 +368,11 @@ impl Service {
                 let root = self.root(&mut arguments)?;
                 let scan = root.scanned()?;
                 return Ok(query::source(&scan, &root.path, &filter(arguments)?)?);
+            }
+            "get_doc_plan" => {
+                let root = self.root(&mut arguments)?;
+                let scan = root.scanned()?;
+                return Ok(docplan::doc_plan(&scan, &root.path, &filter(arguments)?)?);
             }
             "check_claims" | "check_mentions" => {
                 let root = self.root(&mut arguments)?;

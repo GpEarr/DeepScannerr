@@ -163,6 +163,13 @@ Le misure della verifica qui sotto arrivano con K7.
 - **K3.9** Se una singola voce supera il budget, allora DeepScannerr deve dividerla nelle unità che contiene (metodi di un tipo, paragrafi di una sezione). Se non contiene unità, deve lasciarla intera con il segno `oversize`.
 - **K3.10** Il server deve paginare il piano nello stesso ordine, così che un agente possa procedere una pagina alla volta.
 
+**Stato.** Fatto il 5 dicembre 2026, in TDD: il comando `deepscannerr docplan` e lo strumento `get_doc_plan`, in `crates/core/src/docplan.rs`. Scelte prese:
+- il tipo di un metodo è il tipo più interno che ne contiene le righe, altrimenti quello che nomina come contenitore (un `impl` di Rust, un metodo Go); un tipo dentro un altro, come una sezione nel suo programma, viene prima di chi lo contiene;
+- `depends_on` elenca ciò che una voce chiama al suo livello e ciò che contiene al livello sotto;
+- l'ambito si riconosce in quest'ordine: cartella o file, poi programma COBOL, poi entrypoint. Un file o un programma non contengono la cartella in cui stanno; un entrypoint tiene le funzioni che raggiunge senza i collegamenti `possible`, i loro tipi, e i file e i moduli che le contengono;
+- con il budget le voci consecutive dello stesso livello e file diventano una `part`; i moduli non si raggruppano. Una voce oltre il budget si divide nei simboli più esterni che contiene, o nei file di un modulo; una parte tiene le dipendenze che stanno nelle sue righe, e quelle che la voce intera chiama fuori di sé;
+- `annotations` è vuoto fino a K4.
+
 **Verifica.** Un test di proprietà su grafi generati: fuori dai cicli nessuna unità precede una che chiama. Due esecuzioni danno lo stesso piano. Test sulla suddivisione di un programma COBOL grande.
 
 ### K4. Annotazioni: il testo generato, separato dai fatti (P0)

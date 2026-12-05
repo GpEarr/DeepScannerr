@@ -483,6 +483,33 @@ pub fn definitions() -> Vec<Value> {
             &["text"],
         ),
         tool(
+            "get_doc_plan",
+            "Get documentation plan",
+            "The units of the code in the order to document them, from the bottom up: \
+             functions, methods and COBOL paragraphs, then types, sections and programs, then \
+             files, then folders and modules (a Go or Java package, a crate, a JavaScript \
+             package, a C# project, a Python folder). Each comes after what it calls; units \
+             that call each other are one `cycle`. Each entry gives its lines and size, the \
+             earlier entries it rests on (`depends_on`), its external calls and the \
+             entrypoints that run it. Read it a page at a time, in order.",
+            Effect::Reads,
+            true,
+            json!({
+                "scope": text(
+                    "Only what this holds: a folder or a file of the scan, a COBOL program, or \
+                     an entrypoint as list_entrypoints names it (then what it reaches).",
+                ),
+                "budget": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Group consecutive entries of a file into parts of at most \
+                                    this many lines, and split larger ones into what they hold; \
+                                    one that holds nothing is marked oversize.",
+                },
+            }),
+            &[],
+        ),
+        tool(
             "get_file_summary",
             "Get file summary",
             "What one file is and what was found in it: the symbols it declares, what it \

@@ -160,6 +160,32 @@ Functions, by how many calls away:
   2 of_value (core/src/external/destination.rs:71)  calls tidy at line 74
 ```
 
+### `docplan`
+
+```
+deepscannerr docplan <PATH> [--scope FOLDER|FILE|PROGRAM|ENTRYPOINT] [--budget LINES]
+                            [--format text|json] [--precise]
+```
+
+Affiche les unités du code dans l'ordre où les documenter, de bas en haut, pour que ce qu'une unité appelle soit décrit avant elle : fonctions, méthodes et paragraphes COBOL ; puis types, sections COBOL et programmes ; puis fichiers ; puis dossiers et modules (un package Go ou Java, une crate, un package JavaScript avec son `package.json`, un projet C#, un dossier Python). Dans un niveau, chaque unité vient après les unités du projet qu'elle appelle, les unités qui s'appellent mutuellement forment un seul `cycle`, et le reste suit le fichier et la ligne. Chaque entrée donne ses lignes et sa taille, les entrées précédentes sur lesquelles elle repose (`after` : ce qu'elle appelle et ce qu'elle contient au niveau inférieur), ses appels externes et les points d'entrée qui l'exécutent.
+
+`--scope` ne garde que ce que contient un dossier, un fichier ou un programme COBOL, ou ce qu'atteint un point d'entrée. `--budget` regroupe les entrées consécutives d'un fichier en parties d'au plus ce nombre de lignes, et divise une entrée plus grande en les unités qu'elle contient (les méthodes d'un type, les paragraphes d'une section) ; une entrée qui n'en contient aucune est marquée `oversize`.
+
+```
+Level 1: functions, methods and paragraphs
+1. function read  store.py:1-2  2 lines
+2. function load  store.py:5-6  2 lines  after 1
+3. function orders  app.py:8-9  2 lines  after 2
+     entrypoint http_route /orders (app.py:7)
+Level 3: files
+4. file store.py  1-6  6 lines  after 1, 2
+5. file app.py  1-9  9 lines  after 3, 4
+     entrypoint http_route /orders (app.py:7)
+Level 4: folders and modules
+6. module .  15 lines  after 4, 5
+     entrypoint http_route /orders (app.py:7)
+```
+
 ### `rules`
 
 Affiche le catalogue intégré des règles d'appels externes (206 règles, une par bibliothèque et par langage). Il sert de point de départ à son propre fichier pour `--rules`. Chaque règle indique les langages, la catégorie (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), les modules sous lesquels la bibliothèque est importée et les appels à signaler, avec l'argument qui contient la destination :
@@ -243,6 +269,7 @@ Le niveau précis n'est jamais activé par défaut, et aucun client MCP ne peut 
 | `get_source` | lecture | Le texte d'un symbole, de la fonction qu'un point d'entrée exécute ou de lignes d'un fichier, numérotées, avec le SHA-256 du fichier. Les identifiants sont masqués comme dans les destinations des appels externes, ce qui peut masquer aussi le côté droit d'une affectation à une variable nommée comme un identifiant. Seulement les fichiers de l'analyse, dans le dossier et non atteints par un lien symbolique. |
 | `check_claims` | lecture | Vérifie sur le graphe jusqu'à 50 affirmations sur le code : `exists`, `calls`, `reaches`, `runs`, `depends_on`, `license`, `calls_external` (`accesses` arrive avec l'usage des données). Chacune est `confirmed` avec sa preuve (fichier, ligne, origine, certitude, niveau), `contradicted` quand le graphe montre le contraire, `not_found` avec les limites du niveau qui a lu le fichier, `ambiguous` avec les candidats, ou `unsupported` avec la raison. Une relation que le graphe ne montre pas n'est jamais `contradicted`. |
 | `check_mentions` | lecture | Les noms de code d'un texte de 16 KiB au plus (entre accents graves, avec `_`, `.`, `::`, `/`, une majuscule après une minuscule, noms COBOL en majuscules avec un tiret), chacun classé `symbol`, `file`, `package`, `entrypoint`, `table`, `destination` ou `unmatched` ; d'abord ceux sans correspondance, les candidats à être inventés. |
+| `get_doc_plan` | lecture | Les unités du code dans l'ordre où les documenter, de bas en haut, comme `docplan` les affiche, une page à la fois ; `scope` et `budget` comme là. |
 | `list_entrypoints`, `get_flow` | lecture | Points d'entrée ; le flux de l'un d'eux, en texte ou en Mermaid. |
 | `get_callers`, `get_callees`, `get_impact` | lecture | Le graphe d'appels autour d'une fonction, et la portée d'une modification. |
 | `reindex` | écriture | Analyse de nouveau le répertoire (de façon incrémentale). |

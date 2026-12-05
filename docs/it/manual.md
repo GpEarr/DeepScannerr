@@ -160,6 +160,32 @@ Functions, by how many calls away:
   2 of_value (core/src/external/destination.rs:71)  calls tidy at line 74
 ```
 
+### `docplan`
+
+```
+deepscannerr docplan <PATH> [--scope FOLDER|FILE|PROGRAM|ENTRYPOINT] [--budget LINES]
+                            [--format text|json] [--precise]
+```
+
+Stampa le unità del codice nell'ordine in cui documentarle, dal basso verso l'alto, così che ciò che un'unità chiama sia descritto prima di essa: funzioni, metodi e paragrafi COBOL; poi tipi, sezioni COBOL e programmi; poi file; poi cartelle e moduli (un pacchetto Go o Java, un crate, un pacchetto JavaScript con il suo `package.json`, un progetto C#, una cartella Python). Dentro un livello ogni unità viene dopo le unità del progetto che chiama, le unità che si chiamano a vicenda sono un solo `cycle`, e il resto segue file e riga. Ogni voce indica righe e dimensione, le voci precedenti su cui si basa (`after`: ciò che chiama e ciò che contiene al livello sotto), le chiamate esterne e gli entrypoint che la eseguono.
+
+`--scope` tiene solo ciò che contiene una cartella, un file o un programma COBOL, oppure ciò che un entrypoint raggiunge. `--budget` raggruppa le voci consecutive di un file in parti di al più quel numero di righe, e divide una voce più grande nelle unità che contiene (i metodi di un tipo, i paragrafi di una sezione); una che non ne contiene è segnata `oversize`.
+
+```
+Level 1: functions, methods and paragraphs
+1. function read  store.py:1-2  2 lines
+2. function load  store.py:5-6  2 lines  after 1
+3. function orders  app.py:8-9  2 lines  after 2
+     entrypoint http_route /orders (app.py:7)
+Level 3: files
+4. file store.py  1-6  6 lines  after 1, 2
+5. file app.py  1-9  9 lines  after 3, 4
+     entrypoint http_route /orders (app.py:7)
+Level 4: folders and modules
+6. module .  15 lines  after 4, 5
+     entrypoint http_route /orders (app.py:7)
+```
+
 ### `rules`
 
 Stampa il catalogo predefinito delle regole per le chiamate esterne (206 regole, una per libreria e linguaggio). Usalo come punto di partenza del tuo file per `--rules`. Ogni regola indica i linguaggi, la categoria (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), i moduli con cui la libreria è importata e le chiamate da riportare, con l'argomento che contiene la destinazione:
@@ -243,6 +269,7 @@ Il livello preciso non è mai attivo per impostazione predefinita, e nessun clie
 | `get_source` | lettura | Il testo di un simbolo, della funzione che un entrypoint esegue o di righe di un file, numerate, con lo SHA-256 del file. Le credenziali sono oscurate come nelle destinazioni delle chiamate esterne, il che può nascondere anche il lato destro di un assegnamento a una variabile con il nome di una credenziale. Solo file della scansione, dentro la cartella e non raggiunti attraverso un collegamento simbolico. |
 | `check_claims` | lettura | Verifica sul grafo fino a 50 affermazioni sul codice: `exists`, `calls`, `reaches`, `runs`, `depends_on`, `license`, `calls_external` (`accesses` arriva con l'uso dei dati). Ognuna è `confirmed` con l'evidenza (file, riga, origine, certezza, livello), `contradicted` quando il grafo mostra il contrario, `not_found` con i limiti del livello che ha letto il file, `ambiguous` con i candidati, oppure `unsupported` con il motivo. Una relazione che il grafo non mostra non è mai `contradicted`. |
 | `check_mentions` | lettura | I nomi di codice di un testo fino a 16 KiB (tra apici inversi, con `_`, `.`, `::`, `/`, una maiuscola dopo una minuscola, nomi COBOL in maiuscolo con un trattino), ciascuno classificato come `symbol`, `file`, `package`, `entrypoint`, `table`, `destination` o `unmatched`; prima quelli senza corrispondenza, i candidati a essere inventati. |
+| `get_doc_plan` | lettura | Le unità del codice nell'ordine in cui documentarle, dal basso verso l'alto, come le stampa `docplan`, una pagina alla volta; `scope` e `budget` come lì. |
 | `list_entrypoints`, `get_flow` | lettura | Entrypoint; il flusso di uno di essi, come testo o Mermaid. |
 | `get_callers`, `get_callees`, `get_impact` | lettura | Il grafo delle chiamate attorno a una funzione, e la portata di una modifica. |
 | `reindex` | scrittura | Analizza di nuovo la cartella (in modo incrementale). |

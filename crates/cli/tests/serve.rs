@@ -257,6 +257,7 @@ fn every_tool_is_described_for_an_agent() {
             "get_source",
             "check_claims",
             "check_mentions",
+            "get_doc_plan",
             "get_file_summary",
             "reindex",
             "generate_report",
@@ -1708,6 +1709,57 @@ fn k2_names_nothing_matches_come_first() {
         .call("check_mentions", json!({"text": "a".repeat(16 * 1024 + 1)}))
         .unwrap_err();
     assert!(error.contains("at most 16384"), "{error}");
+}
+
+#[test]
+fn k3_10_the_doc_plan_is_read_a_page_at_a_time_in_its_order() {
+    let project = tempfile::tempdir().unwrap();
+    write_claims_project(project.path());
+    let mut session = Session::start(&[path(&project)]);
+
+    let whole = session.call("get_doc_plan", json!({})).unwrap();
+    let all = whole["items"].as_array().unwrap().clone();
+    assert_eq!(whole["total"], all.len());
+    let ids = all
+        .iter()
+        .map(|entry| entry["id"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(ids, (1..=all.len() as u64).collect::<Vec<_>>());
+    assert_eq!(all[0]["level"], 1);
+
+    // Two at a time, the same entries in the same order.
+    let mut paged = Vec::new();
+    let mut cursor = None;
+    loop {
+        let mut arguments = json!({"limit": 2});
+        if let Some(cursor) = &cursor {
+            arguments["cursor"] = json!(cursor);
+        }
+        let page = session.call("get_doc_plan", arguments).unwrap();
+        paged.extend(page["items"].as_array().unwrap().iter().cloned());
+        match page.get("next_cursor") {
+            Some(next) => cursor = Some(next.as_str().unwrap().to_string()),
+            None => break,
+        }
+    }
+    assert_eq!(paged, all);
+
+    // A scope and a budget, as the command takes them.
+    let scoped = session
+        .call("get_doc_plan", json!({"scope": "lib", "budget": 100}))
+        .unwrap();
+    let names = scoped["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["name"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(names, ["load", "lib/other.py", "lib"]);
+
+    let error = session
+        .call("get_doc_plan", json!({"scope": "nowhere"}))
+        .unwrap_err();
+    assert!(error.contains("\"nowhere\""), "{error}");
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {

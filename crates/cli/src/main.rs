@@ -7,6 +7,7 @@ use deepscannerr_core::calls::Certainty;
 use deepscannerr_core::dependencies::Relation;
 use deepscannerr_core::diff::{self, Diff, Snapshot};
 use deepscannerr_core::discovery::{Ecosystem, FileKind, Format as SourceFormat};
+use deepscannerr_core::docplan;
 use deepscannerr_core::doctor::{self, CacheState, Diagnosis};
 use deepscannerr_core::entrypoints::EntrypointKind;
 use deepscannerr_core::external::{Catalog, Category, DestinationState, Evidence};
@@ -242,6 +243,32 @@ enum Command {
         #[arg(long)]
         precise: bool,
     },
+    /// Print the units of the code in the order to document them, from
+    /// the bottom up: functions, then types, then files, then folders and
+    /// modules, each after what it calls
+    Docplan {
+        /// Directory to scan
+        path: PathBuf,
+        /// Only what this holds: a folder, a file, a COBOL program, or an
+        /// entrypoint (then what it reaches)
+        #[arg(long, value_name = "SCOPE")]
+        scope: Option<String>,
+        /// Group consecutive entries of a file into parts of at most this
+        /// many lines, and split larger ones into what they hold
+        #[arg(long, value_name = "LINES")]
+        budget: Option<u32>,
+        #[arg(long, value_enum, default_value_t = PlainFormat::Text)]
+        format: PlainFormat,
+        /// Add the rules of this file to the catalog of external calls
+        #[arg(long, value_name = "FILE")]
+        rules: Vec<PathBuf>,
+        /// Analyse every file again, even those unchanged
+        #[arg(long)]
+        no_cache: bool,
+        /// Link the calls also with the compilers (see `scan --precise`)
+        #[arg(long)]
+        precise: bool,
+    },
     /// Check the licences of the dependencies against a policy
     Check {
         /// Directory to check
@@ -426,7 +453,102 @@ fn main() -> ExitCode {
             };
             impact(&path, &key, format, &rules, no_cache, precise)
         }
+        Command::Docplan {
+            path,
+            scope,
+            budget,
+            format,
+            rules,
+            no_cache,
+            precise,
+        } => {
+            let options = docplan::PlanOptions { scope, budget };
+            plan_command(&path, &options, format, &rules, no_cache, precise)
+        }
     }
+}
+
+fn plan_command(
+    path: &Path,
+    options: &docplan::PlanOptions,
+    format: PlainFormat,
+    rules: &[PathBuf],
+    no_cache: bool,
+    precise: bool,
+) -> ExitCode {
+    let result = match run_scan(path, rules, no_cache, precise) {
+        Ok(result) => result,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return ExitCode::from(EXIT_ERROR);
+        }
+    };
+    let plan = match docplan::plan(&result, path, options) {
+        Ok(plan) => plan,
+        Err(error) => {
+            eprintln!("error: {}", error.0);
+            return ExitCode::from(EXIT_ERROR);
+        }
+    };
+    if matches!(format, PlainFormat::Json) {
+        let text = serde_json::to_string_pretty(&plan).expect("a plan is plain data");
+        println!("{text}");
+    } else {
+        print!("{}", plan_text(&plan));
+    }
+    ExitCode::SUCCESS
+}
+
+/// The plan, a line for each entry under the heading of its level, with
+/// what it holds below it.
+fn plan_text(plan: &docplan::Plan) -> String {
+    use std::fmt::Write;
+
+    const LEVELS: [&str; 4] = [
+        "functions, methods and paragraphs",
+        "types, sections and programs",
+        "files",
+        "folders and modules",
+    ];
+    let mut text = String::new();
+    let mut level = 0;
+    for entry in &plan.entries {
+        if entry.level != level {
+            level = entry.level;
+            let _ = writeln!(text, "Level {level}: {}", LEVELS[usize::from(level) - 1]);
+        }
+        let mut line = format!("{}. {} {}", entry.id, entry.kind, entry.name);
+        match (&entry.lines, entry.name == entry.file) {
+            (Some(lines), true) => line.push_str(&format!("  {lines}")),
+            (Some(lines), false) => line.push_str(&format!("  {}:{lines}", entry.file)),
+            (None, _) => {}
+        }
+        line.push_str(&format!("  {} lines", entry.size));
+        if !entry.depends_on.is_empty() {
+            let after = entry
+                .depends_on
+                .iter()
+                .map(usize::to_string)
+                .collect::<Vec<_>>();
+            line.push_str(&format!("  after {}", after.join(", ")));
+        }
+        if entry.oversize {
+            line.push_str("  oversize");
+        }
+        let _ = writeln!(text, "{line}");
+        // A part of entries grouped is named after them already.
+        let members = entry.members.join(", ");
+        if !entry.members.is_empty() && entry.name != members {
+            let _ = writeln!(text, "     members {members}");
+        }
+        for entrypoint in &entry.entrypoints {
+            let _ = writeln!(text, "     entrypoint {entrypoint}");
+        }
+        for call in &entry.external_calls {
+            let _ = writeln!(text, "     external {call}");
+        }
+    }
+    text
 }
 
 fn impact(

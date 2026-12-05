@@ -2672,3 +2672,77 @@ requests.post("https://hooks.slack.com/services/T0/B0/PLANTEDPW5")
     let json = String::from_utf8(run(&["scan", path, "--format", "json"]).stdout).unwrap();
     assert!(json.contains("hooks.slack.com/services/***"), "{json}");
 }
+
+/// The project of the tests of `docplan`: a route that loads what a
+/// function reads.
+fn docplan_project() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("app.py"),
+        "from flask import Flask\nfrom store import load\n\napp = Flask(__name__)\n\n\n\
+         @app.route(\"/orders\")\ndef orders():\n    return load(\"orders\")\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.path().join("store.py"),
+        "def read(path):\n    return open(path).read()\n\n\n\
+         def load(name):\n    return read(name)\n",
+    )
+    .unwrap();
+    dir
+}
+
+#[test]
+fn k3_docplan_prints_what_to_document_from_the_bottom_up() {
+    let dir = docplan_project();
+    let path = dir.path().to_str().unwrap();
+
+    let output = run(&["docplan", path, "--no-cache"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(
+        stdout(&output),
+        "Level 1: functions, methods and paragraphs\n\
+         1. function read  store.py:1-2  2 lines\n\
+         2. function load  store.py:5-6  2 lines  after 1\n\
+         3. function orders  app.py:8-9  2 lines  after 2\n\
+         \x20    entrypoint http_route /orders (app.py:7)\n\
+         Level 3: files\n\
+         4. file store.py  1-6  6 lines  after 1, 2\n\
+         5. file app.py  1-9  9 lines  after 3, 4\n\
+         \x20    entrypoint http_route /orders (app.py:7)\n\
+         Level 4: folders and modules\n\
+         6. module .  15 lines  after 4, 5\n\
+         \x20    entrypoint http_route /orders (app.py:7)\n"
+    );
+
+    // The same plan as data, within a scope and a budget.
+    let json = run(&[
+        "docplan",
+        path,
+        "--scope",
+        "store.py",
+        "--budget",
+        "4",
+        "--format",
+        "json",
+        "--no-cache",
+    ]);
+    assert_eq!(json.status.code(), Some(0), "{}", stderr(&json));
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&json)).unwrap();
+    let entries = plan["entries"].as_array().unwrap();
+    let names = entries
+        .iter()
+        .map(|entry| entry["name"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(names, ["read, load", "store.py part 1"]);
+    assert_eq!(entries[0]["kind"], "part");
+    assert_eq!(entries[0]["size"], 4);
+
+    let unknown = run(&["docplan", path, "--scope", "missing", "--no-cache"]);
+    assert_eq!(unknown.status.code(), Some(1));
+    assert!(
+        stderr(&unknown).contains("\"missing\""),
+        "{}",
+        stderr(&unknown)
+    );
+}
