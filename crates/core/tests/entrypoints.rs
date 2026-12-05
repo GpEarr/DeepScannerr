@@ -218,3 +218,34 @@ fn scripts_procedures_and_triggers_are_entrypoints() {
         ]
     );
 }
+
+/// A router mounted under a prefix in another place: in the same file, from
+/// another file, and mounted in turn under another (Express).
+#[test]
+fn express_routes_are_given_the_prefix_they_are_mounted_under() {
+    assert_eq!(
+        entrypoints("mounts/node"),
+        [
+            "app.js:6 http_route GET /api/ping | api.get -> ping (app.js:11)",
+            "app.js:10 http_route GET / | app.get -> home (app.js:12)",
+            "routes/admin.js:3 http_route DELETE /users/admin/:id | router.delete -> remove (routes/admin.js:4)",
+            "routes/orders.js:3 http_route POST /orders | router.post -> create (routes/orders.js:4)",
+            "routes/users.js:4 http_route GET /users/:id | router.get -> show (routes/users.js:6)",
+        ]
+    );
+}
+
+/// FastAPI adds the prefix of `include_router` to the one the router gives
+/// itself; in Flask the prefix of `register_blueprint` takes its place; a
+/// Django `include` gives its path to the routes of the module.
+#[test]
+fn python_routes_are_given_the_prefix_they_are_included_under() {
+    assert_eq!(
+        entrypoints("mounts/python"),
+        [
+            "app/routers/users.py:6 http_route GET /users/items/{item_id} | @fastapi.APIRouter.get -> read_item (app/routers/users.py:7)",
+            "blog/views.py:6 http_route /v1/post | @flask.Blueprint.route -> post (blog/views.py:7)",
+            "orders/urls.py:6 http_route /api/list | django.urls.path -> order_list (orders/views.py:1)",
+        ]
+    );
+}
