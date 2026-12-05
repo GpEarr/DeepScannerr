@@ -420,7 +420,7 @@ pub fn discover(root: &Path) -> Result<Discovery, DiscoveryError> {
             warnings.push(Warning {
                 message: format!(
                     "{} not applied: only the {IGNORE_FILE} at the root of the scan is",
-                    relative.display()
+                    portable_path(relative).unwrap_or_else(|| relative.display().to_string())
                 ),
             });
             continue;

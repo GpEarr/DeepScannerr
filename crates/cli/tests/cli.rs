@@ -19,8 +19,11 @@ fn run_with_home(args: &[&str], home: &Path) -> Output {
     ] {
         command.env_remove(variable);
     }
+    // Windows tools, and the executable after them, find the home of the
+    // user in USERPROFILE, not in HOME.
     command
         .env("HOME", home)
+        .env("USERPROFILE", home)
         .env("DEEPSCANNERR_CACHE_DIR", home.join("deepscannerr-cache"))
         .args(args)
         .output()
@@ -161,7 +164,7 @@ fn scan_summary_counts_files_and_dependencies() {
 
     let output = run(&["scan", dir.path().to_str().unwrap()]);
 
-    let graph = dir.path().join(".deepscannerr/graph.db");
+    let graph = dir.path().join(".deepscannerr").join("graph.db");
     assert_eq!(output.status.code(), Some(0));
     assert!(graph.is_file());
     assert_eq!(
@@ -356,7 +359,7 @@ fn doctor_tells_what_is_missing_and_the_command_to_run() {
     let home = tempfile::tempdir().unwrap();
     write_cargo_project(dir.path());
     store_crate(home.path(), "left", "1.0.0", "MIT");
-    let registry = home.path().join(".cargo/registry/src");
+    let registry = home.path().join(".cargo").join("registry").join("src");
 
     let output = run_with_home(&["doctor", dir.path().to_str().unwrap()], home.path());
 
