@@ -251,6 +251,8 @@ I nomi veri e le affermazioni vere vengono dal grafo di DeepScannerr stesso: la 
   - nello strumento MCP `get_data_usage`, per risorsa o per funzione.
 - **K5.6** Dove è data l'opzione `impact --resource NOME`, DeepScannerr deve elencare chi scrive e chi legge la risorsa, e gli entrypoint che li eseguono.
 
+**Seam concordati il 5 dicembre 2026.** Gli accessi si estraggono nel parser di ogni file, nella stessa lettura e nella stessa cache di simboli e chiamate esterne; una passata sull'intera scansione collega poi i DD COBOL ai DSN dei job (K5.3). L'interfaccia pubblica provata dai test è `Scan.data_access`, lo strumento `get_data_usage` in `crates/cli/tests/serve.rs` e `impact --resource` dalla CLI; ogni forma di accesso ha anche un test di unità sul testo sorgente.
+
 **Verifica.** Programmi COBOL e SQL scritti apposta con ogni forma di accesso, e un conteggio indipendente sui repository GnuCOBOL già usati per la V3.
 
 ### K6. Decisioni di ogni funzione: la base delle regole di business (P2)
@@ -263,9 +265,11 @@ I nomi veri e le affermazioni vere vengono dal grafo di DeepScannerr stesso: la 
   - il testo della condizione, fino a 400 caratteri;
   - i nomi di dati letti nella condizione;
   - per ogni ramo, i nomi di dati assegnati (`MOVE`, `COMPUTE`, `SET`, assegnamento), le chiamate, gli accessi di K5 e le uscite.
-- **K6.2** DeepScannerr deve trattare le stringhe letterali delle condizioni come stabilisce la domanda DK2.
+- **K6.2** DeepScannerr deve trattare le stringhe letterali delle condizioni come stabilisce la domanda DK2: le tiene tutte, le segnala una per una, e oscura quelle che l'utente ha scelto di oscurare.
 - **K6.3** Se un nome di dato è dichiarato in un copybook incluso con `REPLACING`, allora DeepScannerr deve indicarlo come "nome come scritto, non risolto".
 - **K6.4** DeepScannerr deve restituire ogni decisione con file e riga, e con lo stesso ordine dei passi di `get_flow`.
+
+**Seam concordati il 5 dicembre 2026.** Le decisioni si calcolano al momento della domanda, rileggendo solo il file della funzione con lo stesso percorso dei flussi di `get_flow` in una modalità più ricca: la scansione non cambia, e l'ordine resta quello di `get_flow` (K6.4). L'interfaccia pubblica provata dai test è lo strumento `get_decisions` in `crates/cli/tests/serve.rs`, su un progetto Python e uno COBOL; ogni linguaggio ha anche test di unità sul testo sorgente.
 
 **Verifica.** Esempi per ogni linguaggio e per i dialetti COBOL già in prova.
 
@@ -309,6 +313,6 @@ I nomi veri e le affermazioni vere vengono dal grafo di DeepScannerr stesso: la 
 | # | Domanda | Proposta | Blocca? |
 |---|---|---|---|
 | DK1 | *Chiusa in K4, come proposto.* Le annotazioni stanno in `.deepscannerr/annotations.json` dentro il progetto analizzato, o in un percorso scelto all'avvio? Nel progetto si versionano con il codice, ma l'audit legge anche quella cartella. | Nel progetto per impostazione predefinita, `--annotations-file` per spostarle. Il file è sempre escluso dalla scansione. | K4 |
-| DK2 | Nelle condizioni di `get_decisions` le stringhe letterali vanno tenute? Le regole di business confrontano spesso codici brevi (`'A'`, `'EUR'`), ma una condizione può contenere una password. | Tenere i letterali fino a 8 caratteri che la regola di R4 non riconosce come credenziali, sostituire gli altri con `"…"`. | K6 |
+| DK2 | *Chiusa il 5 dicembre 2026, con una scelta diversa dalla proposta: l'utente ha deciso di tenere tutti i letterali e segnalarli, e di lasciare a chi usa lo strumento la scelta di quali oscurare.* Nelle condizioni di `get_decisions` le stringhe letterali vanno tenute? Le regole di business confrontano spesso codici brevi (`'A'`, `'EUR'`), ma una condizione può contenere una password. | Tenere i letterali fino a 8 caratteri che la regola di R4 non riconosce come credenziali, sostituire gli altri con `"…"`. | K6 |
 | DK3 | *Chiusa in K4, come proposto.* Le annotazioni scritte da un agente vanno mostrate a ogni agente che si collega? Sono testo che un altro modello leggerà, quindi un possibile veicolo di istruzioni nascoste. | Sì, con il marcatore di K4.11. Le annotazioni `rejected` non sono mai restituite via MCP. | K4 |
 | DK4 | Quali repository non pubblici sono disponibili per K7? | Uno .NET Framework e uno COBOL interni, se esistono. | K7 |
