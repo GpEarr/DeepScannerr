@@ -1166,6 +1166,24 @@ fn on_disk(root: &Path, name: &str) -> bool {
     true
 }
 
+/// The first line of the analysed files, at or under `path`, that writes
+/// `name` as whole words, as `file:line`.
+fn written(scan: &Scan, root: &Path, name: &str, path: Option<&str>) -> Option<String> {
+    if name.chars().count() < 3 {
+        return None;
+    }
+    scan.files
+        .iter()
+        .filter(|file| path.is_none_or(|path| under(&file.path, path)))
+        .filter(|file| on_disk(root, &file.path))
+        .find_map(|file| {
+            let text = std::fs::read_to_string(root.join(&file.path)).ok()?;
+            text.lines()
+                .position(|line| contains_word(line, name))
+                .map(|index| format!("{}:{}", file.path, index + 1))
+        })
+}
+
 /// The last part of a qualified name, and what qualifies it.
 fn split_name(name: &str) -> (&str, Option<&str>) {
     let name = name.trim_end_matches("()");
@@ -1369,6 +1387,37 @@ fn exists(
         .map(|thing| thing.name())
         .collect::<Vec<_>>()
         .join(", ");
+    // K2.5: the name is false only if nothing of the project has it. Asked as a
+    // file, `COTRN01C` is the program in `COTRN01C.cbl`: not found, not false.
+    if kind.is_some() || path.is_some() {
+        let elsewhere = Thing::ALL
+            .iter()
+            .flat_map(|thing| {
+                found_as(scan, root, *thing, name, None)
+                    .into_iter()
+                    .map(move |found| format!("{} {found}", thing.name()))
+            })
+            .take(EVIDENCE)
+            .collect::<Vec<_>>();
+        if !elsewhere.is_empty() {
+            return Ok(Verdict::new(Outcome::NotFound).with_note(format!(
+                "no {searched} of the project is named {name:?}{}, but the name is that of: {}",
+                path.map(|path| format!(" under {path:?}"))
+                    .unwrap_or_default(),
+                elsewhere.join("; ")
+            )));
+        }
+    }
+    // Nor is a name the code writes: the scan does not list constants, type
+    // aliases or fields among its symbols.
+    if let Some(at) = written(scan, root, name, path) {
+        return Ok(Verdict::new(Outcome::NotFound).with_note(format!(
+            "no {searched} of the project is named {name:?}{}, but {at} writes it: the scan \
+             does not list constants, type aliases, fields or local names among its symbols",
+            path.map(|path| format!(" under {path:?}"))
+                .unwrap_or_default()
+        )));
+    }
     Ok(Verdict::new(Outcome::Contradicted).with_note(format!(
         "no {searched} of the project is named {name:?}{}",
         path.map(|path| format!(" under {path:?}"))

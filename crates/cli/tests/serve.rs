@@ -1667,6 +1667,57 @@ fn k2_claims_are_confirmed_only_on_what_the_graph_shows() {
 }
 
 #[test]
+fn k2_exists_is_contradicted_only_when_nothing_has_the_name() {
+    // Found by the K7 review: `COTRN01C` with the kind `file` was contradicted,
+    // though the program `COTRN01C` is in the file `COTRN01C.cbl`.
+    // Then `restartDelay`, a Go constant, was contradicted: the scan does not
+    // list constants among the symbols, but the code declares it.
+    let project = tempfile::tempdir().unwrap();
+    write_claims_project(project.path());
+    fs::write(project.path().join("lib/limits.py"), "MAX_ROWS = 10\n").unwrap();
+    let mut session = Session::start(&[path(&project)]);
+
+    let claims = json!([
+        {"type": "exists", "name": "helper", "kind": "file"},
+        {"type": "exists", "name": "helper", "path": "lib"},
+        {"type": "exists", "name": "invented_fn", "kind": "file"},
+        {"type": "exists", "name": "invented_fn", "path": "lib"},
+        {"type": "exists", "name": "MAX_ROWS"},
+        {"type": "exists", "name": "MAX_ROWS", "kind": "symbol", "path": "lib"},
+        {"type": "exists", "name": "MAX_ROWS", "path": "main.py"},
+    ]);
+    let answer = session
+        .call("check_claims", json!({"claims": claims}))
+        .unwrap();
+    let items = answer["items"].as_array().unwrap();
+    let outcomes = items
+        .iter()
+        .map(|item| item["outcome"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        outcomes,
+        [
+            "not_found",
+            "not_found",
+            "contradicted",
+            "contradicted",
+            "not_found",
+            "not_found",
+            "contradicted",
+        ],
+        "{answer:#}"
+    );
+    for item in &items[..2] {
+        let note = item["note"].as_str().unwrap();
+        assert!(note.contains("main.py:4"), "{note}");
+    }
+    for item in &items[4..6] {
+        let note = item["note"].as_str().unwrap();
+        assert!(note.contains("lib/limits.py:1"), "{note}");
+    }
+}
+
+#[test]
 fn k2_names_nothing_matches_come_first() {
     let project = tempfile::tempdir().unwrap();
     write_claims_project(project.path());

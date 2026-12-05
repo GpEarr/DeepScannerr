@@ -126,6 +126,7 @@ Le attività si possono svolgere una alla volta e ciascuna è utilizzabile da so
 - un collegamento `possible`, che poggia sul solo nome, non conferma nulla: dà `not_found` con la nota e l'evidenza;
 - l'origine di un collegamento è `extracted` quando è `exact` o fatto dal compilatore, `inferred` altrimenti;
 - `exists` con un nome che più cose portano dà `confirmed` con tutte, non `ambiguous`: l'esistenza non dipende da quale sia;
+- `exists` dà `contradicted` solo quando nessuna cosa del progetto porta il nome, di qualunque tipo e dovunque, e nessun file analizzato lo scrive come parola intera. Se il nome c'è con un altro tipo o altrove, o è scritto nel codice (una costante, un alias di tipo, un campo, che la scansione non elenca tra i simboli), l'esito è `not_found` con dove si trova. È una correzione nata dalla misura di K7: la prima versione contraddiceva 11 affermazioni vere degli agenti;
 - un file che la scansione non elenca (un README) è cercato su disco dentro la cartella, senza `..` e senza collegamenti simbolici, e senza leggerlo;
 - `calls_external` conta le chiamate scritte nelle righe della funzione;
 - `accesses` è accettato e risponde `unsupported` fino a K5;
@@ -133,7 +134,7 @@ Le attività si possono svolgere una alla volta e ciascuna è utilizzabile da so
 
 **Misura.** Fatta il 5 dicembre 2026 con `benchmarks/knowledge_bench.py verify`, sui cinque repository di K7 (ollama, jellyfin, excalidraw, home-managerr, CardDemo) e il livello preciso:
 - 460 affermazioni ricavate dalle chiamate che il compilatore ha legato con certezza `exact` (per COBOL, le chiamate sintattiche `exact`), 230 vere e 230 false. Le false invertono una chiamata o cambiano un nome e non sono nel grafo a nessuna certezza, né il nome cambiato è scritto nel corpo della funzione. Nessuna falsa è `confirmed`: le relazioni false danno `not_found`, i nomi inesistenti `contradicted`. Le vere confermate sono 229: l'ultima è una funzione di uno script Bash, per cui `calls_external` risponde `unsupported` come vuole K2.8 (lo stesso per la sua falsa). `runs` ha 30 affermazioni per verso, perché excalidraw e home-managerr non hanno entrypoint con una funzione;
-- 50 riassunti sintetici con 250 nomi veri e 150 inventati (una parola di un nome vero sostituita con un'altra del repository, un suffisso aggiunto, un file rinominato in una cartella vera). 150 inventati su 150 sono `unmatched`, 0 veri su 250. La prima misura ne riconosceva due come `destination`: `withHermesOllamaURLHelper` conteneva la destinazione `ollama`. Ora una destinazione corrisponde solo a parole intere, con un test.
+- 50 riassunti sintetici con 250 nomi veri e 150 inventati (una parola di un nome vero sostituita con un'altra del repository, un suffisso aggiunto, un file rinominato in una cartella vera). 150 inventati su 150 sono `unmatched`, 0 veri su 250. La prima misura ne riconosceva due come `destination`: `withHermesOllamaURLHelper` conteneva la destinazione `ollama`. Ora una destinazione corrisponde solo a parole intere, con un test. Dopo la correzione di `exists` descritta sopra la misura dà gli stessi numeri.
 
 I nomi veri e le affermazioni vere vengono dal grafo di DeepScannerr stesso: la misura controlla che la verifica non confermi il falso e non respinga ciò che il grafo sa, non quanto il grafo sappia del codice.
 
@@ -283,6 +284,12 @@ I nomi veri e le affermazioni vere vengono dal grafo di DeepScannerr stesso: la 
 - **K7.3** Il benchmark deve includere almeno un repository non pubblico o poco noto, oltre ai tre del benchmark MCP attuale, e un repository COBOL.
 - **K7.4** Il benchmark deve confrontare tre configurazioni (solo lettura dei file, DeepScannerr V3, DeepScannerr V4) con lo stesso modello e lo stesso prompt, e riportare punteggio, costo, turni e tempo, come `docs/mcp-benchmark.md`.
 
+**Stato.** K7.1, K7.3 e K7.4 fatti il 5 dicembre 2026, K7.2 parziale; i risultati sono in [mcp-benchmark.md](mcp-benchmark.md#knowledge-questions-v4). `benchmarks/knowledge_bench.py` genera 53 domande dal grafo letto con i compilatori sui cinque repository (ollama, jellyfin, excalidraw, il privato home-managerr, CardDemo in COBOL): 9 su quali entrypoint raggiungono una funzione, 4 sulle categorie esterne di un flusso, 10 sull'ordine di documentazione di un file, 30 riassunti di funzioni con affermazioni strutturate. "Chi scrive una risorsa" aspetta K5. Le ha poste a Claude Sonnet 5.5 con i soli file, con la V3 (`f1dcd22`) e con la V4, tutte e due con `--precise`: 159 run, 4,01 USD.
+- Punteggio medio: 77% con i soli file, 74% con la V3, 80% con la V4; costo medio 0,029, 0,024 e 0,023 USD.
+- Riassunti: il 90% delle affermazioni dell'agente con la V4 è confermato da `check_claims`, contro il 77% con i soli file e il 78% con la V3. I nomi riconosciuti da `check_mentions` sono circa la metà in tutte e tre: gli altri sono variabili locali, campi, costanti e membri di librerie, che il grafo non elenca.
+- Sugli entrypoint che raggiungono una funzione la V3 e la V4 fanno peggio dei soli file (79% contro 88%), perché DeepScannerr non lega a una funzione le route gin di ollama né i comandi cobra il cui `PreRunE` fa il lavoro, e l'agente si fida dell'elenco. I 35 entrypoint in più dati dagli agenti sono stati controllati nel codice: 24 aggiunti alla verità.
+- K7.2 è parziale: la revisione di 50 riassunti, estratti a caso e dati senza la configurazione, l'ha fatta Claude e non una persona. Ha trovato 40 riassunti fedeli, 9 con piccole imprecisioni, nessuno fuorviante e uno vuoto; nessun nome inventato tra i 460 non riconosciuti; 57 vere tra le 59 affermazioni non confermate.
+
 ## 7. Metriche e target
 
 | Metrica | Attività | Target proposto |
@@ -294,7 +301,8 @@ I nomi veri e le affermazioni vere vengono dal grafo di DeepScannerr stesso: la 
 | Annotazioni con evidenza cambiata non segnate `stale` | K4 | 0 |
 | Report identici con e senza annotazioni | K4 | 100% |
 | Accessi ai dati trovati rispetto al conteggio indipendente | K5 | ≥ 95% |
-| Nomi e affermazioni confermati nei riassunti dell'agente con la V4 | K7 | Da fissare dopo la prima misura con la V3 |
+| Affermazioni confermate nei riassunti dell'agente con la V4 | K7 | ≥ 85% e almeno 10 punti sopra la V3 (misura del 5 dicembre 2026: V3 78%, V4 90%) |
+| Nomi inventati nei riassunti dell'agente con la V4, alla revisione | K7 | 0 (misura: 0 su 170 nomi non riconosciuti). La quota di nomi riconosciuti da `check_mentions` non è un target: i nomi che il grafo non elenca sono in gran parte veri |
 
 ## 8. Domande aperte
 

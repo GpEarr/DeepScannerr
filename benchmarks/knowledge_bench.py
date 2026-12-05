@@ -853,6 +853,36 @@ def f1(found, right, given, expected):
     return 2 * precision * recall / (precision + recall)
 
 
+# The answers come from the entrypoints DeepScannerr binds to a function, which miss the
+# gin routes of ollama's server/routes.go, the cobra commands whose `PreRunE` does the
+# work, and a scheduled task of jellyfin. Every entrypoint an agent named that the truth
+# lacked was checked in the source (35); those whose execution reaches the function are
+# added here, with where they are registered. Rejected: functions that build the
+# commands or routes (`NewCLI`, `LaunchCmd`, `ollamaProxy`, `AnthropicMessagesMiddleware`),
+# a command named by its `Use` string, an entrypoint of a test file, a metadata provider
+# and a post-scan hook of jellyfin, which are not where an entrypoint starts.
+CHECKED = {
+    "ollama_ollama#01": [  # PreRunE: checkServerHeartbeat (cmd/cmd.go:2378) calls Heartbeat
+        ("cmd/cmd.go", name) for name in (
+            "ShowHandler", "RunHandler", "StopHandler", "PullHandler", "PushHandler",
+            "SigninHandler", "SignoutHandler", "ListHandler", "ListRunningHandler",
+            "CopyHandler", "DeleteHandler")],
+    "ollama_ollama#02": [
+        ("app/ui/ui.go", "createChat"),  # 290, then WaitForServer (513) calls Version (503)
+    ],
+    "ollama_ollama#03": [  # server/routes.go 2445-2471, cloud_proxy.go:182
+        ("server/routes.go", name) for name in (
+            "GenerateHandler", "ChatHandler", "EmbedHandler", "EmbeddingsHandler",
+            "ShowHandler", "BalanceHandler", "UsageHandler", "WebSearchExperimentalHandler",
+            "WebFetchExperimentalHandler", "SystemOneHandler")] + [
+        ("app/ui/ui.go", "chat"),  # 288, through the web search tool registered at 956
+    ],
+    "jellyfin_jellyfin#02": [  # a scheduled task, through RefreshTrickplayDataAsync (103)
+        ("MediaBrowser.Providers/Trickplay/TrickplayImagesTask.cs", "ExecuteAsync"),
+    ],
+}
+
+
 def score_entrypoints(question, answer):
     if not isinstance(answer, list):
         return 0.0
@@ -862,7 +892,8 @@ def score_entrypoints(question, answer):
             given.get("function", ""), expected["function"]) and any(
             mcp_bench.same_file(str(given.get("file", "")), f)
             for f in (expected["file"], expected["declared"]))
-    truth = question["truth"]
+    truth = question["truth"] + [{"file": file, "function": function, "declared": file}
+                                 for file, function in CHECKED.get(question["id"], [])]
     found = sum(any(matches(g, e) for g in answer) for e in truth)
     right = sum(any(matches(g, e) for e in truth) for g in answer)
     return f1(found, right, len(answer), len(truth))
