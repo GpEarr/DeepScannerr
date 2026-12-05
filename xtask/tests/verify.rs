@@ -123,11 +123,13 @@ impl Repository {
         git(&self.root(), &["rev-parse", "HEAD"])
     }
 
-    /// The fakes, then the programs this test runs with.
+    /// The fakes, then the programs this test runs with: `cc` links the
+    /// tests of the probe crate. Within a git hook the first `git` is the
+    /// one of git's own directory, which holds no `cc`.
     fn path(&self) -> OsString {
         let mut directories = vec![self.fakes.clone()];
         let current = std::env::var_os("PATH").unwrap_or_default();
-        for program in ["cargo", "git", "sh"] {
+        for program in ["cargo", "git", "sh", "cc"] {
             if let Some(found) = tools::program(program, &current) {
                 directories.push(found.parent().unwrap().to_path_buf());
             }
