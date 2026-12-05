@@ -16,6 +16,7 @@ Il prodotto cresce per versioni:
 | **V4** | Base di conoscenza per agenti | Piano di documentazione, verifica delle affermazioni di un agente, annotazioni separate dai fatti, uso dei dati e decisioni: vedi [spec-knowledge-base.md](spec-knowledge-base.md) |
 | **V5** | Pipeline di verifica | Verifica del codice di DeepScannerr legata all'hook `pre-push` e alla CI: lint, test, catena di fornitura, segreti, CodeQL, fuzzing, test del server HTTP. Vedi [spec-verification.md](spec-verification.md) |
 | **V6** | Documentazione del codice in inglese | Documentazione del codice analizzato, scritta in inglese, ricavata dal grafo e dal piano di documentazione della V4: da dettagliare |
+| **V7** | Interfaccia grafica | Una GUI locale che porta le funzioni della riga di comando a chi non è tecnico: scegliere una cartella, avviare l'analisi, leggere report, licenze, chiamate esterne e flussi, rivedere le annotazioni: da dettagliare |
 
 Questo documento dettaglia la V1 e fissa i vincoli che valgono per tutte le versioni.
 
@@ -367,6 +368,27 @@ Requisiti in formato EARS, e licenze degli strumenti, in [spec-verification.md](
 ### V6 — Documentazione del codice in inglese
 
 Da dettagliare in una specifica propria. Obiettivo: la documentazione del codice analizzato, scritta in inglese, qualunque sia la lingua dei commenti e dei nomi del progetto. Parte da ciò che la V4 prepara: l'ordine di lettura e il piano di documentazione (K3), le annotazioni separate dai fatti (K4) e la verifica delle affermazioni (K2), che controlla ogni nome e relazione citati nel testo prima che sia accettato.
+
+### V7 — Interfaccia grafica
+
+Da dettagliare in una specifica propria. Obiettivo: chi non usa la riga di comando (responsabili della conformità, auditor, analisti) deve poter usare DeepScannerr da solo, senza conoscere comandi e opzioni. Si parte da ciò che c'è: la GUI chiama lo stesso core della riga di comando e del server MCP, e non calcola niente di suo.
+
+Vincoli fissati fin d'ora:
+
+- **Tutto in locale.** Nessuna chiamata verso l'esterno: niente CDN, font, mappe o telemetria. Ogni risorsa è dentro il programma. Se la GUI è una pagina servita dal programma, ascolta solo su `127.0.0.1`, con un token, come `serve --http`.
+- **Stessi confini della riga di comando.** Legge solo la cartella scelta; il livello preciso parte solo da una scelta esplicita (D9); nessun segreto compare a schermo.
+- **Niente da installare oltre a DeepScannerr**, dove possibile: un solo eseguibile.
+
+Funzioni da coprire:
+
+- scegliere la cartella e avviare l'analisi, con l'avanzamento e gli avvisi spiegati in parole semplici;
+- leggere il riepilogo e il report, ed esportarlo nei formati esistenti;
+- sfogliare dipendenze, licenze, chiamate esterne, binari ed entrypoint, con i filtri;
+- vedere i flussi e l'impatto come diagrammi;
+- controllare le licenze rispetto a una policy;
+- rivedere le annotazioni di K4: confermarle o rifiutarle con il motivo. È la revisione umana che K4.9 lascia oggi solo alla riga di comando.
+
+Domande da chiudere nella specifica: applicazione desktop nativa o pagina locale servita da `deepscannerr gui`; lingue dell'interfaccia (le stesse dei manuali: inglese, italiano, francese, spagnolo); accessibilità; quali funzioni restano solo alla riga di comando.
 
 ### Senza versione assegnata
 
