@@ -1,0 +1,45 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUSTUPD.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT CUST-FILE ASSIGN TO CUSTDD.
+           SELECT RPT-FILE ASSIGN TO UT-S-RPTDD.
+       DATA DIVISION.
+       FILE SECTION.
+       FD  CUST-FILE.
+       01  CUST-REC            PIC X(80).
+       FD  RPT-FILE.
+           COPY RPTREC.
+       WORKING-STORAGE SECTION.
+       01  WS-NAME             PIC X(30).
+       01  WS-STMT             PIC X(200).
+           EXEC SQL DECLARE C1 CURSOR FOR
+               SELECT ID FROM ACCOUNTS WHERE X = 1
+               FOR UPDATE OF BAL
+           END-EXEC.
+       PROCEDURE DIVISION.
+       1000-OPEN.
+           OPEN INPUT CUST-FILE OUTPUT RPT-FILE
+           OPEN I-O CUST-FILE.
+       2000-PROCESS.
+           READ CUST-FILE
+           WRITE RPT-LINE
+           REWRITE CUST-REC
+           DELETE CUST-FILE RECORD.
+       3000-SQL.
+           EXEC SQL
+               SELECT NAME INTO :WS-NAME
+                 FROM CUSTOMERS C,
+                      ORDERS O
+                WHERE C.ID = O.CID
+           END-EXEC
+           EXEC SQL
+               INSERT INTO AUDIT_LOG (ID, TXT) VALUES (:A, :B)
+           END-EXEC
+           EXEC SQL UPDATE ACCOUNTS SET BAL = 0 END-EXEC
+           EXEC SQL DELETE FROM PENDING WHERE ID = 1 END-EXEC
+           EXEC SQL FETCH C1 INTO :X END-EXEC
+           EXEC SQL FETCH C9 INTO :X END-EXEC
+           EXEC SQL PREPARE S1 FROM :WS-STMT END-EXEC
+           GOBACK.

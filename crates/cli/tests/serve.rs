@@ -254,6 +254,7 @@ fn every_tool_is_described_for_an_agent() {
             "get_callers",
             "get_callees",
             "get_impact",
+            "get_data_usage",
             "get_source",
             "check_claims",
             "check_mentions",
@@ -1580,11 +1581,13 @@ fn k2_claims_are_confirmed_only_on_what_the_graph_shows() {
          "destination": "api.example.com"},
         {"type": "calls_external", "function": "helper", "category": "http"},
         {"type": "calls", "from": "helper", "to": "load"},
-        {"type": "accesses", "function": "load", "resource": "users"},
+        {"type": "accesses", "function": "load", "resource": "users", "path": "app.py"},
         {"type": "exists", "name": "load", "path": "missing"},
         {"type": "exists", "name": "README.md", "kind": "file"},
         {"type": "runs", "entrypoint": "main", "function": "load", "function_path": "app.py"},
         {"type": "runs", "entrypoint": "main", "function": "load", "function_path": "lib"},
+        {"type": "accesses", "function": "load", "resource": "users", "path": "app.py",
+         "mode": "drop"},
     ]);
     let answer = session
         .call("check_claims", json!({"claims": claims}))
@@ -1610,11 +1613,12 @@ fn k2_claims_are_confirmed_only_on_what_the_graph_shows() {
             "confirmed",
             "not_found",
             "ambiguous",
-            "unsupported",
+            "not_found",
             "unsupported",
             "confirmed",
             "confirmed",
             "not_found",
+            "unsupported",
         ],
         "{answer:#}"
     );
@@ -1646,6 +1650,19 @@ fn k2_claims_are_confirmed_only_on_what_the_graph_shows() {
         "https://api.example.com/users"
     );
     assert_eq!(items[12]["candidates"].as_array().unwrap().len(), 2);
+    // `load` reads and writes no table or file: what is counted is said.
+    assert!(
+        items[13]["note"]
+            .as_str()
+            .unwrap()
+            .contains("only the accesses written in the lines of the function are counted"),
+        "{}",
+        items[13]
+    );
+    assert_eq!(
+        items[18]["note"],
+        "`mode` is read, write, create, update or delete"
+    );
     assert_eq!(answer["outcomes"]["confirmed"], 8);
     // The entrypoint, then the way from the function it runs.
     let runs = items[16]["evidence"].as_array().unwrap();
@@ -2046,4 +2063,231 @@ fn k4_1_an_agent_annotates_and_reads_annotations_only_where_the_server_allows_it
         only(&mut session, json!({"status": "rejected"})),
         Vec::<u64>::new()
     );
+}
+
+/// A copy of the fixture of K5: a scan leaves a `.deepscannerr` in the
+/// directory it scans, never in the fixture.
+fn data_access_copy() -> tempfile::TempDir {
+    fn copy_tree(from: &Path, to: &Path) {
+        fs::create_dir_all(to).unwrap();
+        for entry in fs::read_dir(from).unwrap() {
+            let entry = entry.unwrap();
+            let target = to.join(entry.file_name());
+            if entry.file_type().unwrap().is_dir() {
+                copy_tree(&entry.path(), &target);
+            } else {
+                fs::copy(entry.path(), target).unwrap();
+            }
+        }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    copy_tree(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/tests/fixtures/data_access"),
+        dir.path(),
+    );
+    dir
+}
+
+#[test]
+fn k5_get_data_usage_answers_by_resource_by_function_and_for_the_unresolved() {
+    let project = data_access_copy();
+    let mut session = Session::start(&[path(&project)]);
+
+    let by_resource = session
+        .call("get_data_usage", json!({"resource": "orders"}))
+        .unwrap();
+    assert_eq!(by_resource["total"], 3);
+    assert_eq!(
+        by_resource["summary"],
+        json!({"accesses": 3, "create": 1, "read": 2, "update": 0, "delete": 0,
+               "unknown": 0, "functions": 3})
+    );
+    let write = by_resource["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["operation"] == "create")
+        .unwrap();
+    assert_eq!(write["function"], "SAVE_ORDER");
+    assert_eq!(write["file"], "sql/orders.sql");
+    assert_eq!(write["line"], 3);
+    assert_eq!(write["via"], "INSERT");
+    assert_eq!(write["origin"], "extracted");
+
+    // A dataset: the file and the dataset of its DD are both there.
+    let dataset = session
+        .call(
+            "get_data_usage",
+            json!({"resource": "PROD.CUSTOMER.MASTER", "operation": "update"}),
+        )
+        .unwrap();
+    assert_eq!(dataset["total"], 2);
+    assert_eq!(dataset["items"][0]["origin"], "inferred");
+    assert!(
+        dataset["items"][0]["detail"]
+            .as_str()
+            .unwrap()
+            .contains("DD CUSTDD of step CUSTJOB.STEP010")
+    );
+    assert_eq!(
+        session
+            .call("get_data_usage", json!({"resource": "PS"}))
+            .unwrap()["total"],
+        0
+    );
+
+    let by_function = session
+        .call("get_data_usage", json!({"function": "save_order"}))
+        .unwrap();
+    assert_eq!(by_function["function"], "SAVE_ORDER");
+    assert_eq!(by_function["total"], 3);
+    let program = session
+        .call("get_data_usage", json!({"function": "CUSTUPD"}))
+        .unwrap();
+    assert_eq!(program["total"], 22);
+
+    let unresolved = session
+        .call("get_data_usage", json!({"unresolved": true}))
+        .unwrap();
+    assert_eq!(unresolved["total"], 5);
+    assert!(
+        unresolved["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|item| item["resource"].is_null() && item["detail"].is_string())
+    );
+}
+
+#[test]
+fn k5_get_data_usage_without_arguments_lists_the_resources() {
+    let project = data_access_copy();
+    let mut session = Session::start(&[path(&project)]);
+
+    let answer = session.call("get_data_usage", json!({})).unwrap();
+    assert_eq!(answer["total"], 17);
+    assert_eq!(answer["unresolved"], 5);
+    let orders = answer["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["resource"] == "ORDERS")
+        .unwrap();
+    assert_eq!(
+        orders,
+        &json!({"resource": "ORDERS", "kind": "table", "create": 1, "read": 2,
+                "update": 0, "delete": 0, "readers": 2, "writers": 1})
+    );
+    // A second page goes on from the first.
+    let first = session
+        .call("get_data_usage", json!({"limit": 10}))
+        .unwrap();
+    assert_eq!(first["items"].as_array().unwrap().len(), 10);
+    let second = session
+        .call(
+            "get_data_usage",
+            json!({"limit": 10, "cursor": first["next_cursor"]}),
+        )
+        .unwrap();
+    assert_eq!(second["items"].as_array().unwrap().len(), 7);
+    assert!(second.get("next_cursor").is_none());
+}
+
+#[test]
+fn k5_a_question_about_data_asked_wrongly_says_how_to_ask() {
+    let project = data_access_copy();
+    let mut session = Session::start(&[path(&project)]);
+
+    let extra = session.call("get_data_usage", json!({"table": "orders"}));
+    assert!(extra.unwrap_err().contains("unknown field `table`"));
+    let both = session.call("get_data_usage", json!({"resource": "a", "function": "b"}));
+    assert_eq!(both.unwrap_err(), "give `resource` or `function`, not both");
+    let operation = session.call("get_data_usage", json!({"operation": "drop"}));
+    assert!(operation.unwrap_err().contains("unknown variant `drop`"));
+    let unknown = session.call("get_data_usage", json!({"function": "nobody"}));
+    assert!(unknown.unwrap_err().contains("search_symbols"));
+}
+
+#[test]
+fn k5_get_impact_with_a_resource_lists_its_accesses() {
+    let project = data_access_copy();
+    let mut session = Session::start(&[path(&project)]);
+
+    let impact = session
+        .call("get_impact", json!({"resource": "PROD.CUSTOMER.MASTER"}))
+        .unwrap();
+    assert_eq!(impact["summary"]["accesses"], 5);
+    assert_eq!(impact["accesses"].as_array().unwrap().len(), 5);
+    assert_eq!(impact["changed"].as_array().unwrap().len(), 2);
+    let entrypoints = impact["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|item| item["reached"] == "entrypoint")
+        .collect::<Vec<_>>();
+    assert_eq!(entrypoints.len(), 1, "{impact}");
+    assert_eq!(entrypoints[0]["kind"], "batch_job");
+    assert_eq!(entrypoints[0]["name"], "CUSTJOB.STEP010");
+
+    let both = session.call("get_impact", json!({"resource": "orders", "name": "save"}));
+    assert!(both.unwrap_err().starts_with("`resource` goes alone"));
+    let unknown = session.call("get_impact", json!({"resource": "NOPE"}));
+    assert!(unknown.unwrap_err().contains("get_data_usage"));
+}
+
+#[test]
+fn k5_check_claims_confirms_an_access_the_scan_shows_and_no_answer_has_a_secret() {
+    let project = data_access_copy();
+    let mut session = Session::start(&[path(&project)]);
+
+    let answer = session
+        .call(
+            "check_claims",
+            json!({"claims": [
+                {"type": "accesses", "function": "SAVE_ORDER", "resource": "orders",
+                 "mode": "write"},
+                {"type": "accesses", "function": "save_order", "resource": "orders",
+                 "mode": "read"},
+                {"type": "accesses", "function": "CUSTUPD", "resource": "PROD.CUSTOMER.MASTER"},
+            ]}),
+        )
+        .unwrap();
+    let items = answer["items"].as_array().unwrap();
+    assert_eq!(items[0]["outcome"], "confirmed");
+    assert_eq!(items[0]["evidence"][0]["operation"], "create");
+    assert_eq!(items[0]["evidence"][0]["level"], "syntax");
+    assert_eq!(items[1]["outcome"], "not_found");
+    assert!(
+        items[1]["note"]
+            .as_str()
+            .unwrap()
+            .starts_with("it reads or writes: create ORDERS")
+    );
+    assert_eq!(items[2]["outcome"], "confirmed");
+    assert_eq!(items[2]["evidence"][0]["origin"], "inferred");
+
+    // What the scan holds about the data never shows the password of the
+    // PowerShell script.
+    let mut everything = vec![answer.to_string()];
+    for arguments in [
+        json!({}),
+        json!({"unresolved": true}),
+        json!({"function": "Clear-Sessions"}),
+        json!({"resource": "sessions"}),
+    ] {
+        everything.push(
+            session
+                .call("get_data_usage", arguments)
+                .unwrap()
+                .to_string(),
+        );
+    }
+    for text in everything {
+        assert!(!text.contains("Fixture-Secret-1"), "{text}");
+    }
+    let sessions = session
+        .call("get_data_usage", json!({"function": "Clear-Sessions"}))
+        .unwrap();
+    assert_eq!(sessions["items"][0]["resource"], "SESSIONS");
+    assert_eq!(sessions["items"][0]["operation"], "delete");
 }

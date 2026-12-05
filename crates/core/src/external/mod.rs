@@ -2,7 +2,8 @@
 //!
 //! Source files are parsed (see [`crate::syntax`]) and their calls compared
 //! with the rule [`Catalog`]; configuration files are searched for URLs,
-//! connection strings and host names. A destination that code reads from an
+//! connection strings and host names. The tables and files a file reads and
+//! writes are kept with it, by name only. A destination that code reads from an
 //! environment variable or a configuration key is looked up among the keys
 //! the configuration files set.
 //!
@@ -27,6 +28,7 @@ pub use destination::DestinationState;
 
 use crate::cache::{self, Cache, CacheUse};
 use crate::calls::{self, FileCalls, Invocation};
+use crate::data::{self, Dataset, Seen};
 use crate::discovery::{DiscoveredFile, FileKind, Format, Warning};
 use crate::entrypoints::{self, Found};
 use crate::syntax::flow::Flow;
@@ -164,6 +166,10 @@ pub(crate) struct Analysis {
     pub entrypoints: Vec<(String, Vec<Found>)>,
     /// The steps of the functions of each source file.
     pub flows: Vec<(String, Vec<Flow>)>,
+    /// The data accesses of each source file, before their function is known.
+    pub accesses: Vec<(String, Vec<Seen>)>,
+    /// The datasets each job gives its programs.
+    pub datasets: Vec<(String, Vec<Dataset>)>,
     pub warnings: Vec<Warning>,
 }
 
@@ -201,6 +207,12 @@ struct FileResult {
     /// The steps of each function of the file.
     #[serde(default)]
     flows: Vec<Flow>,
+    /// The tables and files the file reads or writes.
+    #[serde(default)]
+    accesses: Vec<Seen>,
+    /// The datasets a job gives its programs.
+    #[serde(default)]
+    datasets: Vec<Dataset>,
     pending: Vec<Pending>,
     /// Never kept: these are values of configuration files as written,
     /// secrets included.
@@ -257,7 +269,11 @@ fn source(
     patterns: &[String],
 ) -> FileResult {
     let facts = syntax::analyse(format, path, text, patterns);
-    let mut result = FileResult::default();
+    let mut result = FileResult {
+        accesses: facts.accesses.clone(),
+        datasets: facts.datasets.clone(),
+        ..Default::default()
+    };
     if let Some(line) = facts.error_line {
         result.warnings.push(Warning {
             message: format!(
@@ -301,6 +317,7 @@ fn source(
     );
     let mut matched = Vec::new();
     for call in &facts.calls {
+        let mut sql_read = false;
         for found in catalog.matches(format, call, &facts.wildcards, &facts.imports) {
             let rule = &catalog.rules()[found.rule];
             let call_rule = &rule.calls[found.call];
@@ -320,6 +337,10 @@ fn source(
             });
             if except {
                 continue;
+            }
+            if rule.category == Category::Database && !sql_read {
+                sql_read = true;
+                result.accesses.extend(data::sql_in_call(call));
             }
             let skip_first = first.is_some_and(|first| {
                 let spelled = catalog::fold(format, &format!("{} {first}", call.callee));
@@ -402,6 +423,7 @@ fn source(
             key: None,
         });
     }
+    data::redacted(&mut result.accesses, &mut result.datasets);
     result
 }
 
@@ -588,6 +610,8 @@ pub(crate) fn analyse(
     let mut calls = Vec::new();
     let mut entered = Vec::new();
     let mut flows = Vec::new();
+    let mut accesses = Vec::new();
+    let mut datasets = Vec::new();
     let mut analysed = Vec::new();
     let mut present = HashSet::new();
     for (file, (result, keep)) in wanted.iter().zip(outcomes) {
@@ -614,6 +638,12 @@ pub(crate) fn analyse(
         if !result.flows.is_empty() {
             flows.push((file.path.clone(), result.flows.clone()));
         }
+        if !result.accesses.is_empty() {
+            accesses.push((file.path.clone(), result.accesses.clone()));
+        }
+        if !result.datasets.is_empty() {
+            datasets.push((file.path.clone(), result.datasets.clone()));
+        }
         if !result.entrypoints.is_empty() {
             entered.push((file.path.clone(), result.entrypoints.clone()));
         }
@@ -637,6 +667,8 @@ pub(crate) fn analyse(
         calls,
         entrypoints: entered,
         flows,
+        accesses,
+        datasets,
         ..Analysis::default()
     };
     let mut pending = Vec::new();

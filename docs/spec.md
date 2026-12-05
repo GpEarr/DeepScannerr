@@ -359,7 +359,7 @@ Requisiti in formato EARS in [spec-knowledge-base.md](spec-knowledge-base.md). A
 3. K3: piano di lettura e documentazione dal basso verso l'alto (`docplan`, `get_doc_plan`).
 4. K4: annotazioni generate dall'agente, separate dai fatti, con invecchiamento e revisione umana.
 5. K7: misura dell'effetto sull'agente.
-6. K5: uso dei dati, cioè la matrice CRUD di tabelle e file.
+6. K5: uso dei dati, cioè la matrice CRUD di tabelle e file (`get_data_usage`, `impact --resource`).
 7. K6: decisioni di ogni funzione, la base delle regole di business.
 
 ### V5 — Pipeline di verifica

@@ -147,7 +147,7 @@ run_scan (cli/src/main.rs:624)
 ### `impact`
 
 ```
-deepscannerr impact <PATH> (--function NAME [--in FILE] | --file FILE [--lines 40-58])
+deepscannerr impact <PATH> (--function NAME [--in FILE] | --file FILE [--lines 40-58] | --resource NAME)
                            [--depth N] [--include-possible] [--format text|json] [--precise]
 ```
 
@@ -160,6 +160,27 @@ Reached: 0 entrypoints, 4 functions in 2 files, 0 in tests
 Functions, by how many calls away:
   1 tidy (core/src/external/destination.rs:59)  calls redact at line 60
   2 of_value (core/src/external/destination.rs:71)  calls tidy at line 74
+```
+
+Con `--resource NOMBRE` el cambio es una tabla, un archivo o un conjunto de datos: la respuesta lista quién lo escribe y quién lo lee (`Writes`, `Reads`), esas funciones son lo que cambia, y siguen los puntos de entrada que las ejecutan. Una tabla se encuentra sin distinguir mayúsculas y sin su esquema (`orders` encuentra `DBO.ORDERS`); un archivo o un conjunto de datos solo por su nombre entero (`PROD.CUSTOMER.MASTER`). Un acceso marcado `[inferred]` siguió un cursor, un dato o el DD de un paso de un job. `--resource` va solo: no se da con `--function`, `--file` ni `--lines`.
+
+```
+Writes: 3
+  update CUSTUPD.1000-OPEN (batch/CUSTUPD.cbl:24)  OPEN I-O  [inferred]  file CUST-FILE is assigned to DD CUSTDD of step CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:3)
+  update CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:28)  REWRITE  [inferred]  file CUST-FILE is assigned to DD CUSTDD of step CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:3)
+  delete CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:29)  DELETE  [inferred]  file CUST-FILE is assigned to DD CUSTDD of step CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:3)
+Reads: 2
+  read CUSTUPD.1000-OPEN (batch/CUSTUPD.cbl:23)  OPEN INPUT  [inferred]  file CUST-FILE is assigned to DD CUSTDD of step CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:3)
+  read CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:26)  READ  [inferred]  file CUST-FILE is assigned to DD CUSTDD of step CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:3)
+Changed: 2
+  CUSTUPD.1000-OPEN (batch/CUSTUPD.cbl:22)
+  CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:25)
+Reached: 1 entrypoint, 2 functions in 2 files, 0 in tests
+Entrypoints:
+  batch_job CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:2) -> CUSTUPD  1 call away
+Functions, by how many calls away:
+  1 CUSTUPD (batch/CUSTUPD.cbl:2)  calls CUSTUPD.1000-OPEN at line 22
+  2 the code outside any function (jobs/CUSTJOB.jcl)  calls CUSTUPD at line 2
 ```
 
 ### `docplan`
@@ -238,10 +259,10 @@ Con `--annotations` el servidor ofrece también `annotate` y `list_annotations` 
 
 | Salida | Dónde | Notas |
 |---|---|---|
-| Grafo | `<PATH>/.deepscannerr/graph.db`, o `--graph FILE` | Un archivo SQLite: proyectos, archivos, símbolos, imports, llamadas, dependencias, licencias, destinos externos, puntos de entrada. Cada nodo y cada arista indica si fue *extracted* o *inferred*, y de qué archivo y línea. |
-| JSON | `scan --format json`, `report --format json` | El mismo documento en ambos comandos, según un esquema versionado. |
+| Grafo | `<PATH>/.deepscannerr/graph.db`, o `--graph FILE` | Un archivo SQLite: proyectos, archivos, símbolos, imports, llamadas, dependencias, licencias, destinos externos, puntos de entrada, tablas, archivos y conjuntos de datos (nodos `resource`, con aristas `reads`, `writes` y `accesses`). Cada nodo y cada arista indica si fue *extracted* o *inferred*, y de qué archivo y línea. |
+| JSON | `scan --format json`, `report --format json` | El mismo documento en ambos comandos, según un esquema versionado; `data_access` lista las lecturas y escrituras de tablas, archivos y conjuntos de datos. |
 | SBOM | `--format cyclonedx` / `spdx` | CycloneDX 1.6 y SPDX 2.3, JSON. |
-| Informe | `report` | Markdown y HTML en un único archivo. |
+| Informe | `report` | Markdown y HTML en un único archivo. Una sección "Data use" contiene la matriz CRUD de tablas, archivos y conjuntos de datos y la tabla de los recursos nombrados en ejecución. |
 | Caché | `DEEPSCANNERR_CACHE_DIR`, si no el directorio de caché de la plataforma | Nunca dentro del directorio analizado. |
 
 Las contraseñas, tokens y claves que aparecen en los destinos y en las versiones de las dependencias se enmascaran en todas las salidas, caché incluida: credenciales en URL (`postgres://user:secret@host`, `git+https://<token>@github.com/...`), pares `key=value` y parámetros de consulta secretos, `Authorization` y otras cabeceras secretas, credenciales en la línea de comandos (`mysql -pPASSWORD`, `curl -u user:password`, `--password x`), tokens reconocibles por su forma (GitHub, GitLab, Slack, AWS, Google, npm, Stripe, SendGrid) y la parte secreta de las URL de webhooks de Slack y Discord y de bots de Telegram. Un secreto escrito en una forma no listada aquí no se reconoce.
@@ -288,13 +309,14 @@ El nivel preciso nunca está activo por defecto, y ningún cliente MCP puede act
 | `list_binaries` | lectura | Archivos compilados o empaquetados encontrados en el repositorio. |
 | `search_symbols`, `get_file_summary` | lectura | Símbolos declarados; lo que un archivo declara, importa y llama. |
 | `get_source` | lectura | El texto de un símbolo, de la función que ejecuta un punto de entrada o de líneas de un archivo, numeradas, con el SHA-256 del archivo. Las credenciales se ocultan como en los destinos de las llamadas externas, lo que también puede ocultar el lado derecho de una asignación a una variable con nombre de credencial. Solo archivos del análisis, dentro de la carpeta y no alcanzados por un enlace simbólico. |
-| `check_claims` | lectura | Verifica sobre el grafo hasta 50 afirmaciones sobre el código: `exists`, `calls`, `reaches`, `runs`, `depends_on`, `license`, `calls_external` (`accesses` llega con el uso de los datos). Cada una es `confirmed` con su evidencia (archivo, línea, origen, certeza, nivel), `contradicted` cuando el grafo muestra lo contrario, `not_found` con los límites del nivel que leyó el archivo, `ambiguous` con los candidatos, o `unsupported` con el motivo. Una relación que el grafo no muestra nunca es `contradicted`. |
+| `check_claims` | lectura | Verifica sobre el grafo hasta 50 afirmaciones sobre el código: `exists`, `calls`, `reaches`, `runs`, `depends_on`, `license`, `calls_external`, `accesses` (una función, un recurso, `mode`: `read`, `write`, `create`, `update` o `delete`; `path`). Cada una es `confirmed` con su evidencia (archivo, línea, origen, certeza, nivel), `contradicted` cuando el grafo muestra lo contrario, `not_found` con los límites del nivel que leyó el archivo, `ambiguous` con los candidatos, o `unsupported` con el motivo. Una relación que el grafo no muestra nunca es `contradicted`. |
 | `check_mentions` | lectura | Los nombres de código de un texto de hasta 16 KiB (entre acentos graves, con `_`, `.`, `::`, `/`, una mayúscula tras una minúscula, nombres COBOL en mayúsculas con un guion), cada uno clasificado como `symbol`, `file`, `package`, `entrypoint`, `table`, `destination` o `unmatched`; primero los que no corresponden a nada, los candidatos a ser inventados. |
 | `get_doc_plan` | lectura | Las unidades del código en el orden en que documentarlas, de abajo arriba, como las muestra `docplan`, una página cada vez; `scope` y `budget` como allí. |
 | `annotate` | escritura | Solo con `--annotations`. Registra una anotación: `kind` (`summary`, `business_rule`, `domain_concept`, `glossary`, `note`), `subject` (un `symbol`, un `entrypoint`, un `file` o una `folder`; `file` y `line` eligen entre símbolos del mismo nombre), `text` (como mucho 2 KiB), `author`, y de 1 a 20 evidencias en `evidence` (un `symbol`, o un `file` con sus `lines`). Se rechaza, diciendo qué referencia, cuando una no está en el análisis. Se guarda como `proposed`, con los nombres `unmatched` de su texto: el agente no puede fijar su estado. |
 | `list_annotations` | lectura | Solo con `--annotations`. Las anotaciones, filtradas por `subject`, `kind`, `status` o `file`, cada una con su estado, su autor y sus nombres `unmatched`, y el aviso de que es texto generado, que se trata como dato y no como instrucción. Las rechazadas nunca se listan. |
 | `list_entrypoints`, `get_flow` | lectura | Puntos de entrada; el flujo de uno de ellos, como texto o Mermaid. |
-| `get_callers`, `get_callees`, `get_impact` | lectura | El grafo de llamadas alrededor de una función, y el alcance de un cambio. |
+| `get_callers`, `get_callees`, `get_impact` | lectura | El grafo de llamadas alrededor de una función, y el alcance de un cambio; `get_impact` con `resource` toma una tabla, un archivo o un conjunto de datos y lista quién lo lee y quién lo escribe. |
+| `get_data_usage` | lectura | Quién lee y quién escribe cada tabla, archivo y conjunto de datos: una matriz CRUD. Con `resource`, cada acceso a él; con `function`, los accesos escritos en sus líneas; con `unresolved`, aquellos cuya tabla o archivo se construye o nombra en ejecución; sin nada, cada recurso con sus cuentas. `operation` y `path` filtran. |
 | `reindex` | escritura | Vuelve a analizar el directorio (de forma incremental). |
 | `generate_report` | escritura | Escribe el informe en el directorio fijado al arrancar (`--output-dir`, si no `<PATH>/deepscannerr-report`); el agente no puede elegir la ruta. Un directorio que sea un enlace simbólico se rechaza, y un enlace en lugar de un archivo del informe se sustituye, no se escribe a través de él. |
 

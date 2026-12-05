@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 
 use crate::Scan;
 use crate::calls::{CallEdge, Certainty, Resolution};
+use crate::data::{self, DataAccess, Operation};
 use crate::dependencies::{Dependency, Project};
 use crate::discovery::{Ecosystem, FileKind, Format};
 use crate::entrypoints::Entrypoint;
@@ -121,8 +122,6 @@ enum Claim {
         destination: Option<String>,
         path: Option<String>,
     },
-    // Read once K5 is done: the claim is accepted, and answered `unsupported`.
-    #[allow(dead_code)]
     Accesses {
         function: String,
         resource: String,
@@ -393,12 +392,19 @@ fn check(scan: &Scan, root: &Path, graph: &Graph, claim: &Claim) -> (&'static st
                 destination.as_deref(),
             )),
         ),
-        Claim::Accesses { .. } => (
+        Claim::Accesses {
+            function,
+            resource,
+            mode,
+            path,
+        } => (
             "accesses",
-            Verdict::new(Outcome::Unsupported).with_note(
-                "`accesses` claims are checked once the readers and writers of each table and \
-                 file are known (K5), which is not done yet",
-            ),
+            verdict(accesses(
+                scan,
+                (function, path.as_deref()),
+                resource,
+                mode.as_deref(),
+            )),
         ),
     }
 }
@@ -561,25 +567,28 @@ fn function<'s>(scan: &'s Scan, name: &str, path: Option<&str>) -> Result<&'s Sy
             }
             Ok(only)
         }
-        several => {
-            let mut verdict = Verdict::new(Outcome::Ambiguous).with_note(format!(
-                "{} functions are named {name:?}: give the path of the one meant",
-                several.len()
-            ));
-            verdict.candidates = several
-                .iter()
-                .map(|symbol| {
-                    format!(
-                        "{} ({}:{})",
-                        impact::name(scan, symbol),
-                        symbol.file,
-                        symbol.line
-                    )
-                })
-                .collect();
-            Err(verdict)
-        }
+        several => Err(ambiguous(scan, name, several)),
     }
+}
+
+/// The verdict for a name that more than one function has.
+fn ambiguous(scan: &Scan, name: &str, several: &[&Symbol]) -> Verdict {
+    let mut verdict = Verdict::new(Outcome::Ambiguous).with_note(format!(
+        "{} functions are named {name:?}: give the path of the one meant",
+        several.len()
+    ));
+    verdict.candidates = several
+        .iter()
+        .map(|symbol| {
+            format!(
+                "{} ({}:{})",
+                impact::name(scan, symbol),
+                symbol.file,
+                symbol.line
+            )
+        })
+        .collect();
+    verdict
 }
 
 /// True when `edge` reaches `symbol`.
@@ -589,6 +598,94 @@ fn reaches_symbol(edge: &CallEdge, symbol: &Symbol) -> bool {
             || (symbol.line <= edge.callee_line
                 && edge.callee_line <= symbol.end_line
                 && is_function(&edge.callee, &symbol.name)))
+}
+
+// --- Data use ----------------------------------------------------------
+
+/// What an `accesses` claim does not count: the statements the scan reads.
+const ACCESS_LIMITS: &str = "only the accesses written in the lines of the function are counted: \
+                             embedded SQL, COBOL file statements, CICS file commands, SQL files and \
+                             SQL text passed to the database calls of the rule catalog";
+
+/// The verdict of an `accesses` claim: whether the function named (or the
+/// view or SQL routine a name fits) reads or writes the resource in `mode`,
+/// as the accesses written in its lines show.
+fn accesses(
+    scan: &Scan,
+    wanted: (&str, Option<&str>),
+    resource: &str,
+    mode: Option<&str>,
+) -> Result<Verdict, Verdict> {
+    let fits: fn(Operation) -> bool = match mode {
+        None => |_| true,
+        Some("read") => |operation| operation == Operation::Read,
+        Some("write") => Operation::writes,
+        Some("create") => |operation| operation == Operation::Create,
+        Some("update") => |operation| operation == Operation::Update,
+        Some("delete") => |operation| operation == Operation::Delete,
+        Some(_) => {
+            return Err(Verdict::new(Outcome::Unsupported)
+                .with_note("`mode` is read, write, create, update or delete"));
+        }
+    };
+    let found = match function(scan, wanted.0, wanted.1) {
+        Ok(symbol) => symbol,
+        Err(verdict) if verdict.outcome == Outcome::NotFound => {
+            match data::holders(scan, wanted.0, wanted.1).as_slice() {
+                [only] => *only,
+                several if several.len() > 1 => return Err(ambiguous(scan, wanted.0, several)),
+                _ => return Err(verdict),
+            }
+        }
+        Err(verdict) => return Err(verdict),
+    };
+    let inside = scan
+        .data_access
+        .iter()
+        .filter(|access| {
+            access.file == found.file && found.line <= access.line && access.line <= found.end_line
+        })
+        .collect::<Vec<&DataAccess>>();
+    let same = inside
+        .iter()
+        .copied()
+        .filter(|access| data::resource_named(access, resource) && fits(access.operation))
+        .collect::<Vec<_>>();
+    if !same.is_empty() {
+        let evidence = same
+            .iter()
+            .map(|access| {
+                json!({
+                    "file": access.file,
+                    "line": access.line,
+                    "resource": access.resource,
+                    "kind": access.kind.name(),
+                    "operation": access.operation.name(),
+                    "via": access.via,
+                    "origin": access.origin.name(),
+                    "certainty": "exact",
+                    "level": "syntax",
+                })
+            })
+            .collect();
+        return Ok(Verdict::new(Outcome::Confirmed).with_evidence(evidence));
+    }
+    if !inside.is_empty() {
+        let pairs = inside
+            .iter()
+            .map(|access| {
+                format!(
+                    "{} {}",
+                    access.operation.name(),
+                    access.resource.as_deref().unwrap_or("unresolved")
+                )
+            })
+            .collect::<BTreeSet<String>>();
+        let list = pairs.into_iter().take(10).collect::<Vec<_>>().join(", ");
+        return Ok(Verdict::new(Outcome::NotFound)
+            .with_note(format!("it reads or writes: {list}. {ACCESS_LIMITS}")));
+    }
+    Ok(Verdict::new(Outcome::NotFound).with_note(ACCESS_LIMITS))
 }
 
 // --- Relations ---------------------------------------------------------

@@ -218,6 +218,10 @@ pub(crate) struct Facts {
     pub wildcards: Vec<String>,
     /// Line of the first syntax error, when the file has any.
     pub error_line: Option<u32>,
+    /// The tables and files each statement reads or writes (K5).
+    pub accesses: Vec<crate::data::Seen>,
+    /// The datasets the steps of a job give their programs by DD name.
+    pub datasets: Vec<crate::data::Dataset>,
 }
 
 /// Reads the facts of one source file. `sql_patterns` are the keyword

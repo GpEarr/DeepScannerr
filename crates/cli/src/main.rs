@@ -11,7 +11,7 @@ use deepscannerr_core::discovery::{Ecosystem, FileKind, Format as SourceFormat};
 use deepscannerr_core::docplan;
 use deepscannerr_core::doctor::{self, CacheState, Diagnosis};
 use deepscannerr_core::entrypoints::EntrypointKind;
-use deepscannerr_core::external::{Catalog, Category, DestinationState, Evidence};
+use deepscannerr_core::external::{Catalog, Category, DestinationState, Evidence, Origin};
 use deepscannerr_core::impact::Impact;
 use deepscannerr_core::licenses::{Caches, License, LicenseSource};
 use deepscannerr_core::{CallLevel, Scan, policy, query, report, sbom, store};
@@ -224,18 +224,24 @@ enum Command {
         precise: bool,
     },
     /// Show what a change reaches: the entrypoints that run what changes
-    /// and the functions that call it, directly or through others
+    /// and the functions that call it, directly or through others; with
+    /// --resource, who writes and who reads a table, a file or a dataset,
+    /// and the entrypoints that run them
     Impact {
         /// Directory to scan
         path: PathBuf,
         /// The function that changes, alone or with its type
-        #[arg(long, value_name = "NAME", conflicts_with_all = ["file", "lines"])]
+        #[arg(long, value_name = "NAME", conflicts_with_all = ["file", "lines", "resource"])]
         function: Option<String>,
         /// A file or a directory, to tell apart functions of the same name
         #[arg(long = "in", value_name = "FILE", requires = "function")]
         within: Option<String>,
+        /// A table, file or dataset: what changes is every function that reads
+        /// or writes it
+        #[arg(long, value_name = "NAME", conflicts_with_all = ["function", "file", "lines"])]
+        resource: Option<String>,
         /// The file that changes, or a directory
-        #[arg(long, value_name = "FILE", required_unless_present = "function")]
+        #[arg(long, value_name = "FILE", required_unless_present_any = ["function", "resource"])]
         file: Option<String>,
         /// The lines of the file that change: 40, or 40-58
         #[arg(long, value_name = "LINES", requires = "file")]
@@ -524,6 +530,7 @@ fn main() -> ExitCode {
             path,
             function,
             within,
+            resource,
             file,
             lines,
             depth,
@@ -536,6 +543,7 @@ fn main() -> ExitCode {
             let key = query::ImpactKey {
                 path: within.or(file),
                 name: function,
+                resource,
                 lines,
                 depth,
                 include_possible,
@@ -752,6 +760,51 @@ fn impact_text(impact: &Impact) -> String {
         other => format!("  [{}]", other.name()),
     };
     let mut text = String::new();
+    let access_line = |access: &deepscannerr_core::data::DataAccess| {
+        let function = access
+            .function
+            .as_deref()
+            .unwrap_or("the code outside any function");
+        let inferred = match access.origin {
+            Origin::Inferred => "  [inferred]",
+            _ => "",
+        };
+        let detail = match (access.kind.name(), &access.detail) {
+            ("dataset", Some(detail)) => format!("  {detail}"),
+            _ => String::new(),
+        };
+        format!(
+            "  {} {function} ({}:{})  {}{inferred}{detail}",
+            access.operation.name(),
+            access.file,
+            access.line,
+            access.via
+        )
+    };
+    if !impact.accesses.is_empty() {
+        let writes = impact
+            .accesses
+            .iter()
+            .filter(|access| access.operation.writes())
+            .collect::<Vec<_>>();
+        let reads = impact
+            .accesses
+            .iter()
+            .filter(|access| matches!(access.operation, deepscannerr_core::data::Operation::Read))
+            .collect::<Vec<_>>();
+        if !writes.is_empty() {
+            let _ = writeln!(text, "Writes: {}", writes.len());
+            for access in writes {
+                let _ = writeln!(text, "{}", access_line(access));
+            }
+        }
+        if !reads.is_empty() {
+            let _ = writeln!(text, "Reads: {}", reads.len());
+            for access in reads {
+                let _ = writeln!(text, "{}", access_line(access));
+            }
+        }
+    }
     let _ = writeln!(text, "Changed: {}", impact.changed.len());
     if impact.changed.is_empty() {
         let _ = writeln!(text, "  {}", query::NOTHING_CHANGED);

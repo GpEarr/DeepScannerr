@@ -358,3 +358,173 @@ fn the_same_change_reaches_the_same_things_at_every_run() {
         assert_eq!(query::impact(&sample(), &key).unwrap(), first);
     }
 }
+
+fn data_access_scan() -> Scan {
+    scan(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/data_access")).unwrap()
+}
+
+fn impact_on_data(key: Value) -> Result<deepscannerr_core::impact::Impact, String> {
+    let key: ImpactKey = serde_json::from_value(key).map_err(|error| error.to_string())?;
+    query::impact_of(&data_access_scan(), &key).map_err(|error| error.0)
+}
+
+#[test]
+fn a_dataset_changes_the_paragraphs_that_use_it_and_the_job_that_runs_them() {
+    let impact = impact_on_data(json!({"resource": "PROD.CUSTOMER.MASTER"})).unwrap();
+    assert_eq!(
+        impact
+            .changed
+            .iter()
+            .map(|changed| format!(
+                "{} {}:{}",
+                changed.function.as_deref().unwrap(),
+                changed.file,
+                changed.line.unwrap()
+            ))
+            .collect::<Vec<_>>(),
+        [
+            "CUSTUPD.1000-OPEN batch/CUSTUPD.cbl:22",
+            "CUSTUPD.2000-PROCESS batch/CUSTUPD.cbl:25",
+        ]
+    );
+    assert_eq!(impact.entrypoints.len(), 1);
+    let entrypoint = &impact.entrypoints[0];
+    assert_eq!(entrypoint.kind.name(), "batch_job");
+    assert_eq!(entrypoint.name.as_deref(), Some("CUSTJOB.STEP010"));
+    assert_eq!(entrypoint.file, "jobs/CUSTJOB.jcl");
+    // Every access, readers and writers alike, with how it was found.
+    assert_eq!(impact.accesses.len(), 5);
+    assert!(impact.accesses.iter().all(|access| {
+        access.origin == deepscannerr_core::external::Origin::Inferred
+            && access.resource.as_deref() == Some("PROD.CUSTOMER.MASTER")
+    }));
+    assert_eq!(
+        impact
+            .accesses
+            .iter()
+            .map(|access| access.operation.name())
+            .collect::<Vec<_>>(),
+        ["read", "update", "read", "update", "delete"]
+    );
+}
+
+#[test]
+fn what_is_read_outside_any_function_changes_the_code_of_its_file() {
+    let impact = impact_on_data(json!({"resource": "HISTORY"})).unwrap();
+    assert_eq!(impact.changed.len(), 1);
+    assert_eq!(impact.changed[0].file, "sql/orders.sql");
+    assert_eq!(impact.changed[0].line, None);
+    assert_eq!(impact.changed[0].function, None);
+    assert_eq!(impact.accesses.len(), 1);
+}
+
+#[test]
+fn a_table_changes_its_readers_and_its_writers_in_every_file() {
+    let impact = impact_on_data(json!({"resource": "orders"})).unwrap();
+    let changed = impact
+        .changed
+        .iter()
+        .map(|changed| changed.function.as_deref().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(changed, ["CUSTUPD.3000-SQL", "SAVE_ORDER", "OPEN_ORDERS"]);
+    let entrypoints = impact
+        .entrypoints
+        .iter()
+        .map(|entrypoint| {
+            format!(
+                "{} {}",
+                entrypoint.kind.name(),
+                entrypoint.name.as_deref().unwrap()
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        entrypoints,
+        ["stored_procedure SAVE_ORDER", "batch_job CUSTJOB.STEP010"]
+    );
+    // Narrowed to the files under a path.
+    let under = impact_on_data(json!({"resource": "orders", "path": "sql"})).unwrap();
+    assert_eq!(under.accesses.len(), 2);
+}
+
+#[test]
+fn a_resource_goes_alone_and_must_exist() {
+    for key in [
+        json!({"resource": "orders", "name": "SAVE_ORDER"}),
+        json!({"resource": "orders", "lines": "1-3", "path": "sql/orders.sql"}),
+    ] {
+        let error = impact_on_data(key).unwrap_err();
+        assert!(error.starts_with("`resource` goes alone"), "{error}");
+    }
+    let error = impact_on_data(json!({"resource": "NOPE"})).unwrap_err();
+    assert!(
+        error.contains("no access to a resource named \"NOPE\""),
+        "{error}"
+    );
+    assert!(error.contains("get_data_usage"), "{error}");
+    // A file is not a table: the whole name of a dataset is needed.
+    assert!(impact_on_data(json!({"resource": "MASTER"})).is_err());
+}
+
+#[test]
+fn an_empty_key_still_asks_for_a_name_and_names_the_resource_too() {
+    let error = impact_on_data(json!({})).unwrap_err();
+    assert!(error.starts_with("give `name`"), "{error}");
+    assert!(error.contains("`resource`"), "{error}");
+}
+
+#[test]
+fn an_impact_without_a_resource_has_no_accesses_key() {
+    let impact = query::impact_of(
+        &sample(),
+        &serde_json::from_value::<ImpactKey>(json!({"name": "read"})).unwrap(),
+    )
+    .unwrap();
+    assert!(impact.accesses.is_empty());
+    assert!(
+        serde_json::to_value(&impact)
+            .unwrap()
+            .get("accesses")
+            .is_none()
+    );
+    // The answer of the tool follows: no `accesses` in it.
+    let answer = query::impact(
+        &sample(),
+        &serde_json::from_value::<ImpactKey>(json!({"name": "read"})).unwrap(),
+    )
+    .unwrap();
+    assert!(answer.get("accesses").is_none());
+    assert!(answer["summary"].get("accesses").is_none());
+}
+
+#[test]
+fn the_answer_for_a_resource_lists_five_accesses_and_counts_all() {
+    let key: ImpactKey = serde_json::from_value(json!({"resource": "orders"})).unwrap();
+    let answer = query::impact(&data_access_scan(), &key).unwrap();
+    assert_eq!(answer["accesses"].as_array().unwrap().len(), 3);
+    assert_eq!(answer["summary"]["accesses"], 3);
+    let key: ImpactKey =
+        serde_json::from_value(json!({"resource": "PROD.CUSTOMER.MASTER"})).unwrap();
+    let answer = query::impact(&data_access_scan(), &key).unwrap();
+    assert_eq!(answer["accesses"].as_array().unwrap().len(), 5);
+    assert_eq!(answer["summary"]["accesses"], 5);
+    // Six accesses or more are counted and not listed.
+    let project = tempfile::tempdir().unwrap();
+    let mut source = String::new();
+    for number in 1..=7 {
+        source.push_str(&format!(
+            "CREATE PROCEDURE p{number} AS\nBEGIN\n  SELECT 1 FROM t;\nEND\nGO\n"
+        ));
+    }
+    std::fs::write(project.path().join("all.sql"), source).unwrap();
+    let key: ImpactKey = serde_json::from_value(json!({"resource": "t"})).unwrap();
+    let answer = query::impact(&scan(project.path()).unwrap(), &key).unwrap();
+    assert_eq!(answer["accesses"].as_array().unwrap().len(), 5);
+    assert_eq!(answer["summary"]["accesses"], 7);
+    assert!(answer["notes"].as_array().unwrap().iter().any(|note| {
+        note.as_str()
+            .unwrap()
+            .contains("7 accesses to the resource in all: get_data_usage")
+    }));
+    assert!(answer.to_string().len() <= MAX_PAGE_BYTES);
+}

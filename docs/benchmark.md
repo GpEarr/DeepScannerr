@@ -249,6 +249,28 @@ Che cosa è emerso e resta così:
 - Un solo programma risulta non eseguito da nulla (`CBTRN01C`), ed è vero: nessun job del repository lo esegue.
 - Le mappe BMS, i PSB e i DBD di IMS, le DDL e le schede di controllo non sono letti.
 
+## Uso dei dati (K5)
+
+Misura del 5 dicembre 2026 contro un conteggio indipendente: uno script scritto dal COBOL, senza leggere il codice del parser, conta ogni accesso ai dati dei sorgenti (`OPEN` operando per operando, `READ`, `WRITE` e `REWRITE` portati al file attraverso `FD`, `DELETE`, le `EXEC SQL` tabella per tabella, i `FETCH` con le tabelle del cursore, i comandi CICS su file) e lo confronta con `data_access` della scansione, per file, riga e operazione. I collegamenti ai dataset dei job (K5.3) non sono contati. Repository: CardDemo (`59cc6c2`), `openmainframeproject/cobol-programming-course` (`780b1c9`), `azac/cobol-on-wheelchair` (`9eac2bc`), `IonicaBizau/node-cobol` (`89a041b`).
+
+| Repository | Conteggio indipendente | Trovati dallo scanner | Recall |
+|---|---|---|---|
+| CardDemo | 276 | 275 | 99,6% |
+| cobol-programming-course | 179 | 179 | 100% |
+| cobol-on-wheelchair | 3 | 3 | 100% |
+| node-cobol | 3 | 3 | 100% |
+| **Totale** | **461** | **460** | **99,8%** (target ≥ 95%) |
+
+- L'unico mancante è `SELECT 1 INTO :X FROM SYSIBM.SYSDUMMY1` in un copybook di CardDemo: la tabella fittizia di Db2 è esclusa apposta, come `DUAL` di Oracle, perché non contiene dati.
+- Nessun accesso in più: ogni riga dello scanner ha un elemento nel conteggio.
+- Il nome della risorsa coincide in 460 casi su 460. In 52 comandi CICS il file è un campo (`FILE(LIT-ACCTFILENAME)`): lo scanner dà il valore del campo (`ACCTDAT`), con origine inferita, e lo script, dopo la stessa risoluzione, è d'accordo.
+- Sei `WRITE` restano senza risorsa, sia per lo scanner sia per lo script: cinque in `CBIMPORT.cbl`, dove il record di ogni `FD` è in un `COPY`, e una in un esercizio del corso che scrive un record che non esiste.
+- Una `EXEC SQL` o `EXEC CICS` su più righe è alla riga di `EXEC`.
+- CardDemo dà anche 176 collegamenti a dataset (K5.3), su 28 DSN; i due controllati a mano sono giusti. Il corso scrive i DSN con `&SYSUID..`, un nome simbolico, e non ne dà.
+- Scansione senza cache: 0,05 s per CardDemo, 0,04 s per gli altri.
+
+Lo script e i risultati non sono nel repository: la misura si ripete con `deepscannerr scan --format json` sulle stesse revisioni e un conteggio scritto di nuovo, che resta così indipendente.
+
 ## Chiamate non trovate
 
 Le 16 chiamate non localizzate, per causa:

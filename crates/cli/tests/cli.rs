@@ -79,6 +79,7 @@ fn scan_json_lists_files_and_dependencies() {
                 "imports": 0,
                 "calls": 0,
                 "entrypoints": 0,
+                "data_access": 0,
                 "external_calls": 0,
                 "external_calls_by_category": [],
                 "warnings": 0,
@@ -128,6 +129,7 @@ fn scan_json_lists_files_and_dependencies() {
             "imports": [],
             "calls": [],
             "entrypoints": [],
+            "data_access": [],
             "external_calls": [],
             "warnings": [],
         })
@@ -3040,4 +3042,132 @@ fn k4_14_the_knowledge_base_is_exported_in_the_order_of_the_plan() {
             "billing [3]"
         ]
     );
+}
+
+/// A copy of the fixture of K5 in a temporary directory: a scan leaves a
+/// `.deepscannerr` in the directory, never in the fixture.
+fn data_access_copy() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    copy_tree(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/tests/fixtures/data_access"),
+        dir.path(),
+    );
+    dir
+}
+
+#[test]
+fn impact_with_a_resource_prints_who_writes_and_who_reads_it() {
+    let dir = data_access_copy();
+    let path = dir.path().to_str().unwrap();
+
+    let output = run(&[
+        "impact",
+        path,
+        "--resource",
+        "PROD.CUSTOMER.MASTER",
+        "--no-cache",
+    ]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let detail =
+        "file CUST-FILE is assigned to DD CUSTDD of step CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:3)";
+    assert_eq!(
+        stdout(&output),
+        format!(
+            "Writes: 3\n\
+             \x20 update CUSTUPD.1000-OPEN (batch/CUSTUPD.cbl:24)  OPEN I-O  [inferred]  {detail}\n\
+             \x20 update CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:28)  REWRITE  [inferred]  {detail}\n\
+             \x20 delete CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:29)  DELETE  [inferred]  {detail}\n\
+             Reads: 2\n\
+             \x20 read CUSTUPD.1000-OPEN (batch/CUSTUPD.cbl:23)  OPEN INPUT  [inferred]  {detail}\n\
+             \x20 read CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:26)  READ  [inferred]  {detail}\n\
+             Changed: 2\n\
+             \x20 CUSTUPD.1000-OPEN (batch/CUSTUPD.cbl:22)\n\
+             \x20 CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:25)\n\
+             Reached: 1 entrypoint, 2 functions in 2 files, 0 in tests\n\
+             Entrypoints:\n\
+             \x20 batch_job CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:2) -> CUSTUPD  1 call away\n\
+             Functions, by how many calls away:\n\
+             \x20 1 CUSTUPD (batch/CUSTUPD.cbl:2)  calls CUSTUPD.1000-OPEN at line 22\n\
+             \x20 2 the code outside any function (jobs/CUSTJOB.jcl)  calls CUSTUPD at line 2\n"
+        )
+    );
+
+    // A table has no DD: nothing is inferred.
+    let table = run(&["impact", path, "--resource", "orders", "--no-cache"]);
+    let text = stdout(&table);
+    assert!(text.starts_with("Writes: 1\n"), "{text}");
+    assert!(
+        text.contains("  create SAVE_ORDER (sql/orders.sql:3)  INSERT\n"),
+        "{text}"
+    );
+    assert!(!text.contains("[inferred]"), "{text}");
+    assert!(text.contains("Reads: 2\n"), "{text}");
+}
+
+#[test]
+fn impact_with_a_resource_gives_the_accesses_as_data() {
+    let dir = data_access_copy();
+    let path = dir.path().to_str().unwrap();
+
+    let output = run(&[
+        "impact",
+        path,
+        "--resource",
+        "orders",
+        "--format",
+        "json",
+        "--no-cache",
+    ]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let impact: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(impact["accesses"].as_array().unwrap().len(), 3);
+    assert_eq!(impact["accesses"][1]["function"], "SAVE_ORDER");
+    assert_eq!(impact["accesses"][1]["operation"], "create");
+    assert_eq!(impact["entrypoints"][0]["kind"], "stored_procedure");
+    assert!(!stdout(&output).contains("Fixture-Secret-1"));
+}
+
+#[test]
+fn impact_with_a_resource_refuses_what_does_not_fit_it() {
+    let dir = data_access_copy();
+    let path = dir.path().to_str().unwrap();
+
+    for other in [["--function", "y"], ["--file", "y"], ["--lines", "1-2"]] {
+        let mut args = vec!["impact", path, "--resource", "x"];
+        args.extend(other);
+        assert_eq!(run(&args).status.code(), Some(2), "{other:?}");
+    }
+    let unknown = run(&["impact", path, "--resource", "NOPE", "--no-cache"]);
+    assert_eq!(unknown.status.code(), Some(1));
+    let message = stderr(&unknown);
+    assert!(
+        message.contains("no access to a resource named \"NOPE\""),
+        "{message}"
+    );
+    assert!(message.contains("get_data_usage"), "{message}");
+    // A resource, a function or a file: one of them is needed.
+    assert_eq!(run(&["impact", path]).status.code(), Some(2));
+}
+
+#[test]
+fn the_readable_report_has_the_data_use_section() {
+    let dir = data_access_copy();
+    let path = dir.path().to_str().unwrap();
+
+    let output = run(&["report", path, "--format", "markdown", "--no-cache"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let text = stdout(&output);
+    assert!(text.contains("\n## Data use\n"), "{text}");
+    assert!(
+        text.contains(
+            "| `ORDERS` | table | SAVE\\_ORDER | CUSTUPD.3000-SQL, OPEN\\_ORDERS |  |  |"
+        )
+    );
+    assert!(text.contains("### Resources named at run time"));
+    assert!(!text.contains("Fixture-Secret-1"));
+
+    let json = run(&["scan", path, "--format", "json", "--no-cache"]);
+    let json: serde_json::Value = serde_json::from_str(&stdout(&json)).unwrap();
+    assert_eq!(json["summary"]["data_access"], 38);
+    assert_eq!(json["data_access"].as_array().unwrap().len(), 38);
 }

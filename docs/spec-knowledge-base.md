@@ -129,7 +129,7 @@ Le attività si possono svolgere una alla volta e ciascuna è utilizzabile da so
 - `exists` dà `contradicted` solo quando nessuna cosa del progetto porta il nome, di qualunque tipo e dovunque, e nessun file analizzato lo scrive come parola intera. Se il nome c'è con un altro tipo o altrove, o è scritto nel codice (una costante, un alias di tipo, un campo, che la scansione non elenca tra i simboli), l'esito è `not_found` con dove si trova. È una correzione nata dalla misura di K7: la prima versione contraddiceva 11 affermazioni vere degli agenti;
 - un file che la scansione non elenca (un README) è cercato su disco dentro la cartella, senza `..` e senza collegamenti simbolici, e senza leggerlo;
 - `calls_external` conta le chiamate scritte nelle righe della funzione;
-- `accesses` è accettato e risponde `unsupported` fino a K5;
+- `accesses` è controllato sugli accessi di K5: la funzione (o la vista), la risorsa, `mode` (`read`, `write`, `create`, `update` o `delete`; senza `mode` vale qualunque) e `path`. Sono contati gli accessi scritti nelle righe della funzione. Se ce ne sono, `confirmed` con l'evidenza (file, riga, operazione, origine, livello); se la funzione ne ha altri ma non quello, `not_found` con ciò che legge e scrive; `unsupported` per un `mode` diverso da quelli elencati. Un nome SQL scritto con un'altra maiuscola, o di una vista, è cercato come in `get_data_usage`;
 - in `check_mentions` le coppie di parole minuscole come `and/or` non sono nomi, né le abbreviazioni come `e.g.` e le versioni; un nome qualificato il cui ultimo pezzo esiste altrove resta `unmatched`, con una nota che dice dove è dichiarato.
 
 **Misura.** Fatta il 5 dicembre 2026 con `benchmarks/knowledge_bench.py verify`, sui cinque repository di K7 (ollama, jellyfin, excalidraw, home-managerr, CardDemo) e il livello preciso:
@@ -222,7 +222,7 @@ I nomi veri e le affermazioni vere vengono dal grafo di DeepScannerr stesso: la 
 
 **Stato.** Fatto il 5 dicembre 2026, in TDD: gli strumenti `annotate` e `list_annotations` con `serve --annotations`, i comandi `deepscannerr annotations confirm|reject|export` e `report --annotations`, in `crates/core/src/annotations.rs`. DK1 e DK3 sono chiuse come proposto. Scelte prese:
 - DeepScannerr non scrive il testo: lo scrive l'agente; il tool lo verifica, lo conserva e lo fa invecchiare;
-- il soggetto è un oggetto con uno tra `symbol`, `entrypoint`, `file` e `folder`; `file` e `line` scelgono tra omonimi; le evidenze sono un simbolo, o un file con le righe (`12-30`). La risorsa di K5 si aggiungerà con K5;
+- il soggetto è un oggetto con uno tra `symbol`, `entrypoint`, `file` e `folder`; `file` e `line` scelgono tra omonimi; le evidenze sono un simbolo, o un file con le righe (`12-30`). La risorsa di K5 come soggetto di un'annotazione resta da fare, ora che K5 è fatto;
 - lo hash è lo SHA-256 delle righe dell'evidenza, lette come le legge `get_source`; un'evidenza a righe che cambia rende l'annotazione `stale`, uno spostamento si riconosce solo per i simboli (K4.8);
 - le annotazioni `rejected` non invecchiano e non tornano mai a un agente; `confirm` prima aggiorna le annotazioni con una scansione, poi calcola di nuovo gli hash: una `stale` confermata si basa sul codice com'è ora;
 - `--annotations-file` è rifiutato dentro la cartella analizzata, salvo nel posto predefinito, con una sola cartella servita; il file predefinito non è un tipo che la scansione legge, quindi il report resta identico byte per byte;
@@ -254,6 +254,25 @@ I nomi veri e le affermazioni vere vengono dal grafo di DeepScannerr stesso: la 
 **Seam concordati il 5 dicembre 2026.** Gli accessi si estraggono nel parser di ogni file, nella stessa lettura e nella stessa cache di simboli e chiamate esterne; una passata sull'intera scansione collega poi i DD COBOL ai DSN dei job (K5.3). L'interfaccia pubblica provata dai test è `Scan.data_access`, lo strumento `get_data_usage` in `crates/cli/tests/serve.rs` e `impact --resource` dalla CLI; ogni forma di accesso ha anche un test di unità sul testo sorgente.
 
 **Verifica.** Programmi COBOL e SQL scritti apposta con ogni forma di accesso, e un conteggio indipendente sui repository GnuCOBOL già usati per la V3.
+
+**Stato.** Fatto in TDD, in `crates/core/src/data.rs`, con lo strumento `get_data_usage` e `impact --resource`. Misurato il 5 dicembre 2026 contro un conteggio indipendente su CardDemo e tre repository GnuCOBOL: 460 accessi trovati su 461 (99,8%, obiettivo ≥ 95%), nessuno in più; il dettaglio è in [benchmark.md](benchmark.md#uso-dei-dati-k5). Scelte prese:
+- le operazioni sono quattro più una quinta, `unknown`, usata solo per il SQL costruito a runtime di cui non è scritto il verbo (`EXECUTE IMMEDIATE :v`, `EXEC(@s)`, `sp_executesql @s`, `PREPARE ... FROM :v`). Un letterale dato a quelle forme è letto e dà la sua operazione vera. Un letterale che non tocca tabelle (`EXEC('CREATE INDEX ...')`, `EXECUTE IMMEDIATE 'DROP TABLE t'`) non dà nulla; un modello di `format(...)` che non nomina tabelle resta `unknown`. `EXEC @nome` è la chiamata di una routine e non registra nulla;
+- una risorsa non risolta ha `resource` `null` (JSON) e una nota (`detail`) che dice perché: il nome non è mai inventato. È il modo di rispettare K5.4;
+- i nomi delle tabelle restano come il lexer SQL li dà: maiuscoli, con lo schema se scritto. Una tabella si trova senza badare alle maiuscole e anche con la sola ultima parte (`orders` trova `DBO.ORDERS`); i file e i dataset solo con il nome intero, perché i DSN contengono punti;
+- il SQL incorporato in COBOL è letto dal testo del blocco `EXEC SQL`, non dai token del lexer COBOL, che scarta le virgole: `FROM A X, B Y` darebbe solo A;
+- `DECLARE CURSOR` non registra nulla; ogni `FETCH` registra come lettura (inferita) le tabelle del cursore, alla riga del `FETCH`. Un cursore non dichiarato nel file, o dichiarato su un'istruzione preparata, dà una lettura non risolta;
+- `OPEN`: `INPUT` legge, `OUTPUT` ed `EXTEND` creano, `I-O` aggiorna. `WRITE` e `REWRITE` arrivano al file dal record, attraverso `FD`/`SD` dello stesso sorgente; se il record non è descritto e un solo `FD` del file non ha un livello 01 (il record è in un `COPY`), è preso quello e l'accesso è inferito; altrimenti è non risolto, mai assegnato a un file a caso. `START`, `RETURN`, `RELEASE` e `SORT ... USING/GIVING` non sono letti, perché K5.2 non li elenca;
+- comandi CICS: `READ`, `READNEXT`, `READPREV` e `STARTBR` leggono, `WRITE` crea, `REWRITE` aggiorna, `DELETE` cancella, su `FILE` o `DATASET`; il nome scritto tra apici è estratto, quello in un dato con `VALUE` è inferito, quello in un dato senza valore è non risolto;
+- i letterali SQL sono letti solo dagli argomenti delle chiamate che una regola del catalogo di categoria `database` riconosce. Il catalogo non è esteso; cambia solo `SqlDataAdapter`, la cui destinazione è ora la connessione (secondo argomento) e non il testo della SELECT, così nessun testo SQL diventa una destinazione in `external_calls`. Oggi le regole sono per lo più connessioni, quindi un metodo di interrogazione che il catalogo non nomina (`cursor.execute`, `SqlCommand`) non è visto. Un primo argomento che è un nome di host che comincia con un verbo SQL non dà nulla;
+- `UPDATE o SET ... FROM orders o` e `DELETE o FROM orders o` (T-SQL) danno la tabella e non l'alias;
+- i modificatori MySQL (`DELETE IGNORE FROM t`, `UPDATE LOW_PRIORITY t`) non sono tabelle; `DUAL` e `SYSIBM.SYSDUMMY1` non sono risorse;
+- K5.3: accanto all'accesso al file è registrato un secondo accesso, di tipo `dataset`, origine inferita, con DD, step e riga del JCL nella nota. Vale solo per gli step con `EXEC PGM=` (le procedure e i nomi simbolici non sono seguiti, come nella V3) e solo per i DSN scritti: `&&TEMP`, `*.STEP.DD` e `NULLFILE` sono saltati, e una generazione o un membro (`NOME(+1)`) è tagliato alla parentesi;
+- nel grafo i nodi `resource` hanno chiave `tipo:nome` (`unresolved:file:riga` se il nome non è noto) e gli archi `reads`, `writes` e `accesses` (per `unknown`) vanno dalla funzione, o dal file se l'accesso è fuori da ogni funzione; sono raggruppati per funzione, risorsa e file, con le operazioni e ciò che le mostra;
+- niente testo SQL è conservato: nella cache, nel risultato e negli output restano nomi, verbi e frasi fisse, mascherati come le destinazioni;
+- `impact --resource` e `get_impact` con `resource` danno come modificato ogni funzione che legge o scrive la risorsa, con gli accessi (cinque nella risposta MCP, il resto contato);
+- il formato della cache passa da 12 a 13; le versioni dello schema del report e del grafo non cambiano, perché si aggiungono solo campi e tipi di nodo.
+
+Limiti dichiarati: `COPY ... REPLACING` non è espanso; un cursore, una `SELECT` o un `FD` scritti in un copybook non sono seguiti; in un file SQL senza `GO` le istruzioni dopo l'ultima routine sono attribuite a quella, perché una routine o una vista finisce alla successiva o alla fine del file (è il limite già noto delle estensioni dei simboli); in T-SQL senza `;` il nome di una CTE nasconde quel nome fino al GO, CREATE o ALTER successivo; `SELECT ... INTO nuova_tabella` è contata solo come lettura; in T-SQL non sono lette `FROM t (NOLOCK)` (la lettura di t si perde), `CROSS APPLY`/`OUTER APPLY` e `OUTPUT ... INTO` di una `DELETE`; un `OPEN` su più righe dà ogni file alla riga dell'`OPEN`; in GnuCOBOL `ASSIGN TO WS-NOME` è letto con la regola IBM, così il nome assegnato è `NOME`; la risorsa di K5 come soggetto di un'annotazione (K4.2) resta da fare.
 
 ### K6. Decisioni di ogni funzione: la base delle regole di business (P2)
 
@@ -304,7 +323,7 @@ I nomi veri e le affermazioni vere vengono dal grafo di DeepScannerr stesso: la 
 | Unità che precedono una unità che chiamano, fuori dai cicli | K3 | 0 |
 | Annotazioni con evidenza cambiata non segnate `stale` | K4 | 0 |
 | Report identici con e senza annotazioni | K4 | 100% |
-| Accessi ai dati trovati rispetto al conteggio indipendente | K5 | ≥ 95% |
+| Accessi ai dati trovati rispetto al conteggio indipendente | K5 | ≥ 95% (misura del 5 dicembre 2026: 99,8%, 460 su 461) |
 | Affermazioni confermate nei riassunti dell'agente con la V4 | K7 | ≥ 85% e almeno 10 punti sopra la V3 (misura del 5 dicembre 2026: V3 78%, V4 90%) |
 | Nomi inventati nei riassunti dell'agente con la V4, alla revisione | K7 | 0 (misura: 0 su 170 nomi non riconosciuti). La quota di nomi riconosciuti da `check_mentions` non è un target: i nomi che il grafo non elenca sono in gran parte veri |
 

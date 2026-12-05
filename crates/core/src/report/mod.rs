@@ -74,6 +74,8 @@ pub struct Summary {
     pub calls_from_compiler: Option<usize>,
     /// Places where the program is entered from outside.
     pub entrypoints: usize,
+    /// Reads and writes of tables, files and datasets (K5).
+    pub data_access: usize,
     pub external_calls: usize,
     /// Only the categories with at least one entry.
     pub external_calls_by_category: Vec<CategoryCounts>,
@@ -188,6 +190,7 @@ pub fn summary(scan: &Scan) -> Summary {
         calls: scan.calls.len(),
         calls_from_compiler: scan.precise.as_ref().map(|run| run.edges),
         entrypoints: scan.entrypoints.len(),
+        data_access: scan.data_access.len(),
         external_calls: scan.external_calls.len(),
         external_calls_by_category: category_counts(&scan.external_calls),
         warnings: scan.warnings.len(),

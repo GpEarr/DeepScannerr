@@ -22,7 +22,7 @@ use sha2::{Digest, Sha256};
 use crate::external::Catalog;
 
 /// Changes whenever what is kept for a file changes shape.
-const FORMAT: &str = "12";
+const FORMAT: &str = "13";
 
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS meta (

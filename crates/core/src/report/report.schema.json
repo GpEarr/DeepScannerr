@@ -16,6 +16,7 @@
     "imports",
     "calls",
     "entrypoints",
+    "data_access",
     "external_calls",
     "warnings"
   ],
@@ -213,6 +214,27 @@
         }
       }
     },
+    "data_access": {
+      "description": "The tables, files and datasets each function reads or writes, sorted by file and line: read from embedded SQL, the file statements of COBOL, the file commands of CICS, SQL files and SQL text passed to the database calls of the rule catalog.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "line", "resource", "kind", "operation", "function", "function_line", "via", "origin"],
+        "properties": {
+          "file": { "type": "string" },
+          "line": { "$ref": "#/$defs/line" },
+          "resource": { "description": "The table, file or dataset; null when it is built or named at run time.", "type": ["string", "null"] },
+          "kind": { "enum": ["table", "file", "dataset"] },
+          "operation": { "description": "unknown for SQL built at run time, whose verb is not written.", "enum": ["create", "read", "update", "delete", "unknown"] },
+          "function": { "description": "The function, paragraph, section, program, procedure or view it is written in; null outside any.", "type": ["string", "null"] },
+          "function_line": { "type": ["integer", "null"] },
+          "via": { "description": "What shows it, as the file writes it: EXEC SQL SELECT, READ, OPEN OUTPUT, EXEC CICS REWRITE, INSERT, the call of a database library.", "type": "string" },
+          "origin": { "description": "inferred when a cursor, a data item or the DD of a job was followed to get here.", "enum": ["extracted", "inferred"] },
+          "assigned": { "description": "For a COBOL file, what it is assigned to: a DD name, or a path.", "type": "string" },
+          "detail": { "description": "Why the resource is not known, or what was followed to know it.", "type": "string" }
+        }
+      }
+    },
     "imports": {
       "description": "What the source files import, sorted by file and line.",
       "type": "array",
@@ -355,6 +377,7 @@
         "imports",
         "calls",
         "entrypoints",
+        "data_access",
         "external_calls",
         "external_calls_by_category",
         "warnings"
@@ -382,6 +405,7 @@
         "calls": { "description": "Calls from one function of the project to another.", "type": "integer" },
         "calls_from_compiler": { "description": "How many of the calls a compiler linked. Present only when the precise level was asked for with --precise.", "type": "integer" },
         "entrypoints": { "description": "Places where the program is entered from outside.", "type": "integer" },
+        "data_access": { "description": "Reads and writes of tables, files and datasets.", "type": "integer" },
         "external_calls": { "type": "integer" },
         "external_calls_by_category": {
           "description": "Only the categories with at least one entry.",

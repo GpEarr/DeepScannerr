@@ -20,6 +20,7 @@ pub mod annotations;
 pub mod cache;
 pub mod calls;
 pub mod claims;
+pub mod data;
 pub mod dependencies;
 pub mod diff;
 pub mod discovery;
@@ -42,6 +43,7 @@ pub mod syntax;
 
 use cache::{Cache, CacheUse};
 use calls::CallEdge;
+use data::DataAccess;
 use dependencies::Project;
 use discovery::{BinaryFile, DiscoveredFile, DiscoveryError, Warning};
 use entrypoints::Entrypoint;
@@ -110,6 +112,8 @@ pub struct Scan {
     pub precise: Option<precise::PreciseRun>,
     /// Where the program is entered from outside, sorted by file and line.
     pub entrypoints: Vec<Entrypoint>,
+    /// The tables, files and datasets each function reads or writes, sorted by file and line (K5).
+    pub data_access: Vec<DataAccess>,
     /// The steps of each function, sorted by file and line: what a flow is
     /// drawn from. They are not part of the report.
     #[serde(skip)]
@@ -158,6 +162,7 @@ pub fn scan_dependencies(root: &Path, caches: &Caches) -> Result<Scan, Discovery
         calls: Vec::new(),
         precise: None,
         entrypoints: Vec::new(),
+        data_access: Vec::new(),
         flows: Vec::new(),
         warnings,
     })
@@ -242,7 +247,7 @@ pub fn scan_at_level(
     warnings.extend(precise_warnings);
     warnings.sort();
 
-    let scan = Scan {
+    let mut scan = Scan {
         files: discovery.files,
         skipped_files,
         binaries: discovery.binaries,
@@ -253,8 +258,10 @@ pub fn scan_at_level(
         calls,
         precise,
         entrypoints,
+        data_access: Vec::new(),
         flows,
         warnings,
     };
+    scan.data_access = data::settle(&scan, &analysis.accesses, &analysis.datasets);
     Ok((scan, analysis.reuse))
 }

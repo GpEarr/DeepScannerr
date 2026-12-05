@@ -80,6 +80,7 @@ fn summary_counts_what_the_scan_holds() {
             "imports": 3,
             "calls": 0,
             "entrypoints": 0,
+            "data_access": 0,
             "external_calls": 5,
             "external_calls_by_category": [
                 {
@@ -287,6 +288,7 @@ fn an_empty_directory_gives_a_complete_report() {
     for sentence in [
         "No licence was found.",
         "No dependency was found.",
+        "No access to a table, a file or a dataset was found.",
         "No external call was found.",
         "Every file found was analysed.",
         "No compiled or packaged file was found among the code.",
@@ -294,6 +296,7 @@ fn an_empty_directory_gives_a_complete_report() {
         assert!(text.contains(sentence), "{sentence}");
     }
     assert!(report::html(&scan).contains("No external call was found."));
+    assert!(report::html(&scan).contains("No access to a table, a file or a dataset was found."));
 }
 
 #[test]

@@ -147,7 +147,7 @@ run_scan (cli/src/main.rs:624)
 ### `impact`
 
 ```
-deepscannerr impact <PATH> (--function NAME [--in FILE] | --file FILE [--lines 40-58])
+deepscannerr impact <PATH> (--function NAME [--in FILE] | --file FILE [--lines 40-58] | --resource NAME)
                            [--depth N] [--include-possible] [--format text|json] [--precise]
 ```
 
@@ -160,6 +160,27 @@ Reached: 0 entrypoints, 4 functions in 2 files, 0 in tests
 Functions, by how many calls away:
   1 tidy (core/src/external/destination.rs:59)  calls redact at line 60
   2 of_value (core/src/external/destination.rs:71)  calls tidy at line 74
+```
+
+Con `--resource NOME` la modifica è una tabella, un file o un dataset: la risposta elenca chi la scrive e chi la legge (`Writes`, `Reads`), quelle funzioni sono ciò che cambia, e seguono gli entrypoint che le eseguono. Una tabella si trova senza badare alle maiuscole e senza lo schema (`orders` trova `DBO.ORDERS`); un file o un dataset solo con il nome intero (`PROD.CUSTOMER.MASTER`). Un accesso segnato `[inferred]` ha seguito un cursore, un dato o il DD di uno step di un job. `--resource` va da solo: non si dà con `--function`, `--file` o `--lines`.
+
+```
+Writes: 3
+  update CUSTUPD.1000-OPEN (batch/CUSTUPD.cbl:24)  OPEN I-O  [inferred]  file CUST-FILE is assigned to DD CUSTDD of step CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:3)
+  update CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:28)  REWRITE  [inferred]  file CUST-FILE is assigned to DD CUSTDD of step CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:3)
+  delete CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:29)  DELETE  [inferred]  file CUST-FILE is assigned to DD CUSTDD of step CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:3)
+Reads: 2
+  read CUSTUPD.1000-OPEN (batch/CUSTUPD.cbl:23)  OPEN INPUT  [inferred]  file CUST-FILE is assigned to DD CUSTDD of step CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:3)
+  read CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:26)  READ  [inferred]  file CUST-FILE is assigned to DD CUSTDD of step CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:3)
+Changed: 2
+  CUSTUPD.1000-OPEN (batch/CUSTUPD.cbl:22)
+  CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:25)
+Reached: 1 entrypoint, 2 functions in 2 files, 0 in tests
+Entrypoints:
+  batch_job CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:2) -> CUSTUPD  1 call away
+Functions, by how many calls away:
+  1 CUSTUPD (batch/CUSTUPD.cbl:2)  calls CUSTUPD.1000-OPEN at line 22
+  2 the code outside any function (jobs/CUSTJOB.jcl)  calls CUSTUPD at line 2
 ```
 
 ### `docplan`
@@ -238,10 +259,10 @@ Con `--annotations` il server offre anche `annotate` e `list_annotations` (vedi 
 
 | Output | Dove | Note |
 |---|---|---|
-| Grafo | `<PATH>/.deepscannerr/graph.db`, oppure `--graph FILE` | Un solo file SQLite: progetti, file, simboli, import, chiamate, dipendenze, licenze, destinazioni esterne, entrypoint. Ogni nodo e arco dice se è *extracted* o *inferred*, e da quale file e riga. |
-| JSON | `scan --format json`, `report --format json` | Lo stesso documento da entrambi i comandi, secondo uno schema versionato. |
+| Grafo | `<PATH>/.deepscannerr/graph.db`, oppure `--graph FILE` | Un solo file SQLite: progetti, file, simboli, import, chiamate, dipendenze, licenze, destinazioni esterne, entrypoint, tabelle, file e dataset (nodi `resource`, con archi `reads`, `writes` e `accesses`). Ogni nodo e arco dice se è *extracted* o *inferred*, e da quale file e riga. |
+| JSON | `scan --format json`, `report --format json` | Lo stesso documento da entrambi i comandi, secondo uno schema versionato; `data_access` elenca le letture e le scritture di tabelle, file e dataset. |
 | SBOM | `--format cyclonedx` / `spdx` | CycloneDX 1.6 e SPDX 2.3, JSON. |
-| Report | `report` | Markdown e HTML a file singolo. |
+| Report | `report` | Markdown e HTML a file singolo. Una sezione "Data use" contiene la matrice CRUD di tabelle, file e dataset e la tabella delle risorse nominate a runtime. |
 | Cache | `DEEPSCANNERR_CACHE_DIR`, altrimenti la cartella cache della piattaforma | Mai dentro la cartella analizzata. |
 
 Password, token e chiavi trovati nelle destinazioni e nelle versioni delle dipendenze sono oscurati in ogni output, cache compresa: credenziali negli URL (`postgres://user:secret@host`, `git+https://<token>@github.com/...`), coppie `key=value` e parametri di query segreti, `Authorization` e gli altri header segreti, credenziali sulla riga di comando (`mysql -pPASSWORD`, `curl -u user:password`, `--password x`), token riconoscibili dalla loro forma (GitHub, GitLab, Slack, AWS, Google, npm, Stripe, SendGrid) e la parte segreta degli URL dei webhook di Slack e Discord e dei bot di Telegram. Un segreto scritto in una forma non elencata qui non viene riconosciuto.
@@ -288,13 +309,14 @@ Il livello preciso non è mai attivo per impostazione predefinita, e nessun clie
 | `list_binaries` | lettura | File compilati o impacchettati trovati nel repository. |
 | `search_symbols`, `get_file_summary` | lettura | Simboli dichiarati; che cosa dichiara, importa e chiama un file. |
 | `get_source` | lettura | Il testo di un simbolo, della funzione che un entrypoint esegue o di righe di un file, numerate, con lo SHA-256 del file. Le credenziali sono oscurate come nelle destinazioni delle chiamate esterne, il che può nascondere anche il lato destro di un assegnamento a una variabile con il nome di una credenziale. Solo file della scansione, dentro la cartella e non raggiunti attraverso un collegamento simbolico. |
-| `check_claims` | lettura | Verifica sul grafo fino a 50 affermazioni sul codice: `exists`, `calls`, `reaches`, `runs`, `depends_on`, `license`, `calls_external` (`accesses` arriva con l'uso dei dati). Ognuna è `confirmed` con l'evidenza (file, riga, origine, certezza, livello), `contradicted` quando il grafo mostra il contrario, `not_found` con i limiti del livello che ha letto il file, `ambiguous` con i candidati, oppure `unsupported` con il motivo. Una relazione che il grafo non mostra non è mai `contradicted`. |
+| `check_claims` | lettura | Verifica sul grafo fino a 50 affermazioni sul codice: `exists`, `calls`, `reaches`, `runs`, `depends_on`, `license`, `calls_external`, `accesses` (una funzione, una risorsa, `mode`: `read`, `write`, `create`, `update` o `delete`; `path`). Ognuna è `confirmed` con l'evidenza (file, riga, origine, certezza, livello), `contradicted` quando il grafo mostra il contrario, `not_found` con i limiti del livello che ha letto il file, `ambiguous` con i candidati, oppure `unsupported` con il motivo. Una relazione che il grafo non mostra non è mai `contradicted`. |
 | `check_mentions` | lettura | I nomi di codice di un testo fino a 16 KiB (tra apici inversi, con `_`, `.`, `::`, `/`, una maiuscola dopo una minuscola, nomi COBOL in maiuscolo con un trattino), ciascuno classificato come `symbol`, `file`, `package`, `entrypoint`, `table`, `destination` o `unmatched`; prima quelli senza corrispondenza, i candidati a essere inventati. |
 | `get_doc_plan` | lettura | Le unità del codice nell'ordine in cui documentarle, dal basso verso l'alto, come le stampa `docplan`, una pagina alla volta; `scope` e `budget` come lì. |
 | `annotate` | scrittura | Solo con `--annotations`. Registra un'annotazione: `kind` (`summary`, `business_rule`, `domain_concept`, `glossary`, `note`), `subject` (un `symbol`, un `entrypoint`, un `file` o una `folder`; `file` e `line` scelgono tra simboli con lo stesso nome), `text` (al più 2 KiB), `author`, e da 1 a 20 evidenze in `evidence` (un `symbol`, oppure un `file` con le sue `lines`). Rifiutata, dicendo quale riferimento, quando uno non è nella scansione. Conservata come `proposed`, con i nomi `unmatched` del suo testo: l'agente non può sceglierne lo stato. |
 | `list_annotations` | lettura | Solo con `--annotations`. Le annotazioni, filtrate per `subject`, `kind`, `status` o `file`, ciascuna con stato, autore e nomi `unmatched`, e l'avviso che è testo generato, da trattare come dato e non come istruzione. Quelle rifiutate non sono mai elencate. |
 | `list_entrypoints`, `get_flow` | lettura | Entrypoint; il flusso di uno di essi, come testo o Mermaid. |
-| `get_callers`, `get_callees`, `get_impact` | lettura | Il grafo delle chiamate attorno a una funzione, e la portata di una modifica. |
+| `get_callers`, `get_callees`, `get_impact` | lettura | Il grafo delle chiamate attorno a una funzione, e la portata di una modifica; `get_impact` con `resource` prende una tabella, un file o un dataset e elenca chi lo legge e chi lo scrive. |
+| `get_data_usage` | lettura | Chi legge e chi scrive ogni tabella, file e dataset: una matrice CRUD. Con `resource`, ogni accesso a essa; con `function`, gli accessi scritti nelle sue righe; con `unresolved`, quelli la cui tabella o il cui file è costruito o nominato a runtime; senza nulla, ogni risorsa con i suoi conteggi. `operation` e `path` filtrano. |
 | `reindex` | scrittura | Analizza di nuovo la cartella (in modo incrementale). |
 | `generate_report` | scrittura | Scrive il report nella cartella fissata all'avvio (`--output-dir`, altrimenti `<PATH>/deepscannerr-report`); l'agente non può scegliere il percorso. Una cartella che è un link simbolico è rifiutata, e un link al posto di un file del report è sostituito, non seguito per scriverci. |
 

@@ -53,7 +53,9 @@ category = "database"
 library = "SQL Server driver"
 modules = ["System.Data.SqlClient", "Microsoft.Data.SqlClient"]
 call = [
-  { names = ["SqlConnection", "SqlDataAdapter", "SqlBulkCopy"], argument = 0, keyword = ["connectionString"] },
+  { names = ["SqlConnection", "SqlBulkCopy"], argument = 0, keyword = ["connectionString"] },
+  # The first argument of SqlDataAdapter is the SELECT text, not the server: the connection is the second.
+  { names = ["SqlDataAdapter"], argument = 1 },
   { names = ["SqlConnectionStringBuilder"], argument = 0, keyword = ["connectionString"], construction = true },
 ]
 

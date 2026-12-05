@@ -447,7 +447,8 @@ impl Service {
             | "list_entrypoints"
             | "get_flow"
             | "get_impact"
-            | "get_file_summary" => {}
+            | "get_file_summary"
+            | "get_data_usage" => {}
             _ => return Err(Failure::UnknownTool(name.to_string())),
         }
         let scan = self.root(&mut arguments)?.scanned()?;
@@ -463,6 +464,7 @@ impl Service {
             "list_entrypoints" => query::entrypoints(&scan, &filter(arguments)?),
             "get_flow" => query::flow(&scan, &filter(arguments)?),
             "get_impact" => query::impact(&scan, &filter(arguments)?),
+            "get_data_usage" => query::data_usage(&scan, &filter(arguments)?),
             _ => query::file_summary(&scan, &filter(arguments)?),
         };
         Ok(answer?)
