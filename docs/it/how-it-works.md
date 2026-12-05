@@ -75,7 +75,7 @@ In un grafo delle chiamate letto dalla sintassi non si vedono le chiamate attrav
 
 ### 7. Grafo delle chiamate: compilatori (`--precise`)
 
-Con `--precise`, un helper scritto per ogni linguaggio (`precise/helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`, `helper_tsql.cs` per il T-SQL e `helper_powershell.cs` per PowerShell) gira dentro la toolchain del linguaggio stesso e chiede al suo compilatore di legare ogni chiamata:
+Con `--precise`, un helper scritto per ogni linguaggio (`precise/helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`, `helper_tsql.cs` per il T-SQL e `helper_powershell.cs` per PowerShell) gira dentro la toolchain del linguaggio stesso e chiede al suo compilatore di legare ogni chiamata; per Rust non serve un helper, perché alla stessa domanda risponde rust-analyzer, il language server della sua toolchain:
 
 | Linguaggio | Compilatore usato | Avviato come |
 |---|---|---|
@@ -84,6 +84,7 @@ Con `--precise`, un helper scritto per ogni linguaggio (`precise/helper.go`, `he
 | C# | Roslyn, dal .NET SDK | `dotnet` con la telemetria spenta, senza MSBuild, senza restore, senza analyzer né generatori |
 | JavaScript, TypeScript | il compilatore TypeScript | `node` sotto il modello di permessi di Node.js, che legge solo le sue copie e il pacchetto `typescript` |
 | Python | mypy, usato come libreria | `python3` con un audit hook che ferma l'helper se qualcosa avvia un programma, scrive un file o ne apre uno fuori dalle sue copie |
+| Rust | rust-analyzer, interrogato con «vai alla definizione» per ogni chiamata, anche tra gli argomenti di una macro, e con «vai all'implementazione» per un metodo di un trait | il `rust-analyzer` della toolchain del `rustc` di `PATH`, su una copia dei file Rust e dei manifest, con script di build, macro procedurali e controlli spenti, cargo offline e la configurazione di cargo e di rust-analyzer del progetto lasciata fuori |
 | T-SQL | ScriptDom, il parser T-SQL di Microsoft (pacchetto NuGet `microsoft.sqlserver.transactsql.scriptdom`, dalla cartella globale dei pacchetti): è un parser, non esegue nulla e non raggiunge nessun database | `dotnet`, come per il C# |
 | PowerShell | il parser di PowerShell (pacchetti NuGet `system.management.automation` e `microsoft.management.infrastructure`, dalla cartella globale dei pacchetti): legge e basta, e non apre nessun runspace | `dotnet`, come per il C#; `using module`, `using assembly` e `configuration`, che farebbero caricare codice al parser, sono prima neutralizzati, e l'helper si ferma se un assembly è caricato da fuori dal runtime o se compare un runspace |
 

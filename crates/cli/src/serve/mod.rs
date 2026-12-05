@@ -8,8 +8,8 @@
 //!
 //! It starts no program, unless it was itself started with `--precise`:
 //! then every scan, the first and each `reindex`, also runs the Go type
-//! checker, the Java compiler, the C# compiler, the TypeScript compiler and
-//! mypy.
+//! checker, the Java compiler, the C# compiler, the TypeScript compiler,
+//! mypy and rust-analyzer.
 //! No tool has an argument for that: a client cannot turn it on.
 
 use std::io::{BufRead, Read, Write};

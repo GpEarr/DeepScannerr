@@ -506,8 +506,14 @@ fn the_go_toolchain_runs_no_version_control_program_in_the_scanned_folder() {
 #[test]
 fn a_folder_without_go_modules_starts_nothing_and_says_what_is_missing() {
     let dir = tempfile::tempdir().unwrap();
-    write(dir.path(), "a.rs", "fn f() {}\n\nfn g() {\n    f();\n}\n");
+    // COBOL: calls read from the syntax, and no compiler.
+    write(
+        dir.path(),
+        "job.cbl",
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. JOB.\n       PROCEDURE DIVISION.\n       MAIN-PARA.\n           PERFORM WORK-PARA.\n           STOP RUN.\n       WORK-PARA.\n           DISPLAY 'X'.\n",
+    );
     let syntactic = scan_of(dir.path(), &CallLevel::Syntax);
+    assert!(!syntactic.calls.is_empty());
 
     let scan = scan_of(dir.path(), &precise());
 
@@ -665,6 +671,7 @@ fn only_one_module_starts_programs() {
             precise("java.rs"),
             precise("process.rs"),
             precise("python.rs"),
+            precise("rust.rs"),
             precise("typescript.rs")
         ]
     );

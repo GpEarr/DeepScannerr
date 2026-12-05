@@ -18,7 +18,7 @@ DeepScannerr è uno strumento a riga di comando che fa l'audit di una codebase *
 
 | Formato | Dipendenze e licenze | Chiamate esterne | Grafo delle chiamate | Entrypoint |
 |---|---|---|---|---|
-| Rust | `Cargo.toml`, `Cargo.lock` | Sì | Sintassi | Sì |
+| Rust | `Cargo.toml`, `Cargo.lock` | Sì | Sintassi; rust-analyzer con `--precise` | Sì |
 | Go | `go.mod`, `go.sum` | Sì | Sintassi; type checker con `--precise` | Sì |
 | TypeScript e JavaScript | `package.json`, `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` | Sì | Sintassi; compilatore TypeScript con `--precise` | Sì |
 | C# (.NET e .NET Framework) | `*.csproj`, `packages.config`, `packages.lock.json`, `Directory.Packages.props` | Sì | Sintassi; compilatore C# con `--precise` | Sì |

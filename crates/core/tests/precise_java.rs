@@ -1410,8 +1410,14 @@ fn a_folder_of_go_and_java_is_linked_by_both_compilers() {
 #[test]
 fn a_folder_with_neither_go_nor_java_has_nothing_to_link() {
     let dir = tempfile::tempdir().unwrap();
-    write(dir.path(), "a.rs", "fn f() {}\n\nfn g() {\n    f();\n}\n");
+    // COBOL: calls read from the syntax, and no compiler.
+    write(
+        dir.path(),
+        "job.cbl",
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. JOB.\n       PROCEDURE DIVISION.\n       MAIN-PARA.\n           PERFORM WORK-PARA.\n           STOP RUN.\n       WORK-PARA.\n           DISPLAY 'X'.\n",
+    );
     let syntactic = scan_of(dir.path(), &CallLevel::Syntax);
+    assert!(!syntactic.calls.is_empty());
 
     let scan = scan_of(dir.path(), &precise());
 

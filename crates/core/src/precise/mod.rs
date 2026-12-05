@@ -38,6 +38,7 @@ mod java;
 mod parsers;
 mod process;
 mod python;
+mod rust;
 mod typescript;
 
 use std::collections::btree_map::Entry;
@@ -352,6 +353,9 @@ pub(crate) fn refine(
             );
         }
     }
+    if present(Format::Rust) {
+        refine_rust(root, files, resolver, programs, &mut run, &mut linked);
+    }
     if present(Format::Python) {
         refine_python(
             root,
@@ -418,6 +422,7 @@ pub(crate) fn refine(
             "python" => &[Format::Python],
             "sql" => &[Format::Sql],
             "powershell" => &[Format::PowerShell],
+            "rust" => &[Format::Rust],
             _ => &[Format::CSharp],
         });
     }
@@ -890,6 +895,76 @@ fn refine_python(
         let failed: BTreeSet<String> = answer.failed.into_iter().chain(answer.left_out).collect();
         run.modules
             .push(module(true, answer.files, failed.into_iter().collect()));
+    }
+}
+
+/// Asks rust-analyzer about the Rust workspaces of `root`, all read
+/// together.
+fn refine_rust(
+    root: &Path,
+    files: &[DiscoveredFile],
+    resolver: &Resolver,
+    programs: &[PathBuf],
+    run: &mut PreciseRun,
+    linked: &mut Linked,
+) {
+    run.languages.push("rust".to_string());
+    let workspaces = rust::workspaces(root, files);
+    if workspaces.is_empty() {
+        linked.warnings.push(
+            "precise call graph: Rust files found and no Cargo.toml; Rust calls are linked from \
+             the syntax only"
+                .to_string(),
+        );
+        run.toolchains.push(PreciseToolchain {
+            language: "rust".to_string(),
+            version: None,
+            platform: None,
+            edges: 0,
+        });
+        return;
+    }
+    let checked = rust::check(root, files, resolver, &workspaces, programs);
+    linked.warnings.extend(checked.warnings);
+    run.toolchains.push(PreciseToolchain {
+        language: "rust".to_string(),
+        version: checked.version,
+        platform: None,
+        edges: 0,
+    });
+    let module =
+        |workspace: &rust::Workspace, checked: bool, packages: usize, failed: Vec<String>| {
+            PreciseModule {
+                language: "rust".to_string(),
+                directory: workspace.directory.clone(),
+                module: "Cargo.toml".to_string(),
+                checked,
+                packages,
+                failed_packages: failed,
+            }
+        };
+    let Some(answer) = checked.answer else {
+        run.modules.extend(
+            workspaces
+                .iter()
+                .map(|workspace| module(workspace, false, 0, Vec::new())),
+        );
+        return;
+    };
+    // After the runs of the other languages: one of its own, as every
+    // workspace is read together.
+    let unit = linked.read.values().copied().max().unwrap_or(0) + 1;
+    link(
+        &[Format::Rust],
+        unit,
+        &answer.edges,
+        &answer.functions,
+        resolver,
+        linked,
+    );
+    for (workspace, said) in workspaces.iter().zip(answer.workspaces) {
+        run.modules
+            .push(module(workspace, true, said.files, said.failed));
     }
 }
 

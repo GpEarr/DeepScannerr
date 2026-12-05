@@ -896,8 +896,9 @@ fn catalog(files: &[PathBuf]) -> Result<Catalog, String> {
 /// names or of `PATH`, those of JavaScript and TypeScript by the
 /// TypeScript compiler, which runs the `node` of `PATH` on the `typescript`
 /// package `DEEPSCANNERR_TYPESCRIPT` names or the one installed beside that
-/// `node`, and those of Python by mypy, which runs the `python3` or
-/// `python` of `PATH` with the mypy package of the directory
+/// `node`, those of Rust by the rust-analyzer of the toolchain of the
+/// `rustc` of `PATH`, and those of Python by mypy, which runs the
+/// `python3` or `python` of `PATH` with the mypy package of the directory
 /// `DEEPSCANNERR_MYPY` names or the one installed for that python: only
 /// the option `--precise` asks for it.
 fn run_scan(path: &Path, rules: &[PathBuf], no_cache: bool, precise: bool) -> Result<Scan, String> {
@@ -1184,8 +1185,8 @@ fn print_symbols(result: &Scan) {
     if let Some(run) = &result.precise {
         if run.toolchains.is_empty() {
             println!(
-                "  linked by a compiler: 0 (no Go, Java, C#, JavaScript, TypeScript or Python \
-                 files)"
+                "  linked by a compiler: 0 (no Go, Java, C#, JavaScript, TypeScript, Python or \
+                 Rust files)"
             );
         }
         for toolchain in &run.toolchains {
@@ -1218,6 +1219,7 @@ fn print_symbols(result: &Scan) {
                 "java" => ("the Java compiler", "Java projects"),
                 "javascript" => ("the TypeScript compiler", "JavaScript/TypeScript projects"),
                 "python" => ("mypy", "Python projects"),
+                "rust" => ("rust-analyzer", "Rust workspaces"),
                 _ => ("the C# compiler", "C# projects"),
             };
             println!(
@@ -1536,6 +1538,34 @@ fn print_diagnosis(diagnosis: &Diagnosis) {
                      npm, no node_modules, no plugin; it builds and runs nothing of the project \
                      and writes nothing in the directory. Calls on values with no type, and \
                      code that uses a package of node_modules, keep the links read from the \
+                     syntax.{state}"
+                );
+                continue;
+            }
+            if toolchain.language == "Rust" {
+                // Nothing is run here: whether the toolchain of the
+                // `rustc` in PATH has rust-analyzer is known only to a scan
+                // with --precise.
+                let state = match &toolchain.path {
+                    Some(_) => {
+                        " Whether the toolchain has rust-analyzer (rustup component add \
+                         rust-analyzer) is known only to a scan: doctor runs nothing."
+                    }
+                    None => {
+                        " No `cargo` is in PATH: --precise would leave the graph as it is and \
+                         warn."
+                    }
+                };
+                println!(
+                    "Precise call graph: with --precise (scan, report, flow, impact, serve) the \
+                     calls of Rust are also linked by rust-analyzer, through traits, generics, \
+                     macros and across the crates of a workspace. It runs the rust-analyzer of \
+                     the toolchain of the `rustc` found in PATH on a copy of the Rust files and \
+                     manifests, outside the directory, with cargo offline and the configuration \
+                     of the project set aside: no build script, no procedural macro, no check, \
+                     no wrapper; it builds and runs nothing of the project and writes nothing \
+                     in the directory. Calls into crates that are not in the local cache of \
+                     cargo, and code left out by #[cfg], keep the links read from the \
                      syntax.{state}"
                 );
                 continue;

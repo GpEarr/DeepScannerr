@@ -1397,7 +1397,8 @@ fn doctor_says_what_precise_uses_only_when_the_project_has_go() {
     let with_go = tempfile::tempdir().unwrap();
     fs::write(with_go.path().join("main.go"), "package main\n").unwrap();
     let without = tempfile::tempdir().unwrap();
-    fs::write(without.path().join("job.rs"), "fn main() {}\n").unwrap();
+    // COBOL: no compiler at the precise level.
+    fs::write(without.path().join("job.cbl"), "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. JOB.\n       PROCEDURE DIVISION.\n           STOP RUN.\n").unwrap();
     let nothing = tempfile::tempdir().unwrap();
     let doctor = |directory: &Path| {
         let output = Command::new(env!("CARGO_BIN_EXE_deepscannerr"))
@@ -1817,7 +1818,7 @@ fn scan_text_with_precise_says_how_many_calls_the_csharp_compiler_linked() {
 #[test]
 fn a_scan_with_precise_of_another_language_says_there_was_nothing_to_link() {
     let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join("job.rs"), "fn run() {}\n").unwrap();
+    fs::write(dir.path().join("job.cbl"), "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. JOB.\n       PROCEDURE DIVISION.\n           STOP RUN.\n").unwrap();
 
     let output = run(&[
         "scan",
@@ -1830,7 +1831,7 @@ fn a_scan_with_precise_of_another_language_says_there_was_nothing_to_link() {
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     assert!(
         text.contains(
-            "  linked by a compiler: 0 (no Go, Java, C#, JavaScript, TypeScript or Python files)\n"
+            "  linked by a compiler: 0 (no Go, Java, C#, JavaScript, TypeScript, Python or Rust files)\n"
         ),
         "{text}"
     );
