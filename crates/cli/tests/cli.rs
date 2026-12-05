@@ -2746,3 +2746,297 @@ fn k3_docplan_prints_what_to_document_from_the_bottom_up() {
         stderr(&unknown)
     );
 }
+
+const RATES: &str = "def vat(amount):\n    return amount * 0.22\n\n\n\
+                     def total(amount):\n    return amount + vat(amount)\n";
+
+/// A project with two annotations an agent wrote: a business rule resting
+/// on `vat` and a summary resting on `total`.
+fn annotated_project() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    fs::create_dir_all(dir.path().join("billing")).unwrap();
+    fs::write(dir.path().join("billing/rates.py"), RATES).unwrap();
+    fs::create_dir_all(dir.path().join(".deepscannerr")).unwrap();
+    let annotations = serde_json::json!({"annotations": [
+        {
+            "id": 1,
+            "kind": "business_rule",
+            "subject": {"symbol": "total", "file": "billing/rates.py", "line": 5},
+            "text": "VAT is 22%, added once by `total`.",
+            "author": "test-agent",
+            "origin": "generated",
+            "status": "proposed",
+            "unmatched": [],
+            "evidence": [{
+                "symbol": "vat",
+                "file": "billing/rates.py",
+                "lines": "1-2",
+                "sha256": "7951ea4c7d901f1d96c2663a700df3d7ce1386afc2580210490299f4be57fd8a",
+            }],
+        },
+        {
+            "id": 2,
+            "kind": "summary",
+            "subject": {"file": "billing/rates.py"},
+            "text": "Prices with taxes, through `round_cents`.",
+            "author": "test-agent",
+            "origin": "generated",
+            "status": "proposed",
+            "unmatched": ["round_cents"],
+            "evidence": [{
+                "symbol": "total",
+                "file": "billing/rates.py",
+                "lines": "5-6",
+                "sha256": "e12fab6a3da5cc4a39022eb765c4a88c98cb03ea0a45ef305615bd9b9a8b4a73",
+            }],
+        },
+    ]});
+    fs::write(
+        dir.path().join(".deepscannerr/annotations.json"),
+        serde_json::to_string_pretty(&annotations).unwrap(),
+    )
+    .unwrap();
+    dir
+}
+
+fn annotation_states(dir: &Path) -> Vec<String> {
+    let text = fs::read_to_string(dir.join(".deepscannerr/annotations.json")).unwrap();
+    let kept: serde_json::Value = serde_json::from_str(&text).unwrap();
+    kept["annotations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|annotation| {
+            let mut state = format!(
+                "{} {}",
+                annotation["id"],
+                annotation["status"].as_str().unwrap()
+            );
+            if let Some(reason) = annotation["reason"].as_str() {
+                state.push_str(&format!(" ({reason})"));
+            }
+            state
+        })
+        .collect()
+}
+
+#[test]
+fn k4_9_only_a_person_confirms_or_rejects_an_annotation_from_the_command_line() {
+    let dir = annotated_project();
+    let path = dir.path().to_str().unwrap();
+
+    // A rejection needs its reason.
+    let output = run(&["annotations", "reject", path, "2"]);
+    assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
+    let output = run(&[
+        "annotations",
+        "reject",
+        path,
+        "2",
+        "--reason",
+        "it does not round",
+    ]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(
+        annotation_states(dir.path()),
+        ["1 proposed", "2 rejected (it does not round)"]
+    );
+
+    // A number that is not there changes nothing.
+    let output = run(&["annotations", "confirm", path, "1", "3"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("no annotation 3"),
+        "{}",
+        stderr(&output)
+    );
+    assert_eq!(
+        annotation_states(dir.path()),
+        ["1 proposed", "2 rejected (it does not round)"]
+    );
+
+    // Confirmed after the code changed: it rests on the code as it is now.
+    fs::write(
+        dir.path().join("billing/rates.py"),
+        RATES.replace("0.22", "0.21"),
+    )
+    .unwrap();
+    let output = run(&["annotations", "confirm", path, "1"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(
+        annotation_states(dir.path()),
+        ["1 confirmed", "2 rejected (it does not round)"]
+    );
+    let text = fs::read_to_string(dir.path().join(".deepscannerr/annotations.json")).unwrap();
+    assert!(
+        text.contains("520088a6d36a5897de59822bdd0737b5bc696012f7b62df931ebca09a3d8c239"),
+        "{text}"
+    );
+}
+
+#[test]
+fn k4_12_the_report_shows_generated_knowledge_only_when_asked() {
+    let dir = annotated_project();
+    let path = dir.path().to_str().unwrap();
+    let file = dir.path().join(".deepscannerr/annotations.json");
+    assert_eq!(
+        run(&["annotations", "confirm", path, "1"]).status.code(),
+        Some(0)
+    );
+    let reject = [
+        "annotations",
+        "reject",
+        path,
+        "2",
+        "--reason",
+        "it does not round",
+    ];
+    assert_eq!(run(&reject).status.code(), Some(0));
+
+    // Without the option, byte for byte the report of the code alone.
+    let with_annotations = stdout(&run(&["report", path]));
+    let aside = tempfile::tempdir().unwrap();
+    fs::rename(&file, aside.path().join("annotations.json")).unwrap();
+    assert_eq!(stdout(&run(&["report", path])), with_annotations);
+    fs::rename(aside.path().join("annotations.json"), &file).unwrap();
+
+    let output = run(&["report", path, "--annotations"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let section = "\n## Generated knowledge\n\n\
+        Written by agents about the code and kept apart from the facts above: generated \
+        text, not part of the audit. Confirmed: a person checked it against the code. \
+        Proposed: nobody has yet. Stale: the code it rests on changed since.\n\n\
+        ### 1. Business rule: total (billing/rates.py:5)\n\n\
+        Status: confirmed. Author: test-agent.\n\n\
+        VAT is 22%, added once by \\`total\\`.\n\n\
+        Evidence: vat (billing/rates.py:1-2).\n";
+    assert_eq!(stdout(&output), format!("{with_annotations}{section}"));
+
+    // All of them, the rejected one with its reason.
+    let all = stdout(&run(&["report", path, "--annotations", "--all"]));
+    assert!(
+        all.ends_with(
+            "### 2. Summary: billing/rates.py\n\n\
+             Status: rejected (it does not round). Author: test-agent.\n\n\
+             Prices with taxes, through \\`round\\_cents\\`.\n\n\
+             Evidence: total (billing/rates.py:5-6).\n\n\
+             Names the project does not have: round\\_cents.\n"
+        ),
+        "{all}"
+    );
+
+    // The same in HTML and JSON.
+    let html = stdout(&run(&["report", path, "--annotations", "--format", "html"]));
+    assert!(html.contains("<h2 id=\"generated-knowledge\">Generated knowledge</h2>"));
+    assert!(html.contains("<p>VAT is 22%, added once by `total`.</p>"));
+    let json = stdout(&run(&["report", path, "--annotations", "--format", "json"]));
+    let json: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(json["generated_knowledge"][0]["id"], 1);
+    assert_eq!(json["generated_knowledge"].as_array().unwrap().len(), 1);
+
+    // The code changes: the rule is stale, and left out.
+    fs::write(
+        dir.path().join("billing/rates.py"),
+        RATES.replace("0.22", "0.21"),
+    )
+    .unwrap();
+    let stale = stdout(&run(&["report", path, "--annotations"]));
+    assert!(
+        stale.ends_with(
+            "## Generated knowledge\n\n\
+             Written by agents about the code and kept apart from the facts above: generated \
+             text, not part of the audit. Confirmed: a person checked it against the code. \
+             Proposed: nobody has yet. Stale: the code it rests on changed since.\n\n\
+             No annotation to show: --all shows the stale and rejected ones.\n"
+        ),
+        "{stale}"
+    );
+    assert_eq!(
+        annotation_states(dir.path()),
+        ["1 stale", "2 rejected (it does not round)"]
+    );
+}
+
+/// Adds to the annotations of `dir` a note on the folder and a glossary
+/// entry on `vat`.
+fn annotate_more(dir: &Path) {
+    let file = dir.join(".deepscannerr/annotations.json");
+    let mut kept: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+    let mut folder = kept["annotations"][1].clone();
+    folder["id"] = serde_json::json!(3);
+    folder["kind"] = serde_json::json!("note");
+    folder["subject"] = serde_json::json!({"folder": "billing"});
+    folder["text"] = serde_json::json!("Everything about prices.");
+    folder["unmatched"] = serde_json::json!([]);
+    let mut vat = kept["annotations"][0].clone();
+    vat["id"] = serde_json::json!(4);
+    vat["kind"] = serde_json::json!("glossary");
+    vat["subject"] = serde_json::json!({"symbol": "vat", "file": "billing/rates.py", "line": 1});
+    vat["text"] = serde_json::json!("VAT: value added tax.");
+    let list = kept["annotations"].as_array_mut().unwrap();
+    list.push(folder);
+    list.push(vat);
+    fs::write(&file, serde_json::to_string_pretty(&kept).unwrap()).unwrap();
+}
+
+#[test]
+fn k4_14_the_knowledge_base_is_exported_in_the_order_of_the_plan() {
+    let dir = annotated_project();
+    annotate_more(dir.path());
+    let path = dir.path().to_str().unwrap();
+
+    let output = run(&["annotations", "export", path]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let markdown = stdout(&output);
+    assert!(markdown.starts_with("# Knowledge base\n\n"), "{markdown}");
+    let headings = markdown
+        .lines()
+        .filter_map(|line| line.strip_prefix("## "))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        headings,
+        [
+            "4. Glossary: vat (billing/rates.py:1)",
+            "1. Business rule: total (billing/rates.py:5)",
+            "2. Summary: billing/rates.py",
+            "3. Note: folder billing",
+        ]
+    );
+
+    let output = run(&["annotations", "export", path, "--format", "json"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let ids = json["annotations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|annotation| annotation["id"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(ids, [4, 1, 2, 3]);
+
+    // The plan names what is already written about each entry.
+    let output = run(&["docplan", path, "--format", "json"]);
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let written = plan["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| {
+            format!(
+                "{} {}",
+                entry["name"].as_str().unwrap(),
+                entry["annotations"]
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        written,
+        [
+            "vat [4]",
+            "total [1]",
+            "billing/rates.py [2]",
+            "billing [3]"
+        ]
+    );
+}

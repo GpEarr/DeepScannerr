@@ -1387,7 +1387,11 @@ fn source_range(scan: &Scan, key: &SourceKey) -> Result<Excerpt, QueryError> {
 
 /// Why `file` cannot be read for an excerpt, when it cannot: it must be a
 /// file of the scan, inside `root`, reached without a link.
-fn readable(scan: &Scan, root: &Path, file: &str) -> Result<std::path::PathBuf, QueryError> {
+pub(crate) fn readable(
+    scan: &Scan,
+    root: &Path,
+    file: &str,
+) -> Result<std::path::PathBuf, QueryError> {
     let relative = Path::new(file);
     let plain = relative
         .components()

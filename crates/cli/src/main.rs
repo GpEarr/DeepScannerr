@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand, ValueEnum};
+use deepscannerr_core::annotations::{self, Annotation, Annotations, Decision};
 use deepscannerr_core::calls::Certainty;
 use deepscannerr_core::dependencies::Relation;
 use deepscannerr_core::diff::{self, Diff, Snapshot};
@@ -111,6 +112,16 @@ enum Command {
         /// `python3` or `python` found in PATH (see `scan --precise`)
         #[arg(long)]
         precise: bool,
+        /// End the report with what agents wrote about the code, in a
+        /// section of its own: those neither stale nor rejected
+        #[arg(long)]
+        annotations: bool,
+        /// With --annotations, also the stale and rejected ones
+        #[arg(long, requires = "annotations")]
+        all: bool,
+        /// Where the annotations are kept [default: <PATH>/.deepscannerr/annotations.json]
+        #[arg(long, value_name = "FILE", requires = "annotations")]
+        annotations_file: Option<PathBuf>,
     },
     /// Tell what is missing on this machine for a complete analysis; runs nothing
     Doctor {
@@ -152,6 +163,15 @@ enum Command {
         /// --precise`). Only this option turns it on: no client can
         #[arg(long)]
         precise: bool,
+        /// Offer the tools annotate and list_annotations: an agent records
+        /// what it writes about the code in <PATH>/.deepscannerr/annotations.json,
+        /// which the scan leaves out, and reads it back
+        #[arg(long)]
+        annotations: bool,
+        /// Keep the annotations in this file instead, outside the directory
+        /// served; with one directory only
+        #[arg(long, value_name = "FILE", requires = "annotations")]
+        annotations_file: Option<PathBuf>,
     },
     /// Tell what changed between two scans: packages, licences, external
     /// calls and binary files
@@ -269,6 +289,12 @@ enum Command {
         #[arg(long)]
         precise: bool,
     },
+    /// Review what agents wrote about the code (with `serve --annotations`),
+    /// and export it
+    Annotations {
+        #[command(subcommand)]
+        action: AnnotationsAction,
+    },
     /// Check the licences of the dependencies against a policy
     Check {
         /// Directory to check
@@ -283,6 +309,59 @@ enum Command {
         #[arg(long)]
         example: bool,
     },
+}
+
+#[derive(Subcommand)]
+enum AnnotationsAction {
+    /// Confirm annotations: you read them, checked them against the code
+    /// and agree
+    Confirm {
+        /// The directory the annotations are about
+        path: PathBuf,
+        /// The numbers of the annotations
+        #[arg(required = true)]
+        ids: Vec<u32>,
+        /// Where the annotations are kept [default: <PATH>/.deepscannerr/annotations.json]
+        #[arg(long, value_name = "FILE")]
+        annotations_file: Option<PathBuf>,
+    },
+    /// Reject annotations: no agent reads them again, and no report shows
+    /// them unless asked
+    Reject {
+        /// The directory the annotations are about
+        path: PathBuf,
+        /// The numbers of the annotations
+        #[arg(required = true)]
+        ids: Vec<u32>,
+        /// Why they are wrong
+        #[arg(long, required = true)]
+        reason: String,
+        /// Where the annotations are kept [default: <PATH>/.deepscannerr/annotations.json]
+        #[arg(long, value_name = "FILE")]
+        annotations_file: Option<PathBuf>,
+    },
+    /// Print the knowledge base: the annotations neither stale nor
+    /// rejected, in the order of `docplan`
+    Export {
+        /// The directory the annotations are about
+        path: PathBuf,
+        #[arg(long, value_enum, default_value_t = ExportFormat::Markdown)]
+        format: ExportFormat,
+        /// Also the stale and rejected ones
+        #[arg(long)]
+        all: bool,
+        /// Where the annotations are kept [default: <PATH>/.deepscannerr/annotations.json]
+        #[arg(long, value_name = "FILE")]
+        annotations_file: Option<PathBuf>,
+    },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum ExportFormat {
+    /// One section per annotation
+    Markdown,
+    /// The annotations as kept, as JSON
+    Json,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -366,6 +445,9 @@ fn main() -> ExitCode {
             rules,
             no_cache,
             precise,
+            annotations,
+            all,
+            annotations_file,
             ..
         } => {
             let path = path.expect("clap requires the path unless --schema is given");
@@ -374,7 +456,11 @@ fn main() -> ExitCode {
                 (None, Some(file)) => ReportTarget::File(format, file),
                 (None, None) => ReportTarget::Print(format),
             };
-            write_report(&path, target, &rules, no_cache, precise)
+            let knowledge = annotations.then_some(Knowledge {
+                file: annotations_file,
+                all,
+            });
+            write_report(&path, target, &rules, no_cache, precise, knowledge)
         }
         Command::Doctor { path, format } => diagnose(&path, format),
         Command::Serve {
@@ -385,6 +471,8 @@ fn main() -> ExitCode {
             rules,
             no_cache,
             precise,
+            annotations,
+            annotations_file,
         } => serve::run(&serve::Options {
             roots: paths,
             rules,
@@ -393,6 +481,8 @@ fn main() -> ExitCode {
             token_file,
             no_cache,
             precise,
+            annotations,
+            annotations_file,
         }),
         Command::Diff {
             old,
@@ -465,6 +555,59 @@ fn main() -> ExitCode {
             let options = docplan::PlanOptions { scope, budget };
             plan_command(&path, &options, format, &rules, no_cache, precise)
         }
+        Command::Annotations { action } => match action {
+            AnnotationsAction::Confirm {
+                path,
+                ids,
+                annotations_file,
+            } => review(&path, annotations_file.as_deref(), &ids, &Decision::Confirm),
+            AnnotationsAction::Reject {
+                path,
+                ids,
+                reason,
+                annotations_file,
+            } => review(
+                &path,
+                annotations_file.as_deref(),
+                &ids,
+                &Decision::Reject(reason),
+            ),
+            AnnotationsAction::Export {
+                path,
+                format,
+                all,
+                annotations_file,
+            } => export(&path, annotations_file, all, format),
+        },
+    }
+}
+
+/// The annotations of `path`, kept in `given` or in its default file, and
+/// that file.
+fn load_annotations(path: &Path, given: Option<&Path>) -> Result<(Annotations, PathBuf), String> {
+    let root = std::fs::canonicalize(path)
+        .ok()
+        .filter(|root| root.is_dir())
+        .ok_or_else(|| format!("{} is not a directory", path.display()))?;
+    let file = annotations::file(&root, given)?;
+    Ok((Annotations::load(&file)?, file))
+}
+
+/// Confirms or rejects annotations of `path`, once they are brought up to
+/// date with a scan of it.
+fn review(path: &Path, given: Option<&Path>, ids: &[u32], decision: &Decision) -> ExitCode {
+    let reviewed = load_annotations(path, given).and_then(|(mut kept, file)| {
+        let scan = run_scan(path, &[], false, false)?;
+        kept.refresh(&scan, path);
+        kept.review(&scan, path, ids, decision)?;
+        kept.save(&file)
+    });
+    match reviewed {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::from(EXIT_ERROR)
+        }
     }
 }
 
@@ -483,10 +626,19 @@ fn plan_command(
             return ExitCode::from(EXIT_ERROR);
         }
     };
-    let plan = match docplan::plan(&result, path, options) {
+    // What is already written about each entry, as kept: no scan has to
+    // bring it up to date for its numbers.
+    let planned = docplan::plan(&result, path, options)
+        .map_err(|error| error.0)
+        .and_then(|mut plan| {
+            let (kept, _) = load_annotations(path, None)?;
+            plan.attach(&kept);
+            Ok(plan)
+        });
+    let plan = match planned {
         Ok(plan) => plan,
         Err(error) => {
-            eprintln!("error: {}", error.0);
+            eprintln!("error: {error}");
             return ExitCode::from(EXIT_ERROR);
         }
     };
@@ -546,6 +698,11 @@ fn plan_text(plan: &docplan::Plan) -> String {
         }
         for call in &entry.external_calls {
             let _ = writeln!(text, "     external {call}");
+        }
+        if !entry.annotations.is_empty() {
+            let numbers = entry.annotations.iter().map(u32::to_string);
+            let numbers = numbers.collect::<Vec<_>>().join(", ");
+            let _ = writeln!(text, "     annotations {numbers}");
         }
     }
     text
@@ -776,36 +933,101 @@ enum ReportTarget {
     Directory(PathBuf),
 }
 
+/// Which annotations a report ends with.
+struct Knowledge {
+    /// Where they are kept, when not in the default file.
+    file: Option<PathBuf>,
+    /// Also the stale and rejected ones.
+    all: bool,
+}
+
+/// The annotations of `path` a report shows, brought up to date with
+/// `scan`, its scan; the file is written again when that changed them.
+fn knowledge_of(
+    path: &Path,
+    scan: &Scan,
+    knowledge: &Knowledge,
+) -> Result<Vec<Annotation>, String> {
+    let (mut kept, file) = load_annotations(path, knowledge.file.as_deref())?;
+    if kept.refresh(scan, path) {
+        kept.save(&file)?;
+    }
+    Ok(kept.shown(knowledge.all))
+}
+
+/// Prints the knowledge base of `path` in the order of its plan.
+fn export(path: &Path, file: Option<PathBuf>, all: bool, format: ExportFormat) -> ExitCode {
+    let exported = run_scan(path, &[], false, false).and_then(|scan| {
+        let mut shown = knowledge_of(path, &scan, &Knowledge { file, all })?;
+        let plan = docplan::plan(&scan, path, &docplan::PlanOptions::default())
+            .map_err(|error| error.0)?;
+        plan.order(&mut shown);
+        Ok(match format {
+            ExportFormat::Markdown => report::knowledge_markdown(&shown),
+            ExportFormat::Json => {
+                let document = serde_json::json!({
+                    "notice": annotations::NOTICE,
+                    "annotations": shown,
+                });
+                let mut text = serde_json::to_string_pretty(&document).expect("JSON serialises");
+                text.push('\n');
+                text
+            }
+        })
+    });
+    match exported {
+        Ok(text) => {
+            print!("{text}");
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::from(EXIT_ERROR)
+        }
+    }
+}
+
 fn write_report(
     path: &Path,
     target: ReportTarget,
     rules: &[PathBuf],
     no_cache: bool,
     precise: bool,
+    knowledge: Option<Knowledge>,
 ) -> ExitCode {
-    let result = match run_scan(path, rules, no_cache, precise) {
-        Ok(result) => result,
+    let scanned = run_scan(path, rules, no_cache, precise).and_then(|result| {
+        let shown = match &knowledge {
+            Some(knowledge) => Some(knowledge_of(path, &result, knowledge)?),
+            None => None,
+        };
+        Ok((result, shown))
+    });
+    let (result, shown) = match scanned {
+        Ok(scanned) => scanned,
         Err(error) => {
             eprintln!("error: {error}");
             return ExitCode::from(EXIT_ERROR);
         }
     };
+    let shown = shown.as_deref();
     let written = match &target {
         ReportTarget::Print(format) => {
-            print!("{}", render(&result, *format));
+            print!("{}", render(&result, *format, shown));
             Ok(())
         }
         ReportTarget::File(format, file) => {
-            { deepscannerr_core::output::replace(file, render(&result, *format).as_bytes()) }
+            { deepscannerr_core::output::replace(file, render(&result, *format, shown).as_bytes()) }
                 .map_err(|error| format!("cannot write {}: {error}", file.display()))
         }
-        ReportTarget::Directory(directory) => reports::write_directory(&result, path, directory)
-            .map(|written| {
-                for file in written {
-                    println!("{}", file.display());
-                }
-            })
-            .map_err(|error| format!("cannot write to {}: {error}", directory.display())),
+        ReportTarget::Directory(directory) => {
+            reports::write_directory(&result, path, directory, shown)
+                .map(|written| {
+                    for file in written {
+                        println!("{}", file.display());
+                    }
+                })
+                .map_err(|error| format!("cannot write to {}: {error}", directory.display()))
+        }
     };
     if let Err(error) = written {
         eprintln!("error: {error}");

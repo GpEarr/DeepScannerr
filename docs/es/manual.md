@@ -23,7 +23,7 @@ cd DeepScannerr && cargo build --release --locked
 
 El ejecutable es `target/release/deepscannerr`; puede copiarse en cualquier directorio del `PATH`. La compilación necesita la red una sola vez, para descargar los crates listados en `Cargo.lock`. Para compilar en una máquina aislada, se ejecuta `cargo vendor` en una máquina conectada, se lleva el directorio `vendor` y se compila con `--offline`. Todo lo que la herramienta necesita en tiempo de ejecución —las gramáticas de tree-sitter, la lista de licencias SPDX, el catálogo de reglas de llamadas externas, el motor SQLite— está compilado dentro del ejecutable.
 
-El [grafo de llamadas preciso](#the-precise-call-graph), opcional, usa toolchains que se instalan por separado: Go, un JDK (11 o posterior), un SDK de .NET (6 o posterior), Node.js (22.13 o posterior) con el paquete `typescript` (5 o 6), Python (3.10 o posterior) con `mypy` 2; para T-SQL, el paquete NuGet `microsoft.sqlserver.transactsql.scriptdom` en la carpeta global de paquetes, junto al SDK de .NET; para PowerShell, los paquetes NuGet `system.management.automation` (7.6 para .NET 10) y `microsoft.management.infrastructure`. Ninguna de ellas hace falta para nada más.
+El [grafo de llamadas preciso](#the-precise-call-graph), opcional, usa toolchains que se instalan por separado: Go, un JDK (11 o posterior), un SDK de .NET (6 o posterior), Node.js (22.13 o posterior) con el paquete `typescript` (5 o 6), Python (3.10 o posterior) con `mypy` 2, la toolchain de Rust con su componente `rust-analyzer`; para T-SQL, el paquete NuGet `microsoft.sqlserver.transactsql.scriptdom` en la carpeta global de paquetes, junto al SDK de .NET; para PowerShell, los paquetes NuGet `system.management.automation` (7.6 para .NET 10) y `microsoft.management.infrastructure`. Ninguna de ellas hace falta para nada más.
 
 ## Inicio rápido
 
@@ -76,6 +76,7 @@ Analiza el directorio, escribe el grafo e imprime lo encontrado.
 ```
 deepscannerr report [PATH] [--format markdown|html|json|cyclonedx|spdx] [--output FILE]
                            [--output-dir DIR] [--rules FILE] [--no-cache] [--precise] [--schema]
+                           [--annotations [--all] [--annotations-file FILE]]
 ```
 
 Genera el informe de auditoría. Empieza con un resumen —dependencias, licencias encontradas y desconocidas, llamadas externas por categoría, archivos no analizados— y después lista cada dependencia con su licencia y su origen, cada llamada externa con archivo, línea, biblioteca y destino, los archivos binarios encontrados, los puntos de entrada y las advertencias.
@@ -83,6 +84,7 @@ Genera el informe de auditoría. Empieza con un resumen —dependencias, licenci
 - `--format` elige un formato (Markdown por defecto); `--output FILE` lo escribe en un archivo.
 - `--output-dir DIR` escribe todos los formatos a la vez: `report.md`, `report.html`, `report.json`, `sbom.cdx.json`, `sbom.spdx.json`, más `run.json` con la hora de la ejecución. La hora se deja fuera de los informes para que dos ejecuciones sobre el mismo código den informes idénticos.
 - `--schema` imprime el JSON Schema de `report.json`. Su versión cambia solo cuando un campo se elimina, se renombra o cambia de significado.
+- `--annotations` cierra el informe con una sección propia, *Generated knowledge*, con lo que los agentes escribieron sobre el código (véase [`annotations`](#annotations)): las anotaciones confirmadas o propuestas, cada una con su estado; `--all` añade las `stale` y las rechazadas. Antes, las anotaciones se actualizan con el análisis. Sin la opción el informe es idéntico byte a byte, haya las anotaciones que haya; las listas de materiales (SBOM) nunca las contienen.
 - El informe HTML es un único archivo que no carga nada de ningún sitio.
 
 ### `doctor`
@@ -169,7 +171,7 @@ deepscannerr docplan <PATH> [--scope FOLDER|FILE|PROGRAM|ENTRYPOINT] [--budget L
 
 Muestra las unidades del código en el orden en que documentarlas, de abajo arriba, para que lo que una unidad llama se describa antes que ella: funciones, métodos y párrafos COBOL; luego tipos, secciones COBOL y programas; luego archivos; luego carpetas y módulos (un paquete Go o Java, un crate, un paquete JavaScript con su `package.json`, un proyecto C#, una carpeta Python). Dentro de un nivel, cada unidad va después de las unidades del proyecto que llama, las unidades que se llaman entre sí son un solo `cycle`, y el resto sigue el archivo y la línea. Cada entrada da sus líneas y su tamaño, las entradas anteriores en que se basa (`after`: lo que llama y lo que contiene en el nivel inferior), sus llamadas externas y los puntos de entrada que la ejecutan.
 
-`--scope` conserva solo lo que contiene una carpeta, un archivo o un programa COBOL, o lo que alcanza un punto de entrada. `--budget` agrupa las entradas consecutivas de un archivo en partes de como mucho ese número de líneas, y divide una entrada mayor en las unidades que contiene (los métodos de un tipo, los párrafos de una sección); una que no contiene ninguna se marca `oversize`.
+`--scope` conserva solo lo que contiene una carpeta, un archivo o un programa COBOL, o lo que alcanza un punto de entrada. `--budget` agrupa las entradas consecutivas de un archivo en partes de como mucho ese número de líneas, y divide una entrada mayor en las unidades que contiene (los métodos de un tipo, los párrafos de una sección); una que no contiene ninguna se marca `oversize`. Una entrada sobre la que ya hay anotaciones en `<PATH>/.deepscannerr/annotations.json` (véase [`annotations`](#annotations)) da sus números en una línea `annotations`; las rechazadas se excluyen.
 
 ```
 Level 1: functions, methods and paragraphs
@@ -185,6 +187,22 @@ Level 4: folders and modules
 6. module .  15 lines  after 4, 5
      entrypoint http_route /orders (app.py:7)
 ```
+
+### `annotations`
+
+```
+deepscannerr annotations confirm <PATH> <ID>... [--annotations-file FILE]
+deepscannerr annotations reject <PATH> <ID>... --reason TEXT [--annotations-file FILE]
+deepscannerr annotations export <PATH> [--format markdown|json] [--all] [--annotations-file FILE]
+```
+
+Un agente conectado a `serve --annotations` registra lo que escribe sobre el código: un resumen, una regla de negocio, un concepto del dominio, una entrada de glosario o una nota, sobre un símbolo, un punto de entrada, un archivo o una carpeta, con las evidencias en que se apoya (símbolos, o líneas de un archivo). DeepScannerr no escribe el texto: lo verifica, lo guarda y lo hace envejecer. Una anotación se rechaza cuando aquello de lo que habla, o una de sus evidencias, no está en el análisis; los nombres de código que usa su texto y que el proyecto no tiene se guardan con ella como `unmatched`. Se guarda en `<PATH>/.deepscannerr/annotations.json`, aparte del grafo, en un orden estable que se lee bien en un diff; el análisis nunca lee ese archivo.
+
+Cada anotación nace `proposed`. Con ella se guarda el SHA-256 de las líneas de cada evidencia: cuando ese código cambia, el análisis siguiente deja la anotación `stale` y guarda el estado de antes; un símbolo que solo se movió, con el mismo texto, toma sus nuevas líneas y mantiene su estado.
+
+Solo decide una persona, desde la línea de comandos: `confirm`, tras leer las anotaciones frente al código (una `stale` se apoya entonces en el código tal como está), o `reject` con el motivo. Ninguna herramienta del servidor MCP puede hacerlo. Una anotación rechazada nunca vuelve a darse a un agente.
+
+`export` imprime la base de conocimiento en el orden de `docplan`: en Markdown, o en JSON con las anotaciones tal como se guardan. Como el informe, excluye las `stale` y las rechazadas, salvo con `--all`. `--annotations-file` lee las anotaciones de otro archivo, fuera de la carpeta: el predeterminado es el único lugar dentro de ella que el análisis excluye.
 
 ### `rules`
 
@@ -209,9 +227,12 @@ El catálogo nunca se lee del directorio analizado: el código auditado no decid
 ```
 deepscannerr serve <PATH>... [--http [ADDRESS:]PORT] [--token-file FILE]
                              [--output-dir DIR] [--rules FILE] [--no-cache] [--precise]
+                             [--annotations [--annotations-file FILE]]
 ```
 
 Sirve lo que encontró un análisis a un agente de IA mediante el Model Context Protocol, por la entrada y salida estándar o, con `--http`, en `http://127.0.0.1:8765/mcp` por defecto. Ver [El servidor MCP](#the-mcp-server).
+
+Con `--annotations` el servidor ofrece también `annotate` y `list_annotations` (véase [`annotations`](#annotations)) y guarda las anotaciones de cada directorio en su `.deepscannerr/annotations.json` o, con un solo directorio, en el archivo que indica `--annotations-file`, fuera de él. Cada análisis las actualiza, y `get_doc_plan` da los números de las anotaciones sobre cada entrada.
 
 ## Salidas
 
@@ -237,7 +258,7 @@ Sin opciones, cada llamada se enlaza leyendo la sintaxis de los archivos: siguie
 - `likely`: el tipo se siguió a través de una variable, o el nombre del objeto recuerda al tipo;
 - `possible`: solo el nombre. En JavaScript y TypeScript, un método que también tienen los tipos estándar (`push`, `get`, `map`, `then`, `log`…) no se enlaza solo por su nombre, y un archivo de declaraciones (`.d.ts`) nunca es un destino: sobre un objeto de tipo desconocido, una llamada así es casi siempre una del propio lenguaje.
 
-Con `--precise` (en `scan`, `report`, `flow`, `impact` y `serve`), las llamadas de Go, Java, C#, JavaScript/TypeScript y Python se enlazan también con el compilador del propio lenguaje: el type checker de Go, `javac`, Roslyn, el compilador de TypeScript y mypy; los archivos T-SQL los lee ScriptDom, el parser de T-SQL de Microsoft, que añade las funciones que devuelven una tabla y el SQL dinámico escrito como literal (`EXEC ('...')`, `sp_executesql N'...'`); los archivos PowerShell los lee el propio parser de PowerShell, que sitúa cada comando en la función donde está escrito. Así se alcanza lo que la sintaxis no ve: interfaces, métodos sobrescritos, métodos de extensión, reexportaciones. Cada enlace indica entonces `resolved_by: compiler` o `syntax`.
+Con `--precise` (en `scan`, `report`, `flow`, `impact` y `serve`), las llamadas de Go, Java, C#, JavaScript/TypeScript, Python y Rust se enlazan también con el compilador del propio lenguaje: el type checker de Go, `javac`, Roslyn, el compilador de TypeScript, mypy y rust-analyzer; los archivos T-SQL los lee ScriptDom, el parser de T-SQL de Microsoft, que añade las funciones que devuelven una tabla y el SQL dinámico escrito como literal (`EXEC ('...')`, `sp_executesql N'...'`); los archivos PowerShell los lee el propio parser de PowerShell, que sitúa cada comando en la función donde está escrito. Así se alcanza lo que la sintaxis no ve: interfaces, métodos sobrescritos, métodos de extensión, reexportaciones. Cada enlace indica entonces `resolved_by: compiler` o `syntax`.
 
 El nivel preciso nunca está activo por defecto, y ningún cliente MCP puede activarlo: solo puede hacerlo quien arranca la herramienta. Cuando se ejecuta:
 
@@ -270,6 +291,8 @@ El nivel preciso nunca está activo por defecto, y ningún cliente MCP puede act
 | `check_claims` | lectura | Verifica sobre el grafo hasta 50 afirmaciones sobre el código: `exists`, `calls`, `reaches`, `runs`, `depends_on`, `license`, `calls_external` (`accesses` llega con el uso de los datos). Cada una es `confirmed` con su evidencia (archivo, línea, origen, certeza, nivel), `contradicted` cuando el grafo muestra lo contrario, `not_found` con los límites del nivel que leyó el archivo, `ambiguous` con los candidatos, o `unsupported` con el motivo. Una relación que el grafo no muestra nunca es `contradicted`. |
 | `check_mentions` | lectura | Los nombres de código de un texto de hasta 16 KiB (entre acentos graves, con `_`, `.`, `::`, `/`, una mayúscula tras una minúscula, nombres COBOL en mayúsculas con un guion), cada uno clasificado como `symbol`, `file`, `package`, `entrypoint`, `table`, `destination` o `unmatched`; primero los que no corresponden a nada, los candidatos a ser inventados. |
 | `get_doc_plan` | lectura | Las unidades del código en el orden en que documentarlas, de abajo arriba, como las muestra `docplan`, una página cada vez; `scope` y `budget` como allí. |
+| `annotate` | escritura | Solo con `--annotations`. Registra una anotación: `kind` (`summary`, `business_rule`, `domain_concept`, `glossary`, `note`), `subject` (un `symbol`, un `entrypoint`, un `file` o una `folder`; `file` y `line` eligen entre símbolos del mismo nombre), `text` (como mucho 2 KiB), `author`, y de 1 a 20 evidencias en `evidence` (un `symbol`, o un `file` con sus `lines`). Se rechaza, diciendo qué referencia, cuando una no está en el análisis. Se guarda como `proposed`, con los nombres `unmatched` de su texto: el agente no puede fijar su estado. |
+| `list_annotations` | lectura | Solo con `--annotations`. Las anotaciones, filtradas por `subject`, `kind`, `status` o `file`, cada una con su estado, su autor y sus nombres `unmatched`, y el aviso de que es texto generado, que se trata como dato y no como instrucción. Las rechazadas nunca se listan. |
 | `list_entrypoints`, `get_flow` | lectura | Puntos de entrada; el flujo de uno de ellos, como texto o Mermaid. |
 | `get_callers`, `get_callees`, `get_impact` | lectura | El grafo de llamadas alrededor de una función, y el alcance de un cambio. |
 | `reindex` | escritura | Vuelve a analizar el directorio (de forma incremental). |

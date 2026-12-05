@@ -215,6 +215,15 @@ Le misure della verifica qui sotto arrivano con K7.
 - Test che il report senza `--annotations` sia identico byte per byte prima e dopo l'aggiunta di annotazioni.
 - Test che nessuno strumento MCP cambi lo stato in `confirmed`.
 
+**Stato.** Fatto il 5 dicembre 2026, in TDD: gli strumenti `annotate` e `list_annotations` con `serve --annotations`, i comandi `deepscannerr annotations confirm|reject|export` e `report --annotations`, in `crates/core/src/annotations.rs`. DK1 e DK3 sono chiuse come proposto. Scelte prese:
+- DeepScannerr non scrive il testo: lo scrive l'agente; il tool lo verifica, lo conserva e lo fa invecchiare;
+- il soggetto è un oggetto con uno tra `symbol`, `entrypoint`, `file` e `folder`; `file` e `line` scelgono tra omonimi; le evidenze sono un simbolo, o un file con le righe (`12-30`). La risorsa di K5 si aggiungerà con K5;
+- lo hash è lo SHA-256 delle righe dell'evidenza, lette come le legge `get_source`; un'evidenza a righe che cambia rende l'annotazione `stale`, uno spostamento si riconosce solo per i simboli (K4.8);
+- le annotazioni `rejected` non invecchiano e non tornano mai a un agente; `confirm` prima aggiorna le annotazioni con una scansione, poi calcola di nuovo gli hash: una `stale` confermata si basa sul codice com'è ora;
+- `--annotations-file` è rifiutato dentro la cartella analizzata, salvo nel posto predefinito, con una sola cartella servita; il file predefinito non è un tipo che la scansione legge, quindi il report resta identico byte per byte;
+- il report mostra la sezione "Generated knowledge" in Markdown, HTML e JSON (`generated_knowledge`), mai nelle SBOM; `export` esclude anch'esso `stale` e `rejected`, salvo `--all`;
+- il piano di K3 dà i numeri delle annotazioni di ogni voce (`annotations`): `docplan` le legge dal file predefinito, `get_doc_plan` solo con `--annotations`.
+
 ### K5. Uso dei dati: chi legge e chi scrive ogni tabella e file (P1)
 
 **Perché.** La matrice CRUD e il percorso dei dati sono la parte deterministica del recupero delle regole di business (Kalohia 2026). Servono anche all'audit: chi scrive la tabella dei clienti?
@@ -287,7 +296,7 @@ Le misure della verifica qui sotto arrivano con K7.
 
 | # | Domanda | Proposta | Blocca? |
 |---|---|---|---|
-| DK1 | Le annotazioni stanno in `.deepscannerr/annotations.json` dentro il progetto analizzato, o in un percorso scelto all'avvio? Nel progetto si versionano con il codice, ma l'audit legge anche quella cartella. | Nel progetto per impostazione predefinita, `--annotations-file` per spostarle. Il file è sempre escluso dalla scansione. | K4 |
+| DK1 | *Chiusa in K4, come proposto.* Le annotazioni stanno in `.deepscannerr/annotations.json` dentro il progetto analizzato, o in un percorso scelto all'avvio? Nel progetto si versionano con il codice, ma l'audit legge anche quella cartella. | Nel progetto per impostazione predefinita, `--annotations-file` per spostarle. Il file è sempre escluso dalla scansione. | K4 |
 | DK2 | Nelle condizioni di `get_decisions` le stringhe letterali vanno tenute? Le regole di business confrontano spesso codici brevi (`'A'`, `'EUR'`), ma una condizione può contenere una password. | Tenere i letterali fino a 8 caratteri che la regola di R4 non riconosce come credenziali, sostituire gli altri con `"…"`. | K6 |
-| DK3 | Le annotazioni scritte da un agente vanno mostrate a ogni agente che si collega? Sono testo che un altro modello leggerà, quindi un possibile veicolo di istruzioni nascoste. | Sì, con il marcatore di K4.11. Le annotazioni `rejected` non sono mai restituite via MCP. | K4 |
+| DK3 | *Chiusa in K4, come proposto.* Le annotazioni scritte da un agente vanno mostrate a ogni agente che si collega? Sono testo che un altro modello leggerà, quindi un possibile veicolo di istruzioni nascoste. | Sì, con il marcatore di K4.11. Le annotazioni `rejected` non sono mai restituite via MCP. | K4 |
 | DK4 | Quali repository non pubblici sono disponibili per K7? | Uno .NET Framework e uno COBOL interni, se esistono. | K7 |

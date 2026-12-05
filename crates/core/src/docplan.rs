@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::Scan;
+use crate::annotations::{Annotation, Annotations, Status, Subject};
 use crate::calls::Certainty;
 use crate::discovery::{FileKind, Format};
 use crate::external::Symbol;
@@ -61,8 +62,9 @@ pub struct Entry {
     pub external_calls: Vec<String>,
     /// The entrypoints that run it, or that are in it: kind, name, place.
     pub entrypoints: Vec<String>,
-    /// The annotations written about it (K4).
-    pub annotations: Vec<String>,
+    /// The numbers of the annotations written about it, but the rejected
+    /// ones (K4).
+    pub annotations: Vec<u32>,
     /// True when it is over the budget and holds no smaller unit to split
     /// it into.
     pub oversize: bool,
@@ -591,14 +593,105 @@ pub struct DocPlanKey {
     pub cursor: Option<String>,
 }
 
-/// One page of the plan, in its order (K3.10).
-pub fn doc_plan(scan: &Scan, root: &Path, key: &DocPlanKey) -> Result<Value, QueryError> {
+/// One page of the plan, in its order (K3.10), each entry with the
+/// numbers of the `annotations` about it, when they are given.
+pub fn doc_plan(
+    scan: &Scan,
+    root: &Path,
+    key: &DocPlanKey,
+    annotations: Option<&Annotations>,
+) -> Result<Value, QueryError> {
     let options = PlanOptions {
         scope: key.scope.clone(),
         budget: key.budget,
     };
-    let plan = plan(scan, root, &options)?;
+    let mut plan = plan(scan, root, &options)?;
+    if let Some(annotations) = annotations {
+        plan.attach(annotations);
+    }
     query::page(&plan.entries, key.limit, key.cursor.as_deref())
+}
+
+impl Plan {
+    /// The index of the entry `subject` is about: for a symbol, the
+    /// smallest entry declared at its place; for an entrypoint, the
+    /// smallest entry it runs; for a file, its entry; for a folder, its
+    /// module, or else the first module with a file in it.
+    pub fn entry_of(&self, subject: &Subject) -> Option<usize> {
+        let find = |fits: &dyn Fn(&Entry) -> bool| self.entries.iter().position(fits);
+        match subject {
+            Subject {
+                symbol: Some(_),
+                file: Some(file),
+                line: Some(line),
+                ..
+            } => find(&|entry| {
+                entry.level <= 2
+                    && entry
+                        .places
+                        .iter()
+                        .any(|(place, at)| place == file && at == line)
+            }),
+            Subject {
+                entrypoint: Some(_),
+                file: Some(file),
+                line: Some(line),
+                ..
+            } => {
+                let place = format!("({file}:{line})");
+                find(&|entry| {
+                    entry.level <= 2
+                        && entry
+                            .entrypoints
+                            .iter()
+                            .any(|entrypoint| entrypoint.ends_with(&place))
+                })
+            }
+            Subject {
+                folder: Some(folder),
+                ..
+            } => find(&|entry| entry.level == 4 && entry.name == *folder).or_else(|| {
+                find(&|entry| {
+                    entry.level == 4 && entry.files.iter().any(|file| query::under(file, folder))
+                })
+            }),
+            Subject {
+                file: Some(file),
+                symbol: None,
+                entrypoint: None,
+                ..
+            } => find(&|entry| entry.level == 3 && entry.name == *file),
+            _ => None,
+        }
+    }
+
+    /// Gives each entry the numbers of the annotations about it, but the
+    /// rejected ones (K3.7, K4).
+    pub fn attach(&mut self, annotations: &Annotations) {
+        for annotation in &annotations.annotations {
+            if annotation.status == Status::Rejected {
+                continue;
+            }
+            if let Some(index) = self.entry_of(&annotation.subject) {
+                self.entries[index].annotations.push(annotation.id);
+            }
+        }
+        for entry in &mut self.entries {
+            entry.annotations.sort_unstable();
+        }
+    }
+
+    /// `annotations` in the order of the plan (K4.14): those about an
+    /// earlier entry first, and those about no entry last, each group by
+    /// number.
+    pub fn order(&self, annotations: &mut [Annotation]) {
+        annotations.sort_by_key(|annotation| {
+            (
+                self.entry_of(&annotation.subject).unwrap_or(usize::MAX),
+                annotation.id,
+            )
+        });
+    }
 }
 
 /// The plan of `scan`, whose files are in `root`.
