@@ -379,7 +379,7 @@ Al 5 dicembre 2026.
 - S9: `.github/workflows/verify.yml`, con ogni action fissata a un commit. Il job `full` installa le toolchain del livello preciso, cargo-deny e gitleaks (con il controllo del checksum) ed esegue `cargo xtask verify --full --commit $GITHUB_SHA --base <commit precedente>`. `--base` è un'aggiunta a S1.1: nella CI ogni commit è già su un riferimento remoto, quindi senza il commit precedente la ricerca dei segreti non avrebbe nulla da leggere. Il job `s3` esegue formattazione, Clippy e test su Windows e macOS. Il job `codeql` analizza Rust, C#, Java, JavaScript e TypeScript e Python senza compilazione e carica i risultati su GitHub (S9.2).
 - Test della pipeline (9.6), in `xtask/tests/verify.rs` con repository git temporanei: S1.2 nei due versi, S1.5 e S1.6, i quattro codici di S1.8, S1.9 con S3.4 e S3.5, S1.10 e S1.11, S2.3-S2.5, S2.6, S5.2. Altri 13 test unitari in `xtask/src`.
 
-**Misure (S2.7, DV2).** Su un MacBook ARM, con le toolchain del livello preciso: livello rapido con la cartella di compilazione vuota 95 s, livello completo subito dopo 97 s, di cui 84 s di test. Senza CodeQL, fuzzing e copertura, che non ci sono ancora.
+**Misure (S2.7, DV2).** Su un MacBook ARM, con le toolchain del livello preciso: livello rapido con la cartella di compilazione vuota 95 s; livello completo a cache calda 70 s, di cui 65 s di test (665). Un push di un commit già verificato riusa il risultato senza ripetere nulla. Entrambi i livelli stanno quindi nei tempi di S2.7. Senza CodeQL, fuzzing e copertura, che non ci sono ancora.
 
 **Non ancora fatto.**
 
