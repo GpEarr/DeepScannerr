@@ -254,6 +254,7 @@ fn every_tool_is_described_for_an_agent() {
             "get_callers",
             "get_callees",
             "get_impact",
+            "get_source",
             "get_file_summary",
             "reindex",
             "generate_report",
@@ -490,6 +491,7 @@ fn no_answer_shows_a_secret() {
     for (tool, arguments) in [
         ("list_external_calls", json!({})),
         ("get_file_summary", json!({"path": ".env"})),
+        ("get_source", json!({"path": ".env"})),
         ("scan_status", json!({})),
     ] {
         let answer = session.call(tool, arguments).unwrap().to_string();
@@ -1474,4 +1476,151 @@ fn a_server_started_with_precise_links_the_calls_with_the_typescript_compiler() 
     assert!(text.contains("main"), "{text}");
     let status = session.call("scan_status", json!({})).unwrap();
     assert_eq!(status["roots"][0]["summary"]["calls_from_compiler"], 18);
+}
+
+#[test]
+fn k1_get_source_shows_a_symbol_or_lines_with_their_numbers_and_the_hash() {
+    let project = tempfile::tempdir().unwrap();
+    write_project(project.path());
+    fs::create_dir_all(project.path().join("lib")).unwrap();
+    fs::write(
+        project.path().join("lib/other.py"),
+        "def load():\n    return 2\n\n\ndef save(value):\n    print(value)\n",
+    )
+    .unwrap();
+    let mut session = Session::start(&[path(&project)]);
+
+    // One name, two functions: the candidates, without text.
+    let several = session.call("get_source", json!({"name": "load"})).unwrap();
+    assert_eq!(several["total"], 2, "{several}");
+    assert!(several.get("text").is_none());
+    let files = several["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| format!("{}:{}", item["file"].as_str().unwrap(), item["line"]))
+        .collect::<Vec<_>>();
+    assert_eq!(files, ["app.py:3", "lib/other.py:1"]);
+
+    let one = session
+        .call("get_source", json!({"name": "load", "path": "lib"}))
+        .unwrap();
+    assert_eq!(one["file"], "lib/other.py");
+    assert_eq!(one["lines"], "1-2");
+    assert_eq!(one["text"], "1| def load():\n2|     return 2\n");
+    assert_eq!(one["symbol"]["name"], "load");
+    // The hash is that of the file read.
+    let bytes = fs::read(project.path().join("lib/other.py")).unwrap();
+    let hash = sha256_hex(&bytes);
+    assert_eq!(one["sha256"], hash);
+
+    let lines = session
+        .call(
+            "get_source",
+            json!({"path": "lib/other.py", "lines": "5-6"}),
+        )
+        .unwrap();
+    assert_eq!(lines["text"], "5| def save(value):\n6|     print(value)\n");
+    assert_eq!(lines["file_lines"], 6);
+    assert!(lines.get("next").is_none());
+
+    // The credential of a connection string is masked.
+    let env = session.call("get_source", json!({"path": ".env"})).unwrap();
+    assert_eq!(
+        env["text"],
+        "1| DSN=postgres://app:***@db.internal:5432/orders\n"
+    );
+
+    let error = session
+        .call("get_source", json!({"path": "lib/other.py", "lines": "9"}))
+        .unwrap_err();
+    assert!(error.contains("has 6 lines"), "{error}");
+    let error = session
+        .call("get_source", json!({"name": "missing"}))
+        .unwrap_err();
+    assert!(error.contains("no symbol named \"missing\""), "{error}");
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+#[test]
+fn k1_6_a_long_text_comes_a_page_at_a_time() {
+    let project = tempfile::tempdir().unwrap();
+    let body = (1..=400)
+        .map(|number| format!("    total = total + {number}  # a line of the long function\n"))
+        .collect::<String>();
+    fs::write(
+        project.path().join("long.py"),
+        format!("def long():\n    total = 0\n{body}    return total\n"),
+    )
+    .unwrap();
+    let mut session = Session::start(&[path(&project)]);
+
+    let first = session.call("get_source", json!({"name": "long"})).unwrap();
+    assert!(
+        first.to_string().len() <= 6 * 1024,
+        "{}",
+        first.to_string().len()
+    );
+    let shown = first["lines"].as_str().unwrap().to_string();
+    let next = first["next"].clone();
+    assert_eq!(next["path"], "long.py");
+    let (_, end) = shown.split_once('-').unwrap();
+    let end: u32 = end.parse().unwrap();
+    assert_eq!(next["lines"], format!("{}-403", end + 1));
+    // Asking for the rest gives the lines that follow.
+    let second = session.call("get_source", next).unwrap();
+    assert!(
+        second["text"]
+            .as_str()
+            .unwrap()
+            .starts_with(&format!("{}| ", end + 1)),
+        "{second}"
+    );
+}
+
+#[test]
+fn k1_4_files_outside_the_scan_are_refused_with_the_reason() {
+    let project = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    fs::write(outside.path().join("secret.py"), "KEY = 1\n").unwrap();
+    fs::write(project.path().join("app.py"), "def run():\n    pass\n").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(
+        outside.path().join("secret.py"),
+        project.path().join("linked.py"),
+    )
+    .unwrap();
+    fs::create_dir_all(project.path().join("node_modules/pkg")).unwrap();
+    fs::write(project.path().join("node_modules/pkg/index.js"), "x\n").unwrap();
+    let mut session = Session::start(&[path(&project)]);
+
+    for (wanted, reason) in [
+        ("../secret.py", "without `..`"),
+        ("/etc/passwd", "without `..`"),
+        ("node_modules/pkg/index.js", "not a file of the scan"),
+        ("nothing.py", "not a file of the scan"),
+    ] {
+        let error = session
+            .call("get_source", json!({"path": wanted}))
+            .unwrap_err();
+        assert!(error.contains(reason), "{wanted}: {error}");
+    }
+    #[cfg(unix)]
+    {
+        let error = session
+            .call("get_source", json!({"path": "linked.py"}))
+            .unwrap_err();
+        assert!(
+            error.contains("symbolic link") || error.contains("not a file of the scan"),
+            "{error}"
+        );
+        assert!(!error.contains("KEY"));
+    }
 }

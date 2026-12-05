@@ -388,6 +388,38 @@ pub fn definitions() -> Vec<Value> {
             &[],
         ),
         tool(
+            "get_source",
+            "Get source",
+            "The text of a symbol (a function, a method, a type, a COBOL paragraph, section or \
+             program), of the function an entrypoint runs, or of lines of a file, each line \
+             with its number, and the SHA-256 of the file read. Credentials are masked as in \
+             the destinations of external calls. A name several symbols have gives the list of \
+             them, without text. What does not fit a page is left out, and `next` gives the \
+             path and lines to ask for the rest. Only files of the scan are shown: not one left \
+             out, outside the directory or reached through a symbolic link.",
+            Effect::Reads,
+            false,
+            json!({
+                "name": text(
+                    "The name of a symbol, alone or with its type: run, Server.run, Server::run. \
+                     Give this, entrypoint, or path.",
+                ),
+                "entrypoint": text(
+                    "Part of the name of an entrypoint, as list_entrypoints gives it: the \
+                     function it runs is shown.",
+                ),
+                "path": text(
+                    "With name or entrypoint, a file or a directory to tell apart things of the \
+                     same name. Alone, the file to show, relative to the scanned directory.",
+                ),
+                "lines": text(
+                    "With path alone, the lines to show: 40, or 40-58. The whole file when not \
+                     given.",
+                ),
+            }),
+            &[],
+        ),
+        tool(
             "get_file_summary",
             "Get file summary",
             "What one file is and what was found in it: the symbols it declares, what it \

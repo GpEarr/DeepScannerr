@@ -240,6 +240,7 @@ Le niveau précis n'est jamais activé par défaut, et aucun client MCP ne peut 
 | `list_external_calls` | lecture | Appels externes, filtrés par catégorie, fichier ou bibliothèque. |
 | `list_binaries` | lecture | Fichiers compilés ou compressés trouvés dans le dépôt. |
 | `search_symbols`, `get_file_summary` | lecture | Symboles déclarés ; ce qu'un fichier déclare, importe et appelle. |
+| `get_source` | lecture | Le texte d'un symbole, de la fonction qu'un point d'entrée exécute ou de lignes d'un fichier, numérotées, avec le SHA-256 du fichier. Les identifiants sont masqués comme dans les destinations des appels externes, ce qui peut masquer aussi le côté droit d'une affectation à une variable nommée comme un identifiant. Seulement les fichiers de l'analyse, dans le dossier et non atteints par un lien symbolique. |
 | `list_entrypoints`, `get_flow` | lecture | Points d'entrée ; le flux de l'un d'eux, en texte ou en Mermaid. |
 | `get_callers`, `get_callees`, `get_impact` | lecture | Le graphe d'appels autour d'une fonction, et la portée d'une modification. |
 | `reindex` | écriture | Analyse de nouveau le répertoire (de façon incrémentale). |

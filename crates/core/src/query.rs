@@ -7,6 +7,7 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -1241,6 +1242,258 @@ pub fn file_summary(scan: &Scan, key: &FileKey) -> Result<Value, QueryError> {
         .filter_map(|warning| warning.message.strip_prefix(&prefix))
         .collect::<Vec<_>>();
     answer["warnings"] = json!(warnings);
+    Ok(answer)
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SourceKey {
+    /// A symbol, by its name, alone or with its type: a function, a
+    /// method, a type, a COBOL paragraph, section or program.
+    pub name: Option<String>,
+    /// Part of the name of an entrypoint: the function it runs is shown.
+    pub entrypoint: Option<String>,
+    /// With `name` or `entrypoint`, a file or a directory to tell apart
+    /// things of the same name. Alone, the file to show.
+    pub path: Option<String>,
+    /// With `path` alone, the lines to show: `40`, or `40-58`. The whole
+    /// file when absent.
+    pub lines: Option<String>,
+}
+
+/// What a question about source asks for.
+enum Excerpt {
+    /// The file, the first and the last line, and the symbol when one was
+    /// named.
+    Lines(String, u32, u32, Option<Value>),
+    /// The symbols a name fits, when it fits several.
+    Candidates(Value),
+}
+
+fn source_range(scan: &Scan, key: &SourceKey) -> Result<Excerpt, QueryError> {
+    let here = |file: &str| key.path.as_ref().is_none_or(|wanted| under(file, wanted));
+    match (&key.name, &key.entrypoint) {
+        (Some(_), Some(_)) => Err(QueryError(
+            "give `name` or `entrypoint`, not both".to_string(),
+        )),
+        (Some(wanted), None) => {
+            if key.lines.is_some() {
+                return Err(QueryError(
+                    "`lines` goes with `path` alone: a symbol is named, or the lines of a file are \
+                     given"
+                        .to_string(),
+                ));
+            }
+            let wanted = &*spelled(scan, wanted);
+            let plain = wanted.rsplit(['.', ':']).next().unwrap_or(wanted);
+            let mut found = scan
+                .symbols
+                .iter()
+                .filter(|symbol| symbol.name == plain && here(&symbol.file))
+                .map(|symbol| (symbol, impact::name(scan, symbol)))
+                .filter(|(_, name)| is_function(name, wanted))
+                .collect::<Vec<_>>();
+            // The same lines declared twice, as a type and its constructor
+            // can be, are one excerpt.
+            found.dedup_by(|(a, _), (b, _)| {
+                a.file == b.file && a.line == b.line && a.end_line == b.end_line
+            });
+            match found.as_slice() {
+                [] => Err(QueryError(format!(
+                    "no symbol named {wanted:?}{}: search_symbols finds the names the scan knows",
+                    key.path
+                        .as_ref()
+                        .map(|path| format!(" under {path:?}"))
+                        .unwrap_or_default()
+                ))),
+                [(symbol, name)] => Ok(Excerpt::Lines(
+                    symbol.file.clone(),
+                    symbol.line,
+                    symbol.end_line.max(symbol.line),
+                    Some(json!({"name": name, "kind": symbol.kind})),
+                )),
+                several => {
+                    let candidates = several
+                        .iter()
+                        .map(|(symbol, name)| {
+                            json!({
+                                "name": name,
+                                "kind": symbol.kind,
+                                "file": symbol.file,
+                                "line": symbol.line,
+                                "end_line": symbol.end_line.max(symbol.line),
+                            })
+                        })
+                        .collect::<Vec<_>>();
+                    let mut answer = page(&candidates, Some(MAX_LIMIT), None)?;
+                    answer["note"] = json!(format!(
+                        "{} symbols are named {wanted:?}: ask again with `path`, the file of the \
+                         one wanted",
+                        candidates.len()
+                    ));
+                    Ok(Excerpt::Candidates(answer))
+                }
+            }
+        }
+        (None, Some(_)) => {
+            if key.lines.is_some() {
+                return Err(QueryError(
+                    "`lines` goes with `path` alone, not with `entrypoint`".to_string(),
+                ));
+            }
+            let flow_key = FlowKey {
+                entrypoint: key.entrypoint.clone(),
+                path: key.path.clone(),
+                ..FlowKey::default()
+            };
+            let (flow, start) = flow_start(scan, &flow_key)?;
+            Ok(Excerpt::Lines(
+                flow.file.clone(),
+                flow.line,
+                flow.end_line.max(flow.line),
+                Some(json!({"name": start.function, "entrypoint": start.entrypoint})),
+            ))
+        }
+        (None, None) => {
+            let Some(path) = &key.path else {
+                return Err(QueryError(
+                    "give `name`, a symbol, `entrypoint`, part of the name of an entrypoint, or \
+                     `path`, a file, with `lines` for some of it"
+                        .to_string(),
+                ));
+            };
+            let (first, last) = match key.lines.as_deref() {
+                Some(text) => lines(text)?,
+                None => (1, u32::MAX),
+            };
+            Ok(Excerpt::Lines(
+                path.trim_start_matches("./").to_string(),
+                first,
+                last,
+                None,
+            ))
+        }
+    }
+}
+
+/// Why `file` cannot be read for an excerpt, when it cannot: it must be a
+/// file of the scan, inside `root`, reached without a link.
+fn readable(scan: &Scan, root: &Path, file: &str) -> Result<std::path::PathBuf, QueryError> {
+    let relative = Path::new(file);
+    let plain = relative
+        .components()
+        .all(|part| matches!(part, std::path::Component::Normal(_)));
+    if !plain || file.contains('\\') {
+        return Err(QueryError(format!(
+            "{file:?} is not a path of the scan: write it from the scanned directory, with / \
+             separators, without `..`"
+        )));
+    }
+    if let Some(skipped) = scan
+        .skipped_files
+        .iter()
+        .find(|skipped| skipped.file == file)
+    {
+        return Err(QueryError(format!(
+            "{file} is left out of the scan ({}): its text is not shown",
+            skipped.reason
+        )));
+    }
+    if !scan.files.iter().any(|found| found.path == file) {
+        return Err(QueryError(format!(
+            "{file} is not a file of the scan: excluded, not text the scan reads, or not there. \
+             search_symbols and get_file_summary give the paths it knows"
+        )));
+    }
+    let mut path = root.to_path_buf();
+    for part in relative.components() {
+        path.push(part);
+        let link = std::fs::symlink_metadata(&path).is_ok_and(|meta| meta.file_type().is_symlink());
+        if link {
+            return Err(QueryError(format!(
+                "{file} is reached through a symbolic link: its text is not shown"
+            )));
+        }
+    }
+    let inside = std::fs::canonicalize(&path)
+        .ok()
+        .zip(std::fs::canonicalize(root).ok())
+        .is_some_and(|(path, root)| path.starts_with(root));
+    if !inside {
+        return Err(QueryError(format!(
+            "{file} is not inside the scanned directory"
+        )));
+    }
+    Ok(path)
+}
+
+/// The text of a symbol, of the function an entrypoint runs, or of lines of
+/// a file, each line with its number and every credential masked as in the
+/// destinations of external calls. What does not fit a page is left for the
+/// next question, which the answer writes out.
+pub fn source(scan: &Scan, root: &Path, key: &SourceKey) -> Result<Value, QueryError> {
+    let (file, first, last, symbol) = match source_range(scan, key)? {
+        Excerpt::Lines(file, first, last, symbol) => (file, first, last, symbol),
+        Excerpt::Candidates(candidates) => return Ok(candidates),
+    };
+    let path = readable(scan, root, &file)?;
+    let bytes = std::fs::read(&path)
+        .map_err(|error| QueryError(format!("{file} cannot be read: {error}")))?;
+    let sha256 = crate::cache::hash(&bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
+    let text = String::from_utf8_lossy(&bytes);
+    let all = text.lines().collect::<Vec<_>>();
+    let count = all.len() as u32;
+    if first > count.max(1) {
+        return Err(QueryError(format!(
+            "{file} has {count} lines: line {first} is not one of them"
+        )));
+    }
+    let last = last.min(count.max(1));
+    // Room is left for what goes around the text.
+    let budget = MAX_PAGE_BYTES - 1024;
+    let mut shown = String::new();
+    let mut end = first - 1;
+    let mut cut_line = false;
+    for number in first..=last {
+        let line = all.get(number as usize - 1).copied().unwrap_or("");
+        let mut line = crate::external::redact::redact(line);
+        let numbered_len = |line: &str| format!("{number}| {line}\n").len();
+        if shown.len() + numbered_len(&line) > budget {
+            if !shown.is_empty() {
+                break;
+            }
+            // A line longer than a page is shown in part.
+            let room = budget.saturating_sub(numbered_len("") + 3);
+            let cut = (0..=room.min(line.len()))
+                .rev()
+                .find(|at| line.is_char_boundary(*at))
+                .unwrap_or(0);
+            line.truncate(cut);
+            line.push('…');
+            cut_line = true;
+        }
+        shown.push_str(&format!("{number}| {line}\n"));
+        end = number;
+    }
+    let mut answer = json!({
+        "file": file,
+        "lines": format!("{first}-{end}"),
+        "file_lines": count,
+        "sha256": sha256,
+        "text": shown,
+    });
+    if let Some(symbol) = symbol {
+        answer["symbol"] = symbol;
+    }
+    if cut_line {
+        answer["note"] = json!(format!("line {first} is longer than a page: it is cut"));
+    }
+    if end < last {
+        answer["next"] = json!({"path": file, "lines": format!("{}-{last}", end + 1)});
+    }
     Ok(answer)
 }
 

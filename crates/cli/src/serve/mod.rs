@@ -362,6 +362,11 @@ impl Service {
             "scan_status" => return self.status(arguments),
             "reindex" => return self.reindex(arguments),
             "generate_report" => return self.generate_report(arguments),
+            "get_source" => {
+                let root = self.root(&mut arguments)?;
+                let scan = root.scanned()?;
+                return Ok(query::source(&scan, &root.path, &filter(arguments)?)?);
+            }
             "list_dependencies"
             | "get_dependency"
             | "list_licenses"

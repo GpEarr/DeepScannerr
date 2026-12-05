@@ -240,6 +240,7 @@ Il livello preciso non è mai attivo per impostazione predefinita, e nessun clie
 | `list_external_calls` | lettura | Chiamate esterne, filtrate per categoria, file o libreria. |
 | `list_binaries` | lettura | File compilati o impacchettati trovati nel repository. |
 | `search_symbols`, `get_file_summary` | lettura | Simboli dichiarati; che cosa dichiara, importa e chiama un file. |
+| `get_source` | lettura | Il testo di un simbolo, della funzione che un entrypoint esegue o di righe di un file, numerate, con lo SHA-256 del file. Le credenziali sono oscurate come nelle destinazioni delle chiamate esterne, il che può nascondere anche il lato destro di un assegnamento a una variabile con il nome di una credenziale. Solo file della scansione, dentro la cartella e non raggiunti attraverso un collegamento simbolico. |
 | `list_entrypoints`, `get_flow` | lettura | Entrypoint; il flusso di uno di essi, come testo o Mermaid. |
 | `get_callers`, `get_callees`, `get_impact` | lettura | Il grafo delle chiamate attorno a una funzione, e la portata di una modifica. |
 | `reindex` | scrittura | Analizza di nuovo la cartella (in modo incrementale). |

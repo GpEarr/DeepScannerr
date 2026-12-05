@@ -240,6 +240,7 @@ El nivel preciso nunca está activo por defecto, y ningún cliente MCP puede act
 | `list_external_calls` | lectura | Llamadas externas, filtradas por categoría, archivo o biblioteca. |
 | `list_binaries` | lectura | Archivos compilados o empaquetados encontrados en el repositorio. |
 | `search_symbols`, `get_file_summary` | lectura | Símbolos declarados; lo que un archivo declara, importa y llama. |
+| `get_source` | lectura | El texto de un símbolo, de la función que ejecuta un punto de entrada o de líneas de un archivo, numeradas, con el SHA-256 del archivo. Las credenciales se ocultan como en los destinos de las llamadas externas, lo que también puede ocultar el lado derecho de una asignación a una variable con nombre de credencial. Solo archivos del análisis, dentro de la carpeta y no alcanzados por un enlace simbólico. |
 | `list_entrypoints`, `get_flow` | lectura | Puntos de entrada; el flujo de uno de ellos, como texto o Mermaid. |
 | `get_callers`, `get_callees`, `get_impact` | lectura | El grafo de llamadas alrededor de una función, y el alcance de un cambio. |
 | `reindex` | escritura | Vuelve a analizar el directorio (de forma incremental). |

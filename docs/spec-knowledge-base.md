@@ -82,6 +82,8 @@ Le attività si possono svolgere una alla volta e ciascuna è utilizzabile da so
 
 **Verifica.** Test sugli estratti per simbolo, per intervallo, per omonimi, per file esclusi, e su una credenziale scritta apposta in una stringa di connessione.
 
+**Stato.** Fatto il 5 dicembre 2026: lo strumento `get_source`, con gli argomenti `name`, `entrypoint`, `path` e `lines`. Gli omonimi si distinguono con `path`, come in `get_flow` e `get_impact` (K1.2 diceva `in`, che quegli strumenti non hanno). Un estratto è letto solo da un file della scansione, scritto senza `..`, non raggiunto attraverso un collegamento simbolico e dentro la cartella. Ogni riga passa per l'oscuramento di R4, che per prudenza nasconde anche il lato destro di un assegnamento a una variabile chiamata come una credenziale (`password = …`). Lo hash è lo SHA-256 del file letto al momento della domanda.
+
 ### K2. Verifica di ciò che l'agente afferma (P0)
 
 **Perché.** È la garanzia deterministica che la rassegna indica come mancante negli strumenti basati solo su LLM: l'LLM propone, il grafo controlla (IRIS 2025, ETF 2025). Il punto delicato è non spacciare per falso ciò che il grafo semplicemente non vede: il livello sintattico ha limiti noti.
