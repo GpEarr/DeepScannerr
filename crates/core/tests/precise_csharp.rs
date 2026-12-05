@@ -1921,12 +1921,13 @@ public static class Helper
 }
 
 /// A project that uses the shared framework of ASP.NET Core, itself or
-/// through a project it uses, or a package of `Microsoft.Extensions` that
-/// the shared framework also ships, is given its reference assemblies: a
-/// `using` of their namespaces is known, and an extension method of the
-/// project called in that file is linked. Without either, the namespace is
-/// unknown and the call is left to the syntax, since an extension method of
-/// that name might be in it.
+/// through a project it uses, or a package that the shared framework also
+/// ships, is given its reference assemblies: a `using` of their namespaces
+/// is known, and an extension method of the project called in that file is
+/// linked. Without either, the namespace is unknown and the call is left to
+/// the syntax, since an extension method of that name might be in it. The
+/// namespace is one of ASP.NET Core alone: some of `Microsoft.Extensions`
+/// are in the base framework of .NET 11.
 #[test]
 fn projects_that_use_asp_net_core_are_given_its_reference_assemblies() {
     if !have_sdk() {
@@ -1947,9 +1948,9 @@ fn projects_that_use_asp_net_core_are_given_its_reference_assemblies() {
     };
     let page = |space: &str, class: &str, uses: &str| {
         format!(
-            "using Microsoft.Extensions.Logging;\nusing {uses};\n\nnamespace {space};\n\n\
-             public class {class}\n{{\n    public int Show(ILogger log)\n    {{\n        \
-             log.LogInformation(\"shown\");\n        return \"a b\".Tally();\n    }}\n}}\n"
+            "using Microsoft.AspNetCore.Http;\nusing {uses};\n\nnamespace {space};\n\n\
+             public class {class}\n{{\n    public int Show(HttpContext context)\n    {{\n        \
+             return \"a b\".Tally();\n    }}\n}}\n"
         )
     };
     let dir = folder(&[
@@ -1966,7 +1967,7 @@ fn projects_that_use_asp_net_core_are_given_its_reference_assemblies() {
         (
             "Packaged/Packaged.csproj",
             &project(
-                "    <PackageReference Include=\"Microsoft.Extensions.Logging.Abstractions\" Version=\"8.0.0\" />\n",
+                "    <PackageReference Include=\"Microsoft.AspNetCore.Http.Abstractions\" Version=\"2.3.0\" />\n",
             ),
         ),
         ("Packaged/Words.cs", &words("Packaged")),
@@ -1981,11 +1982,11 @@ fn projects_that_use_asp_net_core_are_given_its_reference_assemblies() {
     let scan = scan_of(dir.path(), &precise());
     assert_eq!(
         from(&scan, "SitePage.Show"),
-        ["11 Words.Tally (Web/Words.cs:5) exact compiler"]
+        ["10 Words.Tally (Web/Words.cs:5) exact compiler"]
     );
     assert_eq!(
         from(&scan, "PackagedPage.Show"),
-        ["11 Words.Tally (Packaged/Words.cs:5) exact compiler"]
+        ["10 Words.Tally (Packaged/Words.cs:5) exact compiler"]
     );
     assert!(
         from(&scan, "PlainPage.Show")
