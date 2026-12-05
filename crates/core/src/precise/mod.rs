@@ -4,7 +4,8 @@
 //! the TypeScript compiler, run on Node.js, and those of Python by mypy,
 //! run on a Python installation, merged into the graph read from the
 //! syntax. The SQL files are read by ScriptDom, the T-SQL parser of
-//! Microsoft, run on the .NET installation of C# (`tsql`).
+//! Microsoft, and the PowerShell files by the parser of PowerShell, both
+//! run on the .NET installation of C# (`parsers`).
 //!
 //! A scan reaches this module only when the precise level is asked for
 //! ([`crate::CallLevel::Precise`]), and its `process` module is the only
@@ -34,9 +35,9 @@
 mod csharp;
 mod go;
 mod java;
+mod parsers;
 mod process;
 mod python;
-mod tsql;
 mod typescript;
 
 use std::collections::btree_map::Entry;
@@ -119,7 +120,7 @@ struct AnswerFunction {
 pub struct PreciseRun {
     /// The languages of the scanned directory whose calls a compiler
     /// links, sorted: `csharp`, `go`, `java`, `javascript` (JavaScript and
-    /// TypeScript together), `python`, `sql` (read by the T-SQL parser).
+    /// TypeScript together), `python`, `powershell` and `sql` (read by a parser).
     pub languages: Vec<String>,
     /// What linked the calls of each of them, in the same order.
     pub toolchains: Vec<PreciseToolchain>,
@@ -134,7 +135,7 @@ pub struct PreciseRun {
 /// The toolchain that linked the calls of one language.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PreciseToolchain {
-    /// `csharp`, `go`, `java`, `javascript`, `python` or `sql`.
+    /// `csharp`, `go`, `java`, `javascript`, `powershell`, `python` or `sql`.
     pub language: String,
     /// Its version, as it names itself (`go1.22.3`, `21.0.2+13`; for C#
     /// the SDK and the runtime it ran on, `10.0.400 (runtime 10.0.11)`;
@@ -338,8 +339,18 @@ pub(crate) fn refine(
             &mut linked,
         );
     }
-    if present(Format::Sql) {
-        refine_sql(root, files, resolver, toolchains, &mut run, &mut linked);
+    for language in [&parsers::TSQL, &parsers::POWERSHELL] {
+        if present(language.format) {
+            refine_parsed(
+                language,
+                root,
+                files,
+                resolver,
+                toolchains,
+                &mut run,
+                &mut linked,
+            );
+        }
     }
     if present(Format::Python) {
         refine_python(
@@ -406,6 +417,7 @@ pub(crate) fn refine(
             "javascript" => &SCRIPT_FORMATS,
             "python" => &[Format::Python],
             "sql" => &[Format::Sql],
+            "powershell" => &[Format::PowerShell],
             _ => &[Format::CSharp],
         });
     }
@@ -566,9 +578,10 @@ fn refine_java(
 
 /// Asks the C# compiler about the C# projects of `root`, those that use
 /// one another together.
-/// Asks the T-SQL parser about the SQL files of `root`, all read
+/// Asks the parser of `language` about its files in `root`, all read
 /// together.
-fn refine_sql(
+fn refine_parsed(
+    language: &parsers::Language,
     root: &Path,
     files: &[DiscoveredFile],
     resolver: &Resolver,
@@ -576,8 +589,9 @@ fn refine_sql(
     run: &mut PreciseRun,
     linked: &mut Linked,
 ) {
-    run.languages.push("sql".to_string());
-    let checked = tsql::check(
+    run.languages.push(language.name.to_string());
+    let checked = parsers::check(
+        language,
         root,
         files,
         resolver,
@@ -587,25 +601,26 @@ fn refine_sql(
     );
     linked.warnings.extend(checked.warnings);
     run.toolchains.push(PreciseToolchain {
-        language: "sql".to_string(),
+        language: language.name.to_string(),
         version: checked.version,
         platform: None,
         edges: 0,
     });
+    let module = |checked: bool, packages: usize, failed_packages: Vec<String>| PreciseModule {
+        language: language.name.to_string(),
+        directory: String::new(),
+        module: String::new(),
+        checked,
+        packages,
+        failed_packages,
+    };
     let Some(read) = checked.read else {
-        run.modules.push(PreciseModule {
-            language: "sql".to_string(),
-            directory: String::new(),
-            module: String::new(),
-            checked: false,
-            packages: 0,
-            failed_packages: Vec::new(),
-        });
+        run.modules.push(module(false, 0, Vec::new()));
         return;
     };
     let unit = linked.read.values().copied().max().unwrap_or(0) + 1;
     link(
-        &[Format::Sql],
+        &[language.format],
         unit,
         &read.edges,
         &read.functions,
@@ -613,23 +628,21 @@ fn refine_sql(
         linked,
     );
     if let Some((first, error)) = read.unread.first() {
-        let first = format!("{first} ({error})");
         linked.warnings.push(format!(
-            "precise call graph: {} of {} SQL files are not T-SQL the parser of Microsoft can \
-             read, the first {first}, as when a file is written for another database; their \
-             calls keep the links read from the syntax",
+            "precise call graph: {} of {} {} files {}, the first {first} ({error}), as when a \
+             file is written for another version or dialect; their calls keep the links read \
+             from the syntax",
             read.unread.len(),
-            read.files.len()
+            read.files.len(),
+            language.files,
+            language.unreadable,
         ));
     }
-    run.modules.push(PreciseModule {
-        language: "sql".to_string(),
-        directory: String::new(),
-        module: String::new(),
-        checked: true,
-        packages: read.files.len(),
-        failed_packages: read.unread.into_iter().map(|(file, _)| file).collect(),
-    });
+    run.modules.push(module(
+        true,
+        read.files.len(),
+        read.unread.into_iter().map(|(file, _)| file).collect(),
+    ));
 }
 
 fn refine_csharp(

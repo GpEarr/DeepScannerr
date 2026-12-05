@@ -2150,6 +2150,20 @@ impl<'a> Resolver<'a> {
             .collect()
     }
 
+    /// The PowerShell functions of the project a command written in
+    /// `file` names, in lower case, each with how sure the link is.
+    pub(crate) fn powershell_functions(
+        &self,
+        file: &str,
+        callee: &str,
+    ) -> Vec<(&'a Symbol, Certainty)> {
+        self.index
+            .powershell(file, callee)
+            .into_iter()
+            .map(|(index, certainty)| (&self.index.symbols[index], certainty))
+            .collect()
+    }
+
     /// The function declared at a line of a file.
     pub(crate) fn declared_at(&self, file: &str, line: u32) -> Option<&'a Symbol> {
         self.declared.get(&(file, line)).copied()

@@ -15,7 +15,7 @@
 // Output: {"parser": the class of the parser,
 //          "files": [{"read": whether the parser read it without error,
 //                     "error": the first error, when it did not,
-//                     "routines": [{"line", "end_line", "name"}],
+//                     "functions": [{"line", "end_line", "name"}],
 //                     "calls": [{"line", "caller_line", "name"}]}]}
 // in the order of `files.json`. A name is written in upper case, with its
 // schema when the file writes one (`DBO.SAVE`), and its database before
@@ -256,7 +256,7 @@ static class Program
                 {
                     output.WriteString("error", "line " + errors[0].Line + ": " + errors[0].Message);
                 }
-                output.WriteStartArray("routines");
+                output.WriteStartArray("functions");
                 foreach (Routine routine in collector.Routines)
                 {
                     output.WriteStartObject();

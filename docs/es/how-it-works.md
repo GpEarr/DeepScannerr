@@ -75,7 +75,7 @@ En un grafo de llamadas leído de la sintaxis no se ven las llamadas a través d
 
 ### 7. Grafo de llamadas — compiladores (`--precise`)
 
-Con `--precise`, un helper escrito para cada lenguaje (`precise/helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`, y `helper_tsql.cs` para T-SQL) se ejecuta dentro de la toolchain propia del lenguaje y pide a su compilador que vincule cada llamada:
+Con `--precise`, un helper escrito para cada lenguaje (`precise/helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`, `helper_tsql.cs` para T-SQL y `helper_powershell.cs` para PowerShell) se ejecuta dentro de la toolchain propia del lenguaje y pide a su compilador que vincule cada llamada:
 
 | Lenguaje | Compilador usado | Se inicia como |
 |---|---|---|
@@ -85,6 +85,7 @@ Con `--precise`, un helper escrito para cada lenguaje (`precise/helper.go`, `hel
 | JavaScript, TypeScript | el compilador de TypeScript | `node` bajo el modelo de permisos de Node.js, leyendo solo sus copias y el paquete `typescript` |
 | Python | mypy, usado como biblioteca | `python3` con un audit hook que detiene el helper si algo inicia un programa, escribe un archivo o abre uno fuera de sus copias |
 | T-SQL | ScriptDom, el parser de T-SQL de Microsoft (paquete NuGet `microsoft.sqlserver.transactsql.scriptdom`, de la carpeta global de paquetes): es un parser, no ejecuta nada y no llega a ninguna base de datos | `dotnet`, como para C# |
+| PowerShell | el parser de PowerShell (paquetes NuGet `system.management.automation` y `microsoft.management.infrastructure`, de la carpeta global de paquetes): solo lee y no abre ningún runspace | `dotnet`, como para C#; `using module`, `using assembly` y `configuration`, que harían que el parser cargara código, se neutralizan antes, y el helper se detiene si se carga un ensamblado de fuera del runtime o aparece un runspace |
 
 El helper lee copias de las fuentes colocadas en un directorio temporal, responde por la salida estándar y se detiene a los 300 segundos. La respuesta se fusiona con el grafo sintáctico: donde el compilador vinculó una llamada, su enlace sustituye al leído de la sintaxis e indica `resolved_by: compiler`; donde no pudo (un paquete que no está en la máquina, un valor sin tipo), se mantiene el enlace sintáctico y una advertencia indica cuánto quedó sin vincular.
 

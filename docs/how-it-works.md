@@ -75,7 +75,7 @@ In a call graph read from the syntax, calls through interfaces, callbacks, refle
 
 ### 7. Call graph — compilers (`--precise`)
 
-With `--precise`, a helper written for each language (`precise/helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`, and `helper_tsql.cs` for T-SQL) runs inside the language's own toolchain and asks its compiler to bind every call:
+With `--precise`, a helper written for each language (`precise/helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`, `helper_tsql.cs` for T-SQL and `helper_powershell.cs` for PowerShell) runs inside the language's own toolchain and asks its compiler to bind every call:
 
 | Language | Compiler used | Started as |
 |---|---|---|
@@ -85,6 +85,7 @@ With `--precise`, a helper written for each language (`precise/helper.go`, `help
 | JavaScript, TypeScript | the TypeScript compiler | `node` under the Node.js permission model, reading only its copies and the `typescript` package |
 | Python | mypy, used as a library | `python3` with an audit hook that stops the helper if anything starts a program, writes a file or opens one outside its copies |
 | T-SQL | ScriptDom, the T-SQL parser of Microsoft (NuGet package `microsoft.sqlserver.transactsql.scriptdom`, from the global packages folder): a parser, it runs nothing and reaches no database | `dotnet`, as for C# |
+| PowerShell | the parser of PowerShell (NuGet packages `system.management.automation` and `microsoft.management.infrastructure`, from the global packages folder): it only reads, and opens no runspace | `dotnet`, as for C#; `using module`, `using assembly` and `configuration`, which would make the parser load code, are neutralised first, and the helper stops if an assembly is loaded from outside the runtime or a runspace appears |
 
 The helper reads copies of the sources placed in a temporary directory, answers on standard output, and is stopped after 300 seconds. The answer is merged with the syntactic graph: where the compiler bound a call, its link replaces the one read from the syntax and says `resolved_by: compiler`; where it could not (a package that is not on the machine, a value with no type), the syntactic link stays and a warning says how much was left.
 

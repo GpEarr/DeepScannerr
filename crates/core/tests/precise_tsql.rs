@@ -196,11 +196,11 @@ fn without_scriptdom_the_calls_keep_the_links_read_from_the_syntax() {
     let warnings = precise_warnings(&scan);
     assert!(
         warnings.iter().any(|warning| warning.contains(
-            "the T-SQL parser of Microsoft (the NuGet package \
-             microsoft.sqlserver.transactsql.scriptdom) is not in the global packages folder \
-             of NuGet"
+            "the T-SQL parser of Microsoft needs the NuGet package \
+             microsoft.sqlserver.transactsql.scriptdom, for .NET"
         ) && warning
-            .ends_with("SQL calls are linked from the syntax only")),
+            .contains("which is not in the global packages folder of NuGet")
+            && warning.ends_with("SQL calls are linked from the syntax only")),
         "{warnings:?}"
     );
 }

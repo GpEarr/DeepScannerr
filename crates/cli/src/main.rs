@@ -851,13 +851,19 @@ fn print_symbols(result: &Scan) {
                 .filter(|module| module.language == toolchain.language)
                 .collect();
             let checked = modules.iter().filter(|module| module.checked).count();
-            // The SQL files are read together, as one.
-            if toolchain.language == "sql" {
+            // The SQL files are read together, as one; so are the
+            // PowerShell files.
+            let parser = match toolchain.language.as_str() {
+                "sql" => Some(("the T-SQL parser", "SQL")),
+                "powershell" => Some(("the PowerShell parser", "PowerShell")),
+                _ => None,
+            };
+            if let Some((by, of)) = parser {
                 let (given, unread) = modules.first().map_or((0, 0), |module| {
                     (module.packages, module.failed_packages.len())
                 });
                 println!(
-                    "  linked by the T-SQL parser: {} (SQL files read: {} of {given})",
+                    "  linked by {by}: {} ({of} files read: {} of {given})",
                     toolchain.edges,
                     given - unread
                 );

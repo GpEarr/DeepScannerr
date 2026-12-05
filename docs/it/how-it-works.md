@@ -75,7 +75,7 @@ In un grafo delle chiamate letto dalla sintassi non si vedono le chiamate attrav
 
 ### 7. Grafo delle chiamate: compilatori (`--precise`)
 
-Con `--precise`, un helper scritto per ogni linguaggio (`precise/helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`, e `helper_tsql.cs` per il T-SQL) gira dentro la toolchain del linguaggio stesso e chiede al suo compilatore di legare ogni chiamata:
+Con `--precise`, un helper scritto per ogni linguaggio (`precise/helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`, `helper_tsql.cs` per il T-SQL e `helper_powershell.cs` per PowerShell) gira dentro la toolchain del linguaggio stesso e chiede al suo compilatore di legare ogni chiamata:
 
 | Linguaggio | Compilatore usato | Avviato come |
 |---|---|---|
@@ -85,6 +85,7 @@ Con `--precise`, un helper scritto per ogni linguaggio (`precise/helper.go`, `he
 | JavaScript, TypeScript | il compilatore TypeScript | `node` sotto il modello di permessi di Node.js, che legge solo le sue copie e il pacchetto `typescript` |
 | Python | mypy, usato come libreria | `python3` con un audit hook che ferma l'helper se qualcosa avvia un programma, scrive un file o ne apre uno fuori dalle sue copie |
 | T-SQL | ScriptDom, il parser T-SQL di Microsoft (pacchetto NuGet `microsoft.sqlserver.transactsql.scriptdom`, dalla cartella globale dei pacchetti): è un parser, non esegue nulla e non raggiunge nessun database | `dotnet`, come per il C# |
+| PowerShell | il parser di PowerShell (pacchetti NuGet `system.management.automation` e `microsoft.management.infrastructure`, dalla cartella globale dei pacchetti): legge e basta, e non apre nessun runspace | `dotnet`, come per il C#; `using module`, `using assembly` e `configuration`, che farebbero caricare codice al parser, sono prima neutralizzati, e l'helper si ferma se un assembly è caricato da fuori dal runtime o se compare un runspace |
 
 L'helper legge copie dei sorgenti messe in una cartella temporanea, risponde sullo standard output ed è fermato dopo 300 secondi. La risposta è unita al grafo sintattico: dove il compilatore ha legato una chiamata, il suo collegamento sostituisce quello letto dalla sintassi e porta `resolved_by: compiler`; dove non ha potuto (un pacchetto che non è sulla macchina, un valore senza tipo), il collegamento sintattico resta e un avviso dice quanto ne è rimasto.
 

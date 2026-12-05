@@ -226,6 +226,8 @@ fn the_toolchain_of_each_language_is_looked_for_and_never_run() {
                 "python",
                 Some(programs.path().join("bin/python"))
             ),
+            // Read by the T-SQL parser, which runs on .NET.
+            ("SQL", 1, "dotnet", None),
         ]
     );
     assert_eq!(diagnosis.toolchains[1].install, "Node.js");

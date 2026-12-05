@@ -1,15 +1,17 @@
-//! The precise level for T-SQL: the SQL files read by the T-SQL parser of
-//! Microsoft (ScriptDom), in a helper run on the .NET installation the C#
-//! level uses. ScriptDom is a parser: it runs nothing and reaches no
-//! database. What it gives that the syntax does not is the whole grammar
-//! of T-SQL: where each routine ends, every call in it, and the calls in
-//! the text of dynamic SQL written as a literal (`EXEC ('...')`,
-//! `sp_executesql N'...'`). The routine a name stands for is found as at
-//! the syntactic level, by its schema and then by the directories.
+//! The precise level for the languages a parser of Microsoft reads, run in
+//! a helper on the .NET installation the C# level uses: T-SQL, read by
+//! ScriptDom, and PowerShell, read by the parser of PowerShell itself
+//! (`System.Management.Automation`). Each is a parser: it runs nothing,
+//! reaches no database and opens no runspace. What it gives that the
+//! syntax does not is the whole grammar of the language: where each
+//! function ends and every call in it; for T-SQL also the calls in the
+//! text of dynamic SQL written as a literal (`EXEC ('...')`,
+//! `sp_executesql N'...'`). The function a name stands for is found as at
+//! the syntactic level.
 //!
-//! ScriptDom is not part of the SDK: it is looked for among the packages
-//! of NuGet (`microsoft.sqlserver.transactsql.scriptdom`), and the files
-//! of the scanned directory are never used for it.
+//! Neither parser is part of the SDK: each is looked for among the
+//! packages of NuGet, and the files of the scanned directory are never
+//! used for it.
 
 use std::path::{Path, PathBuf};
 
@@ -19,11 +21,83 @@ use super::process::{Failure, TempDir, inside, run};
 use super::{AnswerEdge, AnswerFunction, EdgeKind, MAX_LIKELY_CANDIDATES, csharp};
 use crate::calls::{Certainty, Resolver};
 use crate::discovery::{DiscoveredFile, FileKind, Format};
+use crate::external::Symbol;
 
-const HELPER_NAME: &str = "DeepScannerrTSql";
-const HELPER: &str = include_str!("helper_tsql.cs");
-const PACKAGE: &str = "microsoft.sqlserver.transactsql.scriptdom";
-const LIBRARY: &str = "Microsoft.SqlServer.TransactSql.ScriptDom.dll";
+/// An assembly of a NuGet package: the package, the directory of its
+/// assemblies inside a version of it, and the assembly.
+#[derive(Clone, Copy)]
+struct Package {
+    name: &'static str,
+    directory: &'static str,
+    library: &'static str,
+}
+
+/// A language a parser of Microsoft reads.
+pub(super) struct Language {
+    pub format: Format,
+    /// How warnings name its files: `SQL`, `PowerShell`.
+    pub files: &'static str,
+    /// How warnings name the parser.
+    pub parser: &'static str,
+    /// How the version names it: `ScriptDom`.
+    pub shown: &'static str,
+    /// How `PreciseRun` names the language: `sql`, `powershell`.
+    pub name: &'static str,
+    /// What a file it cannot read is, for the warning.
+    pub unreadable: &'static str,
+    helper_name: &'static str,
+    helper: &'static str,
+    /// The NuGet package of the parser, and those it needs beside it.
+    package: Package,
+    companions: &'static [Package],
+    /// The functions of the project a call names.
+    resolve: for<'a> fn(&Resolver<'a>, &str, &str) -> Vec<(&'a Symbol, Certainty)>,
+}
+
+pub(super) const TSQL: Language = Language {
+    format: Format::Sql,
+    files: "SQL",
+    parser: "the T-SQL parser of Microsoft",
+    shown: "ScriptDom",
+    name: "sql",
+    unreadable: "are not T-SQL the parser of Microsoft can read",
+    helper_name: "DeepScannerrTSql",
+    helper: include_str!("helper_tsql.cs"),
+    package: Package {
+        name: "microsoft.sqlserver.transactsql.scriptdom",
+        directory: "lib",
+        library: "Microsoft.SqlServer.TransactSql.ScriptDom.dll",
+    },
+    companions: &[],
+    resolve: |resolver, file, name| resolver.sql_routines(file, name),
+};
+
+pub(super) const POWERSHELL: Language = Language {
+    format: Format::PowerShell,
+    files: "PowerShell",
+    parser: "the parser of PowerShell",
+    shown: "System.Management.Automation",
+    name: "powershell",
+    unreadable: "have errors for the parser of PowerShell",
+    helper_name: "DeepScannerrPowerShell",
+    helper: include_str!("helper_powershell.cs"),
+    package: Package {
+        name: "system.management.automation",
+        directory: if cfg!(windows) {
+            "runtimes/win/lib"
+        } else {
+            "runtimes/unix/lib"
+        },
+        library: "System.Management.Automation.dll",
+    },
+    // The types of CIM, which the parser loads with its own.
+    companions: &[Package {
+        name: "microsoft.management.infrastructure",
+        directory: "ref",
+        library: "Microsoft.Management.Infrastructure.dll",
+    }],
+    resolve: |resolver, file, name| resolver.powershell_functions(file, name),
+};
 
 #[derive(Deserialize)]
 struct Answer {
@@ -37,12 +111,12 @@ struct FileAnswer {
     /// The first error, when it was not read.
     #[serde(default)]
     error: String,
-    routines: Vec<RoutineAnswer>,
+    functions: Vec<FunctionAnswer>,
     calls: Vec<CallAnswer>,
 }
 
 #[derive(Deserialize)]
-struct RoutineAnswer {
+struct FunctionAnswer {
     line: u32,
 }
 
@@ -53,18 +127,18 @@ struct CallAnswer {
     name: String,
 }
 
-/// What the T-SQL parser said, as the helpers of the compilers say it.
+/// What the parser said, as the helpers of the compilers say it.
 pub(super) struct Read {
     pub edges: Vec<AnswerEdge>,
     pub functions: Vec<AnswerFunction>,
-    /// The SQL files given, sorted, and those the parser could not read,
-    /// each with its first error.
+    /// The files given, sorted, and those the parser could not read, each
+    /// with its first error.
     pub files: Vec<String>,
     pub unread: Vec<(String, String)>,
 }
 
 pub(super) struct Checked {
-    /// ScriptDom, its parser and the runtime it ran on; `None` when it
+    /// The package, its parser and the runtime it ran on; `None` when it
     /// did not run.
     pub version: Option<String>,
     pub read: Option<Read>,
@@ -79,11 +153,21 @@ fn version(name: &str) -> Option<Vec<u64>> {
         .filter(|parts| parts.len() >= 2)
 }
 
-/// The ScriptDom of the newest version in the global packages folder of
-/// NuGet `nuget`, built for the newest framework the runtime `runtime`
-/// (`10.0.11`) runs, with its version; not one inside `root`.
-fn scriptdom(nuget: Option<&Path>, root: &Path, runtime: &str) -> Option<(String, PathBuf)> {
-    let package = nuget?.join(PACKAGE);
+/// The assembly of `package` of its newest version in the global packages
+/// folder of NuGet `nuget`, built for the newest framework the runtime
+/// `runtime` (`10.0.11`) runs, with that version; not one inside `root`.
+fn library(
+    package: Package,
+    nuget: Option<&Path>,
+    root: &Path,
+    runtime: &str,
+) -> Option<(String, PathBuf)> {
+    let Package {
+        name: package,
+        directory,
+        library,
+    } = package;
+    let package = nuget?.join(package);
     let mut versions: Vec<(Vec<u64>, String)> = std::fs::read_dir(&package)
         .ok()?
         .filter_map(Result::ok)
@@ -95,17 +179,19 @@ fn scriptdom(nuget: Option<&Path>, root: &Path, runtime: &str) -> Option<(String
     versions.sort();
     let major: u64 = runtime.split('.').next()?.parse().ok()?;
     versions.into_iter().rev().find_map(|(_, name)| {
-        let lib = package.join(&name).join("lib");
+        let lib = package.join(&name).join(directory);
         let mut frameworks: Vec<(u64, PathBuf)> = std::fs::read_dir(&lib)
             .ok()?
             .filter_map(Result::ok)
             .filter_map(|entry| {
                 let framework = entry.file_name().into_string().ok()?;
-                // net8.0 before netstandard2.1 before netstandard2.0; not
-                // net472, which is .NET Framework.
+                // net8.0 before netstandard2.1, netstandard2.0 and
+                // netstandard1.x; not net472, which is .NET Framework, nor
+                // a .NET newer than the runtime.
                 let rank = match framework.strip_prefix("net")?.split_once('.') {
-                    Some(("standard2", "1")) => 2,
-                    Some(("standard2", "0")) => 1,
+                    Some(("standard2", "1")) => 3,
+                    Some(("standard2", "0")) => 2,
+                    Some(("standard1", _)) => 1,
                     Some((number, "0")) => {
                         let number: u64 = number.parse().ok()?;
                         if number > major {
@@ -115,7 +201,7 @@ fn scriptdom(nuget: Option<&Path>, root: &Path, runtime: &str) -> Option<(String
                     }
                     _ => return None,
                 };
-                Some((rank, entry.path().join(LIBRARY)))
+                Some((rank, entry.path().join(library)))
             })
             .filter(|(_, library)| library.is_file() && !inside(library, root))
             .collect();
@@ -124,10 +210,11 @@ fn scriptdom(nuget: Option<&Path>, root: &Path, runtime: &str) -> Option<(String
     })
 }
 
-/// Reads the SQL files of `root` with ScriptDom, run on the .NET
-/// installation found as for C#, and links what they call through
+/// Reads the files of `language` of `root` with its parser, run on the
+/// .NET installation found as for C#, and links what they call through
 /// `resolver`.
 pub(super) fn check(
+    language: &Language,
     root: &Path,
     files: &[DiscoveredFile],
     resolver: &Resolver,
@@ -135,36 +222,51 @@ pub(super) fn check(
     dotnet_root: Option<&Path>,
     nuget: Option<&Path>,
 ) -> Checked {
-    const SYNTAX_ONLY: &str = "SQL calls are linked from the syntax only";
     let stopped = |reason: String| Checked {
         version: None,
         read: None,
-        warnings: vec![format!("precise call graph: {reason}; {SYNTAX_ONLY}")],
+        warnings: vec![format!(
+            "precise call graph: {reason}; {} calls are linked from the syntax only",
+            language.files
+        )],
     };
     let Ok(root) = std::fs::canonicalize(root) else {
         return stopped("the scanned directory could not be resolved".to_string());
     };
     let installation = match csharp::choose(&root, programs, dotnet_root) {
         Ok(installation) => installation,
-        Err(reasons) => return stopped(format!("the T-SQL parser needs .NET: {reasons}")),
+        Err(reasons) => return stopped(format!("{} needs .NET: {reasons}", language.parser)),
     };
-    let Some((package, library)) = scriptdom(nuget, &root, installation.runtime()) else {
-        return stopped(format!(
-            "the T-SQL parser of Microsoft (the NuGet package {PACKAGE}) is not in the global \
-             packages folder of NuGet, for .NET {} or older",
+    let missing = |package: Package| {
+        stopped(format!(
+            "{} needs the NuGet package {}, for .NET {} or older, which is not in the global \
+             packages folder of NuGet",
+            language.parser,
+            package.name,
             installation.runtime()
-        ));
+        ))
     };
-    let Some(temp) = TempDir::create(&root, "tsql") else {
+    let Some((package, library)) = library(language.package, nuget, &root, installation.runtime())
+    else {
+        return missing(language.package);
+    };
+    let mut libraries = vec![library];
+    for &companion in language.companions {
+        match self::library(companion, nuget, &root, installation.runtime()) {
+            Some((_, found)) => libraries.push(found),
+            None => return missing(companion),
+        }
+    }
+    let Some(temp) = TempDir::create(&root, language.name) else {
         return stopped("no temporary directory outside the scanned directory".to_string());
     };
     let (assembly, config) = match csharp::compile(
         &installation,
         temp.path(),
-        HELPER_NAME,
-        HELPER,
-        &[library],
-        "the T-SQL helper",
+        language.helper_name,
+        language.helper,
+        &libraries,
+        &format!("the helper of {}", language.parser),
     ) {
         Ok(compiled) => compiled,
         Err(reason) => return stopped(reason),
@@ -175,12 +277,7 @@ pub(super) fn check(
     let mut copied = std::fs::create_dir(&sources);
     let mut given: Vec<&str> = Vec::new();
     for file in files {
-        if !matches!(
-            file.kind,
-            FileKind::Source {
-                format: Format::Sql
-            }
-        ) {
+        if !matches!(file.kind, FileKind::Source { format } if format == language.format) {
             continue;
         }
         let plain =
@@ -204,7 +301,7 @@ pub(super) fn check(
         std::fs::write(sources.join("files.json"), list)
     });
     if copied.is_err() || given.is_empty() {
-        return stopped("the SQL files could not be copied".to_string());
+        return stopped(format!("the {} files could not be copied", language.files));
     }
     let answer = run(
         csharp::helper_command(&installation, temp.path(), &config, &assembly)
@@ -220,7 +317,7 @@ pub(super) fn check(
     let answer = match answer {
         Ok(answer) => answer,
         Err(failure) => {
-            return stopped(format!("the T-SQL parser {}", failure.describe()));
+            return stopped(format!("{} {}", language.parser, failure.describe()));
         }
     };
 
@@ -236,16 +333,17 @@ pub(super) fn check(
             continue;
         }
         read.functions
-            .extend(said.routines.iter().map(|routine| AnswerFunction {
+            .extend(said.functions.iter().map(|function| AnswerFunction {
                 file: path.to_string(),
-                line: routine.line,
+                line: function.line,
                 resolved: true,
                 open: Vec::new(),
             }));
         for call in &said.calls {
-            let targets = resolver.sql_routines(path, &call.name);
+            let targets = (language.resolve)(resolver, path, &call.name);
             let (kind, candidates) = match targets[..] {
                 [(_, Certainty::Exact)] => (EdgeKind::Static, 0),
+                [(_, Certainty::Likely)] => (EdgeKind::Dispatch, 1),
                 _ => (EdgeKind::Dispatch, MAX_LIKELY_CANDIDATES + 1),
             };
             read.edges
@@ -265,7 +363,8 @@ pub(super) fn check(
     read.unread.sort();
     Checked {
         version: Some(format!(
-            "ScriptDom {package} ({}, runtime {})",
+            "{} {package} ({}, runtime {})",
+            language.shown,
             answer.parser,
             installation.runtime()
         )),

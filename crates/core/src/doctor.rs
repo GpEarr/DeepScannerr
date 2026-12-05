@@ -153,7 +153,7 @@ pub fn find_program(program: &str, directories: &[PathBuf]) -> Option<PathBuf> {
 /// `directories`. Nothing is run: a program is there when a file with its
 /// name is.
 pub fn toolchains(scan: &Scan, directories: &[PathBuf]) -> Vec<Toolchain> {
-    const KNOWN: [(&str, &[Format], &[&str], &str); 6] = [
+    const KNOWN: [(&str, &[Format], &[&str], &str); 8] = [
         (
             "Rust",
             &[Format::Rust],
@@ -180,6 +180,20 @@ pub fn toolchains(scan: &Scan, directories: &[PathBuf]) -> Vec<Toolchain> {
             &[Format::Python],
             &["python3", "python"],
             "Python 3",
+        ),
+        (
+            "SQL",
+            &[Format::Sql],
+            &["dotnet"],
+            "the .NET SDK, with the NuGet package microsoft.sqlserver.transactsql.scriptdom in \
+             the global packages folder (for T-SQL)",
+        ),
+        (
+            "PowerShell",
+            &[Format::PowerShell],
+            &["dotnet"],
+            "the .NET SDK, with the NuGet packages system.management.automation and \
+             microsoft.management.infrastructure in the global packages folder",
         ),
     ];
     KNOWN
@@ -214,6 +228,8 @@ pub fn toolchains(scan: &Scan, directories: &[PathBuf]) -> Vec<Toolchain> {
                     Format::JavaScript,
                     Format::TypeScript,
                     Format::Python,
+                    Format::Sql,
+                    Format::PowerShell,
                 ]
                 .iter()
                 .any(|format| formats.contains(format)),
@@ -231,8 +247,10 @@ pub struct Diagnosis {
     /// `go`, those of Java by the Java compiler, which needs a JDK, those
     /// of C# by the C# compiler, which needs a .NET SDK, those of
     /// JavaScript and TypeScript by the TypeScript compiler, which needs
-    /// Node.js and a `typescript` package, and those of Python by mypy,
-    /// which needs a Python installation and a mypy 2 package; for the
+    /// Node.js and a `typescript` package, those of Python by mypy,
+    /// which needs a Python installation and a mypy 2 package, and those
+    /// of T-SQL and PowerShell by their parsers, which need a .NET SDK and
+    /// packages of NuGet; for the
     /// other languages they are what a graph read with the compiler will
     /// need. One that is not there is not a warning.
     pub toolchains: Vec<Toolchain>,

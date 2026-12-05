@@ -106,6 +106,7 @@ fn summary_blocks(scan: &Scan, blocks: &mut Vec<Block>) {
                 "javascript" => "Calls linked by the TypeScript compiler (--precise)",
                 "python" => "Calls linked by mypy (--precise)",
                 "sql" => "Calls linked by the T-SQL parser (--precise)",
+                "powershell" => "Calls linked by the PowerShell parser (--precise)",
                 _ => "Calls linked by the C# compiler (--precise)",
             };
             rows.push(row(name, toolchain.edges));
