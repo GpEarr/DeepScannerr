@@ -22,7 +22,8 @@ languages = ["powershell"]
 category = "http"
 library = ".NET web classes"
 call = [
-  { names = ["system.net.webclient.downloadstring", "system.net.webclient.downloadfile", "system.net.webclient.downloaddata", "system.net.webclient.uploadstring", "system.net.webclient.uploadfile", "net.webclient.downloadstring", "net.webclient.downloadfile", "net.webclient.downloaddata", "net.webclient.uploadstring", "net.webclient.uploadfile", "system.net.webrequest.create", "net.webrequest.create", "system.net.httpwebrequest.create", "net.httpwebrequest.create", "system.net.http.httpclient.getasync", "system.net.http.httpclient.getstringasync", "system.net.http.httpclient.postasync", "system.uri", "uri"], argument = 0 },
+  { names = ["system.net.webclient.downloadstring", "system.net.webclient.downloadfile", "system.net.webclient.downloaddata", "system.net.webclient.uploadstring", "system.net.webclient.uploadfile", "net.webclient.downloadstring", "net.webclient.downloadfile", "net.webclient.downloaddata", "net.webclient.uploadstring", "net.webclient.uploadfile", "system.net.webrequest.create", "net.webrequest.create", "system.net.httpwebrequest.create", "net.httpwebrequest.create", "system.net.http.httpclient.getasync", "system.net.http.httpclient.getstringasync", "system.net.http.httpclient.postasync"], argument = 0 },
+  { names = ["system.uri", "uri"], argument = 0, construction = true },
   { names = ["system.net.webclient", "net.webclient", "system.net.http.httpclient", "net.http.httpclient", "microsoft.powershell.commands.webrequestsession"] },
 ]
 
@@ -59,7 +60,8 @@ languages = ["powershell"]
 category = "database"
 library = "ADO.NET"
 call = [
-  { names = ["system.data.sqlclient.sqlconnection", "data.sqlclient.sqlconnection", "microsoft.data.sqlclient.sqlconnection", "system.data.odbc.odbcconnection", "data.odbc.odbcconnection", "system.data.oledb.oledbconnection", "data.oledb.oledbconnection", "oracle.manageddataaccess.client.oracleconnection", "npgsql.npgsqlconnection", "mysql.data.mysqlclient.mysqlconnection", "system.data.sqlclient.sqlconnectionstringbuilder", "microsoft.sqlserver.management.smo.server", "microsoft.sqlserver.management.common.serverconnection"], argument = 0 },
+  { names = ["system.data.sqlclient.sqlconnection", "data.sqlclient.sqlconnection", "microsoft.data.sqlclient.sqlconnection", "system.data.odbc.odbcconnection", "data.odbc.odbcconnection", "system.data.oledb.oledbconnection", "data.oledb.oledbconnection", "oracle.manageddataaccess.client.oracleconnection", "npgsql.npgsqlconnection", "mysql.data.mysqlclient.mysqlconnection", "microsoft.sqlserver.management.smo.server", "microsoft.sqlserver.management.common.serverconnection"], argument = 0 },
+  { names = ["system.data.sqlclient.sqlconnectionstringbuilder", "data.sqlclient.sqlconnectionstringbuilder", "microsoft.data.sqlclient.sqlconnectionstringbuilder"], argument = 0, construction = true },
 ]
 
 [[rule]]
@@ -90,7 +92,7 @@ languages = ["powershell"]
 category = "rpc"
 library = "WMI, CIM or directory services"
 call = [
-  { names = ["get-wmiobject", "gwmi", "invoke-wmimethod", "get-ciminstance", "gcim", "invoke-cimmethod", "set-wmiinstance", "register-wmievent", "get-service", "get-process", "get-eventlog", "get-winevent", "get-hotfix", "get-counter"], keyword = ["computername", "cimsession"] },
+  { names = ["get-wmiobject", "gwmi", "invoke-wmimethod", "get-ciminstance", "gcim", "invoke-cimmethod", "set-wmiinstance", "register-wmievent", "get-service", "get-process", "get-eventlog", "get-winevent", "get-hotfix", "get-counter"], keyword = ["computername", "cimsession"], require_keyword = true },
   { names = ["get-aduser", "get-adcomputer", "get-adgroup", "get-adgroupmember", "get-adobject", "get-addomain", "set-aduser", "new-aduser", "get-addomaincontroller", "system.directoryservices.directoryentry", "directoryservices.directoryentry", "adsi", "system.directoryservices.directorysearcher", "adsisearcher"], keyword = ["server"], argument = 0 },
 ]
 
@@ -101,7 +103,8 @@ category = "socket"
 library = "network cmdlets and .NET sockets"
 call = [
   { names = ["test-netconnection", "tnc", "test-connection", "resolve-dnsname", "test-wsman", "ping", "ping.exe", "nslookup", "nslookup.exe", "tracert", "tracert.exe", "telnet", "telnet.exe", "nc", "ncat"], keyword = ["computername", "targetname", "name"], find = "host", options = ["port", "count", "n", "w", "l", "type", "server", "buffersize", "delay", "p"] },
-  { names = ["system.net.sockets.tcpclient", "net.sockets.tcpclient", "system.net.sockets.udpclient", "net.sockets.udpclient", "system.net.sockets.tcpclient.connect", "net.sockets.tcpclient.connect", "system.net.dns.gethostentry", "net.dns.gethostentry", "system.net.dns.gethostaddresses", "net.dns.gethostaddresses", "system.net.dns.resolve", "system.net.websockets.clientwebsocket.connectasync", "system.net.networkinformation.ping.send", "system.net.ipaddress.parse", "ipaddress.parse", "system.net.ipendpoint"], argument = 0 },
+  { names = ["system.net.sockets.tcpclient", "net.sockets.tcpclient", "system.net.sockets.udpclient", "net.sockets.udpclient", "system.net.sockets.tcpclient.connect", "net.sockets.tcpclient.connect", "system.net.dns.gethostentry", "net.dns.gethostentry", "system.net.dns.gethostaddresses", "net.dns.gethostaddresses", "system.net.dns.resolve", "system.net.websockets.clientwebsocket.connectasync", "system.net.networkinformation.ping.send"], argument = 0 },
+  { names = ["system.net.ipaddress.parse", "ipaddress.parse", "system.net.ipendpoint"], argument = 0, construction = true },
   { names = ["system.net.sockets.socket", "net.sockets.socket", "system.net.websockets.clientwebsocket", "system.net.security.sslstream"] },
 ]
 
@@ -111,8 +114,8 @@ languages = ["powershell"]
 category = "process"
 library = "process cmdlets"
 call = [
-  { names = ["start-process", "saps", "start", "invoke-expression", "iex", "invoke-item", "ii", "start-job", "cmd", "cmd.exe", "powershell", "powershell.exe", "pwsh", "pwsh.exe", "wscript", "wscript.exe", "cscript", "cscript.exe", "mshta", "mshta.exe", "rundll32", "rundll32.exe", "regsvr32", "regsvr32.exe", "msiexec", "msiexec.exe", "schtasks", "schtasks.exe", "wmic", "wmic.exe", "bash", "wsl", "wsl.exe"], keyword = ["filepath", "command", "path", "file", "scriptblock", "c", "encodedcommand"], argument = 0 },
-  { names = ["system.diagnostics.process.start", "diagnostics.process.start", "system.diagnostics.processstartinfo", "diagnostics.processstartinfo", "system.reflection.assembly.load", "reflection.assembly.load", "system.reflection.assembly.loadfrom", "reflection.assembly.loadfile", "add-type"], argument = 0, keyword = ["path", "assemblyname"] },
+  { names = ["start-process", "saps", "start", "invoke-item", "ii", "start-job", "cmd", "cmd.exe", "powershell", "powershell.exe", "pwsh", "pwsh.exe", "wscript", "wscript.exe", "cscript", "cscript.exe", "mshta", "mshta.exe", "rundll32", "rundll32.exe", "regsvr32", "regsvr32.exe", "msiexec", "msiexec.exe", "schtasks", "schtasks.exe", "wmic", "wmic.exe", "bash", "wsl", "wsl.exe"], keyword = ["filepath", "command", "path", "file", "scriptblock", "c", "encodedcommand"], argument = 0 },
+  { names = ["system.diagnostics.process.start", "diagnostics.process.start", "system.diagnostics.processstartinfo", "diagnostics.processstartinfo", "system.reflection.assembly.load", "reflection.assembly.load", "system.reflection.assembly.loadfrom", "reflection.assembly.loadfile"], argument = 0, keyword = ["path", "assemblyname"] },
   { names = ["register-scheduledtask", "new-scheduledtaskaction", "new-service", "invoke-ssmcommand"], keyword = ["execute", "binarypathname", "taskname"] },
 ]
 
@@ -141,7 +144,7 @@ category = "cloud"
 library = "cloud modules and command lines"
 call = [
   { names = ["connect-azaccount", "login-azaccount", "connect-azurermaccount", "connect-azuread", "connect-msolservice", "connect-mggraph", "connect-exchangeonline", "connect-microsoftteams", "connect-pnponline", "connect-sposervice", "connect-ippssession", "set-awscredential", "initialize-awsdefaultconfiguration", "connect-viserver", "connect-cisserver", "set-azcontext", "get-azaccesstoken"], keyword = ["tenantid", "tenant", "url", "server", "connectionuri", "subscription", "environment", "organization", "profilename", "region"], argument = 0 },
-  { names = ["az", "az.cmd", "aws", "aws.exe", "gcloud", "gcloud.cmd", "gsutil", "azcopy", "azcopy.exe", "kubectl", "kubectl.exe", "helm", "helm.exe", "terraform", "terraform.exe", "docker", "docker.exe", "gh", "gh.exe"], argument = 0 },
+  { names = ["az", "az.cmd", "aws", "aws.exe", "gcloud", "gcloud.cmd", "gsutil", "azcopy", "azcopy.exe", "kubectl", "kubectl.exe", "helm", "helm.exe", "terraform", "terraform.exe", "docker", "docker.exe", "gh", "gh.exe"], argument = 0, except = ["gh auth", "gh.exe auth"] },
 ]
 
 [[rule]]

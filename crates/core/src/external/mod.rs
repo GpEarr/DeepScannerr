@@ -38,6 +38,10 @@ use crate::syntax::{self, MAX_SOURCE_BYTES, SymbolKind, Value};
 pub enum Evidence {
     /// A call that a rule names.
     Call,
+    /// A request, an address or a connection string built and not sent
+    /// there: `http.NewRequest`, `URI.create`, `IPAddress.Parse`. It shows
+    /// where the program means to go, more weakly than a call.
+    Construction,
     /// An import of a library a rule names, with none of its calls found.
     Import,
     /// A destination written in a configuration file.
@@ -48,6 +52,7 @@ impl Evidence {
     pub fn name(self) -> &'static str {
         match self {
             Evidence::Call => "call",
+            Evidence::Construction => "construction",
             Evidence::Import => "import",
             Evidence::Configuration => "configuration",
         }
@@ -306,6 +311,16 @@ fn source(
                     _ => None,
                 }
             });
+            let except = first.is_some_and(|first| {
+                let spelled = catalog::fold(format, &format!("{} {first}", call.callee));
+                call_rule
+                    .except
+                    .iter()
+                    .any(|name| catalog::fold(format, name) == spelled)
+            });
+            if except {
+                continue;
+            }
             let skip_first = first.is_some_and(|first| {
                 let spelled = catalog::fold(format, &format!("{} {first}", call.callee));
                 call_rule
@@ -326,7 +341,11 @@ fn source(
                     category: rule.category,
                     library: rule.library.clone(),
                     rule: rule.id.clone(),
-                    evidence: Evidence::Call,
+                    evidence: if call_rule.construction {
+                        Evidence::Construction
+                    } else {
+                        Evidence::Call
+                    },
                     symbol: match (skip_first, first) {
                         (true, Some(first)) => format!("{} {first}", call.callee),
                         _ => call.callee.clone(),

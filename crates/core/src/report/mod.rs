@@ -41,6 +41,8 @@ pub struct CategoryCounts {
     pub category: Category,
     pub total: usize,
     pub calls: usize,
+    /// Requests, addresses and connection strings built, not sent there.
+    pub constructions: usize,
     pub imports: usize,
     pub configuration: usize,
     /// Calls whose destination is computed at run time, wholly or in part.
@@ -133,15 +135,17 @@ fn category_counts(calls: &[ExternalCall]) -> Vec<CategoryCounts> {
                     .filter(|call| call.category == category && call.evidence == evidence)
                     .count()
             };
-            let (called, imported, configured) = (
+            let (called, built, imported, configured) = (
                 of(Evidence::Call),
+                of(Evidence::Construction),
                 of(Evidence::Import),
                 of(Evidence::Configuration),
             );
             CategoryCounts {
                 category,
-                total: called + imported + configured,
+                total: called + built + imported + configured,
                 calls: called,
+                constructions: built,
                 imports: imported,
                 configuration: configured,
                 calls_not_fully_resolved: calls

@@ -53,7 +53,8 @@ category = "database"
 library = "SQL Server driver"
 modules = ["System.Data.SqlClient", "Microsoft.Data.SqlClient"]
 call = [
-  { names = ["SqlConnection", "SqlConnectionStringBuilder", "SqlDataAdapter", "SqlBulkCopy"], argument = 0, keyword = ["connectionString"] },
+  { names = ["SqlConnection", "SqlDataAdapter", "SqlBulkCopy"], argument = 0, keyword = ["connectionString"] },
+  { names = ["SqlConnectionStringBuilder"], argument = 0, keyword = ["connectionString"], construction = true },
 ]
 
 [[rule]]
@@ -63,7 +64,8 @@ category = "database"
 library = "ADO.NET driver"
 modules = ["Npgsql", "MySql.Data.MySqlClient", "MySqlConnector", "Oracle.ManagedDataAccess.Client", "Oracle.DataAccess.Client", "System.Data.OracleClient", "System.Data.Odbc", "System.Data.OleDb", "Microsoft.Data.Sqlite", "System.Data.SQLite", "IBM.Data.DB2", "IBM.Data.DB2.Core", "FirebirdSql.Data.FirebirdClient", "Snowflake.Data.Client", "Teradata.Client.Provider"]
 call = [
-  { names = ["NpgsqlConnection", "NpgsqlDataSource.Create", "NpgsqlDataSourceBuilder", "NpgsqlConnectionStringBuilder", "MySqlConnection", "MySqlConnectionStringBuilder", "OracleConnection", "OdbcConnection", "OleDbConnection", "SqliteConnection", "SQLiteConnection", "DB2Connection", "FbConnection", "SnowflakeDbConnection", "TdConnection"], argument = 0, keyword = ["connectionString"] },
+  { names = ["NpgsqlConnectionStringBuilder", "MySqlConnectionStringBuilder"], argument = 0, keyword = ["connectionString"], construction = true },
+  { names = ["NpgsqlConnection", "NpgsqlDataSource.Create", "NpgsqlDataSourceBuilder", "MySqlConnection", "OracleConnection", "OdbcConnection", "OleDbConnection", "SqliteConnection", "SQLiteConnection", "DB2Connection", "FbConnection", "SnowflakeDbConnection", "TdConnection"], argument = 0, keyword = ["connectionString"] },
 ]
 
 [[rule]]
@@ -130,7 +132,8 @@ category = "socket"
 library = "System.Net.Sockets"
 modules = ["System.Net.Sockets", "System.Net.WebSockets", "System.Net.Security", "System.Net", "System.Net.NetworkInformation", "System.IO.Pipes", "WebSocketSharp", "Websocket.Client"]
 call = [
-  { names = ["TcpClient", "TcpClient.Connect", "TcpClient.ConnectAsync", "UdpClient", "UdpClient.Connect", "Socket.Connect", "Socket.ConnectAsync", "ClientWebSocket.ConnectAsync", "Dns.GetHostEntry", "Dns.GetHostAddresses", "Dns.GetHostEntryAsync", "Dns.GetHostAddressesAsync", "Ping.Send", "Ping.SendPingAsync", "IPAddress.Parse", "DnsEndPoint", "WebSocket", "WebsocketClient"], argument = 0, keyword = ["hostname", "host", "uri", "hostNameOrAddress"] },
+  { names = ["TcpClient", "TcpClient.Connect", "TcpClient.ConnectAsync", "UdpClient", "UdpClient.Connect", "Socket.Connect", "Socket.ConnectAsync", "ClientWebSocket.ConnectAsync", "Dns.GetHostEntry", "Dns.GetHostAddresses", "Dns.GetHostEntryAsync", "Dns.GetHostAddressesAsync", "Ping.Send", "Ping.SendPingAsync", "WebSocket", "WebsocketClient"], argument = 0, keyword = ["hostname", "host", "uri", "hostNameOrAddress"] },
+  { names = ["IPAddress.Parse", "DnsEndPoint"], argument = 0, keyword = ["hostname", "host", "ipString"], construction = true },
   { names = ["NamedPipeClientStream"], argument = 0, keyword = ["serverName"] },
   { names = ["Socket", "ClientWebSocket", "SslStream"] },
 ]
@@ -161,6 +164,7 @@ call = [
 
 [[rule]]
 id = "csharp-powershell-host"
+import_is_evidence = false
 languages = ["csharp"]
 category = "process"
 library = "System.Management.Automation"

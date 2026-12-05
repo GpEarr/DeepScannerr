@@ -126,7 +126,9 @@ Il costo è un inventario fatto a mano: lento, incompleto e impossibile da rifar
 - [ ] Quando la destinazione è calcolata a runtime, la voce è marcata "destinazione non risolta".
 - [ ] Password, token e chiavi presenti nelle destinazioni sono oscurati in ogni output.
 - [ ] Il catalogo delle regole è un file leggibile ed estendibile dall'utente senza ricompilare: `deepscannerr rules` stampa quello predefinito, `scan --rules FILE` ne aggiunge o sostituisce le regole. Il catalogo non è mai letto dalla cartella analizzata: il codice sotto audit non decide che cosa l'audit cerca.
-- [ ] Una libreria importata senza che ne sia riconosciuta alcuna chiamata è riportata una volta per file, come import, con destinazione non risolta.
+- [ ] Una libreria importata senza che ne sia riconosciuta alcuna chiamata è riportata una volta per file, come import, con destinazione non risolta. L'import di un tipo che rappresenta solo un valore (`java.net.URI`, `java.net.URL`, `InetAddress`) non lo è, e nemmeno i moduli di doppi per i test (`k8s.io/client-go/.../fake`).
+- [ ] Una richiesta, un indirizzo o una stringa di connessione costruiti senza essere inviati (`http.NewRequest`, `URI.create`, `IPAddress.Parse`, `SqlConnectionStringBuilder`) sono riportati con la prova `construction`, più debole di `call`, che i filtri e i conteggi tengono a parte.
+- [ ] Un URL web in un file di configurazione è una destinazione solo sotto una chiave che la nomina (`url`, `endpoint`, `host`, `baseUrl`, `registry`, `mirror`, `apiUrl`…, anche nel nome dei genitori in YAML e JSON), in un comando (`run`, `script`) o in un file `.env`. Non lo è sotto una chiave di dati o di documentazione (`description`, `$id`, `avatarUrl`, `html_url`, `thumb_url`, `homepage`), né nelle cartelle di documentazione (`doc`, `docs`), nei modelli di issue e negli schemi JSON. Gli URL di altri schemi (`postgres://`, `redis://`, `amqp://`) restano destinazioni ovunque.
 
 **R5. Grafo di base.** Il grafo contiene progetti, file, simboli dichiarati (funzioni, classi, moduli), import, dipendenze, licenze e destinazioni esterne, con gli archi che li collegano.
 
@@ -205,7 +207,7 @@ I valori nella colonna Graphify sono attese ricavate a memoria, non misure: vann
 
 Le misure, con il modo di ripeterle, sono in [benchmark.md](benchmark.md). Coprono rete, determinismo, formati, chiamate inserite apposta, velocità e dimensione delle risposte MCP. Il 5 dicembre 2026 sono state misurate sui 33 repository a commit bloccato del confronto con Graphify ([comparison.md](comparison.md)) anche tre metriche:
 - **Dipendenze rispetto a syft:** 100% (23.515 su 23.516), raggiunto. Alla prima misura era il 37,9%, perché `yarn.lock` e `pnpm-lock.yaml` non erano letti (BUG2).
-- **Chiamate esterne segnalate a torto:** non raggiunto, 38,5% nel campione manuale di 200 voci. Gli errori sono URL nei file di dati e di documentazione, richieste di test che restano nel processo, tipi che rappresentano un indirizzo e alcune regole PowerShell e SQL.
+- **Chiamate esterne segnalate a torto:** non raggiunto. Nel campione manuale di 200 voci 38,5% alla prima misura, 25,0% dopo BUG3 (19,4% senza la prova `construction`). Più della metà degli errori rimasti sono codice di test che parla con sé stesso (server in memoria, stub, database in memoria).
 - **Token per domanda di audit:** non raggiunto, 1,7 volte meno token nuovi e il 43% di costo in meno, su 30 domande sui lockfile.
 
 Resta da fare il confronto delle licenze con ScanCode.

@@ -22,6 +22,7 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 	"golang.org/x/crypto/ssh"
 	"google.golang.org/grpc"
+	"k8s.io/client-go/kubernetes/fake"
 )
 
 const api = "https://api.example.com"
@@ -107,4 +108,8 @@ func (r *registry) Get(key string) string { return r.values[key] }
 
 func notExternal(r *registry) string {
 	return strings.ToUpper(r.Get("name"))
+}
+
+func testClient() *fake.Clientset {
+	return fake.NewSimpleClientset()
 }

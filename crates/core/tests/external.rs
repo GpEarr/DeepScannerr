@@ -3,7 +3,7 @@ use std::path::Path;
 
 use deepscannerr_core::external::{Catalog, ExternalCall};
 use deepscannerr_core::licenses::Caches;
-use deepscannerr_core::{Scan, scan, scan_using, store};
+use deepscannerr_core::{Scan, report, scan, scan_using, store};
 
 fn write(root: &Path, relative: &str, content: &str) {
     let path = root.join(relative);
@@ -535,4 +535,140 @@ class C{index}:
             serde_json::to_string(&scan(dir.path()).unwrap()).unwrap()
         );
     }
+}
+
+#[test]
+fn bug3_a_web_address_in_configuration_is_reported_only_where_it_is_a_destination() {
+    let scan = scanned(&[
+        // Kept: keys and contexts that name where the program connects.
+        (
+            "config/app.yml",
+            "service:\n  apiUrl: https://billing.internal/api\nregistry: https://npm.internal/\nnotes: https://wiki.internal/page\ncache: redis://cache.internal:6379\n",
+        ),
+        (
+            "appsettings.json",
+            "{\n  \"baseServiceUri\": {\n    \"identity\": \"https://identity.internal\"\n  },\n  \"title\": \"https://example.com\"\n}\n",
+        ),
+        (
+            ".github/workflows/ci.yml",
+            "jobs:\n  test:\n    steps:\n      - run: git clone https://git.internal/tests.git\n",
+        ),
+        (".env", "SERVICE=https://svc.internal\n"),
+        // Not kept: data, documentation and links for people to follow.
+        (
+            "deploy/sponsors.yml",
+            "sponsors:\n  - avatarUrl: https://avatars.example.com/u/1\n    html_url: https://github.com/someone\n    thumb_url: https://img.example.com/1.png\n",
+        ),
+        (
+            "docs/en/data/people.yml",
+            "people:\n  - login: someone\n    url: https://github.com/someone\n",
+        ),
+        (
+            ".github/ISSUE_TEMPLATE/config.yml",
+            "contact_links:\n  - name: Support\n    url: https://stackoverflow.com/tags/app\n",
+        ),
+        (
+            "crates/cli/config.schema.json",
+            "{\n  \"properties\": {\n    \"url\": {\n      \"description\": \"See https://docs.example.com/config\",\n      \"$id\": \"https://example.com/url\"\n    }\n  }\n}\n",
+        ),
+        (
+            "src/main/resources/attributes.properties",
+            "url-gradle-docs=https://docs.gradle.org\nhomepage=https://example.com\n",
+        ),
+    ]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            ".env:1 http configuration extracted SERVICE -> https://svc.internal [resolved]",
+            ".github/workflows/ci.yml:4 http configuration extracted jobs.test.steps.run -> https://git.internal/tests.git [resolved]",
+            "appsettings.json:3 http configuration extracted identity -> https://identity.internal [resolved]",
+            "config/app.yml:2 http configuration extracted service.apiUrl -> https://billing.internal/api [resolved]",
+            "config/app.yml:3 http configuration extracted registry -> https://npm.internal/ [resolved]",
+            "config/app.yml:5 database configuration extracted cache -> redis://cache.internal:6379 [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug3_b_building_a_request_or_an_address_is_a_weaker_evidence_than_sending_it() {
+    let scan = scanned(&[
+        (
+            "main.go",
+            "package main\n\nimport \"net/http\"\n\nfunc main() {\n\treq, _ := http.NewRequest(\"GET\", \"https://api.example.com/v1\", nil)\n\thttp.DefaultClient.Do(req)\n}\n",
+        ),
+        (
+            "fake_test.go",
+            "package main\n\nimport \"k8s.io/client-go/dynamic/fake\"\n\nvar client = fake.NewSimpleDynamicClient(nil)\n",
+        ),
+        (
+            "Links.java",
+            "import java.net.URI;\n\nclass Links {\n    URI home = URI.create(\"https://example.com/home\");\n}\n",
+        ),
+        (
+            "Values.java",
+            "import java.net.URL;\nimport java.net.InetAddress;\n\nclass Values {\n    URL url;\n    InetAddress address;\n}\n",
+        ),
+        (
+            "Db.cs",
+            "using Microsoft.Data.SqlClient;\n\nclass Db {\n    void Open() {\n        var builder = new SqlConnectionStringBuilder(\"Server=db.internal;Database=app\");\n        var address = System.Net.IPAddress.Parse(\"10.0.0.1\");\n    }\n}\n",
+        ),
+    ]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "Db.cs:5 database construction inferred SqlConnectionStringBuilder -> Server=db.internal;Database=app [resolved]",
+            "Db.cs:6 socket construction extracted System.Net.IPAddress.Parse -> 10.0.0.1 [resolved]",
+            "Links.java:4 http construction extracted java.net.URI.create -> https://example.com/home [resolved]",
+            "main.go:6 http construction extracted net/http.NewRequest -> https://api.example.com/v1 [resolved]",
+            "main.go:7 http call extracted net/http.DefaultClient.Do -> ? [unresolved]",
+        ]
+    );
+    let counts = report::summary(&scan).external_calls_by_category;
+    let constructions = counts.iter().map(|counts| counts.constructions);
+    assert_eq!(constructions.sum::<usize>(), 4);
+}
+
+#[test]
+fn bug3_c_powershell_commands_that_stay_on_the_machine_are_not_reported() {
+    let scan = scanned(&[
+        (
+            "Engine.cs",
+            "using System.Management.Automation;\n\nclass Engine {\n}\n",
+        ),
+        (
+            "tasks.ps1",
+            "Get-Process -Name pwsh\nGet-Service -Name spooler\nGet-Process -ComputerName srv01.internal\nInvoke-Expression $code\niex \"Get-Date\"\nAdd-Type -TypeDefinition $source\n$token = gh auth token\ngh release create v1\n",
+        ),
+    ]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "tasks.ps1:3 rpc call extracted get-process -> srv01.internal [resolved]",
+            "tasks.ps1:8 cloud call extracted gh -> release [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug3_d_sql_that_declares_or_reads_locally_is_not_a_call() {
+    let scan = scanned(&[(
+        "setup.sql",
+        "CREATE EXTENSION file_fdw;\n\
+         CREATE SERVER files FOREIGN DATA WRAPPER file_fdw;\n\
+         CREATE FOREIGN TABLE words (word text) SERVER files OPTIONS (filename '/usr/share/dict/words');\n\
+         ALTER FUNCTION dblink_connect_u(text) OWNER TO admin;\n\
+         CREATE SERVER remote FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'db.internal', dbname 'app');\n\
+         SELECT dblink_connect('host=db2.internal dbname=app');\n",
+    )]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "setup.sql:5 database call extracted CREATE SERVER -> db.internal [resolved]",
+            "setup.sql:6 database call extracted DBLINK_CONNECT -> host=db2.internal dbname=app [resolved]",
+        ]
+    );
 }

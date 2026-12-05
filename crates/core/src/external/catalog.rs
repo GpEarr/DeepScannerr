@@ -37,6 +37,15 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 #     options       for commands: the options that take a value
 #     any_receiver  true to match the name on any object, in files that import
 #                   one of the modules
+#     construction  true when the call builds a request, an address or a
+#                   connection string without sending it; it is reported with
+#                   the evidence "construction", weaker than "call"
+#     require_keyword  true to report the call only when one of the keyword
+#                   arguments is given (Get-Process -ComputerName)
+#     except        commands with their first word that are not reported,
+#                   such as "gh auth"
+#   values     value types among the modules (URI, InetAddress): importing one
+#              of them is not evidence by itself
 #
 # A file that imports a module of a rule without making any of its calls is
 # reported once, as an import. Set import_is_evidence = false on a rule whose
@@ -144,6 +153,18 @@ pub struct CallRule {
     pub options: Vec<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub any_receiver: bool,
+    /// The call builds a request, an address or a connection string
+    /// without sending it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub construction: bool,
+    /// The call is reported only when one of its `keyword` arguments is
+    /// given: without it, the command works on the machine itself.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub require_keyword: bool,
+    /// Commands, with their first word, that the entry does not report:
+    /// `gh auth` reads a token kept on the machine.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub except: Vec<String>,
 }
 
 fn yes() -> bool {
@@ -161,6 +182,9 @@ pub struct Rule {
     pub modules: Vec<String>,
     #[serde(default = "yes")]
     pub import_is_evidence: bool,
+    /// Value types of the modules: importing one of them shows nothing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub values: Vec<String>,
     #[serde(default, rename = "call", skip_serializing_if = "Vec::is_empty")]
     pub calls: Vec<CallRule>,
 }
@@ -224,6 +248,18 @@ pub(crate) fn separator(format: Format) -> &'static str {
         Format::Rust => "::",
         _ => ".",
     }
+}
+
+/// True when `import` is one of the value types of a module of `rule`:
+/// `java.net.URI` for the rule of `java.net`.
+fn is_value(rule: &Rule, format: Format, import: &str) -> bool {
+    let join = separator(format);
+    let import = fold(format, import);
+    rule.modules.iter().any(|module| {
+        rule.values
+            .iter()
+            .any(|value| import == fold(format, &format!("{module}{join}{value}")))
+    })
 }
 
 /// Names are compared as written, except where the language ignores case.
@@ -384,6 +420,13 @@ impl Catalog {
     fn brings(&self, rule: &Rule, format: Format, import: &str, any_part: bool) -> bool {
         let join = separator(format);
         let import = fold(format, import);
+        // The fakes and doubles a library ships for tests reach nothing.
+        if import
+            .split(['/', '.'])
+            .any(|part| matches!(part, "fake" | "fakes" | "testing"))
+        {
+            return false;
+        }
         rule.modules.iter().any(|module| {
             let module = fold(format, module);
             if let Some(prefix) = module.strip_suffix('*') {
@@ -433,9 +476,10 @@ impl Catalog {
                     && !matched.contains(position)
             })
             .filter_map(|(position, rule)| {
-                let import = imports
-                    .iter()
-                    .find(|import| self.brings(rule, format, &import.module, false))?;
+                let import = imports.iter().find(|import| {
+                    self.brings(rule, format, &import.module, false)
+                        && !is_value(rule, format, &import.module)
+                })?;
                 Some((position, import))
             })
             .collect()

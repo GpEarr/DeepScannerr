@@ -321,8 +321,8 @@
         "library": { "description": "The library used, as the rule names it; \"configuration\" for a destination found in a configuration file.", "type": "string" },
         "rule": { "description": "The id of the rule that recognised the entry.", "type": "string" },
         "evidence": {
-          "description": "call: a call that a rule names. import: an import of a library a rule names, with none of its calls found in the file. configuration: a destination written in a configuration file.",
-          "enum": ["call", "import", "configuration"]
+          "description": "call: a call that a rule names. construction: a request, an address or a connection string built by a call that does not send it there (http.NewRequest, URI.create, IPAddress.Parse); weaker evidence than call. import: an import of a library a rule names, with none of its calls found in the file. configuration: a destination written in a configuration file.",
+          "enum": ["call", "construction", "import", "configuration"]
         },
         "symbol": { "description": "What is called, the module imported, or the configuration key.", "type": "string" },
         "destination": {
@@ -388,11 +388,12 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["category", "total", "calls", "imports", "configuration", "calls_not_fully_resolved"],
+            "required": ["category", "total", "calls", "constructions", "imports", "configuration", "calls_not_fully_resolved"],
             "properties": {
               "category": { "$ref": "#/$defs/category" },
               "total": { "type": "integer" },
               "calls": { "type": "integer" },
+              "constructions": { "type": "integer" },
               "imports": { "type": "integer" },
               "configuration": { "type": "integer" },
               "calls_not_fully_resolved": { "type": "integer" }

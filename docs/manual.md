@@ -284,7 +284,7 @@ The precise level is never on by default, and no MCP client can turn it on: only
 | `scan_status` | read | State of the scan and the counts; call it first. |
 | `list_dependencies`, `get_dependency` | read | Dependencies, filtered by project, ecosystem or licence. |
 | `list_licenses` | read | Licences and the packages under each. |
-| `list_external_calls` | read | External calls, filtered by category, file or library. |
+| `list_external_calls` | read | External calls, filtered by category, file, library, state of the destination or evidence: `call`, `construction` (a request, an address or a connection string built and not sent there, such as `http.NewRequest`: weaker evidence), `import` or `configuration`. |
 | `list_binaries` | read | Compiled or packed files found in the repository. |
 | `search_symbols`, `get_file_summary` | read | Declared symbols; what one file declares, imports and calls. |
 | `get_source` | read | The text of a symbol, of the function an entrypoint runs, or of lines of a file, numbered, with the SHA-256 of the file. Credentials are masked as in the destinations of external calls, which may also hide the right side of an assignment to a variable named like a credential. Only files of the scan, inside the directory and not reached through a symbolic link. |

@@ -580,9 +580,9 @@ fn scan_summary_counts_symbols_and_external_calls_by_category() {
          Calls between functions: 0\n\
          Entrypoints: 0\n\
          External calls: 4 (1 calls with a destination not fully resolved)\n\
-         \x20 HTTP                           2 (2 calls, 0 imports, 0 in configuration)\n\
-         \x20 database                       1 (0 calls, 0 imports, 1 in configuration)\n\
-         \x20 mail                           1 (0 calls, 1 imports, 0 in configuration)\n\
+         \x20 HTTP                           2 (2 calls, 0 constructions, 0 imports, 0 in configuration)\n\
+         \x20 database                       1 (0 calls, 0 constructions, 0 imports, 1 in configuration)\n\
+         \x20 mail                           1 (0 calls, 0 constructions, 1 imports, 0 in configuration)\n\
          Warnings: 0\n"
     );
 }

@@ -29,8 +29,8 @@ Lo script usa solo la libreria standard di Python e la build di release; lavora 
 | Connessioni in uscita durante l'analisi | 0 | Scansione e report eseguiti con ogni operazione di rete negata dal sistema: stesso risultato, byte per byte, che con la rete | Raggiunto |
 | Determinismo | 100% identico | Scansione in JSON e i cinque file del report, due esecuzioni: identici | Raggiunto |
 | Formati coperti | 10 su 10 | 10 su 10, nessun file non analizzato | Raggiunto |
-| Chiamate esterne trovate | ≥ 90% | 153 su 169 (90,5%) localizzate sulla riga; altre 10 con la libreria segnalata per il file ma la chiamata non localizzata (96,4% in tutto) | Raggiunto, di poco |
-| Chiamate esterne segnalate a torto | ≤ 10% | 0 su 174 segnalazioni sui file con chiamate inserite apposta; **77 su 200 (38,5%)** nel campione manuale su codice reale (vedi sotto) | Non raggiunto su codice reale |
+| Chiamate esterne trovate | ≥ 90% | 154 su 170 (90,6%) localizzate sulla riga; altre 10 con la libreria segnalata per il file ma la chiamata non localizzata (96,5% in tutto) | Raggiunto, di poco |
+| Chiamate esterne segnalate a torto | ≤ 10% | 0 su 177 segnalazioni sui file con chiamate inserite apposta; nel campione manuale su codice reale **50 su 200 (25,0%)** dopo BUG3, 33 su 170 (19,4%) senza le costruzioni; 77 su 200 (38,5%) alla prima misura (vedi sotto) | Non raggiunto su codice reale |
 | Completezza delle dipendenze rispetto a syft | ≥ 98% di quelle nei lockfile | 23.515 su 23.516 (100%), dopo BUG2; alla prima misura 37,9%, perché `yarn.lock` e `pnpm-lock.yaml` non erano letti (vedi sotto) | Raggiunto |
 | Token per domanda di audit | ≥ 10 volte meno | 1,7 volte meno token letti per la prima volta (4.604 contro 7.700); in totale, contando la cache, il 3% in più; costo il 43% in meno (vedi sotto) | Non raggiunto |
 | Velocità di scansione | < 5 minuti e < 5 secondi | 1.028.766 righe in 2.573 file: prima scansione 1,5 s; dopo la modifica di 10 file 0,9 s (con grafo delle chiamate, entrypoint e flussi; con il solo grafo erano 1,0 s e 0,6 s, senza 0,7 s e 0,3 s) | Raggiunto |
@@ -107,14 +107,16 @@ Una risposta di grep è sbagliata: il conteggio di ollama, 877 invece di 875. Du
 ### Chiamate esterne segnalate a torto
 
 ```bash
-python3 -I benchmarks/external_sample.py ~/.cache/deepscannerr-bench draw
+python3 -I benchmarks/external_sample.py ~/.cache/deepscannerr-bench draw 2
 ```
 
 ```bash
-python3 -I benchmarks/external_sample.py ~/.cache/deepscannerr-bench table
+python3 -I benchmarks/external_sample.py ~/.cache/deepscannerr-bench table 2
 ```
 
-Le scansioni dei 33 repository riportano 15.849 voci. Ne sono state estratte 200 a caso, con un seme fisso, tutte insieme, così che ogni voce avesse la stessa probabilità. Ogni voce è stata giudicata a mano leggendo le righe intorno (`show`). I giudizi, con il motivo di ogni voce sbagliata, sono in `benchmarks/external_verdicts.json`. Una voce è giusta quando quella riga comunica con qualcosa fuori dal processo, o configura una destinazione che un programma o una pipeline usa, nella categoria indicata. Creare un client o una connessione conta come giusto; un client che non esce dal processo (server di test in memoria, trasporto finto) no.
+Due giri, ciascuno con il proprio seme: il primo prima delle correzioni di BUG3, il secondo dopo. I giudizi sono in `benchmarks/external_verdicts-1.json` e `benchmarks/external_verdicts-2.json`.
+
+**Primo giro.** Le scansioni dei 33 repository riportano 15.849 voci. Ne sono state estratte 200 a caso, con un seme fisso, tutte insieme, così che ogni voce avesse la stessa probabilità. Ogni voce è stata giudicata a mano leggendo le righe intorno (`show`). Una voce è giusta quando quella riga comunica con qualcosa fuori dal processo, o configura una destinazione che un programma o una pipeline usa, nella categoria indicata. Creare un client o una connessione conta come giusto; un client che non esce dal processo (server di test in memoria, trasporto finto) no. Un import afferma solo che il file importa una libreria che comunica: è giusto quando la libreria lo è (Entity Framework, Stripe, gRPC, anche in un file di migrazione o di test), sbagliato quando ciò che è importato non comunica (un tipo valore, un doppio per i test, un pacchetto di soli tipi). Una costruzione è giusta quando ciò che è costruito è poi usato verso una destinazione fuori dal processo.
 
 **Risultato: 77 voci sbagliate su 200 (38,5%)**, contro un target del 10%. Per tipo di prova: chiamate 32 su 99, configurazioni 34 su 53, import 11 su 48.
 
@@ -126,7 +128,28 @@ Le scansioni dei 33 repository riportano 15.849 voci. Ne sono state estratte 200
 | Regole PowerShell | 13 | `using System.Management.Automation` contato come esecuzione di processi (6); `Get-Process` e `Get-Service` come RPC; `Invoke-Expression` e `Add-Type` come processi; `gh auth token` |
 | Regole SQL | 6 | `CREATE EXTENSION` come comando del sistema operativo; tabelle `file_fdw`, che leggono un file locale; `ALTER FUNCTION dblink_connect_u` |
 
-Le chiamate inserite apposta in `benchmarks/planted` (0 errori su 174) non rappresentano il codice reale: lì non ci sono file di dati, test o tipi usati come valori.
+**Correzioni (BUG3).** Un URL web in un file di configurazione è una destinazione solo sotto una chiave che la nomina (`url`, `endpoint`, `host`, `registry`, `apiUrl`…, anche nei genitori in YAML e JSON), in un comando o in un `.env`; mai sotto `description`, `$id`, `avatarUrl`, `html_url`, `thumb_url`, `homepage`, né nelle cartelle `doc`/`docs`, nei modelli di issue e negli schemi JSON. Le richieste e gli indirizzi costruiti senza essere inviati (`http.NewRequest`, `URI.create`, `IPAddress.Parse`, `SqlConnectionStringBuilder`, `http.Client{}`) hanno la prova `construction`. L'import di un tipo valore (`java.net.URI`, `URL`, `InetAddress`) e i moduli `fake` e `testing` non sono più prova. PowerShell: `System.Management.Automation` importato non è prova; `Get-Process`, `Get-Service` e gli altri comandi WMI e CIM contano solo con `-ComputerName` o `-CimSession`; `Invoke-Expression`, `iex` e `Add-Type` non sono processi; `gh auth` non è una destinazione. SQL: `CREATE EXTENSION` non è un comando del sistema operativo; `ALTER`/`CREATE`/`DROP FUNCTION dblink_*` dichiara e non chiama; `CREATE SERVER`, `CREATE FOREIGN TABLE`, `IMPORT FOREIGN SCHEMA`, `CREATE SUBSCRIPTION` e simili contano solo con un host, una connessione o un database scritti.
+
+```bash
+python3 -I benchmarks/external_sample.py ~/.cache/deepscannerr-bench dropped 1 2
+```
+
+**Che cosa le correzioni tolgono.** Rispetto al primo giro non sono più riportate 4.654 voci (2.640 URL in configurazione, 565 SQL remoti, 476 import di `System.Management.Automation`, 285 processi e 269 RPC di PowerShell, 215 processi SQL, 183 import di tipi valore Java, 19 moduli `fake`, 2 `gh auth`). Su 50 estratte a caso 48 erano davvero sbagliate. Le 2 giuste perse sono una `CREATE FOREIGN TABLE` e una `IMPORT FOREIGN SCHEMA` su un server `postgres_fdw` definito in un'altra istruzione: quel server resta riportato dove scrive host o database. Giudizi in `benchmarks/external_verdicts-dropped-2.json` (`right` vero vuol dire una voce giusta persa).
+
+**Secondo giro.** Le scansioni riportano 11.201 voci (−29%). Estratte 200 con un altro seme e giudicate con lo stesso criterio. **Risultato: 50 voci sbagliate su 200 (25,0%).** Per tipo di prova: chiamate 23 su 96, costruzioni 17 su 30, import 5 su 50, configurazioni 5 su 24. Senza le costruzioni, che i filtri possono escludere: 33 su 170 (19,4%).
+
+| Causa | Voci | Esempi |
+|---|---:|---|
+| Richieste e connessioni che restano nel processo, doppi di test | 27 | `http.NewRequest` servita con un recorder (9); client di `WebApplicationFactory` (6); stub di Mockito (5); database in memoria, SQLite, H2, HSQL (5); trasporti finti (2) |
+| Valori che non sono destinazioni | 6 | `new URI` di un percorso; `new URL("file:///...")`; `InetSocketAddress(0)` su cui un server ascolta; `InetAddress.getByName("0.0.0.0")` |
+| PowerShell | 7 | `PowerShell.Create` e `AddCommand` contati come processi (3); `Restart-Computer` e `New-PSDrive` in locale (3); una chiamata che fallisce prima di partire |
+| Configurazione | 5 | un link nel testo di una release e uno stampato con `echo` (in un blocco di comandi); `VIRTUAL_HOST`, `applicationUrl` e `GF_SERVER_ROOT_URL`, che dicono dove il servizio stesso risponde |
+| Import | 4 | `import static java.lang.System.arraycopy` contato come esecuzione di processi (2); tipi di `client-go`; un `import type` |
+| Altro | 1 | `loadSync` di gRPC legge un file `.proto` |
+
+Più della metà degli errori rimasti sono codice di test che parla con sé stesso: distinguere un server in memoria da uno vero richiede di seguire da dove viene il client, cosa che il livello sintattico non fa.
+
+Le chiamate inserite apposta in `benchmarks/planted` (0 errori su 177) non rappresentano il codice reale: lì non ci sono file di dati, test o tipi usati come valori. Dopo BUG3 contengono anche righe trappola per ogni correzione (`Get-Process` locale, `Add-Type`, `gh auth token`, `ALTER FUNCTION dblink_connect_u`, una tabella `file_fdw`, un client `fake` di Kubernetes, avatar e homepage in un YAML).
 
 ## Come è stata fatta ogni misura
 
@@ -134,7 +157,7 @@ Le chiamate inserite apposta in `benchmarks/planted` (0 errori su 174) non rappr
 
 **Determinismo.** Due esecuzioni di `scan --format json` e di `report --output-dir` sugli stessi file, confronto degli hash. `run.json` è escluso perché contiene per scelta l'ora dell'esecuzione.
 
-**Chiamate esterne.** La cartella `benchmarks/planted` contiene dodici file, uno o più per ciascuno dei dieci formati, con 169 chiamate verso l'esterno scritte come le scriverebbe uno sviluppatore, per le librerie a catalogo. Ogni riga che comunica con l'esterno è marcata `EXPECT <categoria>`; le righe che preparano o usano una connessione già contata (un client costruito, una query su una connessione aperta) sono marcate `ALLOW`: una segnalazione lì non è né richiesta né sbagliata. Una segnalazione su una riga senza marca conta come errata; ogni file contiene anche righe che somigliano a una chiamata e non lo sono. Il test `planted` fallisce se la quota trovata scende sotto il 90% o le segnalazioni errate superano il 10%.
+**Chiamate esterne.** La cartella `benchmarks/planted` contiene tredici file, uno o più per ciascuno dei dieci formati e un file di configurazione, con 170 chiamate verso l'esterno scritte come le scriverebbe uno sviluppatore, per le librerie a catalogo. Ogni riga che comunica con l'esterno è marcata `EXPECT <categoria>`; le righe che preparano o usano una connessione già contata (un client costruito, una query su una connessione aperta) sono marcate `ALLOW`: una segnalazione lì non è né richiesta né sbagliata. Una segnalazione su una riga senza marca conta come errata; ogni file contiene anche righe che somigliano a una chiamata e non lo sono. Il test `planted` fallisce se la quota trovata scende sotto il 90% o le segnalazioni errate superano il 10%.
 
 Avvertenze su questa misura:
 

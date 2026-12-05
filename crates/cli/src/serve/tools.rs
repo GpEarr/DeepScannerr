@@ -163,9 +163,11 @@ pub fn definitions(annotations: bool) -> Vec<Value> {
                 "path": text(PATH),
                 "library": text("Part of the name of the library, in any case."),
                 "evidence": one_of(
-                    "call: a call was found. import: the library is imported and no call of \
-                     it was recognised. configuration: a destination in a configuration file.",
-                    &["call", "import", "configuration"],
+                    "call: a call was found. construction: a request, an address or a \
+                     connection string is built, not sent there. import: the library is \
+                     imported and no call of it was recognised. configuration: a destination \
+                     in a configuration file.",
+                    &["call", "construction", "import", "configuration"],
                 ),
                 "destination_state": one_of(
                     "resolved: written in full. partial: only its beginning is written. \

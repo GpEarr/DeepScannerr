@@ -370,7 +370,23 @@ pub(super) fn analyse(source: &str, patterns: &[String]) -> Facts {
             }
             None => {}
         }
+        // `ALTER FUNCTION dblink_connect_u(text)` names a routine, it does
+        // not call it; `EXECUTE FUNCTION name()` of a trigger does.
+        let mut before = position.checked_sub(1);
+        if before.is_some_and(|before| tokens[before].token == Token::Punctuation('.')) {
+            before = position.checked_sub(3);
+        }
+        let declared = before.is_some_and(|before| {
+            matches!(word(before), Some("FUNCTION" | "PROCEDURE" | "ROUTINE"))
+                && before
+                    .checked_sub(1)
+                    .and_then(word)
+                    .is_none_or(|word| word != "EXECUTE")
+        });
         for (pattern, wanted) in &patterns {
+            if declared {
+                break;
+            }
             let matches = tokens[position..]
                 .iter()
                 .map(|lexed| &lexed.token)

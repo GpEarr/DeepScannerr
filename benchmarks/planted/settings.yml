@@ -1,0 +1,8 @@
+# Planted external calls: configuration.
+billing:
+  apiUrl: https://billing.example.com/api # EXPECT http
+# Nothing below talks to anything outside the program.
+  homepage: https://www.example.com
+sponsors:
+  - avatarUrl: https://avatars.example.com/u/1
+    html_url: https://github.com/example

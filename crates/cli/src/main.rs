@@ -1260,16 +1260,17 @@ fn print_external_calls(result: &Scan) {
                 .filter(|call| call.category == category && call.evidence == evidence)
                 .count()
         };
-        let (called, imported, configured) = (
+        let (called, built, imported, configured) = (
             of(Evidence::Call),
+            of(Evidence::Construction),
             of(Evidence::Import),
             of(Evidence::Configuration),
         );
-        if called + imported + configured > 0 {
+        let total = called + built + imported + configured;
+        if total > 0 {
             println!(
-                "  {:<30} {} ({called} calls, {imported} imports, {configured} in configuration)",
+                "  {:<30} {total} ({called} calls, {built} constructions, {imported} imports, {configured} in configuration)",
                 category.label(),
-                called + imported + configured
             );
         }
     }

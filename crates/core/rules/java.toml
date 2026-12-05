@@ -6,8 +6,9 @@ languages = ["java"]
 category = "http"
 library = "java.net"
 modules = ["java.net"]
+values = ["URI", "URL"]
 call = [
-  { names = ["URL", "URI", "URI.create"], argument = 0 },
+  { names = ["URL", "URI", "URI.create"], argument = 0, construction = true },
   { names = ["URL.openConnection", "URL.openStream", "URL.getContent", "HttpURLConnection.connect", "URLConnection.connect", "HttpURLConnection.getInputStream"] },
 ]
 
@@ -204,8 +205,10 @@ languages = ["java"]
 category = "socket"
 library = "java.net sockets"
 modules = ["java.net", "java.nio.channels", "javax.net.ssl", "javax.net"]
+values = ["InetAddress", "Inet4Address", "Inet6Address", "InetSocketAddress"]
 call = [
-  { names = ["Socket", "InetSocketAddress", "InetAddress.getByName", "InetAddress.getAllByName", "SocketChannel.open", "AsynchronousSocketChannel.connect", "SocketChannel.connect", "Socket.connect", "SSLSocketFactory.createSocket", "SocketFactory.createSocket"], argument = 0 },
+  { names = ["InetSocketAddress"], argument = 0, construction = true },
+  { names = ["Socket", "InetAddress.getByName", "InetAddress.getAllByName", "SocketChannel.open", "AsynchronousSocketChannel.connect", "SocketChannel.connect", "Socket.connect", "SSLSocketFactory.createSocket", "SocketFactory.createSocket"], argument = 0 },
   { names = ["DatagramSocket", "MulticastSocket", "DatagramChannel.open"] },
 ]
 
