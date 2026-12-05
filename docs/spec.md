@@ -14,6 +14,7 @@ Il prodotto cresce in tre versioni:
 | **V2** | Analisi dei programmi moderni | Grafo delle chiamate, entrypoint, diagrammi di flusso per entrypoint, analisi d'impatto |
 | **V3** | Modernizzazione legacy | COBOL, analisi precisa di .NET Framework, T-SQL e PowerShell tramite un helper .NET opzionale |
 | **V4** | Base di conoscenza per agenti | Piano di documentazione, verifica delle affermazioni di un agente, annotazioni separate dai fatti, uso dei dati e decisioni: vedi [spec-knowledge-base.md](spec-knowledge-base.md) |
+| **V5** | Pipeline di verifica | Verifica del codice di DeepScannerr legata all'hook `pre-push` e alla CI: lint, test, catena di fornitura, segreti, CodeQL, fuzzing, test del server HTTP. Vedi [spec-verification.md](spec-verification.md) |
 
 Questo documento dettaglia la V1 e fissa i vincoli che valgono per tutte le versioni.
 
@@ -334,6 +335,20 @@ Requisiti in formato EARS in [spec-knowledge-base.md](spec-knowledge-base.md). A
 5. K7: misura dell'effetto sull'agente.
 6. K5: uso dei dati, cioè la matrice CRUD di tabelle e file.
 7. K6: decisioni di ogni funzione, la base delle regole di business.
+
+### V5 — Pipeline di verifica
+
+Requisiti in formato EARS, e licenze degli strumenti, in [spec-verification.md](spec-verification.md). Non aggiunge funzioni al prodotto: verifica il codice di DeepScannerr prima del push e nella CI. Attività:
+
+1. S1: comando unico `cargo xtask verify`, eseguito sul commit pushato in una cartella di lavoro temporanea.
+2. S2: hook `pre-push`, con livello completo verso `main` e i tag e rapido negli altri casi.
+3. S3: formattazione, Clippy e test, senza test saltati nel livello completo.
+4. S4: catena di fornitura con cargo-deny e DeepScannerr su sé stesso.
+5. S5: segreti nei commit pushati con gitleaks.
+6. S6: CodeQL per Rust e per gli helper.
+7. S9: CI su GitHub che ripete la verifica.
+8. S7 e S8: fuzzing degli scanner e test dinamici del server MCP.
+9. S10: piano di test completo (livelli, ambienti, dati, criteri di uscita, tracciabilità tra requisiti e test, copertura, mutanti, benchmark di rilascio).
 
 ### Senza versione assegnata
 
