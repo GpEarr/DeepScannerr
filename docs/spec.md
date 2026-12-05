@@ -18,6 +18,7 @@ Il prodotto cresce per versioni:
 | **V6** | Documentazione del codice in inglese | Documentazione del codice analizzato, scritta in inglese, ricavata dal grafo e dal piano di documentazione della V4: da dettagliare |
 | **V7** | Interfaccia grafica | Una GUI locale che porta le funzioni della riga di comando a chi non è tecnico: scegliere una cartella, avviare l'analisi, leggere report, licenze, chiamate esterne e flussi, rivedere le annotazioni: da dettagliare |
 | **V8** | Progetto open source di comunità | Farsi trovare, far contribuire e togliere l'ostacolo dell'installazione: file per chi contribuisce, release con binari, registri e lancio. Dopo le altre versioni |
+| **V9** | Skill e workflow per gli assistenti di programmazione | Skill e workflow per lo sviluppo e l'analisi del codice con DeepScannerr, compatibili con Claude, GitHub Copilot, Phi e Gemini. Le ricerche sui formati fanno parte della versione: da dettagliare |
 
 Questo documento dettaglia la V1 e fissa i vincoli che valgono per tutte le versioni.
 
@@ -416,6 +417,19 @@ Da fare dopo le altre versioni. Obiettivo: rendere DeepScannerr un progetto che 
 10. OpenSSF Scorecard e badge OpenSSF Best Practices.
 11. Registri ed elenchi: registro dei server MCP, *awesome-mcp-servers*, Tool Center di CycloneDX, *awesome-rust*, *awesome-static-analysis*.
 12. Lancio (Show HN, r/rust, r/devops, This Week in Rust) e un articolo sull'audit di codice legacy in ambienti senza rete.
+
+### V9 — Skill e workflow per gli assistenti di programmazione
+
+Obiettivo: skill e workflow che aiutano gli assistenti di programmazione a sviluppare e ad analizzare il codice usando DeepScannerr, lo strumento MCP e la riga di comando. Devono funzionare con Claude, GitHub Copilot, Phi e Gemini. Valgono i vincoli di tutte le versioni: nessuna chiamata verso l'esterno da parte di DeepScannerr; con Phi, che gira in locale, anche l'assistente resta sulla macchina. Le ricerche sono la prima attività della versione: la specifica si dettaglia dopo. Attività, ognuna una issue sulla board:
+
+1. Ricerca sui formati di skill, istruzioni, prompt e workflow di Claude, GitHub Copilot e Gemini, e su come Phi, che gira in locale, usa gli strumenti MCP e con quali limiti di contesto. Esito: una nota in `docs/research/` e la scelta di un formato sorgente unico.
+2. Specifica della V9, ricavata dalla ricerca: quali skill e workflow, in che formato, come si installano, come si misurano.
+3. Skill di analisi: audit di dipendenze, licenze e chiamate esterne; flussi, impatto e chiamanti; modernizzazione del codice legacy; piano di documentazione.
+4. Skill di sviluppo: impatto di una modifica prima di farla, verifica di ciò che l'assistente afferma con `check_claims` e `check_mentions`, annotazioni, revisione di un diff.
+5. Workflow in più passi: report di audit completo, documentazione di un modulo legacy (piano, riassunti verificati, annotazioni), revisione di una pull request.
+6. Adattatori per ogni assistente, generati dal formato sorgente: Claude, GitHub Copilot, Gemini, e una versione compatta per Phi.
+7. Installazione senza rete delle skill e dei workflow nel progetto analizzato.
+8. Misura: gli stessi compiti con ogni assistente, con riuscita, token e tempo, come nel benchmark MCP.
 
 ### Senza versione assegnata
 
