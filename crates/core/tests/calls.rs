@@ -284,6 +284,43 @@ fn javascript_names_are_followed_through_the_modules_that_pass_them_on() {
 }
 
 #[test]
+fn sql_routines_are_linked_by_exec_call_and_schema_qualified_functions() {
+    let found = edges(&[
+        (
+            "db/procs.sql",
+            "CREATE PROCEDURE dbo.SaveOrder @id INT\nAS\nBEGIN\n    CREATE TABLE #work (id INT);\n\
+             \x20   EXEC dbo.LogEvent @id;\n    SELECT dbo.Total(@id);\n    EXEC xp_cmdshell 'dir';\nEND\nGO\n\
+             CREATE PROCEDURE dbo.LogEvent @id INT\nAS\n    INSERT INTO dbo.Events (id) VALUES (@id);\nGO\n\
+             CREATE FUNCTION dbo.Total (@id INT) RETURNS INT\nAS\nBEGIN\n    RETURN 1;\nEND\nGO\n\
+             CREATE TRIGGER trg_Orders ON dbo.Orders AFTER INSERT\nAS\n    EXECUTE @rc = SaveOrder 1;\nGO\n",
+        ),
+        (
+            "db/pg.sql",
+            "CREATE FUNCTION app.refresh() RETURNS void AS $$\nBEGIN\n  PERFORM app.touch(1);\nEND;\n\
+             $$ LANGUAGE plpgsql;\nCREATE FUNCTION app.touch(n int) RETURNS int AS $$ SELECT n $$ LANGUAGE sql;\n\
+             CALL app.refresh();\n",
+        ),
+    ]);
+
+    assert_eq!(
+        found,
+        [
+            // A function named with its schema; a PostgreSQL function ends
+            // after its body, so the `CALL` below is outside any.
+            "db/pg.sql:3 APP.REFRESH -> APP.TOUCH (db/pg.sql:6) exact",
+            "db/pg.sql:7 - -> APP.REFRESH (db/pg.sql:1) exact",
+            // `CREATE TABLE #work` does not end the procedure; `INSERT INTO
+            // dbo.Events (id)` is no call, nor `EXEC xp_cmdshell`, an
+            // external call of the catalog.
+            "db/procs.sql:5 DBO.SAVEORDER -> DBO.LOGEVENT (db/procs.sql:10) exact",
+            "db/procs.sql:6 DBO.SAVEORDER -> DBO.TOTAL (db/procs.sql:14) exact",
+            // `EXECUTE @rc = SaveOrder`, without the schema.
+            "db/procs.sql:22 TRG_ORDERS -> DBO.SAVEORDER (db/procs.sql:1) exact",
+        ]
+    );
+}
+
+#[test]
 fn a_javascript_method_is_not_linked_by_a_name_the_standard_types_have() {
     // `items.push` on an object of unknown type is nearly always an array;
     // a declaration file holds no code to reach.

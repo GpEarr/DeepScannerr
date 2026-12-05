@@ -99,7 +99,8 @@ fn lex(source: &str) -> Vec<Lexed> {
                 });
             }
             // $$ or $tag$ opens and closes a PostgreSQL function body, which
-            // is code: the delimiter is dropped and the body read as SQL.
+            // is code: the body is read as SQL, and the delimiter is kept as
+            // `$` to tell where the body ends.
             '$' => {
                 let mut end = position + 1;
                 while peek(end)
@@ -108,6 +109,10 @@ fn lex(source: &str) -> Vec<Lexed> {
                     end += 1;
                 }
                 if peek(end) == Some('$') {
+                    tokens.push(Lexed {
+                        token: Token::Punctuation('$'),
+                        line: start_line,
+                    });
                     position = end + 1;
                 } else {
                     position += 1;
@@ -223,6 +228,78 @@ fn created(tokens: &[Lexed], start: usize) -> Option<Declared> {
     })
 }
 
+/// Words after which a name followed by `(` is a table, an index or the
+/// object being created, and not a function called.
+const NOT_CALLED_AFTER: &[&str] = &[
+    "INTO",
+    "REFERENCES",
+    "TABLE",
+    "ON",
+    "PROCEDURE",
+    "PROC",
+    "FUNCTION",
+    "VIEW",
+    "TRIGGER",
+    "INDEX",
+    "TYPE",
+    "UPDATE",
+    "MERGE",
+    "JOIN",
+    "FROM",
+];
+
+/// The name written from `position`: words joined by `.`, as
+/// `DB.DBO.NAME`, with the position after it.
+fn dotted(tokens: &[Lexed], mut position: usize) -> Option<(String, usize)> {
+    let Some(Token::Word(first)) = tokens.get(position).map(|lexed| &lexed.token) else {
+        return None;
+    };
+    let mut name = first.clone();
+    position += 1;
+    while tokens.get(position).map(|lexed| &lexed.token) == Some(&Token::Punctuation('.')) {
+        match tokens.get(position + 1).map(|lexed| &lexed.token) {
+            Some(Token::Word(part)) => {
+                name.push('.');
+                name.push_str(part);
+                position += 2;
+            }
+            // `DB..NAME`: the schema left out.
+            Some(Token::Punctuation('.')) => {
+                name.push('.');
+                position += 1;
+            }
+            _ => break,
+        }
+    }
+    Some((name, position))
+}
+
+/// The routine a call statement runs: `EXEC dbo.Save`, `EXECUTE @rc =
+/// Save`, `CALL save()`. Not one run through a variable (`EXEC @name`) or
+/// built as text (`EXEC ('...')`, `EXECUTE IMMEDIATE`).
+fn executed(tokens: &[Lexed], start: usize) -> Option<String> {
+    let word = |position: usize| match tokens.get(position).map(|lexed| &lexed.token) {
+        Some(Token::Word(word)) => Some(word.as_str()),
+        _ => None,
+    };
+    let mut position = start + 1;
+    // EXEC @rc = name
+    if word(position).is_some_and(|word| word.starts_with('@'))
+        && tokens.get(position + 1).map(|lexed| &lexed.token) == Some(&Token::Punctuation('='))
+    {
+        position += 2;
+    }
+    // A PostgreSQL trigger: `EXECUTE FUNCTION name()`, `EXECUTE PROCEDURE name()`.
+    if matches!(word(position), Some("FUNCTION" | "PROCEDURE")) {
+        position += 1;
+    }
+    let first = word(position)?;
+    if first.starts_with('@') || first == "IMMEDIATE" || first == "AS" {
+        return None;
+    }
+    dotted(tokens, position).map(|(name, _)| name)
+}
+
 /// Reports what the script creates and every occurrence of `patterns`.
 ///
 /// A pattern match becomes a call named after the pattern, whose arguments
@@ -237,10 +314,61 @@ pub(super) fn analyse(source: &str, patterns: &[String]) -> Facts {
         .filter(|(_, tokens)| !tokens.is_empty())
         .collect::<Vec<_>>();
     let mut facts = Facts::default();
+    // Where each symbol's `CREATE` is, in the same order.
+    let mut starts: Vec<usize> = Vec::new();
+    let word = |position: usize| match tokens.get(position).map(|lexed| &lexed.token) {
+        Some(Token::Word(word)) => Some(word.as_str()),
+        _ => None,
+    };
 
     for position in 0..tokens.len() {
-        if tokens[position].token == Token::Word("CREATE".to_string()) {
-            facts.symbols.extend(created(&tokens, position));
+        if tokens[position].token == Token::Word("CREATE".to_string())
+            && let Some(symbol) = created(&tokens, position)
+        {
+            facts.symbols.push(symbol);
+            starts.push(position);
+        }
+        // A routine of the database called: `EXEC name`, `CALL name`, and a
+        // function named with its schema, `dbo.Total(...)`. A function
+        // named alone is too often one of the language's own. One the
+        // patterns name is already a call of its own.
+        let named = |callee: &str| {
+            let tail = callee.rsplit("..").next().unwrap_or(callee);
+            patterns
+                .iter()
+                .any(|(pattern, _)| pattern.as_str() == callee || pattern.as_str() == tail)
+        };
+        match word(position) {
+            Some("EXEC" | "EXECUTE" | "CALL") => {
+                if let Some(callee) = executed(&tokens, position).filter(|callee| !named(callee)) {
+                    facts.calls.push(Call {
+                        line: tokens[position].line,
+                        callee,
+                        inferred: false,
+                        arguments: Vec::new(),
+                    });
+                }
+            }
+            Some(_) => {
+                let after_dot =
+                    position > 0 && tokens[position - 1].token == Token::Punctuation('.');
+                let before = position.checked_sub(1).and_then(word);
+                if !after_dot
+                    && !before.is_some_and(|before| NOT_CALLED_AFTER.contains(&before))
+                    && let Some((callee, next)) = dotted(&tokens, position)
+                    && callee.contains('.')
+                    && !named(&callee)
+                    && tokens.get(next).map(|lexed| &lexed.token) == Some(&Token::Punctuation('('))
+                {
+                    facts.calls.push(Call {
+                        line: tokens[position].line,
+                        callee,
+                        inferred: false,
+                        arguments: Vec::new(),
+                    });
+                }
+            }
+            None => {}
         }
         for (pattern, wanted) in &patterns {
             let matches = tokens[position..]
@@ -273,6 +401,50 @@ pub(super) fn analyse(source: &str, patterns: &[String]) -> Facts {
                 inferred: false,
                 arguments,
             });
+        }
+    }
+    // A routine or a view ends before the next one created, at the batch
+    // separator of T-SQL (`GO`) or at the end of the file. A table or an
+    // index created inside a procedure (`CREATE TABLE #work`) does not end it.
+    let is_routine = |kind: SymbolKind| {
+        matches!(
+            kind,
+            SymbolKind::Procedure | SymbolKind::Function | SymbolKind::Trigger | SymbolKind::View
+        )
+    };
+    let boundaries: Vec<(u32, u32)> = (1..tokens.len())
+        .filter(|&position| match word(position) {
+            Some("GO") => true,
+            Some("CREATE") => {
+                created(&tokens, position).is_some_and(|symbol| is_routine(symbol.kind))
+            }
+            _ => false,
+        })
+        .map(|position| (tokens[position].line, tokens[position - 1].line))
+        .collect();
+    let last = tokens.last().map_or(1, |lexed| lexed.line);
+    for (symbol, &start) in facts.symbols.iter_mut().zip(&starts) {
+        if is_routine(symbol.kind) {
+            symbol.end_line = boundaries
+                .iter()
+                .find(|(line, _)| *line > symbol.line)
+                .map_or(last, |(_, before)| (*before).max(symbol.line));
+            // A PostgreSQL routine with a body between `$$` ends at the `;`
+            // after the body.
+            let mut delimiters = 0;
+            for lexed in &tokens[start..] {
+                match lexed.token {
+                    Token::Punctuation('$') => delimiters += 1,
+                    Token::Punctuation(';') if delimiters >= 2 => {
+                        symbol.end_line = symbol.end_line.min(lexed.line);
+                        break;
+                    }
+                    _ => {}
+                }
+                if lexed.line > symbol.end_line {
+                    break;
+                }
+            }
         }
     }
     facts
@@ -315,6 +487,8 @@ mod tests {
                 Token::Text("x".to_string()),
                 Token::Punctuation(';'),
                 word("DO"),
+                // The body's delimiter, kept to tell where it ends.
+                Token::Punctuation('$'),
                 word("BEGIN"),
                 word("PERFORM"),
                 word("F"),
@@ -323,6 +497,7 @@ mod tests {
                 Token::Punctuation(')'),
                 Token::Punctuation(';'),
                 word("END"),
+                Token::Punctuation('$'),
             ]
         );
     }

@@ -214,7 +214,7 @@ fn scripts_procedures_and_triggers_are_entrypoints() {
             "export.ps1:1 script - | script",
             "report.py:1 script - | #!/usr/bin/env python3",
             "schema.sql:3 stored_procedure CLOSE_ORDERS | procedure -> CLOSE_ORDERS (schema.sql:3)",
-            "schema.sql:8 trigger ORDERS_AUDIT | trigger",
+            "schema.sql:8 trigger ORDERS_AUDIT | trigger -> ORDERS_AUDIT (schema.sql:8)",
         ]
     );
 }

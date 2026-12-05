@@ -247,10 +247,10 @@ pub(crate) struct FileCalls {
     pub calls: Vec<Invocation>,
 }
 
-/// Whether the calls of this format are linked. Shell scripts and SQL call
-/// commands and procedures, which are found as external calls.
+/// Whether the calls of this format are linked. Shell scripts call
+/// commands, which are found as external calls.
 pub(crate) fn covers(format: Format) -> bool {
-    !matches!(format, Format::Sql | Format::Bash | Format::PowerShell)
+    !matches!(format, Format::Bash | Format::PowerShell)
 }
 
 /// The calls of a file, each with the function it is written in. A function
@@ -654,6 +654,9 @@ struct Index<'a> {
     /// The functions and classes declared at the top of each JavaScript
     /// file, by its path without extension.
     top_level: HashMap<&'a str, Vec<usize>>,
+    /// The procedures, functions and triggers of the SQL files, by their
+    /// name without the schema.
+    sql_routines: HashMap<&'a str, Vec<usize>>,
     /// The types that inherit from each type, by position in `symbols`.
     descendants: Vec<Vec<usize>>,
     /// Whether each type has a base the project does not declare, which
@@ -1272,6 +1275,63 @@ impl<'a> Index<'a> {
         self.constructors_in(name, in_target)
     }
 
+    /// The routine of the database a SQL call names: `EXEC dbo.Save`, a
+    /// procedure, function or trigger of the SQL files with that name and,
+    /// when the call writes one, that schema; a routine declared without a
+    /// schema may stand for any. Names are compared in upper case, as the
+    /// scanner reads them. Among several, those that share the most
+    /// directories with the file that calls, then the nearest.
+    fn sql(&self, file: &str, callee: &str) -> Vec<(usize, Certainty)> {
+        let mut parts = callee.rsplit('.');
+        let Some(name) = parts.next().filter(|name| !name.is_empty()) else {
+            return Vec::new();
+        };
+        let schema = parts.next().filter(|schema| !schema.is_empty());
+        let found: Vec<usize> = self
+            .sql_routines
+            .get(name)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|&index| {
+                let declared = &self.symbols[index].name;
+                let mut parts = declared.rsplit('.');
+                parts.next();
+                match (schema, parts.next().filter(|schema| !schema.is_empty())) {
+                    (Some(wanted), Some(declared)) => wanted == declared,
+                    _ => true,
+                }
+            })
+            .collect();
+        // A routine is often written again in migration scripts: those that
+        // share the most directories with the file that calls come first.
+        let shared = |index: usize| {
+            directory(file)
+                .split('/')
+                .zip(directory(&self.symbols[index].file).split('/'))
+                .take_while(|(left, right)| left == right)
+                .count()
+        };
+        let closest = found.iter().map(|&index| shared(index)).max();
+        let found: Vec<usize> = found
+            .into_iter()
+            .filter(|&index| Some(shared(index)) == closest)
+            .collect();
+        let nearest = self.nearest(file, found);
+        let sure = nearest.len() == 1;
+        nearest
+            .into_iter()
+            .map(|index| {
+                let certainty = if sure {
+                    Certainty::Exact
+                } else {
+                    Certainty::Possible
+                };
+                (index, certainty)
+            })
+            .collect()
+    }
+
     /// What a COBOL statement reaches: `PERFORM` a section or a paragraph
     /// of the program it is written in, `CALL` a program of the project. A
     /// step of a job and a transaction reach the program they run.
@@ -1334,6 +1394,9 @@ impl<'a> Index<'a> {
     ) -> Vec<(usize, Certainty)> {
         if matches!(format, Format::Cobol | Format::Jcl | Format::Csd) {
             return self.cobol(file, container, callee);
+        }
+        if format == Format::Sql {
+            return self.sql(file, callee);
         }
         let separator = separator(format);
         let exact = |found: Vec<usize>| rated(found, true);
@@ -1717,6 +1780,7 @@ impl<'a> Resolver<'a> {
             python_packages: HashSet::new(),
             python_modules: HashMap::new(),
             top_level: HashMap::new(),
+            sql_routines: HashMap::new(),
             descendants: Vec::new(),
             open: Vec::new(),
             formats,
@@ -1737,6 +1801,10 @@ impl<'a> Resolver<'a> {
                     .entry(without_extension(&symbol.file))
                     .or_default()
                     .push(position);
+            }
+            if format == Format::Sql && symbol.kind.is_callable() {
+                let name = symbol.name.rsplit('.').next().unwrap_or(&symbol.name);
+                index.sql_routines.entry(name).or_default().push(position);
             }
             if let Some(container) = symbol.container.as_deref()
                 && is_constructor(symbol)

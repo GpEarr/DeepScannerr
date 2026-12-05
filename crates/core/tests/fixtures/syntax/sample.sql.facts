@@ -7,4 +7,5 @@
 8 call XP_CMDSHELL("dir c:\")
 9 call OPENROWSET("SQLNCLI", "Server=remote;Uid=sa;Pwd=secret;", "select 1")
 13 call CREATE DATABASE LINK(using="sales-tns")
+15 call LOG_IT()
 16 call UTL_HTTP.REQUEST("http://partner.example.com/ping")

@@ -115,6 +115,7 @@ impl SymbolKind {
             SymbolKind::Function
                 | SymbolKind::Method
                 | SymbolKind::Procedure
+                | SymbolKind::Trigger
                 | SymbolKind::Program
                 | SymbolKind::Section
                 | SymbolKind::Paragraph
