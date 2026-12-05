@@ -1,0 +1,11 @@
+# The results of the verification accepted without a fix
+# (docs/spec-verification.md, S1.10, S1.11, DV4). Each entry needs the
+# fingerprint the summary shows between brackets, the reason, and an
+# expiry at most 90 days ahead. An entry without reason, or expired, makes
+# the verification fail. A fake secret a fixture plants on purpose goes
+# here too (S5.3).
+#
+# [[accepted]]
+# fingerprint = "gitleaks:curl-auth-user:crates/cli/tests/cli.rs:3f2a9c0d81b4"
+# reason = "A fake credential the test of redaction plants on purpose"
+# expires = "2027-03-01"

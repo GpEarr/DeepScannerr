@@ -340,13 +340,13 @@ Requisiti in formato EARS in [spec-knowledge-base.md](spec-knowledge-base.md). A
 
 Requisiti in formato EARS, e licenze degli strumenti, in [spec-verification.md](spec-verification.md). Non aggiunge funzioni al prodotto: verifica il codice di DeepScannerr prima del push e nella CI. Attività:
 
-1. S1: comando unico `cargo xtask verify`, eseguito sul commit pushato in una cartella di lavoro temporanea.
-2. S2: hook `pre-push`, con livello completo verso `main` e i tag e rapido negli altri casi.
-3. S3: formattazione, Clippy e test, senza test saltati nel livello completo.
-4. S4: catena di fornitura con cargo-deny e DeepScannerr su sé stesso.
-5. S5: segreti nei commit pushati con gitleaks.
+1. S1: comando unico `cargo xtask verify`, eseguito sul commit pushato in una cartella di lavoro temporanea. Fatto: crate `xtask` del workspace, codici di uscita 0, 1, 2 e 3, riepilogo in testo e JSON e SARIF di cargo-deny e gitleaks sotto `target/verify/<sha>/`, `--doctor`, risultati accettati in `verify/accepted.toml`.
+2. S2: hook `pre-push`, con livello completo verso `main` e i tag e rapido negli altri casi. Fatto: `.githooks/pre-push`, `cargo xtask install-hooks`, riuso del risultato di un commit già verificato.
+3. S3: formattazione, Clippy e test, senza test saltati nel livello completo. Fatto.
+4. S4: catena di fornitura con cargo-deny e DeepScannerr su sé stesso. Fatto, con il confronto delle licenze (S4.4) e `deepscannerr diff` rispetto al commit remoto (S4.5).
+5. S5: segreti nei commit pushati con gitleaks. Fatto.
 6. S6: CodeQL per Rust e per gli helper.
-7. S9: CI su GitHub che ripete la verifica.
+7. S9: CI su GitHub che ripete la verifica. Fatto `.github/workflows/verify.yml`: livello completo su Linux, S3 su Windows e macOS, CodeQL di GitHub con caricamento dei risultati. La protezione del ramo `main` (S9.4) va impostata a mano; il workflow settimanale (S9.5) attende S7 e S8.
 8. S7 e S8: fuzzing degli scanner e test dinamici del server MCP.
 9. S10: piano di test completo (livelli, ambienti, dati, criteri di uscita, tracciabilità tra requisiti e test, copertura, mutanti, benchmark di rilascio).
 

@@ -1,0 +1,28 @@
+# The tools `cargo xtask verify` needs, by level, at the version expected
+# (docs/spec-verification.md, S1.4). The verification never installs
+# anything: a tool missing, or at another version, stops it with the
+# command below. `cargo xtask verify --doctor` lists what is there.
+#
+# A tool without `version` is only checked to be there.
+
+[tools.rustfmt]
+command = ["cargo", "fmt", "--version"]
+install = "rustup component add rustfmt"
+levels = ["quick", "full"]
+
+[tools.clippy]
+command = ["cargo", "clippy", "--version"]
+install = "rustup component add clippy"
+levels = ["quick", "full"]
+
+[tools.cargo-deny]
+version = "0.22.3"
+command = ["cargo-deny", "--version"]
+install = "cargo install --locked cargo-deny@0.22.3"
+levels = ["quick", "full"]
+
+[tools.gitleaks]
+version = "8.30.1"
+command = ["gitleaks", "version"]
+install = "brew install gitleaks (macOS), or the release 8.30.1 of https://github.com/gitleaks/gitleaks/releases"
+levels = ["quick", "full"]

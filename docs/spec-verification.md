@@ -1,6 +1,6 @@
 # DeepScannerr — Specifiche della V5: pipeline di verifica legata al push
 
-Stato: bozza 1, 5 dicembre 2026. Completa [spec.md](spec.md).
+Stato: bozza 1, 5 dicembre 2026. Completa [spec.md](spec.md). S1-S5 e S9 sono implementati: vedi la sezione 12.
 
 ## 1. In breve
 
@@ -361,3 +361,29 @@ Ogni requisito con identificativo ha almeno un test (S10.1). Le voci della roadm
 | DV5 | Passare da gitleaks a Betterleaks? | Restare su gitleaks a versione fissata. Rivalutare alla revisione trimestrale, provandolo sulle stesse fixture e confrontando falsi positivi e mancati | No |
 | DV6 | Da quando un requisito senza test blocca il livello completo? | Tre mesi dopo la prima stesura di `verify/traceability.toml` | S10 |
 | DV7 | Assegnare un identificativo alle voci della roadmap V2 e V3 anche dentro spec.md? | Sì, alla prima stesura della tracciabilità, senza cambiarne il testo | No |
+
+## 12. Stato dell'implementazione
+
+Al 5 dicembre 2026.
+
+**Fatto.**
+
+- S1: il crate `xtask` (`cargo xtask verify`), fuori dall'eseguibile distribuito. Con `--commit` verifica il commit in `target/verify/worktree`, una sola cartella di lavoro riportata al commit a ogni esecuzione (`git checkout --force` e `git clean`), e compila sempre in `target/verify/cargo`. Senza `--commit` verifica i file così come sono e non conserva il risultato per riusarlo. Due verifiche dello stesso repository si aspettano a vicenda (un lock su `target/verify/lock`).
+- S1.5, S1.6: `verify/tools.toml` dà per ogni strumento il comando che stampa la versione, la versione attesa, il comando per installarlo e i livelli che lo usano. Oggi: rustfmt e Clippy (solo presenti), cargo-deny 0.22.3, gitleaks 8.30.1.
+- S1.7-S1.11: risultati in `target/verify/<sha>/` (`summary.txt`, `summary.json`, i log di ogni strumento, `deny.sarif`, `gitleaks.sarif`). Codici di uscita: 0 superata, 1 fallita, 2 interrotta per strumento mancante, 3 superata con risultati accettati. Ogni risultato che fa fallire ha un'impronta, mostrata tra parentesi quadre nel riepilogo: `fmt`, `clippy`, `test:<file>::<test>`, `skipped:<file>::<test>`, `deny:<codice>:<crate>@<versione>[:<avviso>]`, `licence:<ecosistema>:<pacchetto>@<versione>`, `gitleaks:<regola>:<file>:<hash>`. L'hash di un segreto sono i primi 6 byte del suo SHA-256: l'impronta resta la stessa da un commit all'altro e non mostra il valore. Una voce di `verify/accepted.toml` senza impronta, senza motivo, scaduta o con scadenza oltre 90 giorni (DV4) fa fallire; una voce che non trova nulla è solo segnalata.
+- S1.12: cargo gira con `CARGO_NET_OFFLINE`, cargo-deny scarica solo il database degli avvisi (`cargo deny fetch db`) e poi controlla con `--offline`, gitleaks e DeepScannerr non usano la rete.
+- S2: `.githooks/pre-push` e `cargo xtask install-hooks`. Il livello segue DV1: completo verso `main` e i tag, rapido verso `develop` e gli altri rami. Un tag annotato è verificato come il commit a cui punta. Il risultato di un commit è riusato se era superato allo stesso livello o al completo, con lo stesso `verify/tools.toml` e le stesse versioni trovate degli strumenti, e se nessun risultato accettato è scaduto nel frattempo.
+- S3: `cargo test` gira con `--show-output`, così ogni riga `skipped:` è attribuita al test che l'ha stampata.
+- S4: `deny.toml` (avvisi, crate ritirati, licenze, crate vietati o duplicati, solo crates.io) e `verify/license-policy.toml`. S4.4 confronta le licenze dei crate di `Cargo.lock` date da `cargo deny list` e da `deepscannerr report`: oggi 93 crate, nessuna differenza. S4.5 esegue `deepscannerr diff` fra il commit remoto e quello pushato, in una seconda cartella di lavoro (`target/verify/base`).
+- S5: gitleaks sui commit dal commit remoto a quello pushato. Per un ramo nuovo, sui commit che nessun riferimento remoto contiene. Il valore trovato resta in memoria: il SARIF su disco è oscurato. I segreti finti già presenti nelle fixture sono in commit già sul remoto, quindi fuori da ogni push: `verify/accepted.toml` per ora non ha voci.
+- S9: `.github/workflows/verify.yml`, con ogni action fissata a un commit. Il job `full` installa le toolchain del livello preciso, cargo-deny e gitleaks (con il controllo del checksum) ed esegue `cargo xtask verify --full --commit $GITHUB_SHA --base <commit precedente>`. `--base` è un'aggiunta a S1.1: nella CI ogni commit è già su un riferimento remoto, quindi senza il commit precedente la ricerca dei segreti non avrebbe nulla da leggere. Il job `s3` esegue formattazione, Clippy e test su Windows e macOS. Il job `codeql` analizza Rust, C#, Java, JavaScript e TypeScript e Python senza compilazione e carica i risultati su GitHub (S9.2).
+- Test della pipeline (9.6), in `xtask/tests/verify.rs` con repository git temporanei: S1.2 nei due versi, S1.5 e S1.6, i quattro codici di S1.8, S1.9 con S3.4 e S3.5, S1.10 e S1.11, S2.3-S2.5, S2.6, S5.2. Altri 13 test unitari in `xtask/src`.
+
+**Misure (S2.7, DV2).** Su un MacBook ARM, con le toolchain del livello preciso: livello rapido con la cartella di compilazione vuota 95 s, livello completo subito dopo 97 s, di cui 84 s di test. Senza CodeQL, fuzzing e copertura, che non ci sono ancora.
+
+**Non ancora fatto.**
+
+- S6 (CodeQL nella verifica locale), S7, S8, S10. Il riepilogo li elenca come "not yet part of the verification".
+- I test di 9.6 per S1.12 (rete negata), S4.4, S6, S7, S9.4, S10.
+- S9.4: la protezione del ramo `main` va impostata a mano su GitHub.
+- I job su Windows e macOS non sono ancora stati eseguiti: la prima esecuzione dirà se i test passano su Windows (domanda D2 di spec.md).
