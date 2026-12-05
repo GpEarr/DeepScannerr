@@ -72,6 +72,7 @@ jobs:
             <ItemGroup>
               <PackageReference Include="Microsoft.SqlServer.TransactSql.ScriptDom" Version="180.140.0" />
               <PackageReference Include="System.Management.Automation" Version="7.6.10" />
+              <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" />
             </ItemGroup>
           </Project>
           EOF
