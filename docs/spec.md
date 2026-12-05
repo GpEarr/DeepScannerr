@@ -230,6 +230,18 @@ Le misure fatte finora, con il modo di ripeterle, sono in [benchmark.md](benchma
 | Token per domanda sulla struttura del codice | V2 | Entro il 20% da Graphify |
 | Programmi COBOL analizzati senza errori su codice reale | V3 | Da definire dopo la prova della grammatica |
 
+Misure delle metriche V2, del 5 dicembre 2026:
+- **Archi di chiamata:** vedi [comparison.md](comparison.md).
+- **Entrypoint trovati:** 98,4% (5.413 su 5.501) con `benchmarks/entrypoints.py`, un conteggio per espressioni regolari indipendente dallo scanner, su dieci repository del confronto (FastAPI, Flask, Django, Express, NestJS, Gin, ollama, jellyfin, bitwarden, Spring Boot); ogni repository è almeno al 95,5%. Le mancate lette nei file sono:
+  - handler che non sono funzioni del progetto (`vi.fn()` nei test di NestJS, `format('./users')` in Express);
+  - funzioni assegnate a `exports.nome` (Express `route-separation`);
+  - percorsi calcolati (`@app.get(app.swagger_ui_oauth2_redirect_url)`);
+  - rotte registrate dentro una goroutine nei test di Gin.
+- **Rami dei flussi:** 99,5% (1.658 su 1.667) con `benchmarks/flows.py`, su un campione di 150 funzioni Python per repository (Flask, FastAPI, Django), contate dall'indentazione del sorgente e confrontate con `deepscannerr flow --depth 0`; le differenze sono `finally` che contengono solo assegnamenti, che il flusso non mostra, e un ciclo.
+- **Chiamate MCP e token per domanda:** misurati in [mcp-benchmark.md](mcp-benchmark.md).
+  - Chiamate: 0,8 in media per domanda, quindi mediana ≤ 3.
+  - Token rispetto a Graphify: con DeepScannerr i token letti per la prima volta sono il 34% in meno (3.986 contro 6.060), mentre il totale, contando il prompt riletto dalla cache, è il 31% in più (38.429 contro 29.411), per le definizioni dei suoi strumenti; il costo è il 25% in meno.
+
 ## 10. Roadmap
 
 ### V1 — Audit e compliance
