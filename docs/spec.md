@@ -17,6 +17,7 @@ Il prodotto cresce per versioni:
 | **V5** | Pipeline di verifica | Verifica del codice di DeepScannerr legata all'hook `pre-push` e alla CI: lint, test, catena di fornitura, segreti, CodeQL, fuzzing, test del server HTTP. Vedi [spec-verification.md](spec-verification.md) |
 | **V6** | Documentazione del codice in inglese | Documentazione del codice analizzato, scritta in inglese, ricavata dal grafo e dal piano di documentazione della V4: da dettagliare |
 | **V7** | Interfaccia grafica | Una GUI locale che porta le funzioni della riga di comando a chi non è tecnico: scegliere una cartella, avviare l'analisi, leggere report, licenze, chiamate esterne e flussi, rivedere le annotazioni: da dettagliare |
+| **V8** | Progetto open source di comunità | Farsi trovare, far contribuire e togliere l'ostacolo dell'installazione: file per chi contribuisce, release con binari, registri e lancio. Dopo le altre versioni |
 
 Questo documento dettaglia la V1 e fissa i vincoli che valgono per tutte le versioni.
 
@@ -391,6 +392,23 @@ Funzioni da coprire:
 - rivedere le annotazioni di K4: confermarle o rifiutarle con il motivo. È la revisione umana che K4.9 lascia oggi solo alla riga di comando.
 
 Domande da chiudere nella specifica: applicazione desktop nativa o pagina locale servita da `deepscannerr gui`; lingue dell'interfaccia (le stesse dei manuali: inglese, italiano, francese, spagnolo); accessibilità; quali funzioni restano solo alla riga di comando.
+
+### V8 — Progetto open source di comunità
+
+Da fare dopo le altre versioni. Obiettivo: rendere DeepScannerr un progetto che la comunità trova, prova e aiuta a far crescere, con tester, proposte di funzionalità e nuovi maintainer. I topic del repository sono già impostati (dicembre 2026). Attività, ognuna una issue sulla board:
+
+1. Descrizione, homepage e immagine di anteprima del repository.
+2. README con badge, una demo animata e i numeri del benchmark.
+3. File per chi contribuisce: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`.
+4. Modelli per le issue (bug, proposta, chiamata esterna non trovata o sbagliata) e per le pull request.
+5. Issue `good first issue`: regole del catalogo delle chiamate esterne, framework degli entrypoint, traduzioni.
+6. GitHub Discussions per domande e idee.
+7. Board pubblica, e issue pubbliche scritte in inglese.
+8. Release con binari per Linux, macOS e Windows, dalla `v0.1.0`, con un CHANGELOG.
+9. Pubblicazione su crates.io e formula Homebrew.
+10. OpenSSF Scorecard e badge OpenSSF Best Practices.
+11. Registri ed elenchi: registro dei server MCP, *awesome-mcp-servers*, Tool Center di CycloneDX, *awesome-rust*, *awesome-static-analysis*.
+12. Lancio (Show HN, r/rust, r/devops, This Week in Rust) e un articolo sull'audit di codice legacy in ambienti senza rete.
 
 ### Senza versione assegnata
 
