@@ -1,5 +1,6 @@
 //! The tools the server offers, as an agent reads them.
 
+use deepscannerr_core::claims;
 use deepscannerr_core::external::Category;
 use deepscannerr_core::query::{DEFAULT_LIMIT, MAX_LIMIT};
 use serde_json::{Map, Value, json};
@@ -418,6 +419,68 @@ pub fn definitions() -> Vec<Value> {
                 ),
             }),
             &[],
+        ),
+        tool(
+            "check_claims",
+            "Check claims",
+            "Checks what is said about the code against the graph, up to 50 claims at a time. \
+             Each claim is an object with `type` and its fields: exists (name, kind: symbol, \
+             file, entrypoint, package or table, path), calls (from, to: A calls B directly; \
+             from_path, to_path), reaches (from, to, within: B is reached from A in at most \
+             that many calls, 5 when not given, 10 at most), runs (entrypoint, function, path, \
+             function_path), depends_on (package, version, ecosystem), license (package, \
+             license, version, ecosystem), calls_external (function, category, destination, \
+             path), accesses (function, resource: answered unsupported until data use is \
+             read). Each outcome is confirmed, with the evidence (file, line, origin, \
+             certainty, level), contradicted (the graph shows the opposite: a name nothing \
+             has, another version or licence), not_found (the relation is not in the graph, \
+             with the limits of the level that read the file: a call the syntax level does \
+             not see may still be there), ambiguous (with the candidates) or unsupported \
+             (with the reason).",
+            Effect::Reads,
+            true,
+            json!({
+                "claims": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": claims::MAX_CLAIMS,
+                    "description": "The claims, each an object with `type` and its fields.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "type": {
+                                "type": "string",
+                                "enum": [
+                                    "exists", "calls", "reaches", "runs", "depends_on",
+                                    "license", "calls_external", "accesses",
+                                ],
+                            },
+                        },
+                        "required": ["type"],
+                    },
+                },
+            }),
+            &["claims"],
+        ),
+        tool(
+            "check_mentions",
+            "Check mentions",
+            "Finds the names of code a text uses (a summary, an answer, a document) and says \
+             what each is in the project: symbol, file, package, entrypoint, table, \
+             destination, or unmatched. Unmatched names come first: they are the ones that \
+             may be invented. A name is what is between backticks, a word with _, ., ::, / \
+             or \\, or with a capital after a small letter, and a COBOL name in capitals \
+             with a hyphen.",
+            Effect::Reads,
+            true,
+            json!({
+                "text": {
+                    "type": "string",
+                    "maxLength": claims::MAX_MENTION_BYTES,
+                    "description": "The text, up to 16 KiB.",
+                },
+            }),
+            &["text"],
         ),
         tool(
             "get_file_summary",

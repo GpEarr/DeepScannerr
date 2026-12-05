@@ -49,7 +49,7 @@ impl std::error::Error for QueryError {}
 
 /// One page of `matches`: `{"total", "items", "next_cursor"}`. The cursor
 /// of the next page is absent from the last one.
-fn page<T: Serialize>(
+pub(crate) fn page<T: Serialize>(
     matches: &[T],
     limit: Option<usize>,
     cursor: Option<&str>,
@@ -93,12 +93,12 @@ fn page_within<T: Serialize>(
     Ok(answer)
 }
 
-fn contains(text: &str, part: &str) -> bool {
+pub(crate) fn contains(text: &str, part: &str) -> bool {
     text.to_lowercase().contains(&part.to_lowercase())
 }
 
 /// True when `path` is `wanted` or lies under the directory `wanted`.
-fn under(path: &str, wanted: &str) -> bool {
+pub(crate) fn under(path: &str, wanted: &str) -> bool {
     let wanted = wanted.trim_start_matches("./").trim_end_matches('/');
     wanted.is_empty()
         || wanted == "."
@@ -147,7 +147,7 @@ pub struct DependencyFilter {
 
 /// True when `license` is the filter `wanted`: `unknown`, the whole
 /// expression, or one of the identifiers the expression names.
-fn licensed(license: &crate::licenses::License, wanted: &str) -> bool {
+pub(crate) fn licensed(license: &crate::licenses::License, wanted: &str) -> bool {
     if wanted.eq_ignore_ascii_case("unknown") {
         return license.source == LicenseSource::Unknown;
     }
@@ -541,7 +541,7 @@ pub struct FunctionFilter {
 
 /// A name as the scan has it. COBOL does not tell upper case from lower:
 /// its names are kept in upper case, and are found however they are asked.
-fn spelled<'n>(scan: &Scan, name: &'n str) -> Cow<'n, str> {
+pub(crate) fn spelled<'n>(scan: &Scan, name: &'n str) -> Cow<'n, str> {
     fn plain(name: &str) -> &str {
         name.rsplit(['.', ':']).next().unwrap_or(name)
     }
@@ -568,7 +568,7 @@ fn spelled<'n>(scan: &Scan, name: &'n str) -> Cow<'n, str> {
 }
 
 /// Whether a function, named with its type, is the one asked for.
-fn is_function(qualified: &str, wanted: &str) -> bool {
+pub(crate) fn is_function(qualified: &str, wanted: &str) -> bool {
     qualified == wanted
         || qualified
             .rsplit(['.', ':'])
@@ -714,6 +714,40 @@ fn several(what: &str, wanted: &str, found: &[String]) -> QueryError {
     ))
 }
 
+/// The entrypoints a name fits, under `path` when it is given: those it
+/// names in full, or else those whose name contains it.
+pub(crate) fn entrypoints_named<'s>(
+    scan: &'s Scan,
+    wanted: &str,
+    path: Option<&str>,
+) -> Vec<&'s crate::entrypoints::Entrypoint> {
+    let fits = |entrypoint: &&crate::entrypoints::Entrypoint, exactly: bool| {
+        path.is_none_or(|path| under(&entrypoint.file, path))
+            && ([&entrypoint.name, &entrypoint.function]
+                .into_iter()
+                .flatten()
+                .any(|text| match exactly {
+                    true => text.eq_ignore_ascii_case(wanted),
+                    false => contains(text, wanted),
+                })
+                // `main`, `script`: the kind names what has no name.
+                || (exactly && entrypoint.kind.name() == wanted))
+    };
+    // A name given in full is that entrypoint, whatever else contains it.
+    let found = scan
+        .entrypoints
+        .iter()
+        .filter(|entrypoint| fits(entrypoint, true))
+        .collect::<Vec<_>>();
+    if !found.is_empty() {
+        return found;
+    }
+    scan.entrypoints
+        .iter()
+        .filter(|entrypoint| fits(entrypoint, false))
+        .collect()
+}
+
 /// The flow a question asks for.
 fn flow_start<'s>(
     scan: &'s Scan,
@@ -722,32 +756,7 @@ fn flow_start<'s>(
     let here = |file: &str| key.path.as_ref().is_none_or(|wanted| under(file, wanted));
     match (&key.entrypoint, &key.name) {
         (Some(wanted), None) => {
-            let fits = |entrypoint: &&crate::entrypoints::Entrypoint, exactly: bool| {
-                here(&entrypoint.file)
-                    && ([&entrypoint.name, &entrypoint.function]
-                        .into_iter()
-                        .flatten()
-                        .any(|text| match exactly {
-                            true => text.eq_ignore_ascii_case(wanted),
-                            false => contains(text, wanted),
-                        })
-                        // `main`, `script`: the kind names what has no name.
-                        || (exactly && entrypoint.kind.name() == wanted))
-            };
-            // A name given in full is that entrypoint, whatever else
-            // contains it.
-            let mut found = scan
-                .entrypoints
-                .iter()
-                .filter(|entrypoint| fits(entrypoint, true))
-                .collect::<Vec<_>>();
-            if found.is_empty() {
-                found = scan
-                    .entrypoints
-                    .iter()
-                    .filter(|entrypoint| fits(entrypoint, false))
-                    .collect();
-            }
+            let found = entrypoints_named(scan, wanted, key.path.as_deref());
             let entrypoint = match found.as_slice() {
                 [] => {
                     return Err(QueryError(format!(

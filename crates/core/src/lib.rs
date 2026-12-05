@@ -18,6 +18,7 @@ use serde::Serialize;
 
 pub mod cache;
 pub mod calls;
+pub mod claims;
 pub mod dependencies;
 pub mod diff;
 pub mod discovery;

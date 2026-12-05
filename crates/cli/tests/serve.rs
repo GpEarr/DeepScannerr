@@ -255,6 +255,8 @@ fn every_tool_is_described_for_an_agent() {
             "get_callees",
             "get_impact",
             "get_source",
+            "check_claims",
+            "check_mentions",
             "get_file_summary",
             "reindex",
             "generate_report",
@@ -1539,6 +1541,173 @@ fn k1_get_source_shows_a_symbol_or_lines_with_their_numbers_and_the_hash() {
         .call("get_source", json!({"name": "missing"}))
         .unwrap_err();
     assert!(error.contains("no symbol named \"missing\""), "{error}");
+}
+
+/// The project of the tests of K2: `main` calls `helper`, which calls
+/// `load` of `app.py`; `lib/other.py` has another `load`.
+fn write_claims_project(root: &Path) {
+    write_project(root);
+    fs::write(
+        root.join("main.py"),
+        "from app import load\n\n\ndef helper():\n    return load()\n\n\ndef main():\n    \
+         helper()\n\n\nif __name__ == \"__main__\":\n    main()\n",
+    )
+    .unwrap();
+    fs::create_dir_all(root.join("lib")).unwrap();
+    fs::write(root.join("lib/other.py"), "def load():\n    return 2\n").unwrap();
+    fs::write(root.join("README.md"), "# A project\n").unwrap();
+}
+
+#[test]
+fn k2_claims_are_confirmed_only_on_what_the_graph_shows() {
+    let project = tempfile::tempdir().unwrap();
+    write_claims_project(project.path());
+    let mut session = Session::start(&[path(&project)]);
+
+    let claims = json!([
+        {"type": "calls", "from": "helper", "to": "load", "to_path": "app.py"},
+        {"type": "calls", "from": "main", "to": "load", "to_path": "app.py"},
+        {"type": "reaches", "from": "main", "to": "load", "to_path": "app.py", "within": 2},
+        {"type": "reaches", "from": "main", "to": "load", "to_path": "app.py", "within": 1},
+        {"type": "exists", "name": "helper"},
+        {"type": "exists", "name": "invented_fn"},
+        {"type": "depends_on", "package": "debug", "version": "4.3.4"},
+        {"type": "depends_on", "package": "debug", "version": "5.0.0"},
+        {"type": "license", "package": "ms", "license": "MIT"},
+        {"type": "license", "package": "ms", "license": "GPL-3.0-only"},
+        {"type": "calls_external", "function": "load", "path": "app.py", "category": "http",
+         "destination": "api.example.com"},
+        {"type": "calls_external", "function": "helper", "category": "http"},
+        {"type": "calls", "from": "helper", "to": "load"},
+        {"type": "accesses", "function": "load", "resource": "users"},
+        {"type": "exists", "name": "load", "path": "missing"},
+        {"type": "exists", "name": "README.md", "kind": "file"},
+        {"type": "runs", "entrypoint": "main", "function": "load", "function_path": "app.py"},
+        {"type": "runs", "entrypoint": "main", "function": "load", "function_path": "lib"},
+    ]);
+    let answer = session
+        .call("check_claims", json!({"claims": claims}))
+        .unwrap();
+    let items = answer["items"].as_array().unwrap();
+    let outcomes = items
+        .iter()
+        .map(|item| item["outcome"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        outcomes,
+        [
+            "confirmed",
+            "not_found",
+            "confirmed",
+            "not_found",
+            "confirmed",
+            "contradicted",
+            "confirmed",
+            "contradicted",
+            "confirmed",
+            "contradicted",
+            "confirmed",
+            "not_found",
+            "ambiguous",
+            "unsupported",
+            "unsupported",
+            "confirmed",
+            "confirmed",
+            "not_found",
+        ],
+        "{answer:#}"
+    );
+    // The evidence of a call: where, how sure, read at which level.
+    let call = &items[0]["evidence"][0];
+    assert_eq!(call["file"], "main.py");
+    assert_eq!(call["line"], 5);
+    assert_eq!(call["certainty"], "exact");
+    assert_eq!(call["origin"], "extracted");
+    assert_eq!(call["level"], "syntax");
+    // What is not in the graph is not said to be false: the limits of the
+    // level are given.
+    let note = items[1]["note"].as_str().unwrap();
+    assert!(note.starts_with("syntax level (Python)"), "{note}");
+    // A way is the calls one after the other.
+    assert_eq!(items[2]["evidence"].as_array().unwrap().len(), 2);
+    assert!(
+        items[3]["note"]
+            .as_str()
+            .unwrap()
+            .contains("reached in 2 calls"),
+        "{}",
+        items[3]
+    );
+    assert!(items[7]["note"].as_str().unwrap().contains("4.3.4"));
+    assert!(items[9]["note"].as_str().unwrap().contains("MIT"));
+    assert_eq!(
+        items[10]["evidence"][0]["destination"],
+        "https://api.example.com/users"
+    );
+    assert_eq!(items[12]["candidates"].as_array().unwrap().len(), 2);
+    assert_eq!(answer["outcomes"]["confirmed"], 8);
+    // The entrypoint, then the way from the function it runs.
+    let runs = items[16]["evidence"].as_array().unwrap();
+    assert_eq!(runs[0]["file"], "main.py");
+    assert_eq!(runs.len(), 3, "{runs:?}");
+
+    let error = session
+        .call(
+            "check_claims",
+            json!({"claims": [{"type": "calls", "from": "a"}]}),
+        )
+        .unwrap_err();
+    assert!(error.contains("claim 0"), "{error}");
+    let many = vec![json!({"type": "exists", "name": "a"}); 51];
+    let error = session
+        .call("check_claims", json!({"claims": many}))
+        .unwrap_err();
+    assert!(error.contains("at most 50"), "{error}");
+}
+
+#[test]
+fn k2_names_nothing_matches_come_first() {
+    let project = tempfile::tempdir().unwrap();
+    write_claims_project(project.path());
+    let mut session = Session::start(&[path(&project)]);
+
+    let text = "The `helper` function is run by main.py. It calls `invented_thing` and \
+                Config.loadAll, uses the `debug` package, reaches api.example.com and is \
+                described in README.md.";
+    let answer = session
+        .call("check_mentions", json!({"text": text}))
+        .unwrap();
+    let found = answer["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| {
+            format!(
+                "{} {}",
+                item["name"].as_str().unwrap(),
+                item["class"].as_str().unwrap()
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        found,
+        [
+            "invented_thing unmatched",
+            "Config.loadAll unmatched",
+            "helper symbol",
+            "main.py file",
+            "debug package",
+            "api.example.com destination",
+            "README.md file",
+        ],
+        "{answer:#}"
+    );
+    assert_eq!(answer["unmatched"], 2);
+
+    let error = session
+        .call("check_mentions", json!({"text": "a".repeat(16 * 1024 + 1)}))
+        .unwrap_err();
+    assert!(error.contains("at most 16384"), "{error}");
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {

@@ -121,6 +121,18 @@ Le attività si possono svolgere una alla volta e ciascuna è utilizzabile da so
 - **K2.12** DeepScannerr deve classificare ogni nome come `symbol`, `file`, `package`, `entrypoint`, `table`, `destination` oppure `unmatched`. I nomi COBOL sono confrontati in maiuscolo, come nel resto del grafo.
 - **K2.13** DeepScannerr deve restituire prima i nomi `unmatched`: sono i candidati a essere inventati.
 
+**Stato.** Fatto il 5 dicembre 2026: gli strumenti `check_claims` e `check_mentions`, in `crates/core/src/claims.rs`. Scelte prese:
+- i simboli sono distinti con `from_path`, `to_path`, `function_path` e `path`, come in `get_flow`; `reaches` segue al più 10 chiamate, 5 se non è detto, e quando la funzione è raggiunta oltre il limite lo dice nella nota;
+- un collegamento `possible`, che poggia sul solo nome, non conferma nulla: dà `not_found` con la nota e l'evidenza;
+- l'origine di un collegamento è `extracted` quando è `exact` o fatto dal compilatore, `inferred` altrimenti;
+- `exists` con un nome che più cose portano dà `confirmed` con tutte, non `ambiguous`: l'esistenza non dipende da quale sia;
+- un file che la scansione non elenca (un README) è cercato su disco dentro la cartella, senza `..` e senza collegamenti simbolici, e senza leggerlo;
+- `calls_external` conta le chiamate scritte nelle righe della funzione;
+- `accesses` è accettato e risponde `unsupported` fino a K5;
+- in `check_mentions` le coppie di parole minuscole come `and/or` non sono nomi, né le abbreviazioni come `e.g.` e le versioni; un nome qualificato il cui ultimo pezzo esiste altrove resta `unmatched`, con una nota che dice dove è dichiarato.
+
+Le misure della verifica qui sotto arrivano con K7.
+
 **Verifica.**
 - Un insieme di affermazioni ricavate dal grafo letto con il compilatore sui repository del confronto, metà vere e metà rese false cambiando un nome o invertendo una chiamata. Target: nessuna affermazione falsa `confirmed`.
 - Un insieme di riassunti con nomi inventati inseriti apposta. Target: almeno il 95% dei nomi inventati `unmatched` e al più il 5% dei nomi veri `unmatched`.
