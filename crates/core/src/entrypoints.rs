@@ -8,9 +8,10 @@
 //! recognised is written here, rule by rule. The function a rule names is
 //! then looked up among the functions of the project, like a call.
 //!
-//! What is not written in the file is not found: routes mounted under a
-//! prefix set elsewhere are reported without the prefix, and routes by
-//! naming convention alone (ASP.NET MVC without attributes, Rails) are not
+//! A route mounted under a prefix set in another place (`app.use("/api",
+//! router)`, `include_router`, `register_blueprint`, a Django `include`) is
+//! listed with the prefix, followed from file to file. Routes by naming
+//! convention alone (ASP.NET MVC without attributes, Rails) are not
 //! reported.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -165,6 +166,34 @@ pub(crate) struct Found {
     /// True for a rule that many other calls look like: it holds only when
     /// one of `handlers` is a function of the project.
     strict: bool,
+    /// For a route: the objects it is registered on, as the file names
+    /// them (`router` in `router.get("/x", …)`), which a prefix set
+    /// elsewhere is given to.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    receivers: Vec<String>,
+    /// Set when this is not an entrypoint but a prefix given to routes:
+    /// `app.use("/api", router)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    mount: Option<Mount>,
+}
+
+/// A prefix given to the routes of a router, or of a file.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub(crate) struct Mount {
+    prefix: String,
+    /// What gets the prefix, as the file names it: the name passed, then
+    /// the first argument as written; `module:shop.urls` for a Django
+    /// `include`. For a prefix a router gives itself, its variable.
+    targets: Vec<String>,
+    /// The router it is mounted on: `app` in `app.use(…)`; `None` for a
+    /// Django `include`, whose prefix holds for the file that writes it.
+    on: Option<String>,
+    /// True for the prefix a router gives itself: `APIRouter(prefix=…)`.
+    own: bool,
+    /// True when the prefix takes the place of the one the router gives
+    /// itself, as `register_blueprint(bp, url_prefix=…)` does in Flask.
+    #[serde(default)]
+    replaces: bool,
 }
 
 impl Found {
@@ -178,6 +207,8 @@ impl Found {
             handlers: Vec::new(),
             inline: false,
             strict: false,
+            receivers: Vec::new(),
+            mount: None,
         }
     }
 
@@ -460,6 +491,12 @@ pub(crate) fn detect(
     file.declarations(&mut found);
     file.calls(&mut found);
     file.conventions(&mut found);
+    file.mounts(&mut found);
+    for entry in &mut found {
+        if entry.kind == EntrypointKind::HttpRoute && entry.mount.is_none() {
+            entry.receivers = file.receivers(entry);
+        }
+    }
     // A file with a `#!` line is run as it is, unless it already shows
     // where it starts.
     if !matches!(format, Format::Bash | Format::PowerShell)
@@ -1343,6 +1380,154 @@ impl File<'_> {
         }
     }
 
+    /// The objects the route of `entry` is registered on: the first word of
+    /// each call or decorator written where it is.
+    fn receivers(&self, entry: &Found) -> Vec<String> {
+        let mut receivers = self
+            .facts
+            .hooks
+            .iter()
+            .filter(|hook| {
+                hook.line == entry.line
+                    || hook.call == entry.line
+                    || (hook.marks.is_some() && hook.marks == entry.declared)
+            })
+            .filter_map(|hook| {
+                hook.name
+                    .split_once('.')
+                    .map(|(first, _)| first.to_string())
+            })
+            .collect::<Vec<_>>();
+        receivers.sort();
+        receivers.dedup();
+        receivers
+    }
+
+    /// The first argument of a call, as the file writes it.
+    fn first_argument(&self, hook: &Hook) -> Option<String> {
+        let written = self.source.get(hook.span.0..hook.span.1)?;
+        let first = written
+            .trim_start_matches('(')
+            .split([',', ')'])
+            .next()?
+            .trim();
+        (!first.is_empty() && !first.starts_with(['"', '\'', '`'])).then(|| first.to_string())
+    }
+
+    /// The variable a call is assigned to: `router` in
+    /// `router = APIRouter(prefix="/x")`.
+    fn assigned(&self, hook: &Hook) -> Option<String> {
+        let line = self
+            .source
+            .lines()
+            .nth(hook.call.checked_sub(1)? as usize)?;
+        let (before, _) = line.split_once('=')?;
+        let before = before.trim();
+        let name = before
+            .rsplit(|c: char| c.is_whitespace())
+            .next()?
+            .trim_end_matches(':');
+        (!name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_'))
+            .then(|| name.to_string())
+    }
+
+    /// The prefixes the file gives to routes: a router mounted under a path,
+    /// a module of routes included under one, a prefix a router gives
+    /// itself.
+    fn mounts(&self, found: &mut Vec<Found>) {
+        let calls = self
+            .facts
+            .hooks
+            .iter()
+            .filter(|hook| hook.marks.is_none())
+            .collect::<Vec<_>>();
+        for hook in &calls {
+            let word = last(&hook.name);
+            let on = hook
+                .name
+                .split_once('.')
+                .map(|(first, _)| first.to_string());
+            let passed = || {
+                hook.passed
+                    .iter()
+                    .filter(|(key, _)| key.is_none())
+                    .map(|(_, name)| name.clone())
+                    .take(1)
+                    .chain(self.first_argument(hook))
+                    .collect::<Vec<_>>()
+            };
+            let mount = match self.format {
+                // Express, Koa: app.use("/api", router); Fastify:
+                // app.register(routes, { prefix: "/api" })
+                Format::JavaScript | Format::TypeScript => match word {
+                    "use" => positional(hook)
+                        .filter(|path| path.starts_with('/'))
+                        .map(|prefix| (prefix, passed(), on, false, false)),
+                    "register" => {
+                        keyed(hook, &["prefix"]).map(|prefix| (prefix, passed(), on, false, false))
+                    }
+                    // koa-router: new Router({ prefix: "/api" })
+                    "Router" => keyed(hook, &["prefix"])
+                        .zip(self.assigned(hook))
+                        .map(|(prefix, name)| (prefix, vec![name], None, true, false)),
+                    _ => None,
+                },
+                Format::Python => match word {
+                    // FastAPI: app.include_router(users.router, prefix="/users")
+                    "include_router" => Some((
+                        keyed(hook, &["prefix"]).unwrap_or(""),
+                        passed(),
+                        on,
+                        false,
+                        false,
+                    )),
+                    // Flask: app.register_blueprint(bp, url_prefix="/x")
+                    "register_blueprint" => Some((
+                        keyed(hook, &["url_prefix"]).unwrap_or(""),
+                        passed(),
+                        on,
+                        false,
+                        true,
+                    )),
+                    "APIRouter" => keyed(hook, &["prefix"])
+                        .zip(self.assigned(hook))
+                        .map(|(prefix, name)| (prefix, vec![name], None, true, false)),
+                    "Blueprint" => keyed(hook, &["url_prefix"])
+                        .zip(self.assigned(hook))
+                        .map(|(prefix, name)| (prefix, vec![name], None, true, false)),
+                    // Django: path("api/", include("shop.urls"))
+                    "path" | "re_path" | "url" if hook.name.starts_with("django.") => calls
+                        .iter()
+                        .find(|other| {
+                            last(&other.name) == "include"
+                                && hook.span.0 < other.span.0
+                                && other.span.1 <= hook.span.1
+                        })
+                        .and_then(|include| positional(include))
+                        .zip(positional(hook))
+                        .map(|(module, prefix)| {
+                            (prefix, vec![format!("module:{module}")], None, false, false)
+                        }),
+                    _ => None,
+                },
+                _ => None,
+            };
+            if let Some((prefix, targets, on, own, replaces)) = mount
+                && !targets.is_empty()
+            {
+                let mut entry = Found::new(hook.line, EntrypointKind::HttpRoute, &hook.name);
+                entry.mount = Some(Mount {
+                    prefix: prefix.to_string(),
+                    targets,
+                    on,
+                    own,
+                    replaces,
+                });
+                found.push(entry);
+            }
+        }
+    }
+
     /// What the place of the file shows: in Next.js the path of a file is
     /// the path of its route.
     fn conventions(&self, found: &mut Vec<Found>) {
@@ -1407,9 +1592,13 @@ impl File<'_> {
 /// the ones that hold only when such a function is found. The result is
 /// sorted and the same for the same files.
 pub(crate) fn resolve(files: &[(String, Vec<Found>)], resolver: &Resolver) -> Vec<Entrypoint> {
+    let mounts = Mounts::new(files);
     let mut entrypoints = BTreeSet::new();
     for (file, found) in files {
         for found in found {
+            if found.mount.is_some() {
+                continue;
+            }
             let function = match found.declared {
                 Some(line) => resolver.declared_at(file, line),
                 None => found
@@ -1420,19 +1609,197 @@ pub(crate) fn resolve(files: &[(String, Vec<Found>)], resolver: &Resolver) -> Ve
             if found.strict && function.is_none() && !found.inline {
                 continue;
             }
-            entrypoints.insert(Entrypoint {
-                file: file.clone(),
-                line: found.line,
-                kind: found.kind,
-                name: found.name.clone(),
-                marker: found.marker.clone(),
-                function: function.map(|function| resolver.qualified(function)),
-                function_file: function.map(|function| function.file.clone()),
-                function_line: function.map(|function| function.line),
-            });
+            for name in mounts.names(file, found) {
+                entrypoints.insert(Entrypoint {
+                    file: file.clone(),
+                    line: found.line,
+                    kind: found.kind,
+                    name,
+                    marker: found.marker.clone(),
+                    function: function.map(|function| resolver.qualified(function)),
+                    function_file: function.map(|function| function.file.clone()),
+                    function_line: function.map(|function| function.line),
+                });
+            }
         }
     }
     entrypoints.into_iter().collect()
+}
+
+/// How many mounts are followed from a route towards the root.
+const MOUNT_DEPTH: usize = 8;
+
+/// A prefix, placed: where it is written and what it reaches.
+struct Placed<'f> {
+    file: &'f str,
+    mount: &'f Mount,
+    /// The file whose routes get the prefix, and the router among them;
+    /// `None` for every router of the file.
+    target: (&'f str, Option<String>),
+}
+
+/// The prefixes the files give to routes, each with the file and router it
+/// reaches.
+struct Mounts<'f> {
+    placed: Vec<Placed<'f>>,
+}
+
+impl<'f> Mounts<'f> {
+    fn new(files: &'f [(String, Vec<Found>)]) -> Self {
+        let paths = files
+            .iter()
+            .map(|(file, _)| file.as_str())
+            .collect::<Vec<_>>();
+        let mut placed = Vec::new();
+        for (file, found) in files {
+            for mount in found.iter().filter_map(|found| found.mount.as_ref()) {
+                let target = mount
+                    .targets
+                    .iter()
+                    .find_map(|target| locate(&paths, file, target));
+                if let Some(target) = target {
+                    placed.push(Placed {
+                        file,
+                        mount,
+                        target,
+                    });
+                }
+            }
+        }
+        Mounts { placed }
+    }
+
+    fn reaching<'s>(
+        &'s self,
+        file: &'s str,
+        receivers: &'s [String],
+        own: bool,
+    ) -> impl Iterator<Item = &'s Placed<'f>> {
+        self.placed.iter().filter(move |placed| {
+            placed.mount.own == own
+                && placed.target.0 == file
+                && placed
+                    .target
+                    .1
+                    .as_ref()
+                    .is_none_or(|router| receivers.contains(router))
+                // A router a file gives a prefix to is named in it.
+                && (!own || placed.target.1.is_some())
+        })
+    }
+
+    /// The prefixes, from the root, of the routes of `receivers` in
+    /// `file`: one for each way the file is mounted, with the prefix the
+    /// router gives itself; `""` when there is none.
+    fn prefixes(&self, file: &str, receivers: &[String], depth: usize) -> Vec<String> {
+        let own = self
+            .reaching(file, receivers, true)
+            .map(|own| own.mount.prefix.as_str())
+            .next()
+            .unwrap_or("");
+        let mut found = Vec::new();
+        if depth < MOUNT_DEPTH {
+            for placed in self.reaching(file, receivers, false) {
+                let own = match placed.mount.replaces && !placed.mount.prefix.is_empty() {
+                    true => "",
+                    false => own,
+                };
+                let on = placed.mount.on.iter().cloned().collect::<Vec<_>>();
+                for outer in self.prefixes(placed.file, &on, depth + 1) {
+                    found.push(joined(&joined(&outer, &placed.mount.prefix), own));
+                }
+            }
+        }
+        if found.is_empty() {
+            found.push(own.to_string());
+        }
+        found.sort();
+        found.dedup();
+        found
+    }
+
+    /// The names a route is listed under: its own, with each prefix it is
+    /// given, from the root.
+    fn names(&self, file: &str, found: &Found) -> Vec<Option<String>> {
+        let Some(name) = found
+            .name
+            .as_deref()
+            .filter(|_| found.kind == EntrypointKind::HttpRoute)
+        else {
+            return vec![found.name.clone()];
+        };
+        let prefixes = self.prefixes(file, &found.receivers, 0);
+        if prefixes == [""] {
+            return vec![found.name.clone()];
+        }
+        let (verb, path) = match name.split_once(' ') {
+            Some((verb, path)) if VERBS.contains(&verb) || verb == "ANY" || verb.contains('|') => {
+                (Some(verb), path)
+            }
+            _ => (None, name),
+        };
+        prefixes
+            .iter()
+            .map(|prefix| Some(route(verb, &under(prefix, path))))
+            .collect()
+    }
+}
+
+/// Two parts of a path joined, `""` when both are empty.
+fn joined(prefix: &str, path: &str) -> String {
+    if prefix.trim_matches('/').is_empty() && path.trim_matches('/').is_empty() {
+        return String::new();
+    }
+    under(prefix, path)
+}
+
+/// The file, and the router in it, a name written in `file` stands for:
+/// a module of the project (`./routes/users`, `app.routers.users.router`,
+/// `module:shop.urls`), or a variable of the file itself.
+fn locate<'p>(paths: &[&'p str], file: &str, name: &str) -> Option<(&'p str, Option<String>)> {
+    use crate::calls::{ends_with_path, python_import, python_module, relative, without_extension};
+    let here = paths.iter().copied().find(|path| *path == file)?;
+    let python = |module: &str| {
+        paths.iter().copied().find(|path| {
+            path.ends_with(".py") && {
+                let found = python_module(path);
+                found == module || ends_with_path(found, module)
+            }
+        })
+    };
+    if let Some(module) = name.strip_prefix("module:") {
+        return python(&module.replace('.', "/")).map(|path| (path, None));
+    }
+    if !name.contains(['.', '/']) {
+        return Some((here, Some(name.to_string())));
+    }
+    if name.starts_with('.') && !file.ends_with(".py") {
+        let script = |module: &str| {
+            let wanted = relative(file, module)?;
+            paths.iter().copied().find(|path| {
+                let plain = without_extension(path);
+                plain == wanted || plain.strip_suffix("/index") == Some(wanted.as_str())
+            })
+        };
+        if let Some(path) = script(name) {
+            return Some((path, None));
+        }
+        let (module, router) = name.rsplit_once('.')?;
+        if router.contains('/') {
+            return None;
+        }
+        return script(module).map(|path| (path, Some(router.to_string())));
+    }
+    if file.ends_with(".py") {
+        let parts = name.split('.').collect::<Vec<_>>();
+        for length in (1..=parts.len()).rev() {
+            let module = parts[..length].join(".");
+            if let Some(path) = python_import(file, &module).and_then(|module| python(&module)) {
+                return Some((path, parts.get(length).map(|router| router.to_string())));
+            }
+        }
+    }
+    None
 }
 
 #[cfg(test)]

@@ -35,9 +35,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # rust-analyzer, with the sources of the standard library it reads,
+      # is the precise level of Rust: at the full level no test may skip
+      # itself (S3.5).
       - name: Rust
         run: |
-          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy,rust-analyzer,rust-src
           rustup default stable
 
       # The toolchains of the precise level: at the full level no test may

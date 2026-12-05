@@ -75,7 +75,7 @@ In a call graph read from the syntax, calls through interfaces, callbacks, refle
 
 ### 7. Call graph — compilers (`--precise`)
 
-With `--precise`, a helper written for each language (`precise/helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`, `helper_tsql.cs` for T-SQL and `helper_powershell.cs` for PowerShell) runs inside the language's own toolchain and asks its compiler to bind every call:
+With `--precise`, a helper written for each language (`precise/helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`, `helper_tsql.cs` for T-SQL and `helper_powershell.cs` for PowerShell) runs inside the language's own toolchain and asks its compiler to bind every call; Rust needs no helper, as rust-analyzer, the language server of its toolchain, answers the same question:
 
 | Language | Compiler used | Started as |
 |---|---|---|
@@ -84,6 +84,7 @@ With `--precise`, a helper written for each language (`precise/helper.go`, `help
 | C# | Roslyn, from the .NET SDK | `dotnet` with telemetry off, no MSBuild, no restore, no analyzer or generator |
 | JavaScript, TypeScript | the TypeScript compiler | `node` under the Node.js permission model, reading only its copies and the `typescript` package |
 | Python | mypy, used as a library | `python3` with an audit hook that stops the helper if anything starts a program, writes a file or opens one outside its copies |
+| Rust | rust-analyzer, asked "go to definition" for every call, also among the arguments of a macro, and "go to implementation" for a method of a trait | the `rust-analyzer` of the toolchain of the `rustc` in `PATH`, on a copy of the Rust files and manifests, with build scripts, procedural macros and checks off, cargo offline, and the cargo and rust-analyzer configuration of the project left out |
 | T-SQL | ScriptDom, the T-SQL parser of Microsoft (NuGet package `microsoft.sqlserver.transactsql.scriptdom`, from the global packages folder): a parser, it runs nothing and reaches no database | `dotnet`, as for C# |
 | PowerShell | the parser of PowerShell (NuGet packages `system.management.automation` and `microsoft.management.infrastructure`, from the global packages folder): it only reads, and opens no runspace | `dotnet`, as for C#; `using module`, `using assembly` and `configuration`, which would make the parser load code, are neutralised first, and the helper stops if an assembly is loaded from outside the runtime or a runspace appears |
 
@@ -91,9 +92,9 @@ The helper reads copies of the sources placed in a temporary directory, answers 
 
 ### 8. Entrypoints, flows and impact
 
-Entrypoints are read from the syntax of each file — a decorator, an annotation, an attribute, a call that hands a function to a framework, the shape of the file — for the frameworks written in `entrypoints.rs`: `main` functions and scripts, HTTP routes, CLI commands, queue consumers, scheduled jobs, stored procedures and triggers, COBOL programs nothing calls, CICS transactions and batch job steps. The function an entrypoint names is then looked up among the functions of the project, like a call.
+Entrypoints are read from the syntax of each file — a decorator, an annotation, an attribute, a call that hands a function to a framework, the shape of the file — for the frameworks written in `entrypoints.rs`: `main` functions and scripts, HTTP routes, CLI commands, queue consumers, scheduled jobs, stored procedures and triggers, COBOL programs nothing calls, CICS transactions and batch job steps. The function an entrypoint names is then looked up among the functions of the project, like a call. A route mounted under a prefix written in another place gets that prefix, followed from file to file through the imports: `app.use('/api', router)` and Fastify's `prefix` in JavaScript and TypeScript, `include_router` and `APIRouter(prefix=…)` of FastAPI, `register_blueprint` and `Blueprint(url_prefix=…)` of Flask (the first takes the place of the second, as in Flask), and Django's `include`.
 
-`flow` walks from an entrypoint or a function through the call graph, keeping the branches, loops and error handlers each call sits in, and prints it as indented text or a Mermaid flowchart. `impact` walks the graph backwards from a function, a file or a range of lines to the functions and entrypoints that reach it.
+`flow` walks from an entrypoint or a function through the call graph, keeping the branches, loops and error handlers each call sits in, and prints it as indented text or a Mermaid flowchart. `impact` walks the graph backwards from a function, a file or a range of lines to the functions and entrypoints that reach it. Measured on ten repositories of the comparison with an independent count (`benchmarks/entrypoints.py`), 98.4% of the registrations of the frameworks of the catalog are found; on Flask, FastAPI and Django, flows show 99.5% of the branches of the source (`benchmarks/flows.py`).
 
 ### 9. Storage, cache and outputs
 

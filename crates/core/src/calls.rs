@@ -514,7 +514,7 @@ pub(crate) fn without_extension(path: &str) -> &str {
 
 /// The path of a Python module: `pkg/store` for `pkg/store.py`, `pkg` for
 /// `pkg/__init__.py`.
-fn python_module(file: &str) -> &str {
+pub(crate) fn python_module(file: &str) -> &str {
     let plain = file
         .strip_suffix(".pyi")
         .or_else(|| file.strip_suffix(".py"))
@@ -527,7 +527,7 @@ fn python_module(file: &str) -> &str {
 
 /// The path of the module a Python import written in `file` names: `.base`
 /// in `pkg/__init__.py` is `pkg/base`; an absolute one keeps its words.
-fn python_import(file: &str, module: &str) -> Option<String> {
+pub(crate) fn python_import(file: &str, module: &str) -> Option<String> {
     let rest = module.trim_start_matches('.');
     let dots = module.len() - rest.len();
     let rest = rest.replace('.', "/");
@@ -553,7 +553,7 @@ fn python_import(file: &str, module: &str) -> Option<String> {
 }
 
 /// Whether a path ends with the words of `end`, whole.
-fn ends_with_path(path: &str, end: &str) -> bool {
+pub(crate) fn ends_with_path(path: &str, end: &str) -> bool {
     path.strip_suffix(end)
         .is_some_and(|start| start.is_empty() || start.ends_with('/'))
 }

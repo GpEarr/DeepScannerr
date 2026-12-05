@@ -5,6 +5,7 @@ use std::fmt::Write;
 
 use super::{packages, summary};
 use crate::Scan;
+use crate::annotations::Annotation;
 use crate::dependencies::Relation;
 use crate::discovery::BinaryKind;
 use crate::entrypoints::EntrypointKind;
@@ -509,6 +510,83 @@ pub(super) fn document(scan: &Scan) -> Document {
     Document {
         title: "Audit report".to_string(),
         blocks,
+    }
+}
+
+/// Adds to `document` the section of generated knowledge: `annotations`,
+/// kept apart from the facts (K4.13).
+pub(super) fn add_knowledge(document: &mut Document, annotations: &[Annotation]) {
+    let blocks = &mut document.blocks;
+    blocks.push(Block::Heading(2, "Generated knowledge".to_string()));
+    blocks.push(Block::Paragraph(
+        "Written by agents about the code and kept apart from the facts above: generated \
+         text, not part of the audit. Confirmed: a person checked it against the code. \
+         Proposed: nobody has yet. Stale: the code it rests on changed since."
+            .to_string(),
+    ));
+    if annotations.is_empty() {
+        blocks.push(Block::Paragraph(
+            "No annotation to show: --all shows the stale and rejected ones.".to_string(),
+        ));
+    }
+    for annotation in annotations {
+        annotation_blocks(annotation, 3, blocks);
+    }
+}
+
+/// The knowledge base: `annotations`, in their order, as a document of
+/// their own (K4.14).
+pub(super) fn knowledge_document(annotations: &[Annotation]) -> Document {
+    let mut blocks = vec![Block::Paragraph(
+        "What agents wrote about the code, in the order to read it: from the bottom up. \
+         Generated text, kept apart from the facts. Confirmed: a person checked it against \
+         the code. Proposed: nobody has yet. Stale: the code it rests on changed since."
+            .to_string(),
+    )];
+    if annotations.is_empty() {
+        blocks.push(Block::Paragraph("No annotation to show.".to_string()));
+    }
+    for annotation in annotations {
+        annotation_blocks(annotation, 2, &mut blocks);
+    }
+    Document {
+        title: "Knowledge base".to_string(),
+        blocks,
+    }
+}
+
+/// One annotation, under a heading of `level`.
+fn annotation_blocks(annotation: &Annotation, level: u8, blocks: &mut Vec<Block>) {
+    blocks.push(Block::Heading(
+        level,
+        format!(
+            "{}. {}: {}",
+            annotation.id,
+            annotation.kind.label(),
+            annotation.subject.label()
+        ),
+    ));
+    let reason = annotation
+        .reason
+        .as_ref()
+        .map(|reason| format!(" ({reason})"))
+        .unwrap_or_default();
+    blocks.push(Block::Paragraph(format!(
+        "Status: {}{reason}. Author: {}.",
+        annotation.status.name(),
+        annotation.author
+    )));
+    blocks.push(Block::Paragraph(annotation.text.clone()));
+    let evidence = annotation.evidence.iter().map(|evidence| evidence.label());
+    blocks.push(Block::Paragraph(format!(
+        "Evidence: {}.",
+        evidence.collect::<Vec<_>>().join(", ")
+    )));
+    if !annotation.unmatched.is_empty() {
+        blocks.push(Block::Paragraph(format!(
+            "Names the project does not have: {}.",
+            annotation.unmatched.join(", ")
+        )));
     }
 }
 

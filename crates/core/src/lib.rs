@@ -16,12 +16,14 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+pub mod annotations;
 pub mod cache;
 pub mod calls;
 pub mod claims;
 pub mod dependencies;
 pub mod diff;
 pub mod discovery;
+pub mod docplan;
 pub mod doctor;
 pub mod entrypoints;
 pub mod external;

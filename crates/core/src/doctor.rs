@@ -80,8 +80,10 @@ pub struct Toolchain {
     /// What to install when it is not there.
     pub install: String,
     /// Whether the precise level of the call graph (`--precise`) reads
-    /// the calls of this language with its toolchain: in this version Go,
-    /// Java, C#, JavaScript and TypeScript, and Python. For Java the
+    /// the calls of this language with its toolchain: in this version Rust,
+    /// Go, Java, C#, JavaScript and TypeScript, and Python. For Rust the
+    /// program looked for here is `cargo`, by name only; the precise level
+    /// runs the rust-analyzer of the toolchain of the `rustc` found. For Java the
     /// program looked for here is `javac`, by name only; the precise level
     /// runs the `java` of the same JDK, looked for in `JAVA_HOME` first. For
     /// C# it is `dotnet`, by name only; the precise level runs the one that
@@ -158,8 +160,9 @@ pub fn toolchains(scan: &Scan, directories: &[PathBuf]) -> Vec<Toolchain> {
             "Rust",
             &[Format::Rust],
             &["cargo"],
-            "the Rust toolchain (cargo and rustc), in the version of rust-toolchain.toml when \
-             the project has one",
+            "the Rust toolchain (cargo and rustc) with its rust-analyzer component (rustup \
+             component add rust-analyzer), in the version of rust-toolchain.toml when the \
+             project has one",
         ),
         (
             "Go",
@@ -222,6 +225,7 @@ pub fn toolchains(scan: &Scan, directories: &[PathBuf]) -> Vec<Toolchain> {
                 path: installed.map(|(_, path)| path),
                 install: install.to_string(),
                 precise: [
+                    Format::Rust,
                     Format::Go,
                     Format::Java,
                     Format::CSharp,
@@ -243,8 +247,9 @@ pub struct Diagnosis {
     pub ecosystems: Vec<EcosystemReport>,
     /// The toolchains of the languages of the project. The call graph is
     /// read from the syntax and needs none of them. With `--precise` the
-    /// calls of Go are also linked by the Go type checker, which needs
-    /// `go`, those of Java by the Java compiler, which needs a JDK, those
+    /// calls of Rust are also linked by rust-analyzer, which needs the
+    /// Rust toolchain with its rust-analyzer component, those of Go by the
+    /// Go type checker, which needs `go`, those of Java by the Java compiler, which needs a JDK, those
     /// of C# by the C# compiler, which needs a .NET SDK, those of
     /// JavaScript and TypeScript by the TypeScript compiler, which needs
     /// Node.js and a `typescript` package, those of Python by mypy,

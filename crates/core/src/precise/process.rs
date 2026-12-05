@@ -3,11 +3,15 @@
 //! error never read (it may quote the code), its standard output read up
 //! to [`MAX_OUTPUT`], within [`TIME_LIMIT`]; what it needs to write goes
 //! to a temporary directory outside the scanned one, removed when dropped.
+//! A [`Server`], which answers requests, has its standard input written to
+//! instead, within the same limits.
 
 use std::ffi::OsString;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
+use std::process::{Child, ChildStdin, Stdio};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// The longest any one program may run.
@@ -122,6 +126,103 @@ pub(super) fn run(command: &mut Command) -> Result<Vec<u8>, Failure> {
         return Err(Failure::Exit(status.code()));
     }
     reader.join().map_err(|_| Failure::Unreadable)
+}
+
+/// A program that answers requests until it is stopped: what is written to
+/// it goes to its standard input, what it writes to standard output is read
+/// as it comes, up to [`MAX_OUTPUT`] in all. It may run for
+/// [`TIME_LIMIT`] from its start, and is stopped when dropped.
+pub(super) struct Server {
+    child: Child,
+    input: Option<ChildStdin>,
+    output: Receiver<Vec<u8>>,
+    started: Instant,
+}
+
+impl Server {
+    pub(super) fn start(command: &mut Command) -> Result<Server, Failure> {
+        command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        let mut child = command.spawn().map_err(|_| Failure::NotStarted)?;
+        let (Some(input), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(Failure::NotStarted);
+        };
+        let (sender, output) = channel();
+        // Read as it comes, so that the program never waits on a full pipe
+        // while it is written to.
+        std::thread::spawn(move || {
+            let mut stdout = stdout.take(MAX_OUTPUT);
+            let mut buffer = vec![0u8; 64 * 1024];
+            while let Ok(read @ 1..) = stdout.read(&mut buffer) {
+                if sender.send(buffer[..read].to_vec()).is_err() {
+                    break;
+                }
+            }
+        });
+        Ok(Server {
+            child,
+            input: Some(input),
+            output,
+            started: Instant::now(),
+        })
+    }
+
+    /// Writes to the standard input of the program.
+    pub(super) fn write(&mut self, bytes: &[u8]) -> Result<(), Failure> {
+        if self.started.elapsed() >= TIME_LIMIT {
+            return Err(Failure::TimedOut);
+        }
+        let input = self.input.as_mut().ok_or(Failure::Unreadable)?;
+        input
+            .write_all(bytes)
+            .and_then(|()| input.flush())
+            .map_err(|_| self.ended())
+    }
+
+    /// What the program wrote next, waiting for it within the time limit.
+    pub(super) fn read(&mut self) -> Result<Vec<u8>, Failure> {
+        let left = TIME_LIMIT
+            .checked_sub(self.started.elapsed())
+            .ok_or(Failure::TimedOut)?;
+        match self.output.recv_timeout(left) {
+            Ok(bytes) => Ok(bytes),
+            Err(RecvTimeoutError::Timeout) => Err(Failure::TimedOut),
+            Err(RecvTimeoutError::Disconnected) => Err(self.ended()),
+        }
+    }
+
+    /// Closes its standard input and waits a little for it to end, as a
+    /// server asked to stop does, then stops it.
+    pub(super) fn finish(mut self) {
+        drop(self.input.take());
+        let started = Instant::now();
+        while started.elapsed() < Duration::from_secs(5) {
+            if !matches!(self.child.try_wait(), Ok(None)) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// Why the program stopped answering.
+    fn ended(&mut self) -> Failure {
+        match self.child.try_wait() {
+            Ok(Some(status)) => Failure::Exit(status.code()),
+            _ => Failure::Unreadable,
+        }
+    }
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        drop(self.input.take());
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
 }
 
 /// Whether `path` is `root` or inside it, or would be once created: what

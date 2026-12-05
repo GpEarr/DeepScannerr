@@ -12,6 +12,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::Scan;
+use crate::annotations::Annotation;
 use crate::dependencies::Relation;
 use crate::discovery::{Ecosystem, FileKind};
 use crate::external::{Category, DestinationState, Evidence, ExternalCall};
@@ -215,4 +216,33 @@ pub fn markdown(scan: &Scan) -> String {
 /// sheet, no image and no font from anywhere.
 pub fn html(scan: &Scan) -> String {
     render::html(&render::document(scan))
+}
+
+/// The report as Markdown, ending with a section of generated knowledge
+/// that shows `knowledge` (K4.13).
+pub fn markdown_with(scan: &Scan, knowledge: &[Annotation]) -> String {
+    let mut document = render::document(scan);
+    render::add_knowledge(&mut document, knowledge);
+    render::markdown(&document)
+}
+
+/// The report as HTML, ending with a section of generated knowledge that
+/// shows `knowledge` (K4.13).
+pub fn html_with(scan: &Scan, knowledge: &[Annotation]) -> String {
+    let mut document = render::document(scan);
+    render::add_knowledge(&mut document, knowledge);
+    render::html(&document)
+}
+
+/// The knowledge base as Markdown: `annotations`, in their order (K4.14).
+pub fn knowledge_markdown(annotations: &[Annotation]) -> String {
+    render::markdown(&render::knowledge_document(annotations))
+}
+
+/// The scan as JSON, with `knowledge` as `generated_knowledge` (K4.13).
+pub fn json_with(scan: &Scan, knowledge: &[Annotation]) -> Value {
+    let mut document = json(scan);
+    document["generated_knowledge"] =
+        serde_json::to_value(knowledge).expect("annotations are plain data");
+    document
 }

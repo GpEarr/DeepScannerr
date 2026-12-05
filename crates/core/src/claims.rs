@@ -1552,6 +1552,15 @@ fn classify(scan: &Scan, root: &Path, name: &str) -> Value {
     answer
 }
 
+/// The names of code `text` uses that nothing in the project matches, in
+/// the order of the text.
+pub(crate) fn unmatched(scan: &Scan, root: &Path, text: &str) -> Vec<String> {
+    mentions(text)
+        .into_iter()
+        .filter(|name| classify(scan, root, name)["class"] == "unmatched")
+        .collect()
+}
+
 /// The names of code a text uses, and what each is in the project: the
 /// ones nothing matches first (K2.10-K2.13).
 pub fn check_mentions(scan: &Scan, root: &Path, key: &MentionsKey) -> Result<Value, QueryError> {

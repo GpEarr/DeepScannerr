@@ -18,7 +18,7 @@ It is built for isolated (air-gapped) enterprise environments, where source code
 
 | Format | Dependencies and licences | External calls | Call graph | Entrypoints |
 |---|---|---|---|---|
-| Rust | `Cargo.toml`, `Cargo.lock` | Yes | Syntax | Yes |
+| Rust | `Cargo.toml`, `Cargo.lock` | Yes | Syntax; rust-analyzer with `--precise` | Yes |
 | Go | `go.mod`, `go.sum` | Yes | Syntax; type checker with `--precise` | Yes |
 | TypeScript and JavaScript | `package.json`, `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` | Yes | Syntax; TypeScript compiler with `--precise` | Yes |
 | C# (.NET and .NET Framework) | `*.csproj`, `packages.config`, `packages.lock.json`, `Directory.Packages.props` | Yes | Syntax; C# compiler with `--precise` | Yes |

@@ -75,7 +75,7 @@ Dans un graphe d'appels obtenu en lisant la syntaxe, les appels via des interfac
 
 ### 7. Graphe d'appels — compilateurs (`--precise`)
 
-Avec `--precise`, un programme auxiliaire écrit pour chaque langage (`precise/helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`, `helper_tsql.cs` pour le T-SQL et `helper_powershell.cs` pour PowerShell) s'exécute dans la chaîne d'outils (toolchain) du langage et demande à son compilateur de résoudre chaque appel :
+Avec `--precise`, un programme auxiliaire écrit pour chaque langage (`precise/helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`, `helper_tsql.cs` pour le T-SQL et `helper_powershell.cs` pour PowerShell) s'exécute dans la chaîne d'outils (toolchain) du langage et demande à son compilateur de résoudre chaque appel ; Rust n'a pas besoin d'auxiliaire, car rust-analyzer, le serveur de langage de sa chaîne d'outils, répond à la même question :
 
 | Langage | Compilateur utilisé | Lancé comme |
 |---|---|---|
@@ -84,6 +84,7 @@ Avec `--precise`, un programme auxiliaire écrit pour chaque langage (`precise/h
 | C# | Roslyn, du SDK .NET | `dotnet` avec la télémétrie désactivée, sans MSBuild, sans restore, sans analyseur ni générateur |
 | JavaScript, TypeScript | le compilateur TypeScript | `node` sous le modèle de permissions de Node.js, ne lisant que ses copies et le paquet `typescript` |
 | Python | mypy, utilisé comme bibliothèque | `python3` avec un audit hook qui arrête l'auxiliaire si quoi que ce soit lance un programme, écrit un fichier ou en ouvre un hors de ses copies |
+| Rust | rust-analyzer, interrogé avec « aller à la définition » pour chaque appel, y compris parmi les arguments d'une macro, et avec « aller à l'implémentation » pour une méthode d'un trait | le `rust-analyzer` de la chaîne d'outils du `rustc` du `PATH`, sur une copie des fichiers Rust et des manifestes, sans scripts de build, sans macros procédurales ni vérification, cargo hors ligne, et sans la configuration de cargo et de rust-analyzer du projet |
 | T-SQL | ScriptDom, l'analyseur T-SQL de Microsoft (paquet NuGet `microsoft.sqlserver.transactsql.scriptdom`, du dossier global des paquets) : un analyseur, il n'exécute rien et n'atteint aucune base de données | `dotnet`, comme pour le C# |
 | PowerShell | l'analyseur de PowerShell (paquets NuGet `system.management.automation` et `microsoft.management.infrastructure`, du dossier global des paquets) : il ne fait que lire et n'ouvre aucun runspace | `dotnet`, comme pour le C# ; `using module`, `using assembly` et `configuration`, qui feraient charger du code à l'analyseur, sont d'abord neutralisés, et l'auxiliaire s'arrête si un assembly est chargé hors du runtime ou si un runspace apparaît |
 
@@ -91,9 +92,9 @@ L'auxiliaire lit des copies des sources placées dans un répertoire temporaire,
 
 ### 8. Points d'entrée, flux et impact
 
-Les points d'entrée sont lus dans la syntaxe de chaque fichier — un décorateur, une annotation, un attribut, un appel qui confie une fonction à un framework, la forme du fichier — pour les frameworks décrits dans `entrypoints.rs` : fonctions `main` et scripts, routes HTTP, commandes CLI, consommateurs de files, tâches planifiées, procédures stockées et triggers, programmes COBOL que rien n'appelle, transactions CICS et étapes de jobs batch. La fonction qu'un point d'entrée nomme est ensuite cherchée parmi les fonctions du projet, comme pour un appel.
+Les points d'entrée sont lus dans la syntaxe de chaque fichier — un décorateur, une annotation, un attribut, un appel qui confie une fonction à un framework, la forme du fichier — pour les frameworks décrits dans `entrypoints.rs` : fonctions `main` et scripts, routes HTTP, commandes CLI, consommateurs de files, tâches planifiées, procédures stockées et triggers, programmes COBOL que rien n'appelle, transactions CICS et étapes de jobs batch. La fonction qu'un point d'entrée nomme est ensuite cherchée parmi les fonctions du projet, comme pour un appel. Une route montée sous un préfixe écrit à un autre endroit reçoit ce préfixe, suivi de fichier en fichier à travers les imports : `app.use('/api', router)` et le `prefix` de Fastify en JavaScript et TypeScript, `include_router` et `APIRouter(prefix=…)` de FastAPI, `register_blueprint` et `Blueprint(url_prefix=…)` de Flask (le premier remplace le second, comme dans Flask) et `include` de Django.
 
-`flow` parcourt le graphe d'appels depuis un point d'entrée ou une fonction, en conservant les branches, boucles et gestionnaires d'erreurs dans lesquels se trouve chaque appel, et l'affiche en texte indenté ou en flowchart Mermaid. `impact` parcourt le graphe à rebours depuis une fonction, un fichier ou une plage de lignes jusqu'aux fonctions et points d'entrée qui l'atteignent.
+`flow` parcourt le graphe d'appels depuis un point d'entrée ou une fonction, en conservant les branches, boucles et gestionnaires d'erreurs dans lesquels se trouve chaque appel, et l'affiche en texte indenté ou en flowchart Mermaid. `impact` parcourt le graphe à rebours depuis une fonction, un fichier ou une plage de lignes jusqu'aux fonctions et points d'entrée qui l'atteignent. Mesuré sur dix dépôts de la comparaison avec un comptage indépendant (`benchmarks/entrypoints.py`), 98,4 % des enregistrements des frameworks du catalogue sont trouvés ; sur Flask, FastAPI et Django, les flux montrent 99,5 % des branches du source (`benchmarks/flows.py`).
 
 ### 9. Stockage, cache et sorties
 

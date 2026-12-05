@@ -236,7 +236,7 @@ fn the_toolchain_of_each_language_is_looked_for_and_never_run() {
 }
 
 #[test]
-fn only_go_and_java_are_read_with_their_compiler_at_the_precise_level() {
+fn rust_go_and_java_are_read_with_their_compiler_at_the_precise_level() {
     let dir = tempfile::tempdir().unwrap();
     write(dir.path(), "main.go", "package main\n");
     write(dir.path(), "App.java", "class App {}\n");
@@ -249,7 +249,7 @@ fn only_go_and_java_are_read_with_their_compiler_at_the_precise_level() {
         .iter()
         .map(|toolchain| (toolchain.language.as_str(), toolchain.precise))
         .collect::<Vec<_>>();
-    assert_eq!(precise, [("Rust", false), ("Go", true), ("Java", true)]);
+    assert_eq!(precise, [("Rust", true), ("Go", true), ("Java", true)]);
 }
 
 #[test]
@@ -268,7 +268,7 @@ fn javascript_and_typescript_are_one_entry_read_with_their_compiler_at_the_preci
         .collect::<Vec<_>>();
     assert_eq!(
         precise,
-        [("Rust", false), ("JavaScript and TypeScript", true)]
+        [("Rust", true), ("JavaScript and TypeScript", true)]
     );
     let json = serde_json::to_value(&diagnosis).unwrap();
     let javascript = json["toolchains"]
@@ -294,7 +294,7 @@ fn python_is_read_with_its_compiler_at_the_precise_level() {
         .iter()
         .map(|toolchain| (toolchain.language.as_str(), toolchain.precise))
         .collect::<Vec<_>>();
-    assert_eq!(precise, [("Rust", false), ("Python", true)]);
+    assert_eq!(precise, [("Rust", true), ("Python", true)]);
     let json = serde_json::to_value(&diagnosis).unwrap();
     let python = json["toolchains"]
         .as_array()

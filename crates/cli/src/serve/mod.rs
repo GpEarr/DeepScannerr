@@ -3,12 +3,13 @@
 //! The same tools are served over standard input and output and over HTTP.
 //! The server only answers: it accepts connections and never opens one. It
 //! reads the directories it was started with, and writes only the reports
-//! of those directories, to a place fixed at start.
+//! of those directories, to a place fixed at start, and, when it was started
+//! with `--annotations`, the file of annotations of each.
 //!
 //! It starts no program, unless it was itself started with `--precise`:
 //! then every scan, the first and each `reindex`, also runs the Go type
-//! checker, the Java compiler, the C# compiler, the TypeScript compiler and
-//! mypy.
+//! checker, the Java compiler, the C# compiler, the TypeScript compiler,
+//! mypy and rust-analyzer.
 //! No tool has an argument for that: a client cannot turn it on.
 
 use std::io::{BufRead, Read, Write};
@@ -16,8 +17,10 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
+use deepscannerr_core::annotations::{self, Annotations};
 use deepscannerr_core::cache::{Cache, CacheUse};
 use deepscannerr_core::claims;
+use deepscannerr_core::docplan;
 use deepscannerr_core::external::Catalog;
 use deepscannerr_core::licenses::Caches;
 use deepscannerr_core::query::{self, QueryError};
@@ -49,6 +52,11 @@ pub struct Options {
     /// Link the calls of Go, Java, C#, JavaScript, TypeScript and Python
     /// also with their compilers, at every scan.
     pub precise: bool,
+    /// Offer annotate and list_annotations.
+    pub annotations: bool,
+    /// Where the annotations are kept, for a single directory, instead of
+    /// its `.deepscannerr/annotations.json`.
+    pub annotations_file: Option<PathBuf>,
 }
 
 enum State {
@@ -72,6 +80,9 @@ struct Root {
     /// Held while the directory is being scanned: what earlier scans
     /// found in its files, when that is kept.
     cache: Mutex<Option<Cache>>,
+    /// Where its annotations are kept, when the server offers them; held
+    /// while the file is read and written.
+    annotations: Option<Mutex<PathBuf>>,
 }
 
 impl Root {
@@ -173,8 +184,17 @@ impl Service {
                 state: Mutex::new(State::Scanning),
                 changed: Condvar::new(),
                 cache: Mutex::new(cache),
+                annotations: options
+                    .annotations
+                    .then(|| Mutex::new(path.join(annotations::DEFAULT_FILE))),
                 path,
             });
+        }
+        if let Some(file) = &options.annotations_file {
+            let [root] = roots.as_mut_slice() else {
+                return Err("--annotations-file needs a single directory".to_string());
+            };
+            root.annotations = Some(Mutex::new(annotations::file(&root.path, Some(file))?));
         }
         let several = roots.len() > 1;
         for index in 0..roots.len() {
@@ -233,6 +253,18 @@ impl Service {
         let result = result
             .map(|(scan, reuse)| (Arc::new(scan), reuse))
             .map_err(|error| error.to_string());
+        if let (Ok((scan, _)), Some(file)) = (&result, &root.annotations) {
+            let file = file.lock().unwrap_or_else(PoisonError::into_inner);
+            let refreshed = Annotations::load(&file).and_then(|mut kept| {
+                match kept.refresh(scan, &root.path) {
+                    true => kept.save(&file),
+                    false => Ok(()),
+                }
+            });
+            if let Err(error) = refreshed {
+                log(&format!("error: {}: {error}", root.name));
+            }
+        }
         let mut state = root.state.lock().unwrap_or_else(PoisonError::into_inner);
         *state = match &result {
             Ok((scan, _)) => State::Ready(Arc::clone(scan)),
@@ -349,7 +381,7 @@ impl Service {
         let root = self.root(&mut arguments)?;
         let _: query::NoArguments = filter(arguments)?;
         let scan = root.scanned()?;
-        let files = crate::reports::write_directory(&scan, &root.path, &root.reports)
+        let files = crate::reports::write_directory(&scan, &root.path, &root.reports, None)
             .map_err(|error| format!("cannot write to {}: {error}", root.reports.display()))?;
         Ok(json!({
             "root": root.name,
@@ -367,6 +399,34 @@ impl Service {
                 let root = self.root(&mut arguments)?;
                 let scan = root.scanned()?;
                 return Ok(query::source(&scan, &root.path, &filter(arguments)?)?);
+            }
+            "get_doc_plan" => {
+                let root = self.root(&mut arguments)?;
+                let scan = root.scanned()?;
+                let kept = match &root.annotations {
+                    Some(file) => Some(Annotations::load(
+                        &file.lock().unwrap_or_else(PoisonError::into_inner),
+                    )?),
+                    None => None,
+                };
+                let key = filter(arguments)?;
+                return Ok(docplan::doc_plan(&scan, &root.path, &key, kept.as_ref())?);
+            }
+            "annotate" | "list_annotations" => {
+                let root = self.root(&mut arguments)?;
+                let Some(file) = &root.annotations else {
+                    return Err(Failure::UnknownTool(name.to_string()));
+                };
+                let scan = root.scanned()?;
+                let file = file.lock().unwrap_or_else(PoisonError::into_inner);
+                let mut kept = Annotations::load(&file)?;
+                if name == "list_annotations" {
+                    return Ok(annotations::list(&kept, &filter(arguments)?)?);
+                }
+                let recorded = kept.annotate(&scan, &root.path, filter(arguments)?)?;
+                let recorded = serde_json::to_value(recorded).expect("an annotation serialises");
+                kept.save(&file)?;
+                return Ok(recorded);
             }
             "check_claims" | "check_mentions" => {
                 let root = self.root(&mut arguments)?;
@@ -458,7 +518,10 @@ impl Service {
         Some(match method {
             "initialize" => response(id, Service::initialize(params)),
             "ping" => response(id, json!({})),
-            "tools/list" => response(id, json!({"tools": tools::definitions()})),
+            "tools/list" => {
+                let annotating = self.roots.iter().any(|root| root.annotations.is_some());
+                response(id, json!({"tools": tools::definitions(annotating)}))
+            }
             "tools/call" => {
                 let Some(name) = params.get("name").and_then(Value::as_str) else {
                     return Some(error(id, -32602, "Invalid params: name is missing"));

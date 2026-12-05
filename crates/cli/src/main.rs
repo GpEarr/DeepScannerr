@@ -3,10 +3,12 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand, ValueEnum};
+use deepscannerr_core::annotations::{self, Annotation, Annotations, Decision};
 use deepscannerr_core::calls::Certainty;
 use deepscannerr_core::dependencies::Relation;
 use deepscannerr_core::diff::{self, Diff, Snapshot};
 use deepscannerr_core::discovery::{Ecosystem, FileKind, Format as SourceFormat};
+use deepscannerr_core::docplan;
 use deepscannerr_core::doctor::{self, CacheState, Diagnosis};
 use deepscannerr_core::entrypoints::EntrypointKind;
 use deepscannerr_core::external::{Catalog, Category, DestinationState, Evidence};
@@ -110,6 +112,16 @@ enum Command {
         /// `python3` or `python` found in PATH (see `scan --precise`)
         #[arg(long)]
         precise: bool,
+        /// End the report with what agents wrote about the code, in a
+        /// section of its own: those neither stale nor rejected
+        #[arg(long)]
+        annotations: bool,
+        /// With --annotations, also the stale and rejected ones
+        #[arg(long, requires = "annotations")]
+        all: bool,
+        /// Where the annotations are kept [default: <PATH>/.deepscannerr/annotations.json]
+        #[arg(long, value_name = "FILE", requires = "annotations")]
+        annotations_file: Option<PathBuf>,
     },
     /// Tell what is missing on this machine for a complete analysis; runs nothing
     Doctor {
@@ -151,6 +163,15 @@ enum Command {
         /// --precise`). Only this option turns it on: no client can
         #[arg(long)]
         precise: bool,
+        /// Offer the tools annotate and list_annotations: an agent records
+        /// what it writes about the code in <PATH>/.deepscannerr/annotations.json,
+        /// which the scan leaves out, and reads it back
+        #[arg(long)]
+        annotations: bool,
+        /// Keep the annotations in this file instead, outside the directory
+        /// served; with one directory only
+        #[arg(long, value_name = "FILE", requires = "annotations")]
+        annotations_file: Option<PathBuf>,
     },
     /// Tell what changed between two scans: packages, licences, external
     /// calls and binary files
@@ -242,6 +263,38 @@ enum Command {
         #[arg(long)]
         precise: bool,
     },
+    /// Print the units of the code in the order to document them, from
+    /// the bottom up: functions, then types, then files, then folders and
+    /// modules, each after what it calls
+    Docplan {
+        /// Directory to scan
+        path: PathBuf,
+        /// Only what this holds: a folder, a file, a COBOL program, or an
+        /// entrypoint (then what it reaches)
+        #[arg(long, value_name = "SCOPE")]
+        scope: Option<String>,
+        /// Group consecutive entries of a file into parts of at most this
+        /// many lines, and split larger ones into what they hold
+        #[arg(long, value_name = "LINES")]
+        budget: Option<u32>,
+        #[arg(long, value_enum, default_value_t = PlainFormat::Text)]
+        format: PlainFormat,
+        /// Add the rules of this file to the catalog of external calls
+        #[arg(long, value_name = "FILE")]
+        rules: Vec<PathBuf>,
+        /// Analyse every file again, even those unchanged
+        #[arg(long)]
+        no_cache: bool,
+        /// Link the calls also with the compilers (see `scan --precise`)
+        #[arg(long)]
+        precise: bool,
+    },
+    /// Review what agents wrote about the code (with `serve --annotations`),
+    /// and export it
+    Annotations {
+        #[command(subcommand)]
+        action: AnnotationsAction,
+    },
     /// Check the licences of the dependencies against a policy
     Check {
         /// Directory to check
@@ -256,6 +309,59 @@ enum Command {
         #[arg(long)]
         example: bool,
     },
+}
+
+#[derive(Subcommand)]
+enum AnnotationsAction {
+    /// Confirm annotations: you read them, checked them against the code
+    /// and agree
+    Confirm {
+        /// The directory the annotations are about
+        path: PathBuf,
+        /// The numbers of the annotations
+        #[arg(required = true)]
+        ids: Vec<u32>,
+        /// Where the annotations are kept [default: <PATH>/.deepscannerr/annotations.json]
+        #[arg(long, value_name = "FILE")]
+        annotations_file: Option<PathBuf>,
+    },
+    /// Reject annotations: no agent reads them again, and no report shows
+    /// them unless asked
+    Reject {
+        /// The directory the annotations are about
+        path: PathBuf,
+        /// The numbers of the annotations
+        #[arg(required = true)]
+        ids: Vec<u32>,
+        /// Why they are wrong
+        #[arg(long, required = true)]
+        reason: String,
+        /// Where the annotations are kept [default: <PATH>/.deepscannerr/annotations.json]
+        #[arg(long, value_name = "FILE")]
+        annotations_file: Option<PathBuf>,
+    },
+    /// Print the knowledge base: the annotations neither stale nor
+    /// rejected, in the order of `docplan`
+    Export {
+        /// The directory the annotations are about
+        path: PathBuf,
+        #[arg(long, value_enum, default_value_t = ExportFormat::Markdown)]
+        format: ExportFormat,
+        /// Also the stale and rejected ones
+        #[arg(long)]
+        all: bool,
+        /// Where the annotations are kept [default: <PATH>/.deepscannerr/annotations.json]
+        #[arg(long, value_name = "FILE")]
+        annotations_file: Option<PathBuf>,
+    },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum ExportFormat {
+    /// One section per annotation
+    Markdown,
+    /// The annotations as kept, as JSON
+    Json,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -339,6 +445,9 @@ fn main() -> ExitCode {
             rules,
             no_cache,
             precise,
+            annotations,
+            all,
+            annotations_file,
             ..
         } => {
             let path = path.expect("clap requires the path unless --schema is given");
@@ -347,7 +456,11 @@ fn main() -> ExitCode {
                 (None, Some(file)) => ReportTarget::File(format, file),
                 (None, None) => ReportTarget::Print(format),
             };
-            write_report(&path, target, &rules, no_cache, precise)
+            let knowledge = annotations.then_some(Knowledge {
+                file: annotations_file,
+                all,
+            });
+            write_report(&path, target, &rules, no_cache, precise, knowledge)
         }
         Command::Doctor { path, format } => diagnose(&path, format),
         Command::Serve {
@@ -358,6 +471,8 @@ fn main() -> ExitCode {
             rules,
             no_cache,
             precise,
+            annotations,
+            annotations_file,
         } => serve::run(&serve::Options {
             roots: paths,
             rules,
@@ -366,6 +481,8 @@ fn main() -> ExitCode {
             token_file,
             no_cache,
             precise,
+            annotations,
+            annotations_file,
         }),
         Command::Diff {
             old,
@@ -426,7 +543,169 @@ fn main() -> ExitCode {
             };
             impact(&path, &key, format, &rules, no_cache, precise)
         }
+        Command::Docplan {
+            path,
+            scope,
+            budget,
+            format,
+            rules,
+            no_cache,
+            precise,
+        } => {
+            let options = docplan::PlanOptions { scope, budget };
+            plan_command(&path, &options, format, &rules, no_cache, precise)
+        }
+        Command::Annotations { action } => match action {
+            AnnotationsAction::Confirm {
+                path,
+                ids,
+                annotations_file,
+            } => review(&path, annotations_file.as_deref(), &ids, &Decision::Confirm),
+            AnnotationsAction::Reject {
+                path,
+                ids,
+                reason,
+                annotations_file,
+            } => review(
+                &path,
+                annotations_file.as_deref(),
+                &ids,
+                &Decision::Reject(reason),
+            ),
+            AnnotationsAction::Export {
+                path,
+                format,
+                all,
+                annotations_file,
+            } => export(&path, annotations_file, all, format),
+        },
     }
+}
+
+/// The annotations of `path`, kept in `given` or in its default file, and
+/// that file.
+fn load_annotations(path: &Path, given: Option<&Path>) -> Result<(Annotations, PathBuf), String> {
+    let root = std::fs::canonicalize(path)
+        .ok()
+        .filter(|root| root.is_dir())
+        .ok_or_else(|| format!("{} is not a directory", path.display()))?;
+    let file = annotations::file(&root, given)?;
+    Ok((Annotations::load(&file)?, file))
+}
+
+/// Confirms or rejects annotations of `path`, once they are brought up to
+/// date with a scan of it.
+fn review(path: &Path, given: Option<&Path>, ids: &[u32], decision: &Decision) -> ExitCode {
+    let reviewed = load_annotations(path, given).and_then(|(mut kept, file)| {
+        let scan = run_scan(path, &[], false, false)?;
+        kept.refresh(&scan, path);
+        kept.review(&scan, path, ids, decision)?;
+        kept.save(&file)
+    });
+    match reviewed {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::from(EXIT_ERROR)
+        }
+    }
+}
+
+fn plan_command(
+    path: &Path,
+    options: &docplan::PlanOptions,
+    format: PlainFormat,
+    rules: &[PathBuf],
+    no_cache: bool,
+    precise: bool,
+) -> ExitCode {
+    let result = match run_scan(path, rules, no_cache, precise) {
+        Ok(result) => result,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return ExitCode::from(EXIT_ERROR);
+        }
+    };
+    // What is already written about each entry, as kept: no scan has to
+    // bring it up to date for its numbers.
+    let planned = docplan::plan(&result, path, options)
+        .map_err(|error| error.0)
+        .and_then(|mut plan| {
+            let (kept, _) = load_annotations(path, None)?;
+            plan.attach(&kept);
+            Ok(plan)
+        });
+    let plan = match planned {
+        Ok(plan) => plan,
+        Err(error) => {
+            eprintln!("error: {error}");
+            return ExitCode::from(EXIT_ERROR);
+        }
+    };
+    if matches!(format, PlainFormat::Json) {
+        let text = serde_json::to_string_pretty(&plan).expect("a plan is plain data");
+        println!("{text}");
+    } else {
+        print!("{}", plan_text(&plan));
+    }
+    ExitCode::SUCCESS
+}
+
+/// The plan, a line for each entry under the heading of its level, with
+/// what it holds below it.
+fn plan_text(plan: &docplan::Plan) -> String {
+    use std::fmt::Write;
+
+    const LEVELS: [&str; 4] = [
+        "functions, methods and paragraphs",
+        "types, sections and programs",
+        "files",
+        "folders and modules",
+    ];
+    let mut text = String::new();
+    let mut level = 0;
+    for entry in &plan.entries {
+        if entry.level != level {
+            level = entry.level;
+            let _ = writeln!(text, "Level {level}: {}", LEVELS[usize::from(level) - 1]);
+        }
+        let mut line = format!("{}. {} {}", entry.id, entry.kind, entry.name);
+        match (&entry.lines, entry.name == entry.file) {
+            (Some(lines), true) => line.push_str(&format!("  {lines}")),
+            (Some(lines), false) => line.push_str(&format!("  {}:{lines}", entry.file)),
+            (None, _) => {}
+        }
+        line.push_str(&format!("  {} lines", entry.size));
+        if !entry.depends_on.is_empty() {
+            let after = entry
+                .depends_on
+                .iter()
+                .map(usize::to_string)
+                .collect::<Vec<_>>();
+            line.push_str(&format!("  after {}", after.join(", ")));
+        }
+        if entry.oversize {
+            line.push_str("  oversize");
+        }
+        let _ = writeln!(text, "{line}");
+        // A part of entries grouped is named after them already.
+        let members = entry.members.join(", ");
+        if !entry.members.is_empty() && entry.name != members {
+            let _ = writeln!(text, "     members {members}");
+        }
+        for entrypoint in &entry.entrypoints {
+            let _ = writeln!(text, "     entrypoint {entrypoint}");
+        }
+        for call in &entry.external_calls {
+            let _ = writeln!(text, "     external {call}");
+        }
+        if !entry.annotations.is_empty() {
+            let numbers = entry.annotations.iter().map(u32::to_string);
+            let numbers = numbers.collect::<Vec<_>>().join(", ");
+            let _ = writeln!(text, "     annotations {numbers}");
+        }
+    }
+    text
 }
 
 fn impact(
@@ -617,8 +896,9 @@ fn catalog(files: &[PathBuf]) -> Result<Catalog, String> {
 /// names or of `PATH`, those of JavaScript and TypeScript by the
 /// TypeScript compiler, which runs the `node` of `PATH` on the `typescript`
 /// package `DEEPSCANNERR_TYPESCRIPT` names or the one installed beside that
-/// `node`, and those of Python by mypy, which runs the `python3` or
-/// `python` of `PATH` with the mypy package of the directory
+/// `node`, those of Rust by the rust-analyzer of the toolchain of the
+/// `rustc` of `PATH`, and those of Python by mypy, which runs the
+/// `python3` or `python` of `PATH` with the mypy package of the directory
 /// `DEEPSCANNERR_MYPY` names or the one installed for that python: only
 /// the option `--precise` asks for it.
 fn run_scan(path: &Path, rules: &[PathBuf], no_cache: bool, precise: bool) -> Result<Scan, String> {
@@ -654,36 +934,101 @@ enum ReportTarget {
     Directory(PathBuf),
 }
 
+/// Which annotations a report ends with.
+struct Knowledge {
+    /// Where they are kept, when not in the default file.
+    file: Option<PathBuf>,
+    /// Also the stale and rejected ones.
+    all: bool,
+}
+
+/// The annotations of `path` a report shows, brought up to date with
+/// `scan`, its scan; the file is written again when that changed them.
+fn knowledge_of(
+    path: &Path,
+    scan: &Scan,
+    knowledge: &Knowledge,
+) -> Result<Vec<Annotation>, String> {
+    let (mut kept, file) = load_annotations(path, knowledge.file.as_deref())?;
+    if kept.refresh(scan, path) {
+        kept.save(&file)?;
+    }
+    Ok(kept.shown(knowledge.all))
+}
+
+/// Prints the knowledge base of `path` in the order of its plan.
+fn export(path: &Path, file: Option<PathBuf>, all: bool, format: ExportFormat) -> ExitCode {
+    let exported = run_scan(path, &[], false, false).and_then(|scan| {
+        let mut shown = knowledge_of(path, &scan, &Knowledge { file, all })?;
+        let plan = docplan::plan(&scan, path, &docplan::PlanOptions::default())
+            .map_err(|error| error.0)?;
+        plan.order(&mut shown);
+        Ok(match format {
+            ExportFormat::Markdown => report::knowledge_markdown(&shown),
+            ExportFormat::Json => {
+                let document = serde_json::json!({
+                    "notice": annotations::NOTICE,
+                    "annotations": shown,
+                });
+                let mut text = serde_json::to_string_pretty(&document).expect("JSON serialises");
+                text.push('\n');
+                text
+            }
+        })
+    });
+    match exported {
+        Ok(text) => {
+            print!("{text}");
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::from(EXIT_ERROR)
+        }
+    }
+}
+
 fn write_report(
     path: &Path,
     target: ReportTarget,
     rules: &[PathBuf],
     no_cache: bool,
     precise: bool,
+    knowledge: Option<Knowledge>,
 ) -> ExitCode {
-    let result = match run_scan(path, rules, no_cache, precise) {
-        Ok(result) => result,
+    let scanned = run_scan(path, rules, no_cache, precise).and_then(|result| {
+        let shown = match &knowledge {
+            Some(knowledge) => Some(knowledge_of(path, &result, knowledge)?),
+            None => None,
+        };
+        Ok((result, shown))
+    });
+    let (result, shown) = match scanned {
+        Ok(scanned) => scanned,
         Err(error) => {
             eprintln!("error: {error}");
             return ExitCode::from(EXIT_ERROR);
         }
     };
+    let shown = shown.as_deref();
     let written = match &target {
         ReportTarget::Print(format) => {
-            print!("{}", render(&result, *format));
+            print!("{}", render(&result, *format, shown));
             Ok(())
         }
         ReportTarget::File(format, file) => {
-            { deepscannerr_core::output::replace(file, render(&result, *format).as_bytes()) }
+            { deepscannerr_core::output::replace(file, render(&result, *format, shown).as_bytes()) }
                 .map_err(|error| format!("cannot write {}: {error}", file.display()))
         }
-        ReportTarget::Directory(directory) => reports::write_directory(&result, path, directory)
-            .map(|written| {
-                for file in written {
-                    println!("{}", file.display());
-                }
-            })
-            .map_err(|error| format!("cannot write to {}: {error}", directory.display())),
+        ReportTarget::Directory(directory) => {
+            reports::write_directory(&result, path, directory, shown)
+                .map(|written| {
+                    for file in written {
+                        println!("{}", file.display());
+                    }
+                })
+                .map_err(|error| format!("cannot write to {}: {error}", directory.display()))
+        }
     };
     if let Err(error) = written {
         eprintln!("error: {error}");
@@ -840,8 +1185,8 @@ fn print_symbols(result: &Scan) {
     if let Some(run) = &result.precise {
         if run.toolchains.is_empty() {
             println!(
-                "  linked by a compiler: 0 (no Go, Java, C#, JavaScript, TypeScript or Python \
-                 files)"
+                "  linked by a compiler: 0 (no Go, Java, C#, JavaScript, TypeScript, Python or \
+                 Rust files)"
             );
         }
         for toolchain in &run.toolchains {
@@ -874,6 +1219,7 @@ fn print_symbols(result: &Scan) {
                 "java" => ("the Java compiler", "Java projects"),
                 "javascript" => ("the TypeScript compiler", "JavaScript/TypeScript projects"),
                 "python" => ("mypy", "Python projects"),
+                "rust" => ("rust-analyzer", "Rust workspaces"),
                 _ => ("the C# compiler", "C# projects"),
             };
             println!(
@@ -1192,6 +1538,34 @@ fn print_diagnosis(diagnosis: &Diagnosis) {
                      npm, no node_modules, no plugin; it builds and runs nothing of the project \
                      and writes nothing in the directory. Calls on values with no type, and \
                      code that uses a package of node_modules, keep the links read from the \
+                     syntax.{state}"
+                );
+                continue;
+            }
+            if toolchain.language == "Rust" {
+                // Nothing is run here: whether the toolchain of the
+                // `rustc` in PATH has rust-analyzer is known only to a scan
+                // with --precise.
+                let state = match &toolchain.path {
+                    Some(_) => {
+                        " Whether the toolchain has rust-analyzer (rustup component add \
+                         rust-analyzer) is known only to a scan: doctor runs nothing."
+                    }
+                    None => {
+                        " No `cargo` is in PATH: --precise would leave the graph as it is and \
+                         warn."
+                    }
+                };
+                println!(
+                    "Precise call graph: with --precise (scan, report, flow, impact, serve) the \
+                     calls of Rust are also linked by rust-analyzer, through traits, generics, \
+                     macros and across the crates of a workspace. It runs the rust-analyzer of \
+                     the toolchain of the `rustc` found in PATH on a copy of the Rust files and \
+                     manifests, outside the directory, with cargo offline and the configuration \
+                     of the project set aside: no build script, no procedural macro, no check, \
+                     no wrapper; it builds and runs nothing of the project and writes nothing \
+                     in the directory. Calls into crates that are not in the local cache of \
+                     cargo, and code left out by #[cfg], keep the links read from the \
                      syntax.{state}"
                 );
                 continue;
