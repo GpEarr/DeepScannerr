@@ -290,6 +290,8 @@ Limiti dichiarati: `COPY ... REPLACING` non è espanso; un cursore, una `SELECT`
 
 **Seam concordati il 5 dicembre 2026.** Le decisioni si calcolano al momento della domanda, rileggendo solo il file della funzione con lo stesso percorso dei flussi di `get_flow` in una modalità più ricca: la scansione non cambia, e l'ordine resta quello di `get_flow` (K6.4). L'interfaccia pubblica provata dai test è lo strumento `get_decisions` in `crates/cli/tests/serve.rs`, su un progetto Python e uno COBOL; ogni linguaggio ha anche test di unità sul testo sorgente.
 
+**Letterali da oscurare (DK2), concordato il 5 dicembre 2026.** La scelta sta in `.deepscannerr/hidden-literals.json`, accanto ad `annotations.json`: un file in ordine stabile, da versionare. Si cambia solo dalla riga di comando, con `deepscannerr literals hide|show <valore o glob>`; nessuno strumento MCP può cambiarla, come per K4.9. In `get_decisions` ogni letterale di una condizione è un elemento a sé, con un id breve e una segnalazione: `possible_secret` quando la regola di mascheramento di R4 lo riconosce. Un letterale scelto da oscurare esce come `"…"`, con il suo id.
+
 **Verifica.** Esempi per ogni linguaggio e per i dialetti COBOL già in prova.
 
 ### K7. Misura dell'effetto sull'agente (P0, dopo K1-K4)
