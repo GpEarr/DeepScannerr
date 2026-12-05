@@ -424,6 +424,7 @@ fn a_go_program_inside_the_scanned_folder_is_never_run() {
     assert!(!dir.path().join("bin/ran").exists());
 }
 
+#[cfg(unix)]
 fn git(root: &Path, args: &[&str]) {
     let status = std::process::Command::new("git")
         .arg("-C")
