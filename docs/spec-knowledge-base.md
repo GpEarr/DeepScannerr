@@ -131,7 +131,11 @@ Le attività si possono svolgere una alla volta e ciascuna è utilizzabile da so
 - `accesses` è accettato e risponde `unsupported` fino a K5;
 - in `check_mentions` le coppie di parole minuscole come `and/or` non sono nomi, né le abbreviazioni come `e.g.` e le versioni; un nome qualificato il cui ultimo pezzo esiste altrove resta `unmatched`, con una nota che dice dove è dichiarato.
 
-Le misure della verifica qui sotto arrivano con K7.
+**Misura.** Fatta il 5 dicembre 2026 con `benchmarks/knowledge_bench.py verify`, sui cinque repository di K7 (ollama, jellyfin, excalidraw, home-managerr, CardDemo) e il livello preciso:
+- 460 affermazioni ricavate dalle chiamate che il compilatore ha legato con certezza `exact` (per COBOL, le chiamate sintattiche `exact`), 230 vere e 230 false. Le false invertono una chiamata o cambiano un nome e non sono nel grafo a nessuna certezza, né il nome cambiato è scritto nel corpo della funzione. Nessuna falsa è `confirmed`: le relazioni false danno `not_found`, i nomi inesistenti `contradicted`. Le vere confermate sono 229: l'ultima è una funzione di uno script Bash, per cui `calls_external` risponde `unsupported` come vuole K2.8 (lo stesso per la sua falsa). `runs` ha 30 affermazioni per verso, perché excalidraw e home-managerr non hanno entrypoint con una funzione;
+- 50 riassunti sintetici con 250 nomi veri e 150 inventati (una parola di un nome vero sostituita con un'altra del repository, un suffisso aggiunto, un file rinominato in una cartella vera). 150 inventati su 150 sono `unmatched`, 0 veri su 250. La prima misura ne riconosceva due come `destination`: `withHermesOllamaURLHelper` conteneva la destinazione `ollama`. Ora una destinazione corrisponde solo a parole intere, con un test.
+
+I nomi veri e le affermazioni vere vengono dal grafo di DeepScannerr stesso: la misura controlla che la verifica non confermi il falso e non respinga ciò che il grafo sa, non quanto il grafo sappia del codice.
 
 **Verifica.**
 - Un insieme di affermazioni ricavate dal grafo letto con il compilatore sui repository del confronto, metà vere e metà rese false cambiando un nome o invertendo una chiamata. Target: nessuna affermazione falsa `confirmed`.

@@ -1509,8 +1509,8 @@ fn classify(scan: &Scan, root: &Path, name: &str) -> Value {
         .filter(|call| {
             call.destination.as_deref().is_some_and(|destination| {
                 let destination = destination.to_lowercase();
-                (wanted.len() >= 4 && destination.contains(&wanted))
-                    || (destination.len() >= 6 && wanted.contains(&destination))
+                (wanted.len() >= 4 && contains_word(&destination, &wanted))
+                    || (destination.len() >= 6 && contains_word(&wanted, &destination))
             })
         })
         .map(|call| {
@@ -1563,6 +1563,16 @@ pub(crate) fn unmatched(scan: &Scan, root: &Path, text: &str) -> Vec<String> {
 
 /// The names of code a text uses, and what each is in the project: the
 /// ones nothing matches first (K2.10-K2.13).
+/// Whether `part` is in `text` as whole words: `ollama` is in `ollama serve` and in
+/// `https://ollama.com`, not in `withollamahelper`.
+fn contains_word(text: &str, part: &str) -> bool {
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    text.match_indices(part).any(|(start, _)| {
+        !text[..start].chars().next_back().is_some_and(word)
+            && !text[start + part.len()..].chars().next().is_some_and(word)
+    })
+}
+
 pub fn check_mentions(scan: &Scan, root: &Path, key: &MentionsKey) -> Result<Value, QueryError> {
     if key.text.len() > MAX_MENTION_BYTES {
         return Err(QueryError(format!(

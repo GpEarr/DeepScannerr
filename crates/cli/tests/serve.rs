@@ -1712,6 +1712,49 @@ fn k2_names_nothing_matches_come_first() {
 }
 
 #[test]
+fn k2_names_a_destination_matches_only_whole_words() {
+    // Found by the K7 measure: `withHermesOllamaURLHelper` was taken for the destination
+    // `ollama`, a program the code starts.
+    let project = tempfile::tempdir().unwrap();
+    fs::write(
+        project.path().join("main.py"),
+        "import subprocess\nimport requests\n\ndef load():\n    subprocess.run([\"ollama\"])\n    \
+         requests.get(\"https://api.example.com/users\")\n",
+    )
+    .unwrap();
+    let mut session = Session::start(&[path(&project)]);
+
+    let text = "It starts `ollama`, calls `https://api.example.com/users/7` and \
+                `api.example.com`; `withOllamaURLHelper` and `xample.com` are made up.";
+    let answer = session
+        .call("check_mentions", json!({"text": text}))
+        .unwrap();
+    let found = answer["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| {
+            format!(
+                "{} {}",
+                item["name"].as_str().unwrap(),
+                item["class"].as_str().unwrap()
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        found,
+        [
+            "withOllamaURLHelper unmatched",
+            "xample.com unmatched",
+            "ollama destination",
+            "https://api.example.com/users/7 destination",
+            "api.example.com destination",
+        ],
+        "{answer:#}"
+    );
+}
+
+#[test]
 fn k3_10_the_doc_plan_is_read_a_page_at_a_time_in_its_order() {
     let project = tempfile::tempdir().unwrap();
     write_claims_project(project.path());
