@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 
 use tree_sitter::{Node, Parser, Tree};
 
-use super::flow::{Controls, Flow, Reader};
+use super::flow::{Controls, Flow, Reader, Rich};
 use super::{Argument, Call, Declared, Facts, Hook, Imported, Reexported, SymbolKind, Value};
 
 /// Expressions nested deeper than this are not followed.
@@ -652,6 +652,12 @@ fn is_function(node: Node) -> bool {
 }
 
 pub(super) fn analyse<L: Language>(language: &L, source: &str) -> Facts {
+    analyse_with(language, source, false)
+}
+
+/// Reads the facts of a file; with `rich`, the decisions of each flow are
+/// gathered too (K6).
+pub(super) fn analyse_with<L: Language>(language: &L, source: &str, rich: bool) -> Facts {
     let Some(tree) = parse(&language.grammar(), source) else {
         return Facts {
             error_line: Some(1),
@@ -735,6 +741,7 @@ pub(super) fn analyse<L: Language>(language: &L, source: &str) -> Facts {
             facts.calls.push(call);
         }
     });
+    let gathered = Rich::default();
     let reader = Reader {
         controls: language.controls(),
         source,
@@ -743,6 +750,7 @@ pub(super) fn analyse<L: Language>(language: &L, source: &str) -> Facts {
             .iter()
             .map(|node| node.id())
             .collect::<HashSet<_>>(),
+        rich: rich.then_some(&gathered),
     };
     for function in &functions {
         facts.flows.push(Flow {
@@ -752,6 +760,9 @@ pub(super) fn analyse<L: Language>(language: &L, source: &str) -> Facts {
             top_level: false,
             steps: reader.flow(*function),
         });
+        if rich {
+            facts.decisions.push(gathered.found.take());
+        }
     }
     for (line, function) in in_place {
         facts.flows.push(Flow {
@@ -761,6 +772,9 @@ pub(super) fn analyse<L: Language>(language: &L, source: &str) -> Facts {
             top_level: false,
             steps: reader.flow(function),
         });
+        if rich {
+            facts.decisions.push(gathered.found.take());
+        }
     }
     // The code outside any function, when the file is run as a program.
     if let Some(line) = facts.starts {
@@ -771,6 +785,9 @@ pub(super) fn analyse<L: Language>(language: &L, source: &str) -> Facts {
             top_level: true,
             steps: reader.flow(tree.root_node()),
         });
+        if rich {
+            facts.decisions.push(gathered.found.take());
+        }
     }
     contain(&mut facts.symbols);
     for symbol in &mut facts.symbols {

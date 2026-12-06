@@ -11,6 +11,10 @@
 //! checker, the Java compiler, the C# compiler, the TypeScript compiler,
 //! mypy and rust-analyzer.
 //! No tool has an argument for that: a client cannot turn it on.
+//!
+//! The server also reads, and never writes, the file
+//! `.deepscannerr/hidden-literals.json` of each directory: the literals the
+//! user chose to hide from get_decisions.
 
 use std::io::{BufRead, Read, Write};
 use std::path::{Path, PathBuf};
@@ -20,6 +24,7 @@ use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use deepscannerr_core::annotations::{self, Annotations};
 use deepscannerr_core::cache::{Cache, CacheUse};
 use deepscannerr_core::claims;
+use deepscannerr_core::decisions::{self, HiddenLiterals};
 use deepscannerr_core::docplan;
 use deepscannerr_core::external::Catalog;
 use deepscannerr_core::licenses::Caches;
@@ -395,6 +400,18 @@ impl Service {
             "scan_status" => return self.status(arguments),
             "reindex" => return self.reindex(arguments),
             "generate_report" => return self.generate_report(arguments),
+            "get_decisions" => {
+                let root = self.root(&mut arguments)?;
+                let scan = root.scanned()?;
+                // Read at each question: the command line may have changed it.
+                let hidden = HiddenLiterals::load(&root.path)?;
+                return Ok(decisions::decisions(
+                    &scan,
+                    &root.path,
+                    &filter(arguments)?,
+                    &hidden,
+                )?);
+            }
             "get_source" => {
                 let root = self.root(&mut arguments)?;
                 let scan = root.scanned()?;

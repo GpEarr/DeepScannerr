@@ -360,7 +360,7 @@ Requisiti in formato EARS in [spec-knowledge-base.md](spec-knowledge-base.md). A
 4. K4: annotazioni generate dall'agente, separate dai fatti, con invecchiamento e revisione umana.
 5. K7: misura dell'effetto sull'agente.
 6. K5: uso dei dati, cioè la matrice CRUD di tabelle e file (`get_data_usage`, `impact --resource`).
-7. K6: decisioni di ogni funzione, la base delle regole di business.
+7. K6: decisioni di ogni funzione, la base delle regole di business (`get_decisions`, `literals`).
 
 ### V5 — Pipeline di verifica
 

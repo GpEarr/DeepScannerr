@@ -3171,3 +3171,148 @@ fn the_readable_report_has_the_data_use_section() {
     assert_eq!(json["summary"]["data_access"], 38);
     assert_eq!(json["data_access"].as_array().unwrap().len(), 38);
 }
+
+// K6: the literals get_decisions hides.
+
+const HIDDEN_FILE: &str = ".deepscannerr/hidden-literals.json";
+
+#[test]
+fn literals_hide_keeps_a_glob_as_written_and_a_value_only_as_its_hash() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().to_str().unwrap();
+
+    let output = run(&["literals", "hide", path, "SECRETVALUE", "EU*"]);
+
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(!stdout(&output).contains("SECRETVALUE"));
+    assert!(!stderr(&output).contains("SECRETVALUE"));
+    assert!(
+        stdout(&output).starts_with("2 hidden"),
+        "{}",
+        stdout(&output)
+    );
+    let text = fs::read_to_string(dir.path().join(HIDDEN_FILE)).unwrap();
+    assert!(!text.contains("SECRETVALUE"));
+    let kept: serde_json::Value = serde_json::from_str(&text).unwrap();
+    // Globs come first, then hashes.
+    let hidden = kept["hidden"].as_array().unwrap();
+    assert_eq!(hidden.len(), 2);
+    assert_eq!(hidden[0], serde_json::json!({"glob": "EU*"}));
+    assert_eq!(hidden[1]["sha256"].as_str().unwrap().len(), 64);
+    assert!(text.ends_with('\n'));
+}
+
+#[test]
+fn literals_hide_run_twice_changes_nothing_and_says_so() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().to_str().unwrap();
+    run(&["literals", "hide", path, "SECRETVALUE", "EU*"]);
+    let file = dir.path().join(HIDDEN_FILE);
+    let first = fs::read(&file).unwrap();
+
+    let again = run(&["literals", "hide", path, "SECRETVALUE", "EU*"]);
+
+    assert_eq!(again.status.code(), Some(0));
+    assert!(stdout(&again).starts_with("0 hidden"), "{}", stdout(&again));
+    assert_eq!(fs::read(&file).unwrap(), first);
+}
+
+#[test]
+fn literals_show_takes_back_what_was_hidden_with_the_same_values() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().to_str().unwrap();
+    run(&["literals", "hide", path, "SECRETVALUE", "EU*", "OTHER"]);
+
+    let output = run(&["literals", "show", path, "SECRETVALUE", "EU*"]);
+
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(
+        stdout(&output).starts_with("2 shown again"),
+        "{}",
+        stdout(&output)
+    );
+    assert!(!stdout(&output).contains("SECRETVALUE"));
+    let kept: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(dir.path().join(HIDDEN_FILE)).unwrap()).unwrap();
+    assert_eq!(kept["hidden"].as_array().unwrap().len(), 1);
+    // A value that was never hidden changes nothing.
+    let none = run(&["literals", "show", path, "NEVER-HIDDEN"]);
+    assert!(
+        stdout(&none).starts_with("0 shown again"),
+        "{}",
+        stdout(&none)
+    );
+}
+
+#[test]
+fn literals_show_on_a_directory_without_the_file_creates_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().to_str().unwrap();
+
+    let output = run(&["literals", "show", path, "SECRETVALUE"]);
+
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(stdout(&output).starts_with("0 shown again"));
+    assert!(!dir.path().join(".deepscannerr").exists());
+}
+
+#[test]
+fn literals_refuse_what_is_not_a_directory_without_repeating_the_values() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("a.txt");
+    fs::write(&file, "x").unwrap();
+
+    let output = run(&["literals", "hide", file.to_str().unwrap(), "SECRETVALUE"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("not a directory"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(!stderr(&output).contains("SECRETVALUE"));
+    let missing = run(&["literals", "hide", "/no/such/directory/here", "SECRETVALUE"]);
+    assert_eq!(missing.status.code(), Some(1));
+}
+
+#[test]
+fn literals_refuse_a_file_that_is_not_one_of_hidden_literals_and_do_not_repeat_it() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::create_dir(dir.path().join(".deepscannerr")).unwrap();
+    fs::write(
+        dir.path().join(HIDDEN_FILE),
+        "{\"hidden\": [{\"glob\": \"SECRETSTRING\"}, oops]}",
+    )
+    .unwrap();
+
+    let output = run(&["literals", "hide", dir.path().to_str().unwrap(), "x"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        !stderr(&output).contains("SECRETSTRING"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(!stdout(&output).contains("SECRETSTRING"));
+}
+
+#[test]
+fn the_report_does_not_change_when_literals_are_hidden() {
+    let dir = tempfile::tempdir().unwrap();
+    write_npm_project(dir.path());
+    fs::write(
+        dir.path().join("app.py"),
+        "def f(code):\n    if code == \"EUR\":\n        return 1\n",
+    )
+    .unwrap();
+    let path = dir.path().to_str().unwrap();
+    let without = run(&["report", path, "--format", "json"]);
+    assert_eq!(without.status.code(), Some(0), "{}", stderr(&without));
+
+    run(&["literals", "hide", path, "EUR", "E*"]);
+    assert!(dir.path().join(HIDDEN_FILE).exists());
+    let with = run(&["report", path, "--format", "json"]);
+
+    assert_eq!(with.status.code(), Some(0), "{}", stderr(&with));
+    assert_eq!(stdout(&with), stdout(&without));
+}

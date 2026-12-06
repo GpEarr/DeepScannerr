@@ -25,6 +25,20 @@ const PATH: &str = "A file, or a directory for everything under it; relative to 
                     directory, with / separators.";
 const PROJECT: &str = "The manifest or lockfile a project was read from, as list_dependencies \
                        gives it.";
+const DESCRIPTION: &str = "The decisions of a function or of a COBOL paragraph, section or program: \
+                           each if, switch, match, IF and EVALUATE, in the order of the steps of \
+                           get_flow, with file, line and depth (how many decisions hold it in a \
+                           branch). For each: the condition as written (400 characters at most) and \
+                           the data names it reads; for each branch the data names it assigns (an \
+                           assignment, MOVE, COMPUTE, SET), the calls, the data accesses of \
+                           get_data_usage and the exits, for everything written inside it, nested \
+                           decisions included. Every string of a condition is an item of its own, \
+                           written «L1» in the text: possible_secret when the masking of credentials \
+                           recognises it or the condition names a secret (its value is then masked), \
+                           hidden and shown as \"…\" when the user chose so with `deepscannerr \
+                           literals hide`; no tool changes that choice. Names in as_written may be \
+                           declared in a copybook included with REPLACING: they are not resolved. The \
+                           file is read again at each question: after a change call reindex first.";
 
 fn tool(
     name: &str,
@@ -435,6 +449,27 @@ pub fn definitions(annotations: bool) -> Vec<Value> {
                     "type": "boolean",
                     "description": "Only the accesses whose resource is built or named at run time.",
                 }),
+            }),
+            &[],
+        ),
+        tool(
+            "get_decisions",
+            "Get decisions",
+            DESCRIPTION,
+            Effect::Reads,
+            true,
+            json!({
+                "entrypoint": text(
+                    "Part of the name of an entrypoint, as list_entrypoints gives it: the decisions \
+                     of the function it runs. Give this or name.",
+                ),
+                "name": text(
+                    "A function or a method, alone or with its type, or a COBOL paragraph, section \
+                     or program. Give this or entrypoint.",
+                ),
+                "path": text(
+                    "A file or a directory: to tell apart functions of the same name.",
+                ),
             }),
             &[],
         ),

@@ -294,6 +294,30 @@ Limiti dichiarati: `COPY ... REPLACING` non è espanso; un cursore, una `SELECT`
 
 **Verifica.** Esempi per ogni linguaggio e per i dialetti COBOL già in prova.
 
+**Stato.** Fatto in TDD, in `crates/core/src/decisions.rs` e `crates/core/src/syntax/decide.rs`, con lo strumento `get_decisions` e il comando `literals`. Scelte prese:
+
+- le decisioni sono solo `if`, `switch`, `match`, `IF` ed `EVALUATE` (le frasi COBOL come `AT END`, il `WHEN` di `SEARCH` e il `select` di Go restano rami del flusso);
+- l'ordine è quello dei passi `Branch` di `get_flow`, per costruzione, e il flusso riletto è riconosciuto da riga, ultima riga e passi uguali, altrimenti la risposta chiede `reindex`;
+- un ramo elenca tutto ciò che è scritto dentro di esso, decisioni annidate comprese, e l'annidamento è dato da `depth`;
+- ogni letterale è un elemento con id `L1..Ln` sull'intera risposta e `«Ln»` nel testo;
+- `possible_secret` quando la regola di R4 cambia il valore o quando la condizione nomina un segreto secondo la regola di R4 per i nomi, e in quel caso il valore esce mascherato, mai in chiaro (come in `get_source`, K1.5);
+- un letterale scelto dall'utente esce come `…` con `hidden`, e la risposta lo dice in una nota;
+- in `hidden-literals.json` un glob resta com'è scritto e un valore esatto è tenuto come SHA-256, il comando non stampa mai un valore, il file non è letto attraverso un collegamento simbolico;
+- il formato della cache resta 13 e scansione, report e grafo non cambiano. Cambiano invece le etichette di `get_flow`, perché ora prendono i letterali dall'albero come `get_decisions`: ogni stringa, tra apici singoli o doppi, carattere, rune o template, esce come `"…"`, e sono nascoste anche le espressioni regolari e le stringhe raw e verbatim, che prima potevano uscire in chiaro.
+
+Limiti dichiarati:
+
+- K6.3 è ricavato senza leggere il copybook (ogni nome letto o assegnato che il file non dichiara, quando il file ha un `COPY ... REPLACING`), quindi segnala anche i nomi di un copybook incluso senza `REPLACING`;
+- i nomi in un caso di switch/match non sono letti, salvo nello switch senza soggetto di Go;
+- in una chiamata è letto ciò su cui è chiamata (anche quando è un modulo o una classe) e non ciò che è chiamato;
+- nei pattern e negli argomenti delle macro possono comparire nomi di tipi;
+- sono assegnamenti solo quelli che la grammatica chiama così e, in COBOL, `MOVE`, `COMPUTE`, `SET`, `INITIALIZE` e i verbi aritmetici (non le dichiarazioni con valore, `x++`, `READ ... INTO`, `STRING`, `UNSTRING`);
+- gli accessi di K5 sono dati a un ramo per righe, quindi due rami sulla stessa riga li condividono;
+- il mascheramento per nome nasconde anche i valori confrontati con variabili chiamate esattamente `code`, `key`, `pass`, `auth`;
+- il testo fuori dalle stringhe (numeri, commenti dentro una condizione) è mostrato com'è, come in `get_flow`;
+- un valore dato a `literals hide` con `*` o `?` è un glob ed è scritto in chiaro nel file; il confronto di un glob costa la lunghezza del modello per quella del letterale, quindi un file `hidden-literals.json` messo apposta nel repository e un letterale molto lungo possono rallentare `get_decisions`;
+- un valore oltre i 200 caratteri è mostrato tagliato e si può nascondere solo con un glob.
+
 ### K7. Misura dell'effetto sull'agente (P0, dopo K1-K4)
 
 **Perché.** Il benchmark MCP attuale ha mostrato che su domande semplici grep basta già. La V4 va misurata su ciò che promette, cioè domande di conoscenza e fedeltà dei riassunti, e su codice che il modello non conosce, per evitare l'effetto memorizzazione.

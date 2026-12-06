@@ -750,7 +750,7 @@ pub(crate) fn entrypoints_named<'s>(
 }
 
 /// The flow a question asks for.
-fn flow_start<'s>(
+pub(crate) fn flow_start<'s>(
     scan: &'s Scan,
     key: &FlowKey,
 ) -> Result<(&'s FunctionFlow, FlowStart), QueryError> {

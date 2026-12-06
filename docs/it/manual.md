@@ -225,6 +225,19 @@ Decide solo una persona, dalla riga di comando: `confirm`, dopo aver letto le an
 
 `export` stampa la base di conoscenza nell'ordine di `docplan`: in Markdown, oppure in JSON con le annotazioni come sono conservate. Come il report, esclude quelle `stale` e rifiutate, salvo `--all`. `--annotations-file` legge le annotazioni da un altro file, fuori dalla cartella: quello predefinito è l'unico posto al suo interno che la scansione esclude.
 
+### `literals`
+
+```
+deepscannerr literals hide <PATH> <VALORE o GLOB>...
+deepscannerr literals show <PATH> <VALORE o GLOB>...
+```
+
+Sceglie le stringhe delle condizioni che `get_decisions` oscura: le mostra come `…`, con il loro id e `hidden`. La scelta è conservata in `<PATH>/.deepscannerr/hidden-literals.json`, in un ordine stabile che si legge bene in un diff, da tenere sotto controllo di versione; la scansione non legge mai quel file.
+
+Un glob (`*` per qualsiasi caratteri, `?` per uno) è conservato come scritto e corrisponde all'intero letterale: un valore con `*` o `?` è preso come glob e finisce nel file in chiaro, quindi non scrivere mai un segreto dentro un glob. Un valore esatto è conservato solo come SHA-256: il file non lo contiene mai e non può essere riletto all'indietro; `show` riceve di nuovo lo stesso valore. Il valore da dare è quello che mostra `get_decisions`. Il comando non stampa mai un valore e non esegue alcuna scansione. Un valore che inizia con `-` va dopo `--`. Un valore digitato sulla riga di comando resta nella cronologia della shell: un glob evita di digitare un segreto per intero. Lo SHA-256 di un valore breve o prevedibile si può trovare provando.
+
+Nessuno strumento del server MCP può cambiare la scelta, e una risposta che oscura dei letterali lo dice.
+
 ### `rules`
 
 Stampa il catalogo predefinito delle regole per le chiamate esterne (206 regole, una per libreria e linguaggio). Usalo come punto di partenza del tuo file per `--rules`. Ogni regola indica i linguaggi, la categoria (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), i moduli con cui la libreria è importata e le chiamate da riportare, con l'argomento che contiene la destinazione:
@@ -317,6 +330,7 @@ Il livello preciso non è mai attivo per impostazione predefinita, e nessun clie
 | `list_entrypoints`, `get_flow` | lettura | Entrypoint; il flusso di uno di essi, come testo o Mermaid. |
 | `get_callers`, `get_callees`, `get_impact` | lettura | Il grafo delle chiamate attorno a una funzione, e la portata di una modifica; `get_impact` con `resource` prende una tabella, un file o un dataset e elenca chi lo legge e chi lo scrive. |
 | `get_data_usage` | lettura | Chi legge e chi scrive ogni tabella, file e dataset: una matrice CRUD. Con `resource`, ogni accesso a essa; con `function`, gli accessi scritti nelle sue righe; con `unresolved`, quelli la cui tabella o il cui file è costruito o nominato a runtime; senza nulla, ogni risorsa con i suoi conteggi. `operation` e `path` filtrano. |
+| `get_decisions` | lettura | Le decisioni di una funzione o di un paragrafo, una sezione o un programma COBOL (ogni `if`, `switch`, `match`, `IF` ed `EVALUATE`), nell'ordine di `get_flow`, con file, riga e `depth` (quante decisioni la contengono in un ramo). Per ognuna: la condizione come scritta, fino a 400 caratteri, e i nomi di dati che legge; per ogni ramo i nomi che assegna, le chiamate, gli accessi di `get_data_usage` e le uscite, per tutto ciò che è scritto al suo interno, decisioni annidate comprese. Ogni stringa di una condizione è un elemento con un id (`«L1»` nel testo) e `possible_secret`, mascherata quando il mascheramento delle credenziali la riconosce o la condizione nomina un segreto; `hidden`, mostrata come `…`, quando scelto con `deepscannerr literals hide`. `as_written` elenca i nomi che possono venire da un copybook incluso con `REPLACING`: non sono risolti. Il file è riletto a ogni domanda: dopo una modifica chiama prima `reindex`. Indica `entrypoint` o `name`; `path` distingue funzioni con lo stesso nome. |
 | `reindex` | scrittura | Analizza di nuovo la cartella (in modo incrementale). |
 | `generate_report` | scrittura | Scrive il report nella cartella fissata all'avvio (`--output-dir`, altrimenti `<PATH>/deepscannerr-report`); l'agente non può scegliere il percorso. Una cartella che è un link simbolico è rifiutata, e un link al posto di un file del report è sostituito, non seguito per scriverci. |
 

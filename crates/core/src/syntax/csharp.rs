@@ -66,6 +66,8 @@ impl Language for CSharp {
             breaks: &["break_statement"],
             continues: &["continue_statement"],
             propagates: &[],
+            names: &["identifier", "member_access_expression"],
+            assignments: &["assignment_expression"],
         };
         &CONTROLS
     }

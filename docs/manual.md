@@ -225,6 +225,19 @@ Only a person decides, from the command line: `confirm`, after reading the annot
 
 `export` prints the knowledge base in the order of `docplan`: as Markdown, or as JSON with the annotations as kept. Like the report, it leaves out the stale and rejected ones unless `--all` is given. `--annotations-file` reads the annotations from another file, outside the folder: the default one is the only place inside it the scan leaves out.
 
+### `literals`
+
+```
+deepscannerr literals hide <PATH> <VALUE or GLOB>...
+deepscannerr literals show <PATH> <VALUE or GLOB>...
+```
+
+It chooses the strings of conditions that `get_decisions` hides: it shows them as `…`, with their id and `hidden`. The choice is kept in `<PATH>/.deepscannerr/hidden-literals.json`, in a stable order that reads well in a diff, to keep under version control; the scan never reads that file.
+
+A glob (`*` for any characters, `?` for one) is kept as written and matches the whole literal: a value with `*` or `?` is taken as a glob and lands in the file in clear, so never write a secret inside a glob. An exact value is kept only as its SHA-256, so the file never holds it and cannot be read back: `show` takes the same value again. The value to give is the one `get_decisions` shows. The command never prints a value and runs no scan. A value that starts with `-` goes after `--`. A value typed on a command line stays in the shell history: a glob avoids typing a secret in full. The SHA-256 of a short or guessable value can be found by trying.
+
+No tool of the MCP server can change the choice, and an answer that hides literals says so.
+
 ### `rules`
 
 Prints the built-in catalog of external-call rules (206 rules, one per library and language). Use it as the starting point of your own file for `--rules`. Each rule names the languages, the category (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), the modules the library is imported as and the calls to report, with the argument that holds the destination:
@@ -317,6 +330,7 @@ The precise level is never on by default, and no MCP client can turn it on: only
 | `list_entrypoints`, `get_flow` | read | Entrypoints; the flow of one, as text or Mermaid. |
 | `get_callers`, `get_callees`, `get_impact` | read | The call graph around a function, and the reach of a change; `get_impact` with `resource` takes a table, a file or a dataset and lists who reads and writes it. |
 | `get_data_usage` | read | Who reads and who writes each table, file and dataset: a CRUD matrix. With `resource`, every access to it; with `function`, the accesses written in its lines; with `unresolved`, those whose table or file is built or named at run time; with none, each resource with its counts. `operation` and `path` filter. |
+| `get_decisions` | read | The decisions of a function or of a COBOL paragraph, section or program (each `if`, `switch`, `match`, `IF` and `EVALUATE`), in the order of `get_flow`, with file, line and `depth` (how many decisions hold it in a branch). For each: the condition as written, up to 400 characters, and the data names it reads; for each branch the names it assigns, the calls, the accesses of `get_data_usage` and the exits, for everything written inside it, nested decisions included. Every string of a condition is an item with an id (`«L1»` in the text) and `possible_secret`, masked when the masking of credentials recognises it or the condition names a secret; `hidden`, shown as `…`, when chosen with `deepscannerr literals hide`. `as_written` lists names that may come from a copybook included with `REPLACING`: they are not resolved. The file is read again at each question: after a change, call `reindex` first. Give `entrypoint` or `name`; `path` tells apart functions of the same name. |
 | `reindex` | write | Scans the directory again (incrementally). |
 | `generate_report` | write | Writes the report to the directory fixed at start-up (`--output-dir`, else `<PATH>/deepscannerr-report`); the agent cannot choose the path. A directory that is a symbolic link is refused, and a link in place of a report file is replaced, not written through. |
 

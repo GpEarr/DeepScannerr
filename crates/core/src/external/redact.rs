@@ -9,7 +9,7 @@ fn ends_value(character: char) -> bool {
 }
 
 /// True when `key` names something that must not be shown.
-fn is_secret_key(key: &str) -> bool {
+pub(crate) fn is_secret_key(key: &str) -> bool {
     let key = key
         .chars()
         .filter(|character| character.is_alphanumeric())

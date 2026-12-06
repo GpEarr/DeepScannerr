@@ -45,6 +45,8 @@ impl Language for Java {
             breaks: &["break_statement"],
             continues: &["continue_statement"],
             propagates: &[],
+            names: &["identifier", "field_access"],
+            assignments: &["assignment_expression"],
         };
         &CONTROLS
     }

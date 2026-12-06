@@ -17,6 +17,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::cobol_flow::{self, Unit};
+use super::decide::RawDecision;
 use super::sql::{self, Touched};
 use super::{Argument, Call, Declared, Facts, Imported, SymbolKind, Value};
 use crate::data::{Operation, ResourceKind, Seen};
@@ -667,6 +668,8 @@ struct Reader<'t> {
     units: Vec<Unit>,
     /// What each `CALL` and `EXEC` calls, by the token it starts at.
     made: HashMap<usize, Vec<String>>,
+    /// Set when get_decisions asks (K6).
+    rich: bool,
 }
 
 impl<'t> Reader<'t> {
@@ -1475,8 +1478,18 @@ impl<'t> Reader<'t> {
         for (line, name) in performed {
             self.call(line, format!("PERFORM {name}"), false, Vec::new());
         }
-        self.facts.flows =
-            cobol_flow::flows(self.tokens, &self.facts.symbols, &self.units, &self.made);
+        let (flows, mut decisions) = cobol_flow::flows_with(
+            self.tokens,
+            &self.facts.symbols,
+            &self.units,
+            &self.made,
+            self.rich,
+        );
+        if self.rich && copies_replacing(self.tokens) {
+            mark_as_written(self.tokens, &mut decisions);
+        }
+        self.facts.flows = flows;
+        self.facts.decisions = decisions;
         self.facts
     }
 }
@@ -1525,7 +1538,92 @@ fn is_statements(tokens: &[Lexed]) -> bool {
     !tokens.is_empty()
 }
 
-pub(super) fn analyse(source: &str) -> Facts {
+/// True when the file includes a copybook with REPLACING.
+fn copies_replacing(tokens: &[Lexed]) -> bool {
+    tokens.iter().enumerate().any(|(position, lexed)| {
+        matches!(&lexed.token, Token::Word(word) if word == "COPY")
+            && (position + 1..copy_end(tokens, position))
+                .any(|at| matches!(&tokens[at].token, Token::Word(word) if word == "REPLACING"))
+    })
+}
+
+/// The word at a position, when it is one.
+fn word_at(tokens: &[Lexed], position: usize) -> Option<&str> {
+    match tokens.get(position).map(|lexed| &lexed.token) {
+        Some(Token::Word(word)) => Some(word.as_str()),
+        _ => None,
+    }
+}
+
+/// The data names the file itself declares: the name of each data item
+/// and file description, and the index of each table.
+fn declared_names(tokens: &[Lexed]) -> HashSet<&str> {
+    let mut names = HashSet::new();
+    for position in 0..tokens.len() {
+        let starts = position == 0 || tokens[position - 1].token == Token::Period;
+        let Some(word) = word_at(tokens, position) else {
+            continue;
+        };
+        let level = starts && word.chars().all(|character| character.is_ascii_digit());
+        let described = starts && matches!(word, "FD" | "SD" | "RD");
+        if let Some(name) = word_at(tokens, position + 1)
+            && ((level && name != "FILLER") || described)
+        {
+            names.insert(name);
+        }
+        if word == "INDEXED" {
+            let at = if word_at(tokens, position + 1) == Some("BY") {
+                position + 2
+            } else {
+                position + 1
+            };
+            if let Some(name) = word_at(tokens, at) {
+                names.insert(name);
+            }
+        }
+    }
+    names
+}
+
+/// True for a name that the compiler or a precompiler declares, which no
+/// file does.
+fn is_register(name: &str) -> bool {
+    matches!(
+        name,
+        "RETURN-CODE" | "SORT-RETURN" | "TALLY" | "WHEN-COMPILED"
+    ) || name.starts_with("SQL")
+        || name.starts_with("EIB")
+        || name.starts_with("DFH")
+}
+
+/// K6.3: REPLACING is not expanded, so a name the file does not declare may
+/// be declared in the copybook under another name: it is given as the
+/// program writes it, not resolved.
+fn mark_as_written(tokens: &[Lexed], decisions: &mut [Vec<RawDecision>]) {
+    let declared = declared_names(tokens);
+    for decision in decisions.iter_mut().flatten() {
+        let subject = decision
+            .subject
+            .iter()
+            .flat_map(|subject| subject.reads.iter());
+        let arms = decision
+            .arms
+            .iter()
+            .flat_map(|arm| arm.condition.reads.iter().chain(arm.assigns.iter()));
+        let mut names: Vec<String> = subject
+            .chain(arms)
+            .filter(|name| !declared.contains(name.as_str()) && !is_register(name))
+            .cloned()
+            .collect();
+        names.sort();
+        names.dedup();
+        decision.as_written = names;
+    }
+}
+
+/// The statements of a file, with the richer mode of the flow reader (K6)
+/// when `rich` is set.
+pub(super) fn analyse_with(source: &str, rich: bool) -> Facts {
     let lines = code_lines(source);
     let tokens = lex(&lines);
     Reader {
@@ -1544,8 +1642,13 @@ pub(super) fn analyse(source: &str) -> Facts {
         body: None,
         units: Vec::new(),
         made: HashMap::new(),
+        rich,
     }
     .read()
+}
+
+pub(super) fn analyse(source: &str) -> Facts {
+    analyse_with(source, false)
 }
 
 #[cfg(test)]

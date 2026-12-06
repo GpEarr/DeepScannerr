@@ -225,6 +225,19 @@ Seule une personne décide, depuis la ligne de commande : `confirm`, après avoi
 
 `export` affiche la base de connaissances dans l'ordre de `docplan` : en Markdown, ou en JSON avec les annotations telles qu'elles sont conservées. Comme le rapport, il exclut celles qui sont `stale` ou rejetées, sauf avec `--all`. `--annotations-file` lit les annotations dans un autre fichier, hors du dossier : celui par défaut est le seul endroit à l'intérieur que l'analyse exclut.
 
+### `literals`
+
+```
+deepscannerr literals hide <PATH> <VALEUR ou GLOB>...
+deepscannerr literals show <PATH> <VALEUR ou GLOB>...
+```
+
+Il choisit les chaînes de conditions que `get_decisions` masque : il les montre comme `…`, avec leur id et `hidden`. Le choix est conservé dans `<PATH>/.deepscannerr/hidden-literals.json`, dans un ordre stable qui se lit bien dans un diff, à garder sous gestion de versions ; l'analyse ne lit jamais ce fichier.
+
+Un glob (`*` pour n'importe quels caractères, `?` pour un seul) est conservé tel qu'écrit et correspond au littéral entier : une valeur avec `*` ou `?` est prise comme un glob et arrive en clair dans le fichier, donc n'écrivez jamais un secret dans un glob. Une valeur exacte n'est conservée que sous la forme de son SHA-256 : le fichier ne la contient jamais et on ne peut pas la relire ; `show` reçoit de nouveau la même valeur. La valeur à donner est celle que montre `get_decisions`. La commande n'imprime jamais une valeur et n'exécute aucune analyse. Une valeur qui commence par `-` va après `--`. Une valeur tapée sur la ligne de commande reste dans l'historique du shell : un glob évite de taper un secret en entier. Le SHA-256 d'une valeur courte ou prévisible peut se retrouver en essayant.
+
+Aucun outil du serveur MCP ne peut changer ce choix, et une réponse qui masque des littéraux le dit.
+
 ### `rules`
 
 Affiche le catalogue intégré des règles d'appels externes (206 règles, une par bibliothèque et par langage). Il sert de point de départ à son propre fichier pour `--rules`. Chaque règle indique les langages, la catégorie (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), les modules sous lesquels la bibliothèque est importée et les appels à signaler, avec l'argument qui contient la destination :
@@ -317,6 +330,7 @@ Le niveau précis n'est jamais activé par défaut, et aucun client MCP ne peut 
 | `list_entrypoints`, `get_flow` | lecture | Points d'entrée ; le flux de l'un d'eux, en texte ou en Mermaid. |
 | `get_callers`, `get_callees`, `get_impact` | lecture | Le graphe d'appels autour d'une fonction, et la portée d'une modification ; `get_impact` avec `resource` prend une table, un fichier ou un jeu de données et liste qui le lit et qui l'écrit. |
 | `get_data_usage` | lecture | Qui lit et qui écrit chaque table, fichier et jeu de données : une matrice CRUD. Avec `resource`, chaque accès à elle ; avec `function`, les accès écrits dans ses lignes ; avec `unresolved`, ceux dont la table ou le fichier est construit ou nommé à l'exécution ; sans rien, chaque ressource avec ses comptes. `operation` et `path` filtrent. |
+| `get_decisions` | lecture | Les décisions d'une fonction ou d'un paragraphe, d'une section ou d'un programme COBOL (chaque `if`, `switch`, `match`, `IF` et `EVALUATE`), dans l'ordre de `get_flow`, avec fichier, ligne et `depth` (combien de décisions la contiennent dans une branche). Pour chacune : la condition telle qu'écrite, jusqu'à 400 caractères, et les noms de données qu'elle lit ; pour chaque branche les noms qu'elle affecte, les appels, les accès de `get_data_usage` et les sorties, pour tout ce qui est écrit à l'intérieur, décisions imbriquées comprises. Chaque chaîne d'une condition est un élément avec un id (`«L1»` dans le texte) et `possible_secret`, masquée quand le masquage des identifiants la reconnaît ou que la condition nomme un secret ; `hidden`, montrée comme `…`, quand c'est choisi avec `deepscannerr literals hide`. `as_written` énumère les noms qui peuvent venir d'un copybook inclus avec `REPLACING` : ils ne sont pas résolus. Le fichier est relu à chaque question : après une modification, appelle d'abord `reindex`. Donne `entrypoint` ou `name` ; `path` distingue des fonctions de même nom. |
 | `reindex` | écriture | Analyse de nouveau le répertoire (de façon incrémentale). |
 | `generate_report` | écriture | Écrit le rapport dans le répertoire fixé au démarrage (`--output-dir`, sinon `<PATH>/deepscannerr-report`) ; l'agent ne peut pas choisir le chemin. Un répertoire qui est un lien symbolique est refusé, et un lien à la place d'un fichier de rapport est remplacé, pas suivi pour l'écriture. |
 

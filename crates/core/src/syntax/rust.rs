@@ -111,6 +111,8 @@ impl Language for Rust {
             breaks: &["break_expression"],
             continues: &["continue_expression"],
             propagates: &["try_expression"],
+            names: &["identifier", "field_expression"],
+            assignments: &["assignment_expression", "compound_assignment_expr"],
         };
         &CONTROLS
     }

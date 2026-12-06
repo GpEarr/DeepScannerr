@@ -21,6 +21,7 @@ pub mod cache;
 pub mod calls;
 pub mod claims;
 pub mod data;
+pub mod decisions;
 pub mod dependencies;
 pub mod diff;
 pub mod discovery;

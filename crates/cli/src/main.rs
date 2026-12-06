@@ -5,6 +5,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand, ValueEnum};
 use deepscannerr_core::annotations::{self, Annotation, Annotations, Decision};
 use deepscannerr_core::calls::Certainty;
+use deepscannerr_core::decisions::{self, HiddenLiterals};
 use deepscannerr_core::dependencies::Relation;
 use deepscannerr_core::diff::{self, Diff, Snapshot};
 use deepscannerr_core::discovery::{Ecosystem, FileKind, Format as SourceFormat};
@@ -301,6 +302,11 @@ enum Command {
         #[command(subcommand)]
         action: AnnotationsAction,
     },
+    /// Choose the strings of conditions that get_decisions hides: it shows them as "…"
+    Literals {
+        #[command(subcommand)]
+        action: LiteralsAction,
+    },
     /// Check the licences of the dependencies against a policy
     Check {
         /// Directory to check
@@ -314,6 +320,26 @@ enum Command {
         /// Print a policy with every setting explained
         #[arg(long)]
         example: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum LiteralsAction {
+    /// Hide literals: a value, or a glob with * and ?
+    Hide {
+        /// The directory served
+        path: PathBuf,
+        /// Values, each kept as its SHA-256, or globs, kept as written
+        #[arg(required = true)]
+        values: Vec<String>,
+    },
+    /// Show again literals hidden before: the same value or glob
+    Show {
+        /// The directory served
+        path: PathBuf,
+        /// The values or globs given to `hide`
+        #[arg(required = true)]
+        values: Vec<String>,
     },
 }
 
@@ -587,6 +613,10 @@ fn main() -> ExitCode {
                 annotations_file,
             } => export(&path, annotations_file, all, format),
         },
+        Command::Literals { action } => match action {
+            LiteralsAction::Hide { path, values } => literals(&path, &values, true),
+            LiteralsAction::Show { path, values } => literals(&path, &values, false),
+        },
     }
 }
 
@@ -599,6 +629,47 @@ fn load_annotations(path: &Path, given: Option<&Path>) -> Result<(Annotations, P
         .ok_or_else(|| format!("{} is not a directory", path.display()))?;
     let file = annotations::file(&root, given)?;
     Ok((Annotations::load(&file)?, file))
+}
+
+/// Hides literals from get_decisions, or shows them again: no scan is run,
+/// and no value is ever printed.
+fn literals(path: &Path, values: &[String], hide: bool) -> ExitCode {
+    let changed = std::fs::canonicalize(path)
+        .ok()
+        .filter(|root| root.is_dir())
+        .ok_or_else(|| format!("{} is not a directory", path.display()))
+        .and_then(|root| {
+            let mut kept = HiddenLiterals::load(&root)?;
+            let changed = values
+                .iter()
+                .filter(|value| {
+                    if hide {
+                        kept.hide(value)
+                    } else {
+                        kept.show(value)
+                    }
+                })
+                .count();
+            if changed != 0 {
+                kept.save(&root)?;
+            }
+            Ok(format!(
+                "{changed} {}, {} kept in {}",
+                if hide { "hidden" } else { "shown again" },
+                kept.hidden.len(),
+                decisions::HIDDEN_LITERALS_FILE,
+            ))
+        });
+    match changed {
+        Ok(message) => {
+            println!("{message}");
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::from(EXIT_ERROR)
+        }
+    }
 }
 
 /// Confirms or rejects annotations of `path`, once they are brought up to
