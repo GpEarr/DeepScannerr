@@ -386,4 +386,4 @@ Al 5 dicembre 2026.
 - S6 (CodeQL nella verifica locale), S7, S8, S10. Il riepilogo li elenca come "not yet part of the verification".
 - I test di 9.6 per S1.12 (rete negata), S4.4, S6, S7, S9.4, S10.
 - S9.4: la protezione del ramo `main` va impostata a mano su GitHub.
-- I job su Windows e macOS non sono ancora stati eseguiti: la prima esecuzione dirà se i test passano su Windows (domanda D2 di spec.md).
+- Il job S3 su Windows è stato eseguito e ha trovato test che passavano solo su Unix (issue #58, BUG1): cache dell'utente, separatori di percorso, ritorni a capo CRLF dei fixture, vincoli di build e il prefisso `\\?\` dato al type checker di Go. Sono stati corretti; la prossima esecuzione dirà se passano tutti.

@@ -234,6 +234,37 @@ pub(super) fn inside(path: &Path, root: &Path) -> bool {
         .is_none_or(|real| real.starts_with(root))
 }
 
+/// The text of a Windows path without the extended-length prefix `\\?\`
+/// that canonical paths have there: `\\?\C:\a` is `C:\a` and
+/// `\\?\UNC\server\share\a` is `\\server\share\a`. `None` for any other
+/// text, a Unix path among them, and for a path with no form without the
+/// prefix (`\\?\Volume{…}\a`).
+pub(super) fn without_extended_prefix(text: &str) -> Option<String> {
+    let rest = text.strip_prefix(r"\\?\")?;
+    if let Some(share) = rest.strip_prefix(r"UNC\") {
+        return (!share.is_empty()).then(|| format!(r"\\{share}"));
+    }
+    match rest.as_bytes() {
+        [drive, b':', b'\\', ..] if drive.is_ascii_alphabetic() => Some(rest.to_string()),
+        _ => None,
+    }
+}
+
+/// `directory`, canonical, as programs that do not keep the extended-length
+/// prefix name it: the go command names the directory it runs in without
+/// `\\?\`, and the paths it gives compare only with that form. The form
+/// without the prefix is taken only when it resolves to `directory`
+/// itself: Windows reads a name that ends with `.` or a space, or a device
+/// name, as another path there. Elsewhere `directory` is unchanged.
+pub(super) fn plain_directory(directory: &Path) -> PathBuf {
+    directory
+        .to_str()
+        .and_then(without_extended_prefix)
+        .map(PathBuf::from)
+        .filter(|plain| std::fs::canonicalize(plain).is_ok_and(|again| again == directory))
+        .unwrap_or_else(|| directory.to_path_buf())
+}
+
 /// Whether a file starts as a program of the machine does (ELF, Mach-O,
 /// PE), and not as a script.
 pub(super) fn native(path: &Path) -> bool {
@@ -265,4 +296,62 @@ pub(super) fn removed_variables(
         .collect();
     removed.sort();
     removed
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_prefix_of_a_drive_path_is_removed() {
+        assert_eq!(
+            without_extended_prefix(r"\\?\C:\Users\runneradmin\AppData\Local\Temp\.tmpA1"),
+            Some(r"C:\Users\runneradmin\AppData\Local\Temp\.tmpA1".to_string())
+        );
+        assert_eq!(
+            without_extended_prefix(r"\\?\d:\x"),
+            Some(r"d:\x".to_string())
+        );
+    }
+
+    #[test]
+    fn the_prefix_of_a_unc_path_is_removed() {
+        assert_eq!(
+            without_extended_prefix(r"\\?\UNC\server\share\scan"),
+            Some(r"\\server\share\scan".to_string())
+        );
+    }
+
+    #[test]
+    fn a_text_with_no_form_without_the_prefix_gives_none() {
+        for text in [
+            "/tmp/scan",
+            r"C:\scan",
+            r"\\?\Volume{0b1c}\scan",
+            r"\\?\UNC\",
+            r"\\?\C:",
+            r"\\?\1:\x",
+        ] {
+            assert_eq!(without_extended_prefix(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_plain_directory_names_the_same_directory() {
+        let temp = tempfile::tempdir().unwrap();
+        let canonical = std::fs::canonicalize(temp.path()).unwrap();
+        let plain = plain_directory(&canonical);
+        assert_eq!(std::fs::canonicalize(&plain).unwrap(), canonical);
+        #[cfg(unix)]
+        assert_eq!(plain, canonical);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_plain_directory_has_no_extended_prefix_on_windows() {
+        let temp = tempfile::tempdir().unwrap();
+        let canonical = std::fs::canonicalize(temp.path()).unwrap();
+        let plain = plain_directory(&canonical);
+        assert!(!plain.to_str().unwrap().starts_with(r"\\?\"));
+    }
 }

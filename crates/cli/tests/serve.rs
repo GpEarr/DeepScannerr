@@ -2513,7 +2513,10 @@ fn k6_a_symbolic_link_at_the_file_of_hidden_literals_is_refused() {
 fn k6_a_file_that_changed_asks_for_reindex_unless_the_steps_and_lines_are_kept() {
     let project = fixture_copy("decisions_python");
     let file = project.path().join("pricing.py");
-    let original = fs::read_to_string(&file).unwrap();
+    // A Windows checkout may end the lines of the fixture with `\r\n`: the
+    // edits below look for `\n`.
+    let original = fs::read_to_string(&file).unwrap().replace("\r\n", "\n");
+    fs::write(&file, &original).unwrap();
     let mut session = Session::start(&[path(&project)]);
     assert!(
         session

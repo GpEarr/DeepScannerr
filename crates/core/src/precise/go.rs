@@ -19,7 +19,7 @@ use std::process::Command;
 
 use serde::Deserialize;
 
-use super::process::{Failure, TempDir, inside, run};
+use super::process::{Failure, TempDir, inside, plain_directory, run};
 use super::{AnswerEdge, AnswerFunction};
 use crate::doctor;
 
@@ -141,6 +141,12 @@ pub(super) fn check(root: &Path, modules: &[(String, String)], programs: &[PathB
         );
     }
 
+    // The helper is given the scanned directory as the go command names the
+    // directory it runs in: on Windows without `\\?\`. The files of another
+    // module of the folder, which `go list` finds from there, then compare
+    // with it.
+    let scanned = plain_directory(&root);
+
     let source = temp.path().join("helper");
     let written = std::fs::create_dir(&source)
         .and_then(|()| std::fs::write(source.join("go.mod"), HELPER_MODULE))
@@ -170,11 +176,13 @@ pub(super) fn check(root: &Path, modules: &[(String, String)], programs: &[PathB
     let mut answers = Vec::new();
     let mut warnings = Vec::new();
     for (directory, module) in modules {
-        let path = if directory.is_empty() {
-            root.clone()
-        } else {
-            root.join(directory)
-        };
+        // One part at a time: a `/` inside a path with `\\?\` is not a
+        // separator on Windows.
+        let mut path = root.clone();
+        for part in directory.split('/').filter(|part| !part.is_empty()) {
+            path.push(part);
+        }
+        let path = plain_directory(&path);
         // A module that keeps its dependencies with it is read from them.
         let vendored = std::fs::symlink_metadata(path.join("vendor").join("modules.txt"))
             .is_ok_and(|metadata| metadata.is_file());
@@ -187,7 +195,7 @@ pub(super) fn check(root: &Path, modules: &[(String, String)], programs: &[PathB
         // from the directory it is run in. GOWORK is left as it is, so a
         // workspace is honoured.
         let answer = run(offline(&binary, temp.path(), flags)
-            .arg(&root)
+            .arg(&scanned)
             .arg(&path)
             .current_dir(&path)
             .env("GOROOT", goroot))
