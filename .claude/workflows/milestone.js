@@ -1,22 +1,23 @@
 export const meta = {
   name: 'milestone',
-  description: 'One milestone of DeepScannerr: Opus designs (Fable when complex), Haiku implements, Sonnet tests, Opus verifies',
+  description: 'One milestone of DeepScannerr: Opus analyses and designs, Sonnet implements and tests, Opus reviews the change',
   whenToUse: 'A task of docs/spec.md to carry from design to verified code. args: {task, context?, complex?}. Nothing is committed: the session that started it checks the result and commits.',
   phases: [
     { title: 'Analyse', detail: 'read the spec and the code, grade the task, write the steps', model: 'claude-opus-5-5' },
-    { title: 'Design', detail: 'only for a complex task: the design is written again', model: 'claude-fable-5-2' },
-    { title: 'Implement', detail: 'one agent per step, one after the other', model: 'claude-haiku-5-5' },
+    { title: 'Design', detail: 'only for a complex task: a second pass writes the design again', model: 'claude-opus-5-5' },
+    { title: 'Implement', detail: 'one agent per step, one after the other', model: 'claude-sonnet-5-5' },
     { title: 'Test', detail: 'write the tests, run fmt, clippy and the whole suite', model: 'claude-sonnet-5-5' },
-    { title: 'Verify', detail: 'read the change against the design and the rules', model: 'claude-opus-5-5' },
+    { title: 'Review', detail: 'review the change as a pull request, against the design and the rules', model: 'claude-opus-5-5' },
   ],
 }
 
 // The model of each role. Change them here only.
+// Opus analyses and designs, Sonnet develops (code, tests, fixes), Opus reviews.
 const ANALYST = 'claude-opus-5-5'
-const ARCHITECT = 'claude-fable-5-2'
-const IMPLEMENTER = 'claude-haiku-5-5'
+const ARCHITECT = 'claude-opus-5-5'
+const IMPLEMENTER = 'claude-sonnet-5-5'
 const TESTER = 'claude-sonnet-5-5'
-const VERIFIER = 'claude-opus-5-5'
+const REVIEWER = 'claude-opus-5-5'
 
 // How many times a failure is sent back before the run stops and says so.
 const MAX_TEST_FIXES = 3
@@ -63,7 +64,7 @@ const DESIGN = {
     },
     tests: { type: 'array', items: { type: 'string' }, description: 'Each behaviour a test must show, with the fixture it needs' },
     docs: { type: 'array', items: { type: 'string' }, description: 'Each documentation change: the file, the place, what it must say' },
-    risks: { type: 'array', items: { type: 'string' }, description: 'What the verifier must look at first' },
+    risks: { type: 'array', items: { type: 'string' }, description: 'What the reviewer must look at first' },
   },
   required: ['summary', 'complex', 'steps', 'tests', 'docs', 'risks'],
 }
@@ -127,15 +128,15 @@ const written = (design) =>
 phase('Analyse')
 let design = await agent(
   `${RULES}\n${TASK}
-You design this task; cheaper models implement and test it, and they will not explore the repository.
+You design this task; another model implements and tests it, and it will not explore the repository.
 Read docs/spec.md where it speaks of the task, then the code the task touches: only what you need.
 Write the design:
 - at most ${MAX_STEPS} steps, each one buildable on its own after the ones before it, in the order they must be done;
 - for each step every file by path and complete instructions: names, signatures, data shapes, where each edit goes, which existing function to reuse. Leave the implementer no choice to make;
 - the behaviours the tests must show, with the fixtures they need (small, written for the purpose, under tests/fixtures);
-- the documentation to change, and what the verifier must look at first.
+- the documentation to change, and what the reviewer must look at first.
 Do not write tests or documentation into the steps: they are done after. Change no file.
-Say honestly whether the task is complex: a complex one is designed again by a stronger model starting from yours.`,
+Say honestly whether the task is complex: a complex one is designed again, in a second pass that starts from yours.`,
   { label: 'analyse', model: ANALYST, effort: 'high', schema: DESIGN },
 )
 if (!design) throw new Error('the analysis gave no design')
@@ -150,7 +151,7 @@ A first design of this task follows. It was judged complex: ${design.complexity_
 Check it against the code and docs/spec.md, look for what it missed (a guarantee of the tool it would break, a case it does not cover, a simpler shape), and write the design that will be built, in the same form and under the same constraints: at most ${MAX_STEPS} steps, complete instructions for an implementer that will not explore, tests and documentation listed apart. Change no file.
 
 ${written(design)}`,
-    { label: 'design', model: ARCHITECT, effort: 'high', schema: DESIGN },
+    { label: 'design', model: ARCHITECT, effort: 'xhigh', schema: DESIGN },
   )
   if (deeper) design = deeper
   else log('The deeper design was not given: the first one is built')
@@ -163,7 +164,7 @@ const built = []
 let stopped = ''
 for (let index = 0; index < design.steps.length; index++) {
   const step = design.steps[index]
-  const implement = (model, earlier) =>
+  const implement = (effort, earlier) =>
     agent(
       `${RULES}
 You implement step ${index + 1} of ${design.steps.length} of a design. The steps before it are already written; the ones after are not yours.
@@ -178,13 +179,13 @@ Done when: ${step.done_when}
 Read only the files named. Write exactly what the instructions say, in the style of each file. Write no test and no documentation.
 Then run cargo fmt --all and cargo build --offline --workspace, and fix what they report in what you wrote.
 If the instructions cannot be followed as written, do not improvise a different design: do what is certain, and say what is left in the notes.${earlier ? `\nA first attempt at this step stopped here: ${earlier}\nLook at what it left in the working tree (git diff) and complete it.` : ''}`,
-      { label: `implement ${index + 1}${earlier ? ' again' : ''}: ${step.title}`, model, effort: 'medium', schema: DONE },
+      { label: `implement ${index + 1}${earlier ? ' again' : ''}: ${step.title}`, model: IMPLEMENTER, effort, schema: DONE },
     )
-  let result = await implement(IMPLEMENTER, '')
+  let result = await implement('medium', '')
   if (!result || !result.done) {
-    // The later steps build on this one: the stronger model tries once.
-    log(`Step ${index + 1} is not complete: it is tried again with the test model`)
-    result = (await implement(TESTER, (result && result.notes) || 'it gave no result')) || result
+    // The later steps build on this one: it is tried once more, with more effort.
+    log(`Step ${index + 1} is not complete: it is tried again`)
+    result = (await implement('high', (result && result.notes) || 'it gave no result')) || result
   }
   built.push({ step: step.title, ...(result || { done: false, changed_files: [], notes: 'the agent gave no result' }) })
   if (!result || !result.done) {
@@ -199,7 +200,7 @@ const outcome = (tested, verdict, rounds, reviews) => {
     ready,
     stopped,
     summary: design.summary,
-    designed_by: complex ? ARCHITECT : ANALYST,
+    design_passes: complex ? 2 : 1,
     decisions: design.decisions || [],
     steps: built,
     tests_added: tested ? tested.tests_added : [],
@@ -236,7 +237,7 @@ Do not fix the implementation and do not bend a test: report each failure with w
     { label: round === 0 ? 'test' : `test again ${round}`, model: TESTER, effort: 'medium', schema: TESTED },
   )
 
-const fix = (problems, model, label) =>
+const fix = (problems, effort, label) =>
   agent(
     `${RULES}
 What is being built: ${design.summary}
@@ -245,17 +246,17 @@ ${listed(problems)}
 
 Fix each one in the implementation, with the smallest change that is right. Do not change a test to make it pass unless the problem says the test is wrong. Do not redesign.
 Then run cargo fmt --all and cargo build --offline --workspace.`,
-    { label, model, effort: 'medium', schema: DONE },
+    { label, model: IMPLEMENTER, effort, schema: DONE },
   )
 
 let rounds = 0
 let tested = await test(rounds)
 while (tested && !tested.passed && rounds < MAX_TEST_FIXES) {
   rounds++
-  // The last attempt goes to the stronger model: the cheap one has had its chances.
-  const model = rounds < MAX_TEST_FIXES ? IMPLEMENTER : TESTER
+  // The last attempt is given more effort: the earlier ones have had their chances.
+  const effort = rounds < MAX_TEST_FIXES ? 'medium' : 'high'
   log(`${tested.failures.length} failure(s): fix ${rounds} of ${MAX_TEST_FIXES}`)
-  await fix(tested.failures, model, `fix ${rounds}`)
+  await fix(tested.failures, effort, `fix ${rounds}`)
   tested = await test(rounds)
 }
 if (!tested || !tested.passed) {
@@ -264,12 +265,12 @@ if (!tested || !tested.passed) {
   return outcome(tested, null, rounds, 0)
 }
 
-// ── Verify ─────────────────────────────────────────────────────────────────
-phase('Verify')
+// ── Review ─────────────────────────────────────────────────────────────────
+phase('Review')
 const verify = (round) =>
   agent(
     `${RULES}\n${TASK}
-This design was implemented and tested; the change is in the working tree, uncommitted. Read it with git status and git diff (new files too), and the code around it where you need to.
+This design was implemented and tested; the change is in the working tree, uncommitted. Review it as you would a pull request before it is merged: read it with git status and git diff (new files too), and the code around it where you need to.
 
 ${DESIGNED}
 
@@ -277,7 +278,7 @@ The tests pass. Not shown by any test:\n${listed(tested.untested)}
 
 Look for what is wrong, starting from the risks of the design: behaviour that differs from the task or from docs/spec.md, a rule of the repository broken (network, reads outside the folder, a secret in an output, output that is not deterministic, cache format not bumped), a case that gives a wrong result or a panic, a test that would pass without the behaviour, documentation that says what the code does not do.
 Blocking is only what gives a wrong result or breaks a rule: name the input and the wrong outcome, and a fix precise enough to apply without exploring. Taste is a remark. Do not change any file.${round ? `\nThis is review ${round + 1}: the earlier findings were sent back to be fixed. Check that they are, and that the fixes broke nothing.` : ''}`,
-    { label: round === 0 ? 'verify' : `verify again ${round}`, model: VERIFIER, effort: 'high', schema: VERDICT },
+    { label: round === 0 ? 'review' : `review again ${round}`, model: REVIEWER, effort: 'high', schema: VERDICT },
   )
 
 let reviews = 0
@@ -287,7 +288,7 @@ while (verdict && !verdict.approved && reviews < MAX_REVIEW_FIXES) {
   log(`${verdict.blocking.length} blocking finding(s): fix ${reviews} of ${MAX_REVIEW_FIXES}`)
   await fix(
     verdict.blocking.map((finding) => `${finding.file}${finding.line ? `:${finding.line}` : ''} — ${finding.problem} Fix: ${finding.fix}`),
-    IMPLEMENTER,
+    'medium',
     `fix review ${reviews}`,
   )
   tested = await test(rounds + reviews)
@@ -297,6 +298,6 @@ while (verdict && !verdict.approved && reviews < MAX_REVIEW_FIXES) {
   }
   verdict = await verify(reviews)
 }
-if (!verdict) stopped = 'the verify stage gave no result'
+if (!verdict) stopped = 'the review stage gave no result'
 return outcome(tested, verdict, rounds, reviews)
 

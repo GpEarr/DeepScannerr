@@ -131,6 +131,19 @@ pub(crate) fn of_call(
     let known = |argument: &&Argument| argument.value != Value::Unknown;
     let found = |argument: &Argument| Some(of_value(&argument.value, argument.inferred));
 
+    // `Get-Process` reaches another machine only with `-ComputerName`.
+    let given = |keyword: &String| {
+        call.arguments.iter().any(|argument| {
+            argument
+                .name
+                .as_deref()
+                .is_some_and(|name| same(name, keyword))
+        })
+    };
+    if rule.require_keyword && !rule.keyword.iter().any(given) {
+        return None;
+    }
+
     for keyword in &rule.keyword {
         let named = call
             .arguments
@@ -239,6 +252,9 @@ mod tests {
             find,
             options: options.iter().map(|name| name.to_string()).collect(),
             any_receiver: false,
+            construction: false,
+            require_keyword: false,
+            except: Vec::new(),
         }
     }
 

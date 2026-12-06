@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 
 use crate::Scan;
 use crate::calls::{CallEdge, Certainty, Resolution};
+use crate::data::{self, DataAccess, Operation};
 use crate::dependencies::{Dependency, Project};
 use crate::discovery::{Ecosystem, FileKind, Format};
 use crate::entrypoints::Entrypoint;
@@ -121,8 +122,6 @@ enum Claim {
         destination: Option<String>,
         path: Option<String>,
     },
-    // Read once K5 is done: the claim is accepted, and answered `unsupported`.
-    #[allow(dead_code)]
     Accesses {
         function: String,
         resource: String,
@@ -393,12 +392,19 @@ fn check(scan: &Scan, root: &Path, graph: &Graph, claim: &Claim) -> (&'static st
                 destination.as_deref(),
             )),
         ),
-        Claim::Accesses { .. } => (
+        Claim::Accesses {
+            function,
+            resource,
+            mode,
+            path,
+        } => (
             "accesses",
-            Verdict::new(Outcome::Unsupported).with_note(
-                "`accesses` claims are checked once the readers and writers of each table and \
-                 file are known (K5), which is not done yet",
-            ),
+            verdict(accesses(
+                scan,
+                (function, path.as_deref()),
+                resource,
+                mode.as_deref(),
+            )),
         ),
     }
 }
@@ -561,25 +567,28 @@ fn function<'s>(scan: &'s Scan, name: &str, path: Option<&str>) -> Result<&'s Sy
             }
             Ok(only)
         }
-        several => {
-            let mut verdict = Verdict::new(Outcome::Ambiguous).with_note(format!(
-                "{} functions are named {name:?}: give the path of the one meant",
-                several.len()
-            ));
-            verdict.candidates = several
-                .iter()
-                .map(|symbol| {
-                    format!(
-                        "{} ({}:{})",
-                        impact::name(scan, symbol),
-                        symbol.file,
-                        symbol.line
-                    )
-                })
-                .collect();
-            Err(verdict)
-        }
+        several => Err(ambiguous(scan, name, several)),
     }
+}
+
+/// The verdict for a name that more than one function has.
+fn ambiguous(scan: &Scan, name: &str, several: &[&Symbol]) -> Verdict {
+    let mut verdict = Verdict::new(Outcome::Ambiguous).with_note(format!(
+        "{} functions are named {name:?}: give the path of the one meant",
+        several.len()
+    ));
+    verdict.candidates = several
+        .iter()
+        .map(|symbol| {
+            format!(
+                "{} ({}:{})",
+                impact::name(scan, symbol),
+                symbol.file,
+                symbol.line
+            )
+        })
+        .collect();
+    verdict
 }
 
 /// True when `edge` reaches `symbol`.
@@ -589,6 +598,94 @@ fn reaches_symbol(edge: &CallEdge, symbol: &Symbol) -> bool {
             || (symbol.line <= edge.callee_line
                 && edge.callee_line <= symbol.end_line
                 && is_function(&edge.callee, &symbol.name)))
+}
+
+// --- Data use ----------------------------------------------------------
+
+/// What an `accesses` claim does not count: the statements the scan reads.
+const ACCESS_LIMITS: &str = "only the accesses written in the lines of the function are counted: \
+                             embedded SQL, COBOL file statements, CICS file commands, SQL files and \
+                             SQL text passed to the database calls of the rule catalog";
+
+/// The verdict of an `accesses` claim: whether the function named (or the
+/// view or SQL routine a name fits) reads or writes the resource in `mode`,
+/// as the accesses written in its lines show.
+fn accesses(
+    scan: &Scan,
+    wanted: (&str, Option<&str>),
+    resource: &str,
+    mode: Option<&str>,
+) -> Result<Verdict, Verdict> {
+    let fits: fn(Operation) -> bool = match mode {
+        None => |_| true,
+        Some("read") => |operation| operation == Operation::Read,
+        Some("write") => Operation::writes,
+        Some("create") => |operation| operation == Operation::Create,
+        Some("update") => |operation| operation == Operation::Update,
+        Some("delete") => |operation| operation == Operation::Delete,
+        Some(_) => {
+            return Err(Verdict::new(Outcome::Unsupported)
+                .with_note("`mode` is read, write, create, update or delete"));
+        }
+    };
+    let found = match function(scan, wanted.0, wanted.1) {
+        Ok(symbol) => symbol,
+        Err(verdict) if verdict.outcome == Outcome::NotFound => {
+            match data::holders(scan, wanted.0, wanted.1).as_slice() {
+                [only] => *only,
+                several if several.len() > 1 => return Err(ambiguous(scan, wanted.0, several)),
+                _ => return Err(verdict),
+            }
+        }
+        Err(verdict) => return Err(verdict),
+    };
+    let inside = scan
+        .data_access
+        .iter()
+        .filter(|access| {
+            access.file == found.file && found.line <= access.line && access.line <= found.end_line
+        })
+        .collect::<Vec<&DataAccess>>();
+    let same = inside
+        .iter()
+        .copied()
+        .filter(|access| data::resource_named(access, resource) && fits(access.operation))
+        .collect::<Vec<_>>();
+    if !same.is_empty() {
+        let evidence = same
+            .iter()
+            .map(|access| {
+                json!({
+                    "file": access.file,
+                    "line": access.line,
+                    "resource": access.resource,
+                    "kind": access.kind.name(),
+                    "operation": access.operation.name(),
+                    "via": access.via,
+                    "origin": access.origin.name(),
+                    "certainty": "exact",
+                    "level": "syntax",
+                })
+            })
+            .collect();
+        return Ok(Verdict::new(Outcome::Confirmed).with_evidence(evidence));
+    }
+    if !inside.is_empty() {
+        let pairs = inside
+            .iter()
+            .map(|access| {
+                format!(
+                    "{} {}",
+                    access.operation.name(),
+                    access.resource.as_deref().unwrap_or("unresolved")
+                )
+            })
+            .collect::<BTreeSet<String>>();
+        let list = pairs.into_iter().take(10).collect::<Vec<_>>().join(", ");
+        return Ok(Verdict::new(Outcome::NotFound)
+            .with_note(format!("it reads or writes: {list}. {ACCESS_LIMITS}")));
+    }
+    Ok(Verdict::new(Outcome::NotFound).with_note(ACCESS_LIMITS))
 }
 
 // --- Relations ---------------------------------------------------------
@@ -1166,6 +1263,24 @@ fn on_disk(root: &Path, name: &str) -> bool {
     true
 }
 
+/// The first line of the analysed files, at or under `path`, that writes
+/// `name` as whole words, as `file:line`.
+fn written(scan: &Scan, root: &Path, name: &str, path: Option<&str>) -> Option<String> {
+    if name.chars().count() < 3 {
+        return None;
+    }
+    scan.files
+        .iter()
+        .filter(|file| path.is_none_or(|path| under(&file.path, path)))
+        .filter(|file| on_disk(root, &file.path))
+        .find_map(|file| {
+            let text = std::fs::read_to_string(root.join(&file.path)).ok()?;
+            text.lines()
+                .position(|line| contains_word(line, name))
+                .map(|index| format!("{}:{}", file.path, index + 1))
+        })
+}
+
 /// The last part of a qualified name, and what qualifies it.
 fn split_name(name: &str) -> (&str, Option<&str>) {
     let name = name.trim_end_matches("()");
@@ -1369,6 +1484,37 @@ fn exists(
         .map(|thing| thing.name())
         .collect::<Vec<_>>()
         .join(", ");
+    // K2.5: the name is false only if nothing of the project has it. Asked as a
+    // file, `COTRN01C` is the program in `COTRN01C.cbl`: not found, not false.
+    if kind.is_some() || path.is_some() {
+        let elsewhere = Thing::ALL
+            .iter()
+            .flat_map(|thing| {
+                found_as(scan, root, *thing, name, None)
+                    .into_iter()
+                    .map(move |found| format!("{} {found}", thing.name()))
+            })
+            .take(EVIDENCE)
+            .collect::<Vec<_>>();
+        if !elsewhere.is_empty() {
+            return Ok(Verdict::new(Outcome::NotFound).with_note(format!(
+                "no {searched} of the project is named {name:?}{}, but the name is that of: {}",
+                path.map(|path| format!(" under {path:?}"))
+                    .unwrap_or_default(),
+                elsewhere.join("; ")
+            )));
+        }
+    }
+    // Nor is a name the code writes: the scan does not list constants, type
+    // aliases or fields among its symbols.
+    if let Some(at) = written(scan, root, name, path) {
+        return Ok(Verdict::new(Outcome::NotFound).with_note(format!(
+            "no {searched} of the project is named {name:?}{}, but {at} writes it: the scan \
+             does not list constants, type aliases, fields or local names among its symbols",
+            path.map(|path| format!(" under {path:?}"))
+                .unwrap_or_default()
+        )));
+    }
     Ok(Verdict::new(Outcome::Contradicted).with_note(format!(
         "no {searched} of the project is named {name:?}{}",
         path.map(|path| format!(" under {path:?}"))
@@ -1509,8 +1655,8 @@ fn classify(scan: &Scan, root: &Path, name: &str) -> Value {
         .filter(|call| {
             call.destination.as_deref().is_some_and(|destination| {
                 let destination = destination.to_lowercase();
-                (wanted.len() >= 4 && destination.contains(&wanted))
-                    || (destination.len() >= 6 && wanted.contains(&destination))
+                (wanted.len() >= 4 && contains_word(&destination, &wanted))
+                    || (destination.len() >= 6 && contains_word(&wanted, &destination))
             })
         })
         .map(|call| {
@@ -1563,6 +1709,16 @@ pub(crate) fn unmatched(scan: &Scan, root: &Path, text: &str) -> Vec<String> {
 
 /// The names of code a text uses, and what each is in the project: the
 /// ones nothing matches first (K2.10-K2.13).
+/// Whether `part` is in `text` as whole words: `ollama` is in `ollama serve` and in
+/// `https://ollama.com`, not in `withollamahelper`.
+fn contains_word(text: &str, part: &str) -> bool {
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    text.match_indices(part).any(|(start, _)| {
+        !text[..start].chars().next_back().is_some_and(word)
+            && !text[start + part.len()..].chars().next().is_some_and(word)
+    })
+}
+
 pub fn check_mentions(scan: &Scan, root: &Path, key: &MentionsKey) -> Result<Value, QueryError> {
     if key.text.len() > MAX_MENTION_BYTES {
         return Err(QueryError(format!(

@@ -8,6 +8,9 @@
 //!
 //! Only calls are followed. What uses a type, a constant or a setting that
 //! changes is not known, and neither is a call the call graph does not see.
+//!
+//! With a resource (a table, file or dataset), what changes is every function
+//! that reads or writes it.
 
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
@@ -15,6 +18,7 @@ use serde::Serialize;
 
 use crate::Scan;
 use crate::calls::{CallEdge, Certainty, Resolution};
+use crate::data::DataAccess;
 use crate::discovery::{FileKind, Format};
 use crate::entrypoints::{Entrypoint, EntrypointKind};
 use crate::external::Symbol;
@@ -77,6 +81,9 @@ pub struct Impact {
     /// How many more functions are reached through links that rest on a
     /// name alone, when those are not followed.
     pub by_name_alone: usize,
+    /// With a resource: every access to it, readers and writers alike.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub accesses: Vec<DataAccess>,
 }
 
 /// True when a file is one of tests, told from its name and from the
@@ -569,6 +576,7 @@ pub fn impact(
         functions,
         entrypoints,
         by_name_alone,
+        accesses: Vec::new(),
     }
 }
 

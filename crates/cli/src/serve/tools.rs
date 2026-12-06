@@ -25,6 +25,20 @@ const PATH: &str = "A file, or a directory for everything under it; relative to 
                     directory, with / separators.";
 const PROJECT: &str = "The manifest or lockfile a project was read from, as list_dependencies \
                        gives it.";
+const DESCRIPTION: &str = "The decisions of a function or of a COBOL paragraph, section or program: \
+                           each if, switch, match, IF and EVALUATE, in the order of the steps of \
+                           get_flow, with file, line and depth (how many decisions hold it in a \
+                           branch). For each: the condition as written (400 characters at most) and \
+                           the data names it reads; for each branch the data names it assigns (an \
+                           assignment, MOVE, COMPUTE, SET), the calls, the data accesses of \
+                           get_data_usage and the exits, for everything written inside it, nested \
+                           decisions included. Every string of a condition is an item of its own, \
+                           written «L1» in the text: possible_secret when the masking of credentials \
+                           recognises it or the condition names a secret (its value is then masked), \
+                           hidden and shown as \"…\" when the user chose so with `deepscannerr \
+                           literals hide`; no tool changes that choice. Names in as_written may be \
+                           declared in a copybook included with REPLACING: they are not resolved. The \
+                           file is read again at each question: after a change call reindex first.";
 
 fn tool(
     name: &str,
@@ -163,9 +177,11 @@ pub fn definitions(annotations: bool) -> Vec<Value> {
                 "path": text(PATH),
                 "library": text("Part of the name of the library, in any case."),
                 "evidence": one_of(
-                    "call: a call was found. import: the library is imported and no call of \
-                     it was recognised. configuration: a destination in a configuration file.",
-                    &["call", "import", "configuration"],
+                    "call: a call was found. construction: a request, an address or a \
+                     connection string is built, not sent there. import: the library is \
+                     imported and no call of it was recognised. configuration: a destination \
+                     in a configuration file.",
+                    &["call", "construction", "import", "configuration"],
                 ),
                 "destination_state": one_of(
                     "resolved: written in full. partial: only its beginning is written. \
@@ -356,13 +372,14 @@ pub fn definitions(annotations: bool) -> Vec<Value> {
              Functions in files of tests are marked. The change is a function, by name, or \
              a file, whole or some of its lines. The entrypoints are listed first, then \
              the functions, nearest first; summary counts all of them. Only calls are \
-             followed: what uses a type, a constant or a setting that changes is not known.",
+             followed: what uses a type, a constant or a setting that changes is not known. \
+             With resource, what changes is every function that reads or writes it.",
             Effect::Reads,
             true,
             json!({
                 "name": text(
                     "The function that changes, alone or with its type: run, Server.run, \
-                     Server::run. Give this or path.",
+                     Server::run. Give this, path or resource.",
                 ),
                 "path": text(
                     "With name, a file or a directory to tell apart functions of the same \
@@ -387,6 +404,71 @@ pub fn definitions(annotations: bool) -> Vec<Value> {
                     "What to list: all when not given; tests for the functions in files of \
                      tests.",
                     &["all", "entrypoints", "functions", "tests"],
+                ),
+                "resource": text(
+                    "A table, file or dataset, as get_data_usage names it: what changes is every \
+                     function that reads or writes it, and the answer lists those accesses. Give \
+                     this, name or path.",
+                ),
+            }),
+            &[],
+        ),
+        tool(
+            "get_data_usage",
+            "Get data usage",
+            "Who reads and who writes each table, file and dataset: a CRUD matrix. With \
+             resource, every access to it; with function, the accesses written in its lines (a \
+             COBOL program includes its paragraphs); with unresolved, the accesses whose table \
+             or file is built or named at run time; with none of them, the resources, each with \
+             how many accesses create, read, update and delete it and how many functions read \
+             and write it. Each access gives file, line, operation (create, read, update, delete; \
+             unknown for SQL built at run time), the function it is written in, what shows it \
+             (EXEC SQL SELECT, READ, OPEN OUTPUT, EXEC CICS REWRITE, an UPDATE of a SQL file, a \
+             call of a database library) and its origin: inferred when a cursor, a data item or \
+             the DD of a job was followed. A COBOL file is also given as the dataset of the job \
+             step that runs its program with that DD.",
+            Effect::Reads,
+            true,
+            json!({
+                "resource": text(
+                    "A table, file or dataset, in any case; a table also without its schema.",
+                ),
+                "function": text(
+                    "A function, paragraph, section, program, procedure or view, alone or with \
+                     its type.",
+                ),
+                "path": text(
+                    "With function, a file or a directory to tell apart functions of the same \
+                     name; otherwise only the accesses written under it.",
+                ),
+                "operation": one_of(
+                    "Only the accesses with this operation.",
+                    &["create", "read", "update", "delete", "unknown"],
+                ),
+                "unresolved": json!({
+                    "type": "boolean",
+                    "description": "Only the accesses whose resource is built or named at run time.",
+                }),
+            }),
+            &[],
+        ),
+        tool(
+            "get_decisions",
+            "Get decisions",
+            DESCRIPTION,
+            Effect::Reads,
+            true,
+            json!({
+                "entrypoint": text(
+                    "Part of the name of an entrypoint, as list_entrypoints gives it: the decisions \
+                     of the function it runs. Give this or name.",
+                ),
+                "name": text(
+                    "A function or a method, alone or with its type, or a COBOL paragraph, section \
+                     or program. Give this or entrypoint.",
+                ),
+                "path": text(
+                    "A file or a directory: to tell apart functions of the same name.",
                 ),
             }),
             &[],
@@ -433,8 +515,8 @@ pub fn definitions(annotations: bool) -> Vec<Value> {
              that many calls, 5 when not given, 10 at most), runs (entrypoint, function, path, \
              function_path), depends_on (package, version, ecosystem), license (package, \
              license, version, ecosystem), calls_external (function, category, destination, \
-             path), accesses (function, resource: answered unsupported until data use is \
-             read). Each outcome is confirmed, with the evidence (file, line, origin, \
+             path), accesses (function, resource, mode: read, write, create, update or delete; \
+             path). Each outcome is confirmed, with the evidence (file, line, origin, \
              certainty, level), contradicted (the graph shows the opposite: a name nothing \
              has, another version or licence), not_found (the relation is not in the graph, \
              with the limits of the level that read the file: a call the syntax level does \

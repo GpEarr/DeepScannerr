@@ -6,7 +6,10 @@
 //! what is created, and which statements reach outside the database — and
 //! both are recognisable from keywords in every dialect.
 
+use std::collections::HashMap;
+
 use super::{Argument, Call, Declared, Facts, SymbolKind, Value};
+use crate::data::{Operation, Seen};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Token {
@@ -300,6 +303,549 @@ fn executed(tokens: &[Lexed], start: usize) -> Option<String> {
     dotted(tokens, position).map(|(name, _)| name)
 }
 
+/// A table a statement reads or writes, as the text writes it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Touched {
+    pub line: u32,
+    pub operation: Operation,
+    /// Upper case, with its schema when written; `None` when the statement is built at run time.
+    pub table: Option<String>,
+    /// The word the statement starts with: SELECT, INSERT, UPDATE, DELETE, MERGE, TRUNCATE, REPLACE; for one built at run time EXECUTE IMMEDIATE, EXEC, SP_EXECUTESQL, EXECUTE or PREPARE.
+    pub verb: &'static str,
+}
+
+/// Words after which INSERT, UPDATE, DELETE and the like are not a statement: `FOR UPDATE`, `ON DELETE CASCADE`, `AFTER INSERT OR UPDATE`.
+const NOT_A_STATEMENT_AFTER: &[&str] = &[
+    "FOR", "ON", "OR", "OF", "AFTER", "BEFORE", "INSTEAD", "EACH", "GRANT", "REVOKE", "DENY", "KEY",
+];
+
+/// Words that stand where a table is named and are not one.
+const NOT_TABLES: &[&str] = &[
+    "SELECT",
+    "LATERAL",
+    "UNNEST",
+    "TABLE",
+    "VALUES",
+    "DUAL",
+    "SYSIBM.SYSDUMMY1",
+    "FINAL",
+    "NEW",
+    "OLD",
+    "SET",
+    "WHEN",
+    "WHERE",
+    "JOIN",
+    "ONLY",
+    "INSERTED",
+    "DELETED",
+    "STDIN",
+    "STDOUT",
+    "OPENROWSET",
+    "OPENQUERY",
+    "OPENDATASOURCE",
+    "OPENXML",
+    "OPENJSON",
+    "DEFAULT",
+    "OUTPUT",
+];
+
+/// Words that follow a table and are not its alias.
+const ALIAS_STOPS: &[&str] = &[
+    "WHERE",
+    "JOIN",
+    "INNER",
+    "LEFT",
+    "RIGHT",
+    "FULL",
+    "OUTER",
+    "CROSS",
+    "NATURAL",
+    "ON",
+    "USING",
+    "GROUP",
+    "ORDER",
+    "HAVING",
+    "UNION",
+    "EXCEPT",
+    "INTERSECT",
+    "MINUS",
+    "WITH",
+    "FOR",
+    "FETCH",
+    "LIMIT",
+    "OFFSET",
+    "INTO",
+    "SET",
+    "WINDOW",
+    "QUALIFY",
+    "WHEN",
+    "THEN",
+    "ELSE",
+    "END",
+    "RETURNING",
+    "VALUES",
+    "SELECT",
+    "FROM",
+    "AND",
+    "OR",
+    "GO",
+    "INSERT",
+    "UPDATE",
+    "DELETE",
+    "MERGE",
+    "PIVOT",
+    "UNPIVOT",
+    "TABLESAMPLE",
+    "OPTION",
+    "IF",
+    "BEGIN",
+    "RETURN",
+    "DECLARE",
+    "EXEC",
+    "EXECUTE",
+    "COMMIT",
+    "LOOP",
+    "IS",
+];
+
+/// What the statement a text starts with does; `Unknown` when it does not start as a statement.
+pub(crate) fn verb_operation(text: &str) -> Operation {
+    let Some(first) = text.split_whitespace().next() else {
+        return Operation::Unknown;
+    };
+    match first.trim_start_matches('(').to_uppercase().as_str() {
+        "SELECT" | "WITH" => Operation::Read,
+        "INSERT" | "REPLACE" => Operation::Create,
+        "UPDATE" | "MERGE" => Operation::Update,
+        "DELETE" | "TRUNCATE" => Operation::Delete,
+        _ => Operation::Unknown,
+    }
+}
+
+pub(crate) fn is_statement(text: &str) -> bool {
+    verb_operation(text) != Operation::Unknown
+}
+
+/// The tables a statement text reads and writes.
+pub(crate) fn touched(source: &str) -> Vec<Touched> {
+    touched_in(&lex(source))
+}
+
+/// SQL built at run time and passed to `EXECUTE IMMEDIATE`, `EXEC (...)`,
+/// `PREPARE ... FROM` and the like: what the text tells when it is written
+/// in full (nothing for DDL or `SELECT 1`), otherwise one access whose table
+/// is not known. A `format(...)` template is written in full only when it
+/// names its tables.
+fn dynamic(
+    tokens: &[Lexed],
+    at: usize,
+    line: u32,
+    verb: &'static str,
+    template: bool,
+) -> Vec<Touched> {
+    let concatenated = matches!(
+        tokens.get(at + 1).map(|lexed| &lexed.token),
+        Some(Token::Punctuation('+' | '|'))
+    );
+    if let Some(Token::Text(text)) = tokens.get(at).map(|lexed| &lexed.token)
+        && !concatenated
+    {
+        let known = touched(text)
+            .into_iter()
+            .filter(|touched| touched.table.is_some())
+            .map(|touched| Touched { line, ..touched })
+            .collect::<Vec<_>>();
+        if !known.is_empty() || !template {
+            return known;
+        }
+    }
+    vec![Touched {
+        line,
+        operation: Operation::Unknown,
+        table: None,
+        verb,
+    }]
+}
+
+/// The tables the tokens of a file read and write, in the order they are
+/// written.
+fn touched_in(tokens: &[Lexed]) -> Vec<Touched> {
+    /// Replaces each alias of the statements in `pending` by the table it
+    /// stands for, then forgets the aliases.
+    fn settle(
+        found: &mut [Touched],
+        aliases: &mut HashMap<String, String>,
+        pending: &mut Vec<usize>,
+    ) {
+        for index in pending.drain(..) {
+            let Some(name) = found[index].table.clone() else {
+                continue;
+            };
+            if let Some(target) = aliases.get(&name) {
+                found[index].table = Some(target.clone());
+            }
+        }
+        aliases.clear();
+    }
+
+    let word = |position: usize| match tokens.get(position).map(|lexed| &lexed.token) {
+        Some(Token::Word(word)) => Some(word.as_str()),
+        _ => None,
+    };
+    let before = |position: usize, back: usize| position.checked_sub(back).and_then(word);
+    let punct = |position: usize, wanted: char| {
+        tokens.get(position).map(|lexed| &lexed.token) == Some(&Token::Punctuation(wanted))
+    };
+
+    // The position after the statement that starts at `from`: the next `;`,
+    // GO, CREATE or ALTER, or the end of the tokens.
+    let statement_end = |from: usize| -> usize {
+        (from + 1..tokens.len())
+            .find(|&q| punct(q, ';') || matches!(word(q), Some("GO" | "CREATE" | "ALTER")))
+            .unwrap_or(tokens.len())
+    };
+    // Names a common table expression defines, each with the positions where
+    // its statement starts and ends: they are not tables inside it.
+    let mut ctes: Vec<(String, usize, usize)> = Vec::new();
+    for position in 0..tokens.len() {
+        let Some(name) = word(position) else {
+            continue;
+        };
+        let after_with = matches!(before(position, 1), Some("WITH" | "RECURSIVE"))
+            && (word(position + 1) == Some("AS") || punct(position + 1, '('));
+        let after_comma = position > 0
+            && punct(position - 1, ',')
+            && word(position + 1) == Some("AS")
+            && punct(position + 2, '(');
+        if after_with || after_comma {
+            ctes.push((name.to_string(), position, statement_end(position)));
+        }
+    }
+
+    // A name of a table at `at`, with the position after it.
+    let table = |at: usize, called: bool| -> Option<(String, usize)> {
+        let (name, next) = dotted(tokens, at)?;
+        if name.starts_with('@')
+            || NOT_TABLES.contains(&name.as_str())
+            || ctes
+                .iter()
+                .any(|(cte, start, end)| *cte == name && *start <= at && at < *end)
+            || name
+                .chars()
+                .all(|character| character.is_ascii_digit() || character == '.')
+            || (called && punct(next, '('))
+        {
+            return None;
+        }
+        Some((name, next))
+    };
+    // Whether a keyword at `position` starts a statement.
+    let statement_verb = |position: usize| match position.checked_sub(1) {
+        None => true,
+        Some(previous) => {
+            !punct(previous, ',')
+                && !punct(previous, '.')
+                && !word(previous).is_some_and(|word| NOT_A_STATEMENT_AFTER.contains(&word))
+        }
+    };
+
+    let mut found: Vec<Touched> = Vec::new();
+    // The position after a T-SQL `TOP (n) [PERCENT] [WITH TIES]` at `at`,
+    // or `at` itself when there is no TOP.
+    let skip_top = |at: usize| -> usize {
+        if word(at) != Some("TOP") {
+            return at;
+        }
+        let mut at = at + 1;
+        if punct(at, '(') {
+            let mut depth = 0;
+            loop {
+                if punct(at, '(') {
+                    depth += 1;
+                } else if punct(at, ')') {
+                    depth -= 1;
+                }
+                at += 1;
+                if depth == 0 || at >= tokens.len() {
+                    break;
+                }
+            }
+        } else {
+            at += 1;
+        }
+        if word(at) == Some("PERCENT") {
+            at += 1;
+        }
+        if word(at) == Some("WITH") && word(at + 1) == Some("TIES") {
+            at += 2;
+        }
+        at
+    };
+
+    // Whether each open parenthesis holds a query.
+    let mut groups: Vec<bool> = Vec::new();
+    let mut consumed = vec![false; tokens.len()];
+    // Each alias at the top level of a statement, with the table it stands for.
+    let mut aliases: HashMap<String, String> = HashMap::new();
+    // Indexes in `found` of the tables a statement names by an alias.
+    let mut pending: Vec<usize> = Vec::new();
+
+    let mut p = 0;
+    while p < tokens.len() {
+        match &tokens[p].token {
+            Token::Punctuation('(') => groups.push(matches!(word(p + 1), Some("SELECT" | "WITH"))),
+            Token::Punctuation(')') => {
+                groups.pop();
+            }
+            Token::Punctuation(';') => {
+                groups.clear();
+                settle(&mut found, &mut aliases, &mut pending);
+            }
+            Token::Word(keyword) => {
+                let query_level = groups.last().is_none_or(|query| *query);
+                let line = tokens[p].line;
+                match keyword.as_str() {
+                    "GO" => {
+                        groups.clear();
+                        settle(&mut found, &mut aliases, &mut pending);
+                    }
+                    "GRANT" | "REVOKE" | "DENY"
+                        if statement_verb(p) && before(p, 1) != Some("WITH") =>
+                    {
+                        // The privileges named before TO or FROM are not tables.
+                        let end = (p + 60).min(tokens.len());
+                        let stop = (p + 1..end).find(|&q| {
+                            punct(q, ';') || matches!(word(q), Some("GO" | "TO" | "FROM"))
+                        });
+                        match stop {
+                            Some(q) if matches!(word(q), Some("TO" | "FROM")) => {
+                                p = q + 1;
+                                continue;
+                            }
+                            Some(q) if punct(q, ';') || word(q) == Some("GO") => {
+                                p = q;
+                                continue;
+                            }
+                            _ => {}
+                        }
+                    }
+                    "FROM"
+                        if !consumed[p]
+                            && query_level
+                            && ![1, 2, 3]
+                                .into_iter()
+                                .any(|back| before(p, back) == Some("FETCH"))
+                            && before(p, 1) != Some("DISTINCT") =>
+                    {
+                        let mut at = p + 1;
+                        while let Some((name, next)) = table(at, true) {
+                            found.push(Touched {
+                                line: tokens[at].line,
+                                operation: Operation::Read,
+                                table: Some(name.clone()),
+                                verb: "SELECT",
+                            });
+                            let mut q = next;
+                            if word(q) == Some("AS") {
+                                q += 1;
+                            }
+                            if let Some(alias) = word(q).filter(|word| !ALIAS_STOPS.contains(word))
+                            {
+                                if groups.is_empty() {
+                                    aliases.insert(alias.to_string(), name);
+                                }
+                                q += 1;
+                            }
+                            if punct(q, ',') {
+                                at = q + 1;
+                            } else {
+                                break;
+                            }
+                        }
+                    }
+                    "JOIN" if query_level => {
+                        if let Some((name, next)) = table(p + 1, true) {
+                            found.push(Touched {
+                                line: tokens[p + 1].line,
+                                operation: Operation::Read,
+                                table: Some(name.clone()),
+                                verb: "SELECT",
+                            });
+                            let mut q = next;
+                            if word(q) == Some("AS") {
+                                q += 1;
+                            }
+                            if let Some(alias) = word(q).filter(|word| !ALIAS_STOPS.contains(word))
+                                && groups.is_empty()
+                            {
+                                aliases.insert(alias.to_string(), name);
+                            }
+                        }
+                    }
+                    "INSERT" if statement_verb(p) => {
+                        settle(&mut found, &mut aliases, &mut pending);
+                        let start = skip_top(p + 1);
+                        let at = (start..(start + 3).min(tokens.len()))
+                            .find(|&q| word(q) == Some("INTO"))
+                            .map_or(start, |q| q + 1);
+                        if let Some((name, _)) = table(at, false) {
+                            found.push(Touched {
+                                line: tokens[at].line,
+                                operation: Operation::Create,
+                                table: Some(name),
+                                verb: "INSERT",
+                            });
+                        }
+                    }
+                    "REPLACE" if statement_verb(p) && word(p + 1) == Some("INTO") => {
+                        settle(&mut found, &mut aliases, &mut pending);
+                        if let Some((name, _)) = table(p + 2, false) {
+                            found.push(Touched {
+                                line: tokens[p + 2].line,
+                                operation: Operation::Create,
+                                table: Some(name),
+                                verb: "REPLACE",
+                            });
+                        }
+                    }
+                    "UPDATE" if statement_verb(p) && word(p + 1) != Some("STATISTICS") => {
+                        settle(&mut found, &mut aliases, &mut pending);
+                        let mut at = skip_top(p + 1);
+                        while matches!(word(at), Some("LOW_PRIORITY" | "IGNORE")) {
+                            at += 1;
+                        }
+                        if let Some((name, _)) = table(at, false) {
+                            if !name.contains('.') {
+                                pending.push(found.len());
+                            }
+                            found.push(Touched {
+                                line: tokens[at].line,
+                                operation: Operation::Update,
+                                table: Some(name),
+                                verb: "UPDATE",
+                            });
+                        }
+                    }
+                    "DELETE" if statement_verb(p) => {
+                        settle(&mut found, &mut aliases, &mut pending);
+                        let mut at = skip_top(p + 1);
+                        while matches!(word(at), Some("LOW_PRIORITY" | "QUICK" | "IGNORE")) {
+                            at += 1;
+                        }
+                        let from = word(at) == Some("FROM");
+                        if from {
+                            consumed[at] = true;
+                            at += 1;
+                        }
+                        if let Some((name, _)) = table(at, false) {
+                            if !from && !name.contains('.') {
+                                pending.push(found.len());
+                            }
+                            found.push(Touched {
+                                line: tokens[at].line,
+                                operation: Operation::Delete,
+                                table: Some(name),
+                                verb: "DELETE",
+                            });
+                        }
+                    }
+                    "TRUNCATE" if statement_verb(p) => {
+                        settle(&mut found, &mut aliases, &mut pending);
+                        let mut at = p + 1;
+                        if word(at) == Some("TABLE") {
+                            at += 1;
+                        }
+                        if let Some((name, _)) = table(at, false) {
+                            found.push(Touched {
+                                line: tokens[at].line,
+                                operation: Operation::Delete,
+                                table: Some(name),
+                                verb: "TRUNCATE",
+                            });
+                        }
+                    }
+                    "MERGE" if statement_verb(p) => {
+                        settle(&mut found, &mut aliases, &mut pending);
+                        let mut at = p + 1;
+                        if word(at) == Some("INTO") {
+                            at += 1;
+                        }
+                        if let Some((name, next)) = table(at, false) {
+                            found.push(Touched {
+                                line: tokens[at].line,
+                                operation: Operation::Update,
+                                table: Some(name),
+                                verb: "MERGE",
+                            });
+                            let using = (next..(next + 4).min(tokens.len()))
+                                .find(|&q| word(q) == Some("USING"));
+                            if let Some(using) = using
+                                && let Some((source, _)) = table(using + 1, true)
+                            {
+                                found.push(Touched {
+                                    line: tokens[using + 1].line,
+                                    operation: Operation::Read,
+                                    table: Some(source),
+                                    verb: "MERGE",
+                                });
+                            }
+                        }
+                    }
+                    "EXECUTE" | "EXEC" => {
+                        let mut at = p + 1;
+                        let mut template = false;
+                        let verb = if word(at) == Some("IMMEDIATE") {
+                            at += 1;
+                            Some("EXECUTE IMMEDIATE")
+                        } else if punct(at, '(') {
+                            at += 1;
+                            Some("EXEC")
+                        } else {
+                            // EXEC @rc = name
+                            if word(at).is_some_and(|word| word.starts_with('@'))
+                                && punct(at + 1, '=')
+                            {
+                                at += 2;
+                            }
+                            if let Some((name, next)) = dotted(tokens, at)
+                                && name.rsplit('.').next() == Some("SP_EXECUTESQL")
+                            {
+                                at = next;
+                                Some("SP_EXECUTESQL")
+                            } else if matches!(
+                                tokens.get(at).map(|lexed| &lexed.token),
+                                Some(Token::Text(_))
+                            ) {
+                                Some("EXECUTE")
+                            } else if word(at) == Some("FORMAT") && punct(at + 1, '(') {
+                                at += 2;
+                                template = true;
+                                Some("EXECUTE")
+                            } else {
+                                // A routine called: not SQL built here.
+                                None
+                            }
+                        };
+                        if let Some(verb) = verb {
+                            found.extend(dynamic(tokens, at, line, verb, template));
+                        }
+                    }
+                    "PREPARE" if word(p + 2) == Some("FROM") => {
+                        consumed[p + 2] = true;
+                        found.extend(dynamic(tokens, p + 3, line, "PREPARE", false));
+                    }
+                    "SELECT" if groups.is_empty() => settle(&mut found, &mut aliases, &mut pending),
+                    _ => {}
+                }
+            }
+            Token::Punctuation(_) | Token::Text(_) => {}
+        }
+        p += 1;
+    }
+    settle(&mut found, &mut aliases, &mut pending);
+    found
+}
+
 /// Reports what the script creates and every occurrence of `patterns`.
 ///
 /// A pattern match becomes a call named after the pattern, whose arguments
@@ -370,7 +916,23 @@ pub(super) fn analyse(source: &str, patterns: &[String]) -> Facts {
             }
             None => {}
         }
+        // `ALTER FUNCTION dblink_connect_u(text)` names a routine, it does
+        // not call it; `EXECUTE FUNCTION name()` of a trigger does.
+        let mut before = position.checked_sub(1);
+        if before.is_some_and(|before| tokens[before].token == Token::Punctuation('.')) {
+            before = position.checked_sub(3);
+        }
+        let declared = before.is_some_and(|before| {
+            matches!(word(before), Some("FUNCTION" | "PROCEDURE" | "ROUTINE"))
+                && before
+                    .checked_sub(1)
+                    .and_then(word)
+                    .is_none_or(|word| word != "EXECUTE")
+        });
         for (pattern, wanted) in &patterns {
+            if declared {
+                break;
+            }
             let matches = tokens[position..]
                 .iter()
                 .map(|lexed| &lexed.token)
@@ -447,6 +1009,10 @@ pub(super) fn analyse(source: &str, patterns: &[String]) -> Facts {
             }
         }
     }
+    facts.accesses = touched_in(&tokens)
+        .iter()
+        .map(|touched| Seen::table(touched.line, touched, touched.verb.to_string(), false))
+        .collect();
     facts
 }
 
@@ -585,6 +1151,357 @@ mod tests {
                     vec!["using=remote-tns".to_string()]
                 ),
             ]
+        );
+    }
+
+    /// What a text reads and writes, as `operation TABLE` for each access
+    /// in the order they are written; `-` for a table built at run time.
+    fn touches(source: &str) -> Vec<String> {
+        touched(source)
+            .iter()
+            .map(|touched| {
+                format!(
+                    "{} {}",
+                    touched.operation.name(),
+                    touched.table.as_deref().unwrap_or("-")
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn tables_are_read_from_from_a_comma_list_and_join() {
+        assert_eq!(touches("SELECT a FROM t1"), ["read T1"]);
+        assert_eq!(
+            touches("select * from a x, b as y where x.i = y.i"),
+            ["read A", "read B"]
+        );
+        assert_eq!(
+            touches("SELECT * FROM a JOIN b ON a.i = b.i LEFT JOIN c ON c.i = a.i"),
+            ["read A", "read B", "read C"]
+        );
+        assert_eq!(touches("SELECT * FROM s.t"), ["read S.T"]);
+    }
+
+    #[test]
+    fn insert_update_delete_truncate_and_replace_write() {
+        // The column list does not hide the table.
+        assert_eq!(touches("INSERT INTO t (a, b) VALUES (1, 2)"), ["create T"]);
+        assert_eq!(touches("INSERT t VALUES (1)"), ["create T"]);
+        assert_eq!(
+            touches("INSERT OR REPLACE INTO t (a) VALUES (1)"),
+            ["create T"]
+        );
+        assert_eq!(touches("REPLACE INTO t (a) VALUES (1)"), ["create T"]);
+        assert_eq!(touches("UPDATE t SET a = 1 WHERE b = 2"), ["update T"]);
+        // The FROM of a DELETE is not a read of its own.
+        assert_eq!(touches("DELETE FROM t WHERE a = 1"), ["delete T"]);
+        assert_eq!(touches("TRUNCATE TABLE t"), ["delete T"]);
+        assert_eq!(touches("TRUNCATE t"), ["delete T"]);
+    }
+
+    #[test]
+    fn a_merge_updates_its_target_and_reads_its_source() {
+        assert_eq!(
+            touches(
+                "MERGE INTO t USING s ON t.i = s.i \
+                 WHEN MATCHED THEN UPDATE SET a = s.a \
+                 WHEN NOT MATCHED THEN INSERT (i) VALUES (s.i)"
+            ),
+            ["update T", "read S"]
+        );
+    }
+
+    #[test]
+    fn an_insert_from_a_select_creates_and_reads() {
+        assert_eq!(
+            touches("INSERT INTO t (a) SELECT a FROM s"),
+            ["create T", "read S"]
+        );
+    }
+
+    #[test]
+    fn brackets_and_schemas_give_the_name_as_written_in_upper_case() {
+        assert_eq!(touches("SELECT 1 FROM [dbo].[Orders]"), ["read DBO.ORDERS"]);
+    }
+
+    #[test]
+    fn a_t_sql_alias_is_resolved_to_its_table() {
+        assert_eq!(
+            touches("UPDATE o SET a = 1 FROM orders o JOIN c ON c.i = o.i"),
+            ["update ORDERS", "read ORDERS", "read C"]
+        );
+        assert_eq!(
+            touches("DELETE o FROM orders o WHERE o.a = 1"),
+            ["delete ORDERS", "read ORDERS"]
+        );
+        // The alias of an `UPDATE` on a table is not a table.
+        assert!(
+            !touches("UPDATE o SET a = 1 FROM orders o")
+                .iter()
+                .any(|found| found.ends_with(" O"))
+        );
+    }
+
+    #[test]
+    fn a_t_sql_alias_does_not_leak_into_the_next_statement() {
+        assert_eq!(
+            touches(
+                "CREATE PROCEDURE p AS BEGIN\n\
+                 UPDATE o SET status = 1 FROM orders o WHERE o.id = 1\n\
+                 SELECT o.id FROM archive o WHERE o.id = 1\n\
+                 END\n\
+                 GO"
+            ),
+            ["update ORDERS", "read ORDERS", "read ARCHIVE"]
+        );
+    }
+
+    #[test]
+    fn t_sql_top_is_not_a_table() {
+        assert_eq!(
+            touches("DELETE TOP (1000) FROM orders WHERE old = 1;"),
+            ["delete ORDERS"]
+        );
+        assert_eq!(
+            touches("UPDATE TOP (10) stock SET q = 0;"),
+            ["update STOCK"]
+        );
+        assert_eq!(
+            touches("INSERT TOP (5) INTO audit (id) SELECT 1;"),
+            ["create AUDIT"]
+        );
+    }
+
+    #[test]
+    fn default_and_output_are_not_tables_in_a_merge() {
+        assert_eq!(
+            touches(
+                "MERGE INTO t USING s ON t.i = s.i \
+                 WHEN NOT MATCHED THEN INSERT DEFAULT VALUES"
+            ),
+            ["update T", "read S"]
+        );
+        assert_eq!(
+            touches(
+                "MERGE INTO t USING s ON t.i = s.i \
+                 WHEN MATCHED THEN DELETE OUTPUT $action"
+            ),
+            ["update T", "read S"]
+        );
+    }
+
+    #[test]
+    fn words_that_look_like_statements_are_not() {
+        let cases: [(&str, &[&str]); 13] = [
+            ("SELECT a FROM t FOR UPDATE OF a", &["read T"]),
+            (
+                "CREATE TABLE t (a INT, b INT REFERENCES u(id) ON DELETE CASCADE)",
+                &[],
+            ),
+            (
+                "CREATE TRIGGER x ON t AFTER INSERT OR UPDATE AS BEGIN RETURN END",
+                &[],
+            ),
+            ("CREATE TRIGGER x ON t FOR INSERT, UPDATE AS RETURN", &[]),
+            (
+                "INSERT INTO t (a) VALUES (1) ON DUPLICATE KEY UPDATE a = 2",
+                &["create T"],
+            ),
+            ("SELECT EXTRACT(YEAR FROM created)", &[]),
+            ("SELECT TRIM(' ' FROM name)", &[]),
+            ("SELECT 1 WHERE a IS DISTINCT FROM b", &[]),
+            ("FETCH NEXT FROM c INTO @a", &[]),
+            ("SELECT 1 FROM DUAL", &[]),
+            ("SELECT * FROM inserted", &[]),
+            ("SELECT * FROM @t", &[]),
+            ("SELECT * FROM fn(1)", &[]),
+        ];
+        for (source, expected) in cases {
+            assert_eq!(touches(source), expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn grant_and_revoke_add_nothing_and_the_next_statement_is_read() {
+        assert_eq!(
+            touches("GRANT SELECT, INSERT ON orders TO app"),
+            [] as [&str; 0]
+        );
+        assert_eq!(touches("REVOKE UPDATE ON orders FROM app"), [] as [&str; 0]);
+        assert_eq!(
+            touches("GRANT SELECT ON a TO u;\nSELECT 1 FROM b"),
+            ["read B"]
+        );
+        assert_eq!(
+            touches("REVOKE DELETE ON a FROM u;\nDELETE FROM b"),
+            ["delete B"]
+        );
+        assert_eq!(
+            touches("GRANT SELECT ON a TO u\nGO\nINSERT INTO b (x) VALUES (1)"),
+            ["create B"]
+        );
+    }
+
+    #[test]
+    fn a_common_table_expression_is_not_a_table() {
+        assert_eq!(
+            touches("WITH c AS (SELECT 1 AS n) SELECT * FROM c"),
+            [] as [&str; 0]
+        );
+        assert_eq!(
+            touches("WITH c (n) AS (SELECT n FROM t), d AS (SELECT 2) SELECT * FROM c, d"),
+            ["read T"]
+        );
+    }
+
+    #[test]
+    fn a_subquery_is_read_and_the_group_stack_ends_at_a_semicolon() {
+        assert_eq!(
+            touches("SELECT * FROM a WHERE x IN (SELECT y FROM b)"),
+            ["read A", "read B"]
+        );
+        // An unclosed parenthesis does not hide the next statement.
+        assert_eq!(
+            touches("SELECT EXTRACT(YEAR FROM x;\nSELECT 1 FROM y;"),
+            ["read Y"]
+        );
+    }
+
+    #[test]
+    fn sql_built_at_run_time_is_unknown_and_a_literal_is_read() {
+        for source in [
+            "EXECUTE IMMEDIATE v",
+            "EXEC(@s)",
+            "EXEC sp_executesql @s",
+            "EXECUTE format('x %s', t)",
+            "EXECUTE 'DELETE FROM ' || t",
+            "PREPARE s FROM @sql",
+        ] {
+            assert_eq!(touches(source), ["unknown -"], "{source}");
+        }
+        assert_eq!(touches("EXEC @proc"), [] as [&str; 0]);
+        assert_eq!(touches("EXEC dbo.Save"), [] as [&str; 0]);
+        assert_eq!(touches("EXEC('DELETE FROM t')"), ["delete T"]);
+        assert_eq!(
+            touches("EXECUTE IMMEDIATE 'TRUNCATE TABLE t'"),
+            ["delete T"]
+        );
+        assert_eq!(touches("PREPARE s FROM 'DELETE FROM t'"), ["delete T"]);
+    }
+
+    #[test]
+    fn a_literal_that_touches_no_table_gives_no_access() {
+        for source in [
+            "EXECUTE IMMEDIATE 'DROP TABLE t'",
+            "EXEC('CREATE INDEX ix ON t(a)')",
+            "EXEC('SELECT 1')",
+        ] {
+            assert_eq!(touches(source), [] as [&str; 0], "{source}");
+        }
+        assert_eq!(
+            touches("EXECUTE format('DELETE FROM %I', t)"),
+            ["unknown -"]
+        );
+    }
+
+    #[test]
+    fn mysql_modifiers_are_not_tables() {
+        assert_eq!(touches("DELETE IGNORE FROM t WHERE a = 1"), ["delete T"]);
+        assert_eq!(touches("DELETE LOW_PRIORITY QUICK FROM t"), ["delete T"]);
+        assert_eq!(
+            touches("UPDATE LOW_PRIORITY IGNORE t SET a = 1"),
+            ["update T"]
+        );
+    }
+
+    #[test]
+    fn the_verb_of_a_text_tells_whether_it_is_a_statement() {
+        assert_eq!(verb_operation("select 1"), Operation::Read);
+        assert_eq!(verb_operation("(SELECT 1)"), Operation::Read);
+        assert_eq!(
+            verb_operation("WITH c AS (SELECT 1) SELECT 1"),
+            Operation::Read
+        );
+        assert_eq!(verb_operation("INSERT INTO t"), Operation::Create);
+        assert_eq!(verb_operation("REPLACE INTO t"), Operation::Create);
+        assert_eq!(verb_operation("UPDATE t"), Operation::Update);
+        assert_eq!(verb_operation("MERGE INTO t"), Operation::Update);
+        assert_eq!(verb_operation("DELETE FROM t"), Operation::Delete);
+        assert_eq!(verb_operation("TRUNCATE t"), Operation::Delete);
+        for text in [
+            "update-server.example.com",
+            "Server=db;User Id=sa;Password=x",
+            "",
+            "hello world",
+        ] {
+            assert!(!is_statement(text), "{text}");
+            assert_eq!(verb_operation(text), Operation::Unknown, "{text}");
+        }
+        assert!(is_statement("SELECT 1"));
+    }
+
+    #[test]
+    fn a_sql_file_keeps_each_access_with_the_verb_that_shows_it() {
+        let facts = analyse(
+            "CREATE PROCEDURE p AS\nBEGIN\n  INSERT INTO t (a) VALUES (1);\n  SELECT a FROM u;\nEND\n",
+            &[],
+        );
+        let found = facts
+            .accesses
+            .iter()
+            .map(|seen| {
+                format!(
+                    "{} {} {:?} {}",
+                    seen.line,
+                    seen.via,
+                    seen.resource,
+                    seen.operation.name()
+                )
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            found,
+            [r#"3 INSERT Some("T") create"#, r#"4 SELECT Some("U") read"#,]
+        );
+        assert!(facts.accesses.iter().all(|seen| !seen.inferred));
+    }
+
+    #[test]
+    fn a_common_table_expression_hides_its_name_only_in_its_statement() {
+        assert_eq!(
+            touches(
+                "WITH orders AS (SELECT 1 AS n) SELECT * FROM orders;\nINSERT INTO orders (a) VALUES (1)"
+            ),
+            ["create ORDERS"]
+        );
+    }
+
+    #[test]
+    fn a_common_table_expression_in_one_view_keeps_the_routine_accesses() {
+        let facts = analyse(
+            "CREATE PROCEDURE save_order AS BEGIN INSERT INTO orders (id) VALUES (1); DELETE FROM orders WHERE id = 2; END\n\
+             GO\n\
+             CREATE VIEW recent AS WITH orders AS (SELECT * FROM sales.orders WHERE d > 1) SELECT * FROM orders;\n\
+             GO\n",
+            &[],
+        );
+        let found = facts
+            .accesses
+            .iter()
+            .map(|seen| format!("{} {:?} {}", seen.via, seen.resource, seen.operation.name()))
+            .collect::<Vec<_>>();
+        assert!(
+            found.contains(&r#"INSERT Some("ORDERS") create"#.to_string()),
+            "{found:?}"
+        );
+        assert!(
+            found.contains(&r#"DELETE Some("ORDERS") delete"#.to_string()),
+            "{found:?}"
+        );
+        assert!(
+            found.contains(&r#"SELECT Some("SALES.ORDERS") read"#.to_string()),
+            "{found:?}"
         );
     }
 }

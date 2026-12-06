@@ -17,6 +17,8 @@ Il prodotto cresce per versioni:
 | **V5** | Pipeline di verifica | Verifica del codice di DeepScannerr legata all'hook `pre-push` e alla CI: lint, test, catena di fornitura, segreti, CodeQL, fuzzing, test del server HTTP. Vedi [spec-verification.md](spec-verification.md) |
 | **V6** | Documentazione del codice in inglese | Documentazione del codice analizzato, scritta in inglese, ricavata dal grafo e dal piano di documentazione della V4: da dettagliare |
 | **V7** | Interfaccia grafica | Una GUI locale che porta le funzioni della riga di comando a chi non è tecnico: scegliere una cartella, avviare l'analisi, leggere report, licenze, chiamate esterne e flussi, rivedere le annotazioni: da dettagliare |
+| **V8** | Progetto open source di comunità | Farsi trovare, far contribuire e togliere l'ostacolo dell'installazione: file per chi contribuisce, release con binari, registri e lancio. Dopo le altre versioni |
+| **V9** | Skill e workflow per gli assistenti di programmazione | Skill e workflow per lo sviluppo e l'analisi del codice con DeepScannerr, compatibili con Claude, GitHub Copilot, Phi e Gemini. Le ricerche sui formati fanno parte della versione: da dettagliare |
 
 Questo documento dettaglia la V1 e fissa i vincoli che valgono per tutte le versioni.
 
@@ -125,7 +127,9 @@ Il costo è un inventario fatto a mano: lento, incompleto e impossibile da rifar
 - [ ] Quando la destinazione è calcolata a runtime, la voce è marcata "destinazione non risolta".
 - [ ] Password, token e chiavi presenti nelle destinazioni sono oscurati in ogni output.
 - [ ] Il catalogo delle regole è un file leggibile ed estendibile dall'utente senza ricompilare: `deepscannerr rules` stampa quello predefinito, `scan --rules FILE` ne aggiunge o sostituisce le regole. Il catalogo non è mai letto dalla cartella analizzata: il codice sotto audit non decide che cosa l'audit cerca.
-- [ ] Una libreria importata senza che ne sia riconosciuta alcuna chiamata è riportata una volta per file, come import, con destinazione non risolta.
+- [ ] Una libreria importata senza che ne sia riconosciuta alcuna chiamata è riportata una volta per file, come import, con destinazione non risolta. L'import di un tipo che rappresenta solo un valore (`java.net.URI`, `java.net.URL`, `InetAddress`) non lo è, e nemmeno i moduli di doppi per i test (`k8s.io/client-go/.../fake`).
+- [ ] Una richiesta, un indirizzo o una stringa di connessione costruiti senza essere inviati (`http.NewRequest`, `URI.create`, `IPAddress.Parse`, `SqlConnectionStringBuilder`) sono riportati con la prova `construction`, più debole di `call`, che i filtri e i conteggi tengono a parte.
+- [ ] Un URL web in un file di configurazione è una destinazione solo sotto una chiave che la nomina (`url`, `endpoint`, `host`, `baseUrl`, `registry`, `mirror`, `apiUrl`…, anche nel nome dei genitori in YAML e JSON), in un comando (`run`, `script`) o in un file `.env`. Non lo è sotto una chiave di dati o di documentazione (`description`, `$id`, `avatarUrl`, `html_url`, `thumb_url`, `homepage`), né nelle cartelle di documentazione (`doc`, `docs`), nei modelli di issue e negli schemi JSON. Gli URL di altri schemi (`postgres://`, `redis://`, `amqp://`) restano destinazioni ovunque.
 
 **R5. Grafo di base.** Il grafo contiene progetti, file, simboli dichiarati (funzioni, classi, moduli), import, dipendenze, licenze e destinazioni esterne, con gli archi che li collegano.
 
@@ -202,7 +206,12 @@ Il costo è un inventario fatto a mano: lento, incompleto e impossibile da rifar
 
 I valori nella colonna Graphify sono attese ricavate a memoria, non misure: vanno verificati alla prima esecuzione del benchmark. I target sono proposte.
 
-Le misure fatte finora, con il modo di ripeterle, sono in [benchmark.md](benchmark.md): coprono ciò che non richiede altri strumenti (rete, determinismo, formati, chiamate inserite apposta, velocità, dimensione delle risposte MCP). Il confronto con syft, ScanCode e Graphify e l'insieme di repository a commit bloccato sono ancora da fare.
+Le misure, con il modo di ripeterle, sono in [benchmark.md](benchmark.md). Coprono rete, determinismo, formati, chiamate inserite apposta, velocità e dimensione delle risposte MCP. Il 5 dicembre 2026 sono state misurate sui 33 repository a commit bloccato del confronto con Graphify ([comparison.md](comparison.md)) anche tre metriche:
+- **Dipendenze rispetto a syft:** 100% (23.515 su 23.516), raggiunto. Alla prima misura era il 37,9%, perché `yarn.lock` e `pnpm-lock.yaml` non erano letti (BUG2).
+- **Chiamate esterne segnalate a torto:** non raggiunto. Nel campione manuale di 200 voci 38,5% alla prima misura, 25,0% dopo BUG3 (19,4% senza la prova `construction`). Più della metà degli errori rimasti sono codice di test che parla con sé stesso (server in memoria, stub, database in memoria).
+- **Token per domanda di audit:** non raggiunto, 1,7 volte meno token nuovi e il 43% di costo in meno, su 30 domande sui lockfile.
+
+Resta da fare il confronto delle licenze con ScanCode.
 
 ### Metriche attive dalla V1
 
@@ -350,8 +359,8 @@ Requisiti in formato EARS in [spec-knowledge-base.md](spec-knowledge-base.md). A
 3. K3: piano di lettura e documentazione dal basso verso l'alto (`docplan`, `get_doc_plan`).
 4. K4: annotazioni generate dall'agente, separate dai fatti, con invecchiamento e revisione umana.
 5. K7: misura dell'effetto sull'agente.
-6. K5: uso dei dati, cioè la matrice CRUD di tabelle e file.
-7. K6: decisioni di ogni funzione, la base delle regole di business.
+6. K5: uso dei dati, cioè la matrice CRUD di tabelle e file (`get_data_usage`, `impact --resource`).
+7. K6: decisioni di ogni funzione, la base delle regole di business (`get_decisions`, `literals`).
 
 ### V5 — Pipeline di verifica
 
@@ -392,12 +401,43 @@ Funzioni da coprire:
 
 Domande da chiudere nella specifica: applicazione desktop nativa o pagina locale servita da `deepscannerr gui`; lingue dell'interfaccia (le stesse dei manuali: inglese, italiano, francese, spagnolo); accessibilità; quali funzioni restano solo alla riga di comando.
 
+### V8 — Progetto open source di comunità
+
+Da fare dopo le altre versioni. Obiettivo: rendere DeepScannerr un progetto che la comunità trova, prova e aiuta a far crescere, con tester, proposte di funzionalità e nuovi maintainer. I topic del repository sono già impostati (dicembre 2026). Attività, ognuna una issue sulla board:
+
+1. Descrizione, homepage e immagine di anteprima del repository.
+2. README con badge, una demo animata e i numeri del benchmark.
+3. File per chi contribuisce: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`.
+4. Modelli per le issue (bug, proposta, chiamata esterna non trovata o sbagliata) e per le pull request.
+5. Issue `good first issue`: regole del catalogo delle chiamate esterne, framework degli entrypoint, traduzioni.
+6. GitHub Discussions per domande e idee.
+7. Board pubblica, e issue pubbliche scritte in inglese.
+8. Release con binari per Linux, macOS e Windows, dalla `v0.1.0`, con un CHANGELOG.
+9. Pubblicazione su crates.io e formula Homebrew.
+10. OpenSSF Scorecard e badge OpenSSF Best Practices.
+11. Registri ed elenchi: registro dei server MCP, *awesome-mcp-servers*, Tool Center di CycloneDX, *awesome-rust*, *awesome-static-analysis*.
+12. Lancio (Show HN, r/rust, r/devops, This Week in Rust) e un articolo sull'audit di codice legacy in ambienti senza rete.
+
+### V9 — Skill e workflow per gli assistenti di programmazione
+
+Obiettivo: skill e workflow che aiutano gli assistenti di programmazione a sviluppare e ad analizzare il codice usando DeepScannerr, lo strumento MCP e la riga di comando. Devono funzionare con Claude, GitHub Copilot, Phi e Gemini. Valgono i vincoli di tutte le versioni: nessuna chiamata verso l'esterno da parte di DeepScannerr; con Phi, che gira in locale, anche l'assistente resta sulla macchina. Le ricerche sono la prima attività della versione: la specifica si dettaglia dopo. Attività, ognuna una issue sulla board:
+
+1. Ricerca sui formati di skill, istruzioni, prompt e workflow di Claude, GitHub Copilot e Gemini, e su come Phi, che gira in locale, usa gli strumenti MCP e con quali limiti di contesto. Esito: una nota in `docs/research/` e la scelta di un formato sorgente unico.
+2. Specifica della V9, ricavata dalla ricerca: quali skill e workflow, in che formato, come si installano, come si misurano.
+3. Skill di analisi: audit di dipendenze, licenze e chiamate esterne; flussi, impatto e chiamanti; modernizzazione del codice legacy; piano di documentazione.
+4. Skill di sviluppo: impatto di una modifica prima di farla, verifica di ciò che l'assistente afferma con `check_claims` e `check_mentions`, annotazioni, revisione di un diff.
+5. Workflow in più passi: report di audit completo, documentazione di un modulo legacy (piano, riassunti verificati, annotazioni), revisione di una pull request.
+6. Adattatori per ogni assistente, generati dal formato sorgente: Claude, GitHub Copilot, Gemini, e una versione compatta per Phi.
+7. Installazione senza rete delle skill e dei workflow nel progetto analizzato.
+8. Misura: gli stessi compiti con ogni assistente, con riuscita, token e tempo, come nel benchmark MCP.
+
 ### Senza versione assegnata
 
 - Test funzionali generati dai diagrammi di flusso.
 - Analisi di documenti md e pdf.
 - Pacchetto di installazione offline.
 - Vulnerabilità note con database importato offline.
+- Comunità del grafo calcolate in modo deterministico, con un riassunto per comunità scritto dall'agente come annotazione (la parte utile di GraphRAG, senza LLM né embedding dentro DeepScannerr).
 
 ## 11. Domande aperte
 

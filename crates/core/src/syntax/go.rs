@@ -91,6 +91,8 @@ impl Language for Go {
             breaks: &["break_statement"],
             continues: &["continue_statement"],
             propagates: &[],
+            names: &["identifier", "selector_expression"],
+            assignments: &["assignment_statement"],
         };
         &CONTROLS
     }

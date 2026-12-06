@@ -766,3 +766,176 @@ fn a_call_the_typescript_compiler_linked_says_so_on_its_edge() {
         "{calls:?}"
     );
 }
+
+/// The scan of the K5 fixture, in place: a scan writes nothing there.
+fn data_access_scan() -> deepscannerr_core::Scan {
+    scan(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/data_access")).unwrap()
+}
+
+/// The edges of K5 from the node `source` (by its name), as
+/// `kind target origin operations`.
+fn data_edges(graph: &Connection, source_kind: &str, source: &str) -> Vec<String> {
+    rows(
+        graph,
+        &format!(
+            "SELECT edge.kind || ' ' || target.key || ' ' || edge.origin || ' ' ||
+                    json_extract(edge.attributes, '$.operations')
+             FROM edge
+             JOIN node AS source ON source.id = edge.source
+             JOIN node AS target ON target.id = edge.target
+             WHERE edge.kind IN ('reads', 'writes', 'accesses')
+               AND source.kind = '{source_kind}' AND source.name = '{source}'
+             ORDER BY edge.kind, target.key"
+        ),
+    )
+}
+
+fn graph_of_data_access(output: &Path) -> Connection {
+    let path = output.join("graph.db");
+    store::write(&data_access_scan(), &path).unwrap();
+    Connection::open(path).unwrap()
+}
+
+#[test]
+fn tables_files_and_datasets_are_resource_nodes() {
+    let output = tempfile::tempdir().unwrap();
+    let graph = graph_of_data_access(output.path());
+
+    let keys = rows(
+        &graph,
+        "SELECT key || ' ' || attributes FROM node WHERE kind = 'resource' ORDER BY key",
+    );
+    for expected in [
+        r#"table:ORDERS {"kind":"table"}"#,
+        r#"file:CUST-FILE {"kind":"file"}"#,
+        r#"dataset:PROD.CUSTOMER.MASTER {"kind":"dataset"}"#,
+        // What is built at run time is a node of its own, at its line.
+        r#"unresolved:sql/orders.sql:16 {"kind":"table","resolved":false}"#,
+        r#"unresolved:online/CUSTINQ.cbl:11 {"kind":"file","resolved":false}"#,
+    ] {
+        assert!(keys.contains(&expected.to_string()), "{expected}: {keys:?}");
+    }
+    // One node for a table however many functions use it.
+    assert_eq!(
+        keys.iter()
+            .filter(|key| key.starts_with("table:ORDERS"))
+            .count(),
+        1
+    );
+    assert_eq!(
+        rows(
+            &graph,
+            "SELECT file || ':' || CAST(line AS TEXT) FROM node
+             WHERE kind = 'resource' AND key = 'unresolved:sql/orders.sql:16'"
+        ),
+        ["sql/orders.sql:16"]
+    );
+}
+
+#[test]
+fn a_function_writes_and_a_view_reads_the_tables_it_names() {
+    let output = tempfile::tempdir().unwrap();
+    let graph = graph_of_data_access(output.path());
+
+    assert_eq!(
+        data_edges(&graph, "symbol", "SAVE_ORDER"),
+        [
+            r#"writes table:CARTS extracted ["delete"]"#,
+            r#"writes table:ORDERS extracted ["create"]"#,
+            r#"writes table:STOCK extracted ["update"]"#,
+        ]
+    );
+    assert_eq!(
+        data_edges(&graph, "symbol", "OPEN_ORDERS"),
+        [
+            r#"reads table:CUSTOMERS extracted ["read"]"#,
+            r#"reads table:ORDERS extracted ["read"]"#,
+        ]
+    );
+    // The edge starts at the symbol, at the line of the access.
+    assert_eq!(
+        rows(
+            &graph,
+            "SELECT source.key || ' ' || edge.file || ':' || CAST(edge.line AS TEXT)
+             FROM edge JOIN node AS source ON source.id = edge.source
+             JOIN node AS target ON target.id = edge.target
+             WHERE edge.kind = 'writes' AND target.key = 'table:ORDERS'
+             AND source.kind = 'symbol'"
+        ),
+        ["sql/orders.sql#1:procedure:SAVE_ORDER sql/orders.sql:3"]
+    );
+}
+
+#[test]
+fn what_is_outside_any_function_and_what_is_built_at_run_time_start_at_the_file() {
+    let output = tempfile::tempdir().unwrap();
+    let graph = graph_of_data_access(output.path());
+
+    assert_eq!(
+        data_edges(&graph, "file", "sql/orders.sql"),
+        [
+            r#"accesses unresolved:sql/orders.sql:16 extracted ["unknown"]"#,
+            r#"reads table:HISTORY extracted ["read"]"#,
+            r#"writes table:STAGING extracted ["delete"]"#,
+        ]
+    );
+}
+
+#[test]
+fn an_edge_to_a_dataset_is_inferred_and_one_to_a_file_is_not() {
+    let output = tempfile::tempdir().unwrap();
+    let graph = graph_of_data_access(output.path());
+
+    assert_eq!(
+        data_edges(&graph, "symbol", "1000-OPEN"),
+        [
+            r#"reads dataset:PROD.CUSTOMER.MASTER inferred ["read"]"#,
+            r#"reads file:CUST-FILE extracted ["read"]"#,
+            r#"writes dataset:PROD.CUST.REPORT inferred ["create"]"#,
+            r#"writes dataset:PROD.CUSTOMER.MASTER inferred ["update"]"#,
+            r#"writes file:CUST-FILE extracted ["update"]"#,
+            r#"writes file:RPT-FILE extracted ["create"]"#,
+        ]
+    );
+    // A cursor followed makes its edge inferred as well.
+    assert_eq!(
+        data_edges(&graph, "symbol", "3000-SQL")
+            .into_iter()
+            .filter(|edge| edge.contains("table:ACCOUNTS"))
+            .collect::<Vec<_>>(),
+        [
+            r#"reads table:ACCOUNTS inferred ["read"]"#,
+            r#"writes table:ACCOUNTS extracted ["update"]"#,
+        ]
+    );
+}
+
+#[test]
+fn a_paragraph_that_reads_rewrites_and_deletes_a_file_has_one_edge_of_each_kind() {
+    let output = tempfile::tempdir().unwrap();
+    let graph = graph_of_data_access(output.path());
+
+    assert_eq!(
+        data_edges(&graph, "symbol", "2000-PROCESS")
+            .into_iter()
+            .filter(|edge| edge.contains("file:CUST-FILE"))
+            .collect::<Vec<_>>(),
+        [
+            r#"reads file:CUST-FILE extracted ["read"]"#,
+            r#"writes file:CUST-FILE extracted ["delete","update"]"#,
+        ]
+    );
+}
+
+#[test]
+fn the_graph_of_the_same_scan_is_byte_identical() {
+    let output = tempfile::tempdir().unwrap();
+    let first = output.path().join("first.db");
+    let second = output.path().join("second.db");
+    store::write(&data_access_scan(), &first).unwrap();
+    store::write(&data_access_scan(), &second).unwrap();
+    assert_eq!(
+        std::fs::read(first).unwrap(),
+        std::fs::read(second).unwrap()
+    );
+}

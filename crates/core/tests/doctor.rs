@@ -173,12 +173,16 @@ fn caches_outside_the_directory_are_named_with_their_presence() {
 #[test]
 fn what_the_scan_could_not_read_makes_the_analysis_incomplete() {
     let dir = tempfile::tempdir().unwrap();
-    write(dir.path(), "yarn.lock", "# yarn lockfile v1\n");
+    write(dir.path(), "pnpm-lock.yaml", "lockfileVersion: '6.0'\n");
 
     let diagnosis = diagnosis(dir.path(), &Caches::none());
 
     assert_eq!(diagnosis.warnings.len(), 1);
-    assert!(diagnosis.warnings[0].message.starts_with("yarn.lock: "));
+    assert!(
+        diagnosis.warnings[0]
+            .message
+            .starts_with("pnpm-lock.yaml: ")
+    );
     assert!(!diagnosis.is_complete());
 }
 

@@ -32,6 +32,8 @@ impl Language for Python {
             breaks: &["break_statement"],
             continues: &["continue_statement"],
             propagates: &[],
+            names: &["identifier", "attribute"],
+            assignments: &["assignment", "augmented_assignment"],
         };
         &CONTROLS
     }

@@ -82,6 +82,7 @@ fn scan_json_lists_files_and_dependencies() {
                 "imports": 0,
                 "calls": 0,
                 "entrypoints": 0,
+                "data_access": 0,
                 "external_calls": 0,
                 "external_calls_by_category": [],
                 "warnings": 0,
@@ -131,6 +132,7 @@ fn scan_json_lists_files_and_dependencies() {
             "imports": [],
             "calls": [],
             "entrypoints": [],
+            "data_access": [],
             "external_calls": [],
             "warnings": [],
         })
@@ -583,9 +585,9 @@ fn scan_summary_counts_symbols_and_external_calls_by_category() {
          Calls between functions: 0\n\
          Entrypoints: 0\n\
          External calls: 4 (1 calls with a destination not fully resolved)\n\
-         \x20 HTTP                           2 (2 calls, 0 imports, 0 in configuration)\n\
-         \x20 database                       1 (0 calls, 0 imports, 1 in configuration)\n\
-         \x20 mail                           1 (0 calls, 1 imports, 0 in configuration)\n\
+         \x20 HTTP                           2 (2 calls, 0 constructions, 0 imports, 0 in configuration)\n\
+         \x20 database                       1 (0 calls, 0 constructions, 0 imports, 1 in configuration)\n\
+         \x20 mail                           1 (0 calls, 0 constructions, 1 imports, 0 in configuration)\n\
          Warnings: 0\n"
     );
 }
@@ -3043,4 +3045,277 @@ fn k4_14_the_knowledge_base_is_exported_in_the_order_of_the_plan() {
             "billing [3]"
         ]
     );
+}
+
+/// A copy of the fixture of K5 in a temporary directory: a scan leaves a
+/// `.deepscannerr` in the directory, never in the fixture.
+fn data_access_copy() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    copy_tree(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/tests/fixtures/data_access"),
+        dir.path(),
+    );
+    dir
+}
+
+#[test]
+fn impact_with_a_resource_prints_who_writes_and_who_reads_it() {
+    let dir = data_access_copy();
+    let path = dir.path().to_str().unwrap();
+
+    let output = run(&[
+        "impact",
+        path,
+        "--resource",
+        "PROD.CUSTOMER.MASTER",
+        "--no-cache",
+    ]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let detail =
+        "file CUST-FILE is assigned to DD CUSTDD of step CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:3)";
+    assert_eq!(
+        stdout(&output),
+        format!(
+            "Writes: 3\n\
+             \x20 update CUSTUPD.1000-OPEN (batch/CUSTUPD.cbl:24)  OPEN I-O  [inferred]  {detail}\n\
+             \x20 update CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:28)  REWRITE  [inferred]  {detail}\n\
+             \x20 delete CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:29)  DELETE  [inferred]  {detail}\n\
+             Reads: 2\n\
+             \x20 read CUSTUPD.1000-OPEN (batch/CUSTUPD.cbl:23)  OPEN INPUT  [inferred]  {detail}\n\
+             \x20 read CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:26)  READ  [inferred]  {detail}\n\
+             Changed: 2\n\
+             \x20 CUSTUPD.1000-OPEN (batch/CUSTUPD.cbl:22)\n\
+             \x20 CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:25)\n\
+             Reached: 1 entrypoint, 2 functions in 2 files, 0 in tests\n\
+             Entrypoints:\n\
+             \x20 batch_job CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:2) -> CUSTUPD  1 call away\n\
+             Functions, by how many calls away:\n\
+             \x20 1 CUSTUPD (batch/CUSTUPD.cbl:2)  calls CUSTUPD.1000-OPEN at line 22\n\
+             \x20 2 the code outside any function (jobs/CUSTJOB.jcl)  calls CUSTUPD at line 2\n"
+        )
+    );
+
+    // A table has no DD: nothing is inferred.
+    let table = run(&["impact", path, "--resource", "orders", "--no-cache"]);
+    let text = stdout(&table);
+    assert!(text.starts_with("Writes: 1\n"), "{text}");
+    assert!(
+        text.contains("  create SAVE_ORDER (sql/orders.sql:3)  INSERT\n"),
+        "{text}"
+    );
+    assert!(!text.contains("[inferred]"), "{text}");
+    assert!(text.contains("Reads: 2\n"), "{text}");
+}
+
+#[test]
+fn impact_with_a_resource_gives_the_accesses_as_data() {
+    let dir = data_access_copy();
+    let path = dir.path().to_str().unwrap();
+
+    let output = run(&[
+        "impact",
+        path,
+        "--resource",
+        "orders",
+        "--format",
+        "json",
+        "--no-cache",
+    ]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let impact: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(impact["accesses"].as_array().unwrap().len(), 3);
+    assert_eq!(impact["accesses"][1]["function"], "SAVE_ORDER");
+    assert_eq!(impact["accesses"][1]["operation"], "create");
+    assert_eq!(impact["entrypoints"][0]["kind"], "stored_procedure");
+    assert!(!stdout(&output).contains("Fixture-Secret-1"));
+}
+
+#[test]
+fn impact_with_a_resource_refuses_what_does_not_fit_it() {
+    let dir = data_access_copy();
+    let path = dir.path().to_str().unwrap();
+
+    for other in [["--function", "y"], ["--file", "y"], ["--lines", "1-2"]] {
+        let mut args = vec!["impact", path, "--resource", "x"];
+        args.extend(other);
+        assert_eq!(run(&args).status.code(), Some(2), "{other:?}");
+    }
+    let unknown = run(&["impact", path, "--resource", "NOPE", "--no-cache"]);
+    assert_eq!(unknown.status.code(), Some(1));
+    let message = stderr(&unknown);
+    assert!(
+        message.contains("no access to a resource named \"NOPE\""),
+        "{message}"
+    );
+    assert!(message.contains("get_data_usage"), "{message}");
+    // A resource, a function or a file: one of them is needed.
+    assert_eq!(run(&["impact", path]).status.code(), Some(2));
+}
+
+#[test]
+fn the_readable_report_has_the_data_use_section() {
+    let dir = data_access_copy();
+    let path = dir.path().to_str().unwrap();
+
+    let output = run(&["report", path, "--format", "markdown", "--no-cache"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let text = stdout(&output);
+    assert!(text.contains("\n## Data use\n"), "{text}");
+    assert!(
+        text.contains(
+            "| `ORDERS` | table | SAVE\\_ORDER | CUSTUPD.3000-SQL, OPEN\\_ORDERS |  |  |"
+        )
+    );
+    assert!(text.contains("### Resources named at run time"));
+    assert!(!text.contains("Fixture-Secret-1"));
+
+    let json = run(&["scan", path, "--format", "json", "--no-cache"]);
+    let json: serde_json::Value = serde_json::from_str(&stdout(&json)).unwrap();
+    assert_eq!(json["summary"]["data_access"], 38);
+    assert_eq!(json["data_access"].as_array().unwrap().len(), 38);
+}
+
+// K6: the literals get_decisions hides.
+
+const HIDDEN_FILE: &str = ".deepscannerr/hidden-literals.json";
+
+#[test]
+fn literals_hide_keeps_a_glob_as_written_and_a_value_only_as_its_hash() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().to_str().unwrap();
+
+    let output = run(&["literals", "hide", path, "SECRETVALUE", "EU*"]);
+
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(!stdout(&output).contains("SECRETVALUE"));
+    assert!(!stderr(&output).contains("SECRETVALUE"));
+    assert!(
+        stdout(&output).starts_with("2 hidden"),
+        "{}",
+        stdout(&output)
+    );
+    let text = fs::read_to_string(dir.path().join(HIDDEN_FILE)).unwrap();
+    assert!(!text.contains("SECRETVALUE"));
+    let kept: serde_json::Value = serde_json::from_str(&text).unwrap();
+    // Globs come first, then hashes.
+    let hidden = kept["hidden"].as_array().unwrap();
+    assert_eq!(hidden.len(), 2);
+    assert_eq!(hidden[0], serde_json::json!({"glob": "EU*"}));
+    assert_eq!(hidden[1]["sha256"].as_str().unwrap().len(), 64);
+    assert!(text.ends_with('\n'));
+}
+
+#[test]
+fn literals_hide_run_twice_changes_nothing_and_says_so() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().to_str().unwrap();
+    run(&["literals", "hide", path, "SECRETVALUE", "EU*"]);
+    let file = dir.path().join(HIDDEN_FILE);
+    let first = fs::read(&file).unwrap();
+
+    let again = run(&["literals", "hide", path, "SECRETVALUE", "EU*"]);
+
+    assert_eq!(again.status.code(), Some(0));
+    assert!(stdout(&again).starts_with("0 hidden"), "{}", stdout(&again));
+    assert_eq!(fs::read(&file).unwrap(), first);
+}
+
+#[test]
+fn literals_show_takes_back_what_was_hidden_with_the_same_values() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().to_str().unwrap();
+    run(&["literals", "hide", path, "SECRETVALUE", "EU*", "OTHER"]);
+
+    let output = run(&["literals", "show", path, "SECRETVALUE", "EU*"]);
+
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(
+        stdout(&output).starts_with("2 shown again"),
+        "{}",
+        stdout(&output)
+    );
+    assert!(!stdout(&output).contains("SECRETVALUE"));
+    let kept: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(dir.path().join(HIDDEN_FILE)).unwrap()).unwrap();
+    assert_eq!(kept["hidden"].as_array().unwrap().len(), 1);
+    // A value that was never hidden changes nothing.
+    let none = run(&["literals", "show", path, "NEVER-HIDDEN"]);
+    assert!(
+        stdout(&none).starts_with("0 shown again"),
+        "{}",
+        stdout(&none)
+    );
+}
+
+#[test]
+fn literals_show_on_a_directory_without_the_file_creates_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().to_str().unwrap();
+
+    let output = run(&["literals", "show", path, "SECRETVALUE"]);
+
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(stdout(&output).starts_with("0 shown again"));
+    assert!(!dir.path().join(".deepscannerr").exists());
+}
+
+#[test]
+fn literals_refuse_what_is_not_a_directory_without_repeating_the_values() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("a.txt");
+    fs::write(&file, "x").unwrap();
+
+    let output = run(&["literals", "hide", file.to_str().unwrap(), "SECRETVALUE"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("not a directory"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(!stderr(&output).contains("SECRETVALUE"));
+    let missing = run(&["literals", "hide", "/no/such/directory/here", "SECRETVALUE"]);
+    assert_eq!(missing.status.code(), Some(1));
+}
+
+#[test]
+fn literals_refuse_a_file_that_is_not_one_of_hidden_literals_and_do_not_repeat_it() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::create_dir(dir.path().join(".deepscannerr")).unwrap();
+    fs::write(
+        dir.path().join(HIDDEN_FILE),
+        "{\"hidden\": [{\"glob\": \"SECRETSTRING\"}, oops]}",
+    )
+    .unwrap();
+
+    let output = run(&["literals", "hide", dir.path().to_str().unwrap(), "x"]);
+
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        !stderr(&output).contains("SECRETSTRING"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(!stdout(&output).contains("SECRETSTRING"));
+}
+
+#[test]
+fn the_report_does_not_change_when_literals_are_hidden() {
+    let dir = tempfile::tempdir().unwrap();
+    write_npm_project(dir.path());
+    fs::write(
+        dir.path().join("app.py"),
+        "def f(code):\n    if code == \"EUR\":\n        return 1\n",
+    )
+    .unwrap();
+    let path = dir.path().to_str().unwrap();
+    let without = run(&["report", path, "--format", "json"]);
+    assert_eq!(without.status.code(), Some(0), "{}", stderr(&without));
+
+    run(&["literals", "hide", path, "EUR", "E*"]);
+    assert!(dir.path().join(HIDDEN_FILE).exists());
+    let with = run(&["report", path, "--format", "json"]);
+
+    assert_eq!(with.status.code(), Some(0), "{}", stderr(&with));
+    assert_eq!(stdout(&with), stdout(&without));
 }

@@ -15,7 +15,7 @@ call = [
   { names = ["OPENQUERY", "DBLINK", "DBLINK_CONNECT", "DBLINK_EXEC", "DBLINK_CONNECT_U"], argument = 0 },
   { names = ["SP_ADDLINKEDSERVER", "SP_ADDLINKEDSRVLOGIN", "SP_SERVEROPTION"], keyword = ["@datasrc", "@server", "@rmtsrvname"], argument = 0 },
   { names = ["CREATE DATABASE LINK", "CREATE PUBLIC DATABASE LINK", "CREATE SHARED DATABASE LINK"], keyword = ["using"] },
-  { names = ["CREATE SERVER", "CREATE FOREIGN DATA WRAPPER", "CREATE USER MAPPING", "CREATE FOREIGN TABLE", "IMPORT FOREIGN SCHEMA", "CREATE SUBSCRIPTION", "CREATE PUBLICATION"], keyword = ["host", "connection", "dbname"] },
+  { names = ["CREATE SERVER", "CREATE FOREIGN DATA WRAPPER", "CREATE USER MAPPING", "CREATE FOREIGN TABLE", "IMPORT FOREIGN SCHEMA", "CREATE SUBSCRIPTION", "CREATE PUBLICATION"], keyword = ["host", "connection", "dbname"], require_keyword = true },
   { names = ["CREATE EXTERNAL DATA SOURCE", "CREATE EXTERNAL TABLE", "CREATE EXTERNAL FILE FORMAT", "CREATE DATABASE SCOPED CREDENTIAL", "CREATE CREDENTIAL"], keyword = ["location", "identity"] },
   { names = ["CREATE NICKNAME", "CATALOG TCPIP NODE"], argument = 0 },
 ]
@@ -39,7 +39,7 @@ category = "process"
 library = "operating system command from the database"
 call = [
   { names = ["XP_CMDSHELL", "SP_EXECUTE_EXTERNAL_SCRIPT", "DBMS_SCHEDULER.CREATE_JOB", "DBMS_SCHEDULER.CREATE_PROGRAM", "SYS_EXEC", "SYS_EVAL", "COPY_PROGRAM"], argument = 0, keyword = ["@script", "job_action", "program_action", "@command"] },
-  { names = ["CREATE ASSEMBLY", "CREATE EXTENSION", "CREATE LIBRARY", "CREATE OR REPLACE LIBRARY", "CREATE OR REPLACE AND COMPILE JAVA", "LOAD_EXTENSION", "LOAD_FILE", "XP_REGREAD", "XP_REGWRITE", "XP_DIRTREE", "XP_FILEEXIST", "XP_SUBDIRS"], keyword = ["from", "as"], argument = 0 },
+  { names = ["CREATE ASSEMBLY", "CREATE LIBRARY", "CREATE OR REPLACE LIBRARY", "CREATE OR REPLACE AND COMPILE JAVA", "LOAD_EXTENSION", "LOAD_FILE", "XP_REGREAD", "XP_REGWRITE", "XP_DIRTREE", "XP_FILEEXIST", "XP_SUBDIRS"], keyword = ["from", "as"], argument = 0 },
 ]
 
 [[rule]]

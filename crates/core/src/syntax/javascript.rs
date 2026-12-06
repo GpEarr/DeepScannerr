@@ -339,6 +339,8 @@ impl Language for JavaScript {
             breaks: &["break_statement"],
             continues: &["continue_statement"],
             propagates: &[],
+            names: &["identifier", "member_expression"],
+            assignments: &["assignment_expression", "augmented_assignment_expression"],
         };
         &CONTROLS
     }

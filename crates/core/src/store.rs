@@ -18,6 +18,7 @@
 //! | `external_call` | file, line, rule, symbol and destination | `category`, `library`, `rule`, `evidence`, `destination`, `destination_state`, `detail` |
 //! | `destination` | the destination, with secrets redacted | none                    |
 //! | `entrypoint` | file, line, kind and name           | `kind`, `name`, `marker`    |
+//! | `resource` | `kind:name`, or `unresolved:file:line` when the name is built at run time | `kind`, and `resolved: false` when unresolved |
 //!
 //! | Edge kind        | From → to           | Attributes                                   |
 //! |------------------|---------------------|----------------------------------------------|
@@ -33,6 +34,9 @@
 //! | `calls`          | symbol → symbol     | `certainty`; `resolved_by` when a compiler linked it |
 //! | `exposes`        | file → entrypoint   | none                                         |
 //! | `enters`         | entrypoint → symbol | none                                         |
+//! | `reads`          | symbol or file → resource | `operations`, `via`                    |
+//! | `writes`         | symbol or file → resource | `operations`, `via`                    |
+//! | `accesses`       | symbol or file → resource | `operations`, `via`                    |
 //!
 //! A `calls` edge goes from the function a call is written in to the
 //! function it reaches; from the file, for a call outside any function. It
@@ -41,6 +45,13 @@
 //! An `enters` edge goes from an entrypoint to the function that runs, when
 //! it is a function of the project. It is `inferred` when the function is
 //! in another file than the entrypoint: its name was followed there.
+//!
+//! A `reads`, `writes` or `accesses` edge goes from the function, procedure,
+//! paragraph or view the access is written in, or from the file when it is
+//! written outside any of them. There is one per file and kind, with every
+//! operation it does; `accesses` is for SQL built at run time, whose
+//! operation is not known. An edge is `inferred` when every access it stands
+//! for followed a cursor, a data item or the DD of a job.
 //!
 //! Nodes and edges read from a line of a file carry it in `line`. A node or
 //! an edge is `inferred` when a name or a value was followed to reach it
@@ -57,7 +68,7 @@
 //! specific to one project lives on the edges, whose `file` column names the
 //! manifest or lockfile the edge was read from.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 use std::fs;
 use std::io;
@@ -68,10 +79,12 @@ use serde_json::{Value, json};
 
 use crate::Scan;
 use crate::calls::{Certainty, Resolution};
+use crate::data::Operation;
 use crate::discovery::{Ecosystem, FileKind, Format};
 use crate::external::Origin;
 use crate::licenses::{License, LicenseSource};
 use crate::purl::{purl, purl_type};
+use crate::syntax::SymbolKind;
 
 /// Changes whenever tables, kinds or attributes change incompatibly.
 pub const SCHEMA_VERSION: u32 = 1;
@@ -309,6 +322,8 @@ fn add_code(scan: &Scan, graph: &mut Graph) {
 
     // The functions by file and line: what a call edge names them by.
     let mut functions: HashMap<(&str, u32), usize> = HashMap::new();
+    // The functions and views by file and line: what a data edge is written in.
+    let mut holders: HashMap<(&str, u32), usize> = HashMap::new();
     for symbol in &scan.symbols {
         let Some(file) = file_node(graph, &symbol.file) else {
             continue;
@@ -329,6 +344,11 @@ fn add_code(scan: &Scan, graph: &mut Graph) {
         );
         if symbol.kind.is_callable() {
             functions
+                .entry((symbol.file.as_str(), symbol.line))
+                .or_insert(node);
+        }
+        if symbol.kind.is_callable() || symbol.kind == SymbolKind::View {
+            holders
                 .entry((symbol.file.as_str(), symbol.line))
                 .or_insert(node);
         }
@@ -505,6 +525,62 @@ fn add_code(scan: &Scan, graph: &mut Graph) {
                 json!({"state": call.destination_state}),
             );
         }
+    }
+
+    // Grouped first, then written: one edge per file and kind, with every
+    // operation it does. The value is the first line, whether an access was
+    // extracted, the operations and the verb of the first access.
+    type Use = (u32, bool, BTreeSet<&'static str>, String);
+    let mut uses: BTreeMap<(&'static str, usize, usize, String), Use> = BTreeMap::new();
+    for access in &scan.data_access {
+        let source = access
+            .function_line
+            .and_then(|line| holders.get(&(access.file.as_str(), line)).copied())
+            .or_else(|| file_node(graph, &access.file));
+        let Some(source) = source else {
+            continue;
+        };
+        let target = match &access.resource {
+            Some(name) => graph.node(
+                "resource",
+                format!("{}:{name}", access.kind.name()),
+                name,
+                None,
+                json!({"kind": access.kind.name()}),
+            ),
+            None => graph.node_at(
+                "resource",
+                format!("unresolved:{}:{}", access.file, access.line),
+                "unresolved",
+                Some(&access.file),
+                Some(access.line),
+                EXTRACTED,
+                json!({"kind": access.kind.name(), "resolved": false}),
+            ),
+        };
+        let kind = match access.operation {
+            Operation::Read => "reads",
+            Operation::Create | Operation::Update | Operation::Delete => "writes",
+            Operation::Unknown => "accesses",
+        };
+        let entry = uses
+            .entry((kind, source, target, access.file.clone()))
+            .or_insert_with(|| (access.line, false, BTreeSet::new(), access.via.clone()));
+        entry.2.insert(access.operation.name());
+        if access.origin == Origin::Extracted {
+            entry.1 = true;
+        }
+    }
+    for ((kind, source, target, file), (line, extracted, operations, via)) in uses {
+        graph.edge_at(
+            kind,
+            source,
+            target,
+            &file,
+            Some(line),
+            if extracted { EXTRACTED } else { INFERRED },
+            json!({"operations": operations.into_iter().collect::<Vec<_>>(), "via": via}),
+        );
     }
 }
 

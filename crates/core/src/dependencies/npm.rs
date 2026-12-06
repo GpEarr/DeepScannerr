@@ -130,6 +130,60 @@ pub(super) fn lock_has_member(text: &str, directory: &str) -> bool {
         .is_some_and(|packages| packages.contains_key(directory))
 }
 
+/// The `workspaces` globs of a `package.json`: a list, or `{"packages": […]}`.
+pub(super) fn workspace_patterns(text: &str) -> Vec<String> {
+    let Ok(manifest) = serde_json::from_str::<Value>(text) else {
+        return Vec::new();
+    };
+    let workspaces = manifest.get("workspaces");
+    let list = workspaces
+        .and_then(Value::as_array)
+        .or_else(|| workspaces?.get("packages")?.as_array());
+    list.into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(|pattern| {
+            pattern
+                .trim_start_matches("./")
+                .trim_end_matches('/')
+                .to_string()
+        })
+        .collect()
+}
+
+/// Matches a relative directory against a workspace glob, where `*` stands
+/// for one path segment (or part of one) and `**` for any number of them.
+pub(super) fn glob_matches(pattern: &str, path: &str) -> bool {
+    fn segments(pattern: &[&str], path: &[&str]) -> bool {
+        match (pattern.first(), path.first()) {
+            (None, None) => true,
+            (Some(&"**"), _) => {
+                segments(&pattern[1..], path) || (!path.is_empty() && segments(pattern, &path[1..]))
+            }
+            (Some(part), Some(segment)) => {
+                segment_matches(part, segment) && segments(&pattern[1..], &path[1..])
+            }
+            _ => false,
+        }
+    }
+    fn segment_matches(pattern: &str, segment: &str) -> bool {
+        match pattern.split_once('*') {
+            None => pattern == segment,
+            Some((prefix, rest)) => {
+                segment.starts_with(prefix)
+                    && (0..=segment.len() - prefix.len())
+                        .any(|skip| segment_matches(rest, &segment[prefix.len() + skip..]))
+            }
+        }
+    }
+    if pattern.starts_with('!') {
+        return false;
+    }
+    let pattern = pattern.split('/').collect::<Vec<_>>();
+    let path = path.split('/').collect::<Vec<_>>();
+    segments(&pattern, &path)
+}
+
 pub(super) fn from_manifest(text: &str) -> Result<Parsed, String> {
     let manifest: Value = serde_json::from_str(text).map_err(first_line)?;
     let mut found: BTreeMap<&str, &str> = BTreeMap::new();

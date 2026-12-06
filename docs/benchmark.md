@@ -29,10 +29,127 @@ Lo script usa solo la libreria standard di Python e la build di release; lavora 
 | Connessioni in uscita durante l'analisi | 0 | Scansione e report eseguiti con ogni operazione di rete negata dal sistema: stesso risultato, byte per byte, che con la rete | Raggiunto |
 | Determinismo | 100% identico | Scansione in JSON e i cinque file del report, due esecuzioni: identici | Raggiunto |
 | Formati coperti | 10 su 10 | 10 su 10, nessun file non analizzato | Raggiunto |
-| Chiamate esterne trovate | ≥ 90% | 153 su 169 (90,5%) localizzate sulla riga; altre 10 con la libreria segnalata per il file ma la chiamata non localizzata (96,4% in tutto) | Raggiunto, di poco |
-| Chiamate esterne segnalate a torto | ≤ 10% | 0 su 174 segnalazioni, sui file con chiamate inserite apposta | Raggiunto su questo insieme; manca il campione manuale di 200 voci su codice reale |
+| Chiamate esterne trovate | ≥ 90% | 154 su 170 (90,6%) localizzate sulla riga; altre 10 con la libreria segnalata per il file ma la chiamata non localizzata (96,5% in tutto) | Raggiunto, di poco |
+| Chiamate esterne segnalate a torto | ≤ 10% | 0 su 177 segnalazioni sui file con chiamate inserite apposta; nel campione manuale su codice reale **50 su 200 (25,0%)** dopo BUG3, 33 su 170 (19,4%) senza le costruzioni; 77 su 200 (38,5%) alla prima misura (vedi sotto) | Non raggiunto su codice reale |
+| Completezza delle dipendenze rispetto a syft | ≥ 98% di quelle nei lockfile | 23.515 su 23.516 (100%), dopo BUG2; alla prima misura 37,9%, perché `yarn.lock` e `pnpm-lock.yaml` non erano letti (vedi sotto) | Raggiunto |
+| Token per domanda di audit | ≥ 10 volte meno | 1,7 volte meno token letti per la prima volta (4.604 contro 7.700); in totale, contando la cache, il 3% in più; costo il 43% in meno (vedi sotto) | Non raggiunto |
 | Velocità di scansione | < 5 minuti e < 5 secondi | 1.028.766 righe in 2.573 file: prima scansione 1,5 s; dopo la modifica di 10 file 0,9 s (con grafo delle chiamate, entrypoint e flussi; con il solo grafo erano 1,0 s e 0,6 s, senza 0,7 s e 0,3 s) | Raggiunto |
 | Dimensione delle risposte MCP | ≤ 2.000 token | Risposta più grande 6.162 byte: tra 1.540 e 2.050 token stimati | Raggiunto secondo la stima; non misurato con un tokenizzatore |
+
+## Misure su repository reali
+
+Misurate il 5 dicembre 2026, con la build di release dopo il commit `a90145d`, sui 33 repository del confronto con Graphify e CodeGraph, ai commit elencati in [comparison.md](comparison.md) (`repos.tsv` nella cartella del benchmark). Ogni strumento gira dentro `sandbox-exec` con la rete negata.
+
+### Dipendenze rispetto a syft
+
+```bash
+python3 -I benchmarks/syft_compare.py ~/.cache/deepscannerr-bench run
+```
+
+```bash
+python3 -I benchmarks/syft_compare.py ~/.cache/deepscannerr-bench table
+```
+
+syft 1.57.2 (`syft scan dir:<repo> -o syft-json`, con le dipendenze di sviluppo npm incluse) fa da riferimento; DeepScannerr gira con `scan --format json --no-graph`. Un pacchetto di syft è trovato quando DeepScannerr riporta lo stesso ecosistema, nome e versione. Sono esclusi da entrambe le parti i pacchetti del repository stesso (membri di un workspace, riferimenti a progetti, moduli locali), le GitHub Actions, i binari e gli archivi.
+
+| Ecosistema | Pacchetti nei lockfile (syft) | Trovati, prima misura | Trovati, dopo BUG2 |
+|---|---:|---:|---:|
+| Cargo | 1.735 | 100% | 100% |
+| Go | 1.400 | 100% | 100% |
+| npm, `package-lock.json` | 5.159 | 100% | 100% |
+| npm, `yarn.lock` | 7.889 | 0% | 100% (7.888) |
+| npm, `pnpm-lock.yaml` | 6.705 | 0% | 100% |
+| NuGet | 376 | 100% | 100% |
+| PyPI | 252 | 100% | 100% |
+| **Tutti** | **23.516** | **37,9%** | **100% (23.515)** |
+
+Alla prima misura tutte le 14.594 mancate venivano da `yarn.lock` e `pnpm-lock.yaml`, che DeepScannerr non leggeva ancora, contrariamente alla sezione 4 della spec (BUG2). I repository colpiti erano react, webpack, vuejs/core, excalidraw e la parte npm di tauri e grafana. Ora sono letti `yarn.lock` di yarn 1 e di yarn 2 o successivo e `pnpm-lock.yaml` della versione 9, anche con più documenti YAML. L'unica differenza rimasta è un errore di syft: per `@unicode/unicode-8.0.0` riporta la versione `8.0.0-2.1.0`, presa dal nome, mentre il lockfile dice `2.1.0`, come DeepScannerr. Senza lockfile syft legge solo i `pom.xml` e i requirement Python: 131 pacchetti dichiarati, tutti trovati per nome.
+
+### Token per domanda di audit
+
+```bash
+python3 -I benchmarks/audit_bench.py ~/.cache/deepscannerr-bench/audit questions
+```
+
+```bash
+python3 -I benchmarks/audit_bench.py ~/.cache/deepscannerr-bench/audit run
+```
+
+```bash
+python3 -I benchmarks/audit_bench.py ~/.cache/deepscannerr-bench/audit table
+```
+
+Servono Python 3.11 o successivo e il comando `claude`. Trenta domande fisse, tre per ciascun lockfile di dieci repository (ripgrep, alacritty, tauri, nest, ollama, winutil, fastapi, flask, terraform, gin):
+- quanti pacchetti di terzi blocca;
+- quale versione di un pacchetto blocca;
+- quali dipendenze dirette portano dentro un pacchetto. Per `go.mod`, che non registra il grafo, la terza domanda chiede invece quanti requisiti sono indiretti.
+
+Le risposte attese sono lette dai lockfile dallo script stesso, con parser propri e non con DeepScannerr. Coincidono con ciò che DeepScannerr riporta in tutti gli otto casi in cui si possono confrontare. Ogni domanda è posta una volta a `claude -p` con il modello claude-sonnet-5-5, con gli strumenti Read, Grep e Glob, una volta da solo e una volta con il server MCP di DeepScannerr, come in [mcp-benchmark.md](mcp-benchmark.md). Costo dell'intera misura: circa 2 USD.
+
+| Domande | Impostazione | Punteggio | Token in media | Non dalla cache | Costo medio (USD) | Turni | Chiamate MCP |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Conteggi (12) | solo grep | 92% | 49.631 | 11.640 | 0,064 | 4,7 | 0 |
+| Conteggi (12) | + DeepScannerr | 100% | 42.599 | 6.477 | 0,033 | 3,1 | 0,6 |
+| Versione (10) | solo grep | 100% | 12.853 | 1.830 | 0,010 | 2,0 | 0 |
+| Versione (10) | + DeepScannerr | 100% | 29.690 | 3.124 | 0,017 | 2,0 | 0 |
+| Chi la porta dentro (8) | solo grep | 100% | 47.844 | 9.128 | 0,049 | 6,5 | 0 |
+| Chi la porta dentro (8) | + DeepScannerr | 100% | 41.870 | 3.644 | 0,021 | 2,9 | 1,4 |
+| **Tutte (30)** | solo grep | 97% | 36.895 | 7.700 | 0,042 | 4,3 | 0 |
+| **Tutte (30)** | + DeepScannerr | 100% | 38.102 | 4.604 | 0,024 | 2,7 | 0,6 |
+
+Con DeepScannerr l'agente legge 1,7 volte meno token nuovi e spende il 43% in meno, con le risposte tutte giuste contro il 97%. Il target di 10 volte non è raggiunto:
+- **Domande puntuali.** Per la versione di un pacchetto basta un Grep su una riga: le definizioni degli strumenti MCP costano più di quanto fanno risparmiare (0,9 volte).
+- **Domande sull'intero lockfile.** Il risparmio arriva da 4 a 9 volte: il conteggio di nest (1.419 pacchetti, 8,8 volte), chi porta dentro `html-void-elements` in winutil (8,5 volte), il grafo di alacritty (6,7 volte).
+- **Il confronto con Graphify.** Le «70 volte meno» che Graphify dichiara sono rispetto alla lettura dei file interi, non rispetto a un agente che usa Grep. Contro la lettura dei file interi il confronto sarebbe più favorevole, ma non è quello misurato qui.
+
+Una risposta di grep è sbagliata: il conteggio di ollama, 877 invece di 875. Due risposte di versione con una nota in coda («v1.1.0 (indirect)») sono contate giuste: conta solo la prima parola.
+
+### Chiamate esterne segnalate a torto
+
+```bash
+python3 -I benchmarks/external_sample.py ~/.cache/deepscannerr-bench draw 2
+```
+
+```bash
+python3 -I benchmarks/external_sample.py ~/.cache/deepscannerr-bench table 2
+```
+
+Due giri, ciascuno con il proprio seme: il primo prima delle correzioni di BUG3, il secondo dopo. I giudizi sono in `benchmarks/external_verdicts-1.json` e `benchmarks/external_verdicts-2.json`.
+
+**Primo giro.** Le scansioni dei 33 repository riportano 15.849 voci. Ne sono state estratte 200 a caso, con un seme fisso, tutte insieme, così che ogni voce avesse la stessa probabilità. Ogni voce è stata giudicata a mano leggendo le righe intorno (`show`). Una voce è giusta quando quella riga comunica con qualcosa fuori dal processo, o configura una destinazione che un programma o una pipeline usa, nella categoria indicata. Creare un client o una connessione conta come giusto; un client che non esce dal processo (server di test in memoria, trasporto finto) no. Un import afferma solo che il file importa una libreria che comunica: è giusto quando la libreria lo è (Entity Framework, Stripe, gRPC, anche in un file di migrazione o di test), sbagliato quando ciò che è importato non comunica (un tipo valore, un doppio per i test, un pacchetto di soli tipi). Una costruzione è giusta quando ciò che è costruito è poi usato verso una destinazione fuori dal processo.
+
+**Risultato: 77 voci sbagliate su 200 (38,5%)**, contro un target del 10%. Per tipo di prova: chiamate 32 su 99, configurazioni 34 su 53, import 11 su 48.
+
+| Causa | Voci | Esempi |
+|---|---:|---|
+| URL in file di dati o di documentazione, letti come destinazioni | 34 | avatar e profili GitHub nei YAML della documentazione di FastAPI (22); link nelle `description` degli schemi JSON di Tauri (7); link nei modelli di issue (3) |
+| Richieste che restano nel processo, doppi di test | 12 | `http.NewRequest` servita con `ServeHTTP` nei test Go; client di `WebApplicationFactory`; `http.Client` con trasporto finto; stub di Mockito |
+| Tipi che rappresentano un indirizzo, senza comunicare | 12 | `new URI(...)`, `import java.net.URL`, `InetAddress`, `IPAddress.Parse`, `SqlConnectionStringBuilder` |
+| Regole PowerShell | 13 | `using System.Management.Automation` contato come esecuzione di processi (6); `Get-Process` e `Get-Service` come RPC; `Invoke-Expression` e `Add-Type` come processi; `gh auth token` |
+| Regole SQL | 6 | `CREATE EXTENSION` come comando del sistema operativo; tabelle `file_fdw`, che leggono un file locale; `ALTER FUNCTION dblink_connect_u` |
+
+**Correzioni (BUG3).** Un URL web in un file di configurazione è una destinazione solo sotto una chiave che la nomina (`url`, `endpoint`, `host`, `registry`, `apiUrl`…, anche nei genitori in YAML e JSON), in un comando o in un `.env`; mai sotto `description`, `$id`, `avatarUrl`, `html_url`, `thumb_url`, `homepage`, né nelle cartelle `doc`/`docs`, nei modelli di issue e negli schemi JSON. Le richieste e gli indirizzi costruiti senza essere inviati (`http.NewRequest`, `URI.create`, `IPAddress.Parse`, `SqlConnectionStringBuilder`, `http.Client{}`) hanno la prova `construction`. L'import di un tipo valore (`java.net.URI`, `URL`, `InetAddress`) e i moduli `fake` e `testing` non sono più prova. PowerShell: `System.Management.Automation` importato non è prova; `Get-Process`, `Get-Service` e gli altri comandi WMI e CIM contano solo con `-ComputerName` o `-CimSession`; `Invoke-Expression`, `iex` e `Add-Type` non sono processi; `gh auth` non è una destinazione. SQL: `CREATE EXTENSION` non è un comando del sistema operativo; `ALTER`/`CREATE`/`DROP FUNCTION dblink_*` dichiara e non chiama; `CREATE SERVER`, `CREATE FOREIGN TABLE`, `IMPORT FOREIGN SCHEMA`, `CREATE SUBSCRIPTION` e simili contano solo con un host, una connessione o un database scritti.
+
+```bash
+python3 -I benchmarks/external_sample.py ~/.cache/deepscannerr-bench dropped 1 2
+```
+
+**Che cosa le correzioni tolgono.** Rispetto al primo giro non sono più riportate 4.654 voci (2.640 URL in configurazione, 565 SQL remoti, 476 import di `System.Management.Automation`, 285 processi e 269 RPC di PowerShell, 215 processi SQL, 183 import di tipi valore Java, 19 moduli `fake`, 2 `gh auth`). Su 50 estratte a caso 48 erano davvero sbagliate. Le 2 giuste perse sono una `CREATE FOREIGN TABLE` e una `IMPORT FOREIGN SCHEMA` su un server `postgres_fdw` definito in un'altra istruzione: quel server resta riportato dove scrive host o database. Giudizi in `benchmarks/external_verdicts-dropped-2.json` (`right` vero vuol dire una voce giusta persa).
+
+**Secondo giro.** Le scansioni riportano 11.201 voci (−29%). Estratte 200 con un altro seme e giudicate con lo stesso criterio. **Risultato: 50 voci sbagliate su 200 (25,0%).** Per tipo di prova: chiamate 23 su 96, costruzioni 17 su 30, import 5 su 50, configurazioni 5 su 24. Senza le costruzioni, che i filtri possono escludere: 33 su 170 (19,4%).
+
+| Causa | Voci | Esempi |
+|---|---:|---|
+| Richieste e connessioni che restano nel processo, doppi di test | 27 | `http.NewRequest` servita con un recorder (9); client di `WebApplicationFactory` (6); stub di Mockito (5); database in memoria, SQLite, H2, HSQL (5); trasporti finti (2) |
+| Valori che non sono destinazioni | 6 | `new URI` di un percorso; `new URL("file:///...")`; `InetSocketAddress(0)` su cui un server ascolta; `InetAddress.getByName("0.0.0.0")` |
+| PowerShell | 7 | `PowerShell.Create` e `AddCommand` contati come processi (3); `Restart-Computer` e `New-PSDrive` in locale (3); una chiamata che fallisce prima di partire |
+| Configurazione | 5 | un link nel testo di una release e uno stampato con `echo` (in un blocco di comandi); `VIRTUAL_HOST`, `applicationUrl` e `GF_SERVER_ROOT_URL`, che dicono dove il servizio stesso risponde |
+| Import | 4 | `import static java.lang.System.arraycopy` contato come esecuzione di processi (2); tipi di `client-go`; un `import type` |
+| Altro | 1 | `loadSync` di gRPC legge un file `.proto` |
+
+Più della metà degli errori rimasti sono codice di test che parla con sé stesso: distinguere un server in memoria da uno vero richiede di seguire da dove viene il client, cosa che il livello sintattico non fa.
+
+Le chiamate inserite apposta in `benchmarks/planted` (0 errori su 177) non rappresentano il codice reale: lì non ci sono file di dati, test o tipi usati come valori. Dopo BUG3 contengono anche righe trappola per ogni correzione (`Get-Process` locale, `Add-Type`, `gh auth token`, `ALTER FUNCTION dblink_connect_u`, una tabella `file_fdw`, un client `fake` di Kubernetes, avatar e homepage in un YAML).
 
 ## Come è stata fatta ogni misura
 
@@ -40,7 +157,7 @@ Lo script usa solo la libreria standard di Python e la build di release; lavora 
 
 **Determinismo.** Due esecuzioni di `scan --format json` e di `report --output-dir` sugli stessi file, confronto degli hash. `run.json` è escluso perché contiene per scelta l'ora dell'esecuzione.
 
-**Chiamate esterne.** La cartella `benchmarks/planted` contiene dodici file, uno o più per ciascuno dei dieci formati, con 169 chiamate verso l'esterno scritte come le scriverebbe uno sviluppatore, per le librerie a catalogo. Ogni riga che comunica con l'esterno è marcata `EXPECT <categoria>`; le righe che preparano o usano una connessione già contata (un client costruito, una query su una connessione aperta) sono marcate `ALLOW`: una segnalazione lì non è né richiesta né sbagliata. Una segnalazione su una riga senza marca conta come errata; ogni file contiene anche righe che somigliano a una chiamata e non lo sono. Il test `planted` fallisce se la quota trovata scende sotto il 90% o le segnalazioni errate superano il 10%.
+**Chiamate esterne.** La cartella `benchmarks/planted` contiene tredici file, uno o più per ciascuno dei dieci formati e un file di configurazione, con 170 chiamate verso l'esterno scritte come le scriverebbe uno sviluppatore, per le librerie a catalogo. Ogni riga che comunica con l'esterno è marcata `EXPECT <categoria>`; le righe che preparano o usano una connessione già contata (un client costruito, una query su una connessione aperta) sono marcate `ALLOW`: una segnalazione lì non è né richiesta né sbagliata. Una segnalazione su una riga senza marca conta come errata; ogni file contiene anche righe che somigliano a una chiamata e non lo sono. Il test `planted` fallisce se la quota trovata scende sotto il 90% o le segnalazioni errate superano il 10%.
 
 Avvertenze su questa misura:
 
@@ -132,6 +249,28 @@ Che cosa è emerso e resta così:
 - Un solo programma risulta non eseguito da nulla (`CBTRN01C`), ed è vero: nessun job del repository lo esegue.
 - Le mappe BMS, i PSB e i DBD di IMS, le DDL e le schede di controllo non sono letti.
 
+## Uso dei dati (K5)
+
+Misura del 5 dicembre 2026 contro un conteggio indipendente: uno script scritto dal COBOL, senza leggere il codice del parser, conta ogni accesso ai dati dei sorgenti (`OPEN` operando per operando, `READ`, `WRITE` e `REWRITE` portati al file attraverso `FD`, `DELETE`, le `EXEC SQL` tabella per tabella, i `FETCH` con le tabelle del cursore, i comandi CICS su file) e lo confronta con `data_access` della scansione, per file, riga e operazione. I collegamenti ai dataset dei job (K5.3) non sono contati. Repository: CardDemo (`59cc6c2`), `openmainframeproject/cobol-programming-course` (`780b1c9`), `azac/cobol-on-wheelchair` (`9eac2bc`), `IonicaBizau/node-cobol` (`89a041b`).
+
+| Repository | Conteggio indipendente | Trovati dallo scanner | Recall |
+|---|---|---|---|
+| CardDemo | 276 | 275 | 99,6% |
+| cobol-programming-course | 179 | 179 | 100% |
+| cobol-on-wheelchair | 3 | 3 | 100% |
+| node-cobol | 3 | 3 | 100% |
+| **Totale** | **461** | **460** | **99,8%** (target ≥ 95%) |
+
+- L'unico mancante è `SELECT 1 INTO :X FROM SYSIBM.SYSDUMMY1` in un copybook di CardDemo: la tabella fittizia di Db2 è esclusa apposta, come `DUAL` di Oracle, perché non contiene dati.
+- Nessun accesso in più: ogni riga dello scanner ha un elemento nel conteggio.
+- Il nome della risorsa coincide in 460 casi su 460. In 52 comandi CICS il file è un campo (`FILE(LIT-ACCTFILENAME)`): lo scanner dà il valore del campo (`ACCTDAT`), con origine inferita, e lo script, dopo la stessa risoluzione, è d'accordo.
+- Sei `WRITE` restano senza risorsa, sia per lo scanner sia per lo script: cinque in `CBIMPORT.cbl`, dove il record di ogni `FD` è in un `COPY`, e una in un esercizio del corso che scrive un record che non esiste.
+- Una `EXEC SQL` o `EXEC CICS` su più righe è alla riga di `EXEC`.
+- CardDemo dà anche 176 collegamenti a dataset (K5.3), su 28 DSN; i due controllati a mano sono giusti. Il corso scrive i DSN con `&SYSUID..`, un nome simbolico, e non ne dà.
+- Scansione senza cache: 0,05 s per CardDemo, 0,04 s per gli altri.
+
+Lo script e i risultati non sono nel repository: la misura si ripete con `deepscannerr scan --format json` sulle stesse revisioni e un conteggio scritto di nuovo, che resta così indipendente.
+
 ## Chiamate non trovate
 
 Le 16 chiamate non localizzate, per causa:
@@ -151,9 +290,6 @@ Queste misure richiedono di scaricare strumenti o repository, quindi una decisio
 
 | Metrica | Cosa serve |
 |---|---|
-| Completezza delle dipendenze rispetto a syft | syft, e l'insieme di repository open source a commit bloccato (almeno due per linguaggio) |
-| Accuratezza delle licenze rispetto a ScanCode; licenze sconosciute a torto | ScanCode Toolkit, lo stesso insieme di repository e le cache dei pacchetti popolate |
-| Chiamate esterne segnalate a torto, campione di 200 voci | Lo stesso insieme di repository e una verifica manuale |
-| Token per domanda di audit | 30 domande fisse e un modello linguistico con cui eseguirle |
+| Accuratezza delle licenze rispetto a ScanCode; licenze sconosciute a torto | ScanCode Toolkit e le cache dei pacchetti popolate per i repository del confronto |
 
 Il confronto con Graphify e CodeGraph sul grafo del codice (velocità, memoria, determinismo, esecuzione senza rete, archi di chiamata rispetto al compilatore) è stato misurato sui tre repository con più stelle di ogni linguaggio: risultati e metodo in [comparison.md](comparison.md), in inglese. Le altre attese della colonna Graphify nella spec restano attese, non misure.

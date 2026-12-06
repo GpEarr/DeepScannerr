@@ -452,11 +452,156 @@ fn dotnet_settings(text: &str, settings: &mut Vec<Setting>) {
     }
 }
 
+/// True for the files that describe or document rather than configure: the
+/// documentation folders, issue templates and JSON schemas.
+fn is_documentation(lowered: &str) -> bool {
+    let name = lowered.rsplit('/').next().unwrap_or(lowered);
+    lowered.contains(".github/issue_template/")
+        || name.ends_with("schema.json")
+        || lowered
+            .split('/')
+            .rev()
+            .skip(1)
+            .any(|folder| matches!(folder, "doc" | "docs" | "documentation"))
+}
+
+/// True for the files of environment variables, whose values are settings
+/// whatever their names.
+fn is_environment(lowered: &str) -> bool {
+    let name = lowered.rsplit('/').next().unwrap_or(lowered);
+    name == ".env" || name.starts_with(".env.") || name.ends_with(".env")
+}
+
+/// The words of a key, split where `.`, `_`, `-`, `$` or a capital letter
+/// separates them: `baseServiceUri` gives `base`, `service`, `uri`.
+fn words(key: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut word = String::new();
+    let mut previous_lower = false;
+    for character in key.chars() {
+        if !character.is_ascii_alphanumeric() {
+            words.extend((!word.is_empty()).then(|| std::mem::take(&mut word)));
+            previous_lower = false;
+            continue;
+        }
+        if character.is_ascii_uppercase() && previous_lower {
+            words.push(std::mem::take(&mut word));
+        }
+        previous_lower = character.is_ascii_lowercase() || character.is_ascii_digit();
+        word.push(character.to_ascii_lowercase());
+    }
+    words.extend((!word.is_empty()).then_some(word));
+    words
+}
+
+/// True when the full name of a key says that its web address is a place
+/// the program connects to: a URL, an endpoint, a registry, a command line.
+/// A line that sets no key is a line of a script or of a list.
+fn is_destination_context(context: &str) -> bool {
+    const DESTINATIONS: [&str; 33] = [
+        "url",
+        "urls",
+        "uri",
+        "uris",
+        "endpoint",
+        "endpoints",
+        "host",
+        "hosts",
+        "hostname",
+        "server",
+        "servers",
+        "base",
+        "api",
+        "registry",
+        "registries",
+        "mirror",
+        "mirrors",
+        "proxy",
+        "broker",
+        "brokers",
+        "address",
+        "addr",
+        "dsn",
+        "origin",
+        "remote",
+        "upstream",
+        "webhook",
+        "hook",
+        "gateway",
+        "connection",
+        "source",
+        "sources",
+        "feed",
+    ];
+    const COMMANDS: [&str; 13] = [
+        "run",
+        "script",
+        "scripts",
+        "command",
+        "commands",
+        "cmd",
+        "args",
+        "entrypoint",
+        "pwsh",
+        "powershell",
+        "bash",
+        "shell",
+        "inline",
+    ];
+    // What a link for people is called: it is never a destination.
+    const LINKS: [&str; 27] = [
+        "description",
+        "title",
+        "summary",
+        "about",
+        "help",
+        "doc",
+        "docs",
+        "documentation",
+        "homepage",
+        "website",
+        "avatar",
+        "html",
+        "thumb",
+        "thumbnail",
+        "image",
+        "img",
+        "icon",
+        "logo",
+        "picture",
+        "photo",
+        "license",
+        "licence",
+        "author",
+        "contact",
+        "funding",
+        "sponsor",
+        "profile",
+    ];
+    if context.is_empty() {
+        return true;
+    }
+    let last = context.rsplit('.').next().unwrap_or(context);
+    if matches!(last, "$id" | "$ref")
+        || words(last)
+            .iter()
+            .any(|word| LINKS.contains(&word.as_str()))
+    {
+        return false;
+    }
+    words(context)
+        .iter()
+        .any(|word| DESTINATIONS.contains(&word.as_str()) || COMMANDS.contains(&word.as_str()))
+}
+
 /// Reads the destinations and the settings of one configuration file.
 pub(crate) fn read(path: &str, text: &str) -> Read {
     let lowered = path.to_ascii_lowercase();
-    let nested = lowered.ends_with(".yml") || lowered.ends_with(".yaml");
-    // The keys a YAML line is nested under, each with its indentation.
+    let yaml = lowered.ends_with(".yml") || lowered.ends_with(".yaml");
+    let json = lowered.ends_with(".json");
+    let documentation = is_documentation(&lowered);
+    let environment = is_environment(&lowered);
+    // The keys a YAML or JSON line is nested under, each with its indentation.
     let mut parents: Vec<(usize, String)> = Vec::new();
     let mut read = Read::default();
     for (position, line) in text.lines().enumerate() {
@@ -465,14 +610,22 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
         }
         let line_number = line_number(position);
         let mut set = pair(line);
-        if nested && let Some((key, value)) = &mut set {
-            let indent = line.len() - line.trim_start().len();
-            parents.retain(|(depth, _)| *depth < indent);
-            let own = key.clone();
-            let path = parents.iter().map(|(_, parent)| parent.as_str());
-            *key = path.chain([own.as_str()]).collect::<Vec<_>>().join(".");
-            if value.is_empty() {
-                parents.push((indent, own));
+        // The full name of the key, to tell a destination from a link.
+        let mut context = String::new();
+        if let Some((key, value)) = &mut set {
+            context.clone_from(key);
+            if yaml || json {
+                let indent = line.len() - line.trim_start().len();
+                parents.retain(|(depth, _)| *depth < indent);
+                let own = key.clone();
+                let path = parents.iter().map(|(_, parent)| parent.as_str());
+                context = path.chain([own.as_str()]).collect::<Vec<_>>().join(".");
+                if yaml {
+                    key.clone_from(&context);
+                }
+                if value.is_empty() || (json && matches!(*value, "{" | "[")) {
+                    parents.push((indent, own));
+                }
             }
         }
         let key = set
@@ -484,6 +637,15 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
             continue;
         }
         let mut add = |category: Category, shape: &'static str, value: &str, partial: bool| {
+            // A web address is often a link for people to follow: it is a
+            // destination only under a key or in a command that says so.
+            let link = category == Category::Http
+                && shape == "url"
+                && !environment
+                && !is_destination_context(&context);
+            if documentation || link {
+                return;
+            }
             read.found.push(Found {
                 line: line_number,
                 category,

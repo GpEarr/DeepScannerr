@@ -41,6 +41,8 @@ pub struct CategoryCounts {
     pub category: Category,
     pub total: usize,
     pub calls: usize,
+    /// Requests, addresses and connection strings built, not sent there.
+    pub constructions: usize,
     pub imports: usize,
     pub configuration: usize,
     /// Calls whose destination is computed at run time, wholly or in part.
@@ -72,6 +74,8 @@ pub struct Summary {
     pub calls_from_compiler: Option<usize>,
     /// Places where the program is entered from outside.
     pub entrypoints: usize,
+    /// Reads and writes of tables, files and datasets (K5).
+    pub data_access: usize,
     pub external_calls: usize,
     /// Only the categories with at least one entry.
     pub external_calls_by_category: Vec<CategoryCounts>,
@@ -133,15 +137,17 @@ fn category_counts(calls: &[ExternalCall]) -> Vec<CategoryCounts> {
                     .filter(|call| call.category == category && call.evidence == evidence)
                     .count()
             };
-            let (called, imported, configured) = (
+            let (called, built, imported, configured) = (
                 of(Evidence::Call),
+                of(Evidence::Construction),
                 of(Evidence::Import),
                 of(Evidence::Configuration),
             );
             CategoryCounts {
                 category,
-                total: called + imported + configured,
+                total: called + built + imported + configured,
                 calls: called,
+                constructions: built,
                 imports: imported,
                 configuration: configured,
                 calls_not_fully_resolved: calls
@@ -184,6 +190,7 @@ pub fn summary(scan: &Scan) -> Summary {
         calls: scan.calls.len(),
         calls_from_compiler: scan.precise.as_ref().map(|run| run.edges),
         entrypoints: scan.entrypoints.len(),
+        data_access: scan.data_access.len(),
         external_calls: scan.external_calls.len(),
         external_calls_by_category: category_counts(&scan.external_calls),
         warnings: scan.warnings.len(),

@@ -6,7 +6,7 @@
 //! bounded number of bytes, and says how to ask for the next one.
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 
 use crate::Scan;
 use crate::calls::{CallEdge, Certainty};
+use crate::data::{self, DataAccess, Operation, ResourceKind};
 use crate::dependencies::Relation;
 use crate::discovery::{BinaryKind, Ecosystem, FileKind};
 use crate::entrypoints::EntrypointKind;
@@ -749,7 +750,7 @@ pub(crate) fn entrypoints_named<'s>(
 }
 
 /// The flow a question asks for.
-fn flow_start<'s>(
+pub(crate) fn flow_start<'s>(
     scan: &'s Scan,
     key: &FlowKey,
 ) -> Result<(&'s FunctionFlow, FlowStart), QueryError> {
@@ -942,6 +943,8 @@ pub struct ImpactKey {
     pub path: Option<String>,
     /// The lines of the file that change: `40`, or `40-58`.
     pub lines: Option<String>,
+    /// A table, file or dataset: what changes is every function that reads or writes it.
+    pub resource: Option<String>,
     /// How many calls away from the change to look: to the end when absent.
     pub depth: Option<u32>,
     /// Also the links that rest on the name alone.
@@ -964,8 +967,65 @@ fn lines(text: &str) -> Result<(u32, u32), QueryError> {
     }
 }
 
+/// The accesses to a resource, under `path` when it is given.
+pub(crate) fn accesses_to<'s>(
+    scan: &'s Scan,
+    resource: &str,
+    path: Option<&str>,
+) -> Vec<&'s DataAccess> {
+    scan.data_access
+        .iter()
+        .filter(|access| {
+            data::resource_named(access, resource)
+                && path.is_none_or(|path| under(&access.file, path))
+        })
+        .collect()
+}
+
 /// What a question takes as changed.
 fn changed(scan: &Scan, key: &ImpactKey) -> Result<Vec<Changed>, QueryError> {
+    if let Some(resource) = &key.resource {
+        if key.name.is_some() || key.lines.is_some() {
+            return Err(QueryError(
+                "`resource` goes alone, or with `path` to keep the accesses under it".to_string(),
+            ));
+        }
+        let accesses = accesses_to(scan, resource, key.path.as_deref());
+        if accesses.is_empty() {
+            let under = key
+                .path
+                .as_ref()
+                .map(|path| format!(" under {path:?}"))
+                .unwrap_or_default();
+            return Err(QueryError(format!(
+                "no access to a resource named {resource:?}{under}: get_data_usage lists the \
+                 resources"
+            )));
+        }
+        let mut changed = Vec::new();
+        for access in accesses {
+            // The function each access is written in changes; an access
+            // outside any function changes the code of its file there.
+            let function = access.function_line.and_then(|line| {
+                scan.symbols.iter().find(|symbol| {
+                    symbol.file == access.file
+                        && symbol.line == line
+                        && (symbol.kind.is_callable() || symbol.kind == SymbolKind::View)
+                })
+            });
+            match function {
+                Some(symbol) => changed.extend(impact::function(scan, symbol)),
+                None => changed.push(Changed {
+                    file: access.file.clone(),
+                    line: None,
+                    function: None,
+                }),
+            }
+        }
+        changed.sort();
+        changed.dedup();
+        return Ok(changed);
+    }
     let here = |file: &str| key.path.as_ref().is_none_or(|wanted| under(file, wanted));
     match (&key.name, &key.path) {
         (Some(wanted), _) => {
@@ -1042,8 +1102,9 @@ fn changed(scan: &Scan, key: &ImpactKey) -> Result<Vec<Changed>, QueryError> {
                 .collect())
         }
         (None, None) => Err(QueryError(
-            "give `name`, the function that changes, or `path`, the file that changes, with \
-             `lines` when only some of it does"
+            "give `name`, the function that changes, `path`, the file that changes, with `lines` \
+             when only some of it does, or `resource`, a table, file or dataset whose readers and \
+             writers change"
                 .to_string(),
         )),
     }
@@ -1057,12 +1118,14 @@ pub fn impact_of(scan: &Scan, key: &ImpactKey) -> Result<Impact, QueryError> {
         ));
     }
     let changed = changed(scan, key)?;
-    Ok(impact::impact(
-        scan,
-        &changed,
-        key.depth,
-        key.include_possible,
-    ))
+    let mut impact = impact::impact(scan, &changed, key.depth, key.include_possible);
+    if let Some(resource) = &key.resource {
+        impact.accesses = accesses_to(scan, resource, key.path.as_deref())
+            .into_iter()
+            .cloned()
+            .collect();
+    }
+    Ok(impact)
 }
 
 /// An entry of the list of what a change reaches, with what it is.
@@ -1081,6 +1144,8 @@ pub const NOTHING_CHANGED: &str = "no function is there, and no code the scan kn
 
 /// The most things taken as changed that an answer lists.
 const CHANGED_LISTED: usize = 5;
+/// The most accesses to a resource that an answer lists.
+const ACCESSES_LISTED: usize = 5;
 
 /// What a change reaches: the entrypoints that run it and the functions
 /// that call it, directly or through others.
@@ -1110,11 +1175,16 @@ pub fn impact(scan: &Scan, key: &ImpactKey) -> Result<Value, QueryError> {
         .map(|function| function.file.as_str())
         .collect::<std::collections::BTreeSet<_>>();
     // Room is left for what the answer says besides its page.
+    let room = if impact.accesses.is_empty() {
+        1536
+    } else {
+        3072
+    };
     let mut answer = page_within(
         &items,
         key.limit,
         key.cursor.as_deref(),
-        MAX_PAGE_BYTES - 1536,
+        MAX_PAGE_BYTES - room,
     )?;
     answer["changed"] = json!(
         impact
@@ -1130,7 +1200,23 @@ pub fn impact(scan: &Scan, key: &ImpactKey) -> Result<Value, QueryError> {
         "files": files.len(),
         "tests": impact.functions.iter().filter(|function| function.test).count(),
     });
+    if !impact.accesses.is_empty() {
+        answer["accesses"] = json!(
+            impact
+                .accesses
+                .iter()
+                .take(ACCESSES_LISTED)
+                .collect::<Vec<_>>()
+        );
+        answer["summary"]["accesses"] = json!(impact.accesses.len());
+    }
     let mut notes = Vec::new();
+    if impact.accesses.len() > ACCESSES_LISTED {
+        notes.push(format!(
+            "{} accesses to the resource in all: get_data_usage with `resource` lists them",
+            impact.accesses.len()
+        ));
+    }
     if impact.changed.is_empty() {
         notes.push(NOTHING_CHANGED.to_string());
     }
@@ -1150,6 +1236,212 @@ pub fn impact(scan: &Scan, key: &ImpactKey) -> Result<Value, QueryError> {
     if !notes.is_empty() {
         answer["notes"] = json!(notes);
     }
+    Ok(answer)
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DataUsageKey {
+    /// A table, file or dataset: every access to it.
+    pub resource: Option<String>,
+    /// A function, paragraph, section, program, procedure or view: the accesses written in its lines.
+    pub function: Option<String>,
+    /// With `function`, a file or a directory to tell apart functions of the same name; otherwise only the accesses written under it.
+    pub path: Option<String>,
+    pub operation: Option<Operation>,
+    /// Only the accesses whose resource is built or named at run time.
+    #[serde(default)]
+    pub unresolved: bool,
+    pub limit: Option<usize>,
+    pub cursor: Option<String>,
+}
+
+/// What a list of accesses holds: how many of each operation, and in how many functions they are written.
+fn counts(list: &[&DataAccess]) -> Value {
+    let count = |operation: Operation| {
+        list.iter()
+            .filter(|access| access.operation == operation)
+            .count()
+    };
+    let functions = list
+        .iter()
+        .map(|access| (access.file.as_str(), access.function_line))
+        .collect::<BTreeSet<_>>()
+        .len();
+    json!({
+        "accesses": list.len(),
+        "create": count(Operation::Create),
+        "read": count(Operation::Read),
+        "update": count(Operation::Update),
+        "delete": count(Operation::Delete),
+        "unknown": count(Operation::Unknown),
+        "functions": functions,
+    })
+}
+
+/// A resource, with how many accesses create, read, update and delete it, and how many functions read and write it.
+#[derive(Serialize)]
+struct ResourceUse<'s> {
+    resource: &'s str,
+    kind: ResourceKind,
+    create: usize,
+    read: usize,
+    update: usize,
+    delete: usize,
+    readers: usize,
+    writers: usize,
+}
+
+/// Who reads and who writes each table, file and dataset (K5.5).
+pub fn data_usage(scan: &Scan, key: &DataUsageKey) -> Result<Value, QueryError> {
+    if key.resource.is_some() && key.function.is_some() {
+        return Err(QueryError(
+            "give `resource` or `function`, not both".to_string(),
+        ));
+    }
+    if key.unresolved && (key.resource.is_some() || key.function.is_some()) {
+        return Err(QueryError(
+            "`unresolved` goes alone, or with `path` and `operation`".to_string(),
+        ));
+    }
+    let wanted = |access: &&DataAccess| {
+        key.operation
+            .is_none_or(|operation| access.operation == operation)
+    };
+    if let Some(resource) = &key.resource {
+        let matches = accesses_to(scan, resource, key.path.as_deref())
+            .into_iter()
+            .filter(|access| wanted(access))
+            .collect::<Vec<_>>();
+        let mut answer = page(&matches, key.limit, key.cursor.as_deref())?;
+        answer["summary"] = counts(&matches);
+        if matches.is_empty() {
+            answer["notes"] = json!([format!(
+                "no access to a resource named {resource:?}: get_data_usage without arguments \
+                 lists the resources"
+            )]);
+        }
+        return Ok(answer);
+    }
+    if let Some(name) = &key.function {
+        let found = data::holders(scan, name, key.path.as_deref());
+        let Some(&first) = found.first() else {
+            let within = key
+                .path
+                .as_ref()
+                .map(|path| format!(" under {path:?}"))
+                .unwrap_or_default();
+            return Err(QueryError(format!(
+                "no function named {name:?}{within}: search_symbols finds the names the scan knows"
+            )));
+        };
+        let first_name = impact::name(scan, first);
+        if found
+            .iter()
+            .any(|symbol| symbol.file != first.file || impact::name(scan, symbol) != first_name)
+        {
+            let listed = found
+                .iter()
+                .map(|symbol| {
+                    format!(
+                        "{} ({}:{})",
+                        impact::name(scan, symbol),
+                        symbol.file,
+                        symbol.line
+                    )
+                })
+                .collect::<Vec<_>>();
+            return Err(several("function", name, &listed));
+        }
+        let matches = scan
+            .data_access
+            .iter()
+            .filter(|access| {
+                found.iter().any(|symbol| {
+                    access.file == symbol.file
+                        && symbol.line <= access.line
+                        && access.line <= symbol.end_line
+                })
+            })
+            .filter(|access| wanted(access))
+            .collect::<Vec<_>>();
+        let mut answer = page(&matches, key.limit, key.cursor.as_deref())?;
+        answer["function"] = json!(first_name);
+        answer["summary"] = counts(&matches);
+        return Ok(answer);
+    }
+    let under_path = |access: &&DataAccess| {
+        key.path
+            .as_deref()
+            .is_none_or(|path| under(&access.file, path))
+    };
+    if key.unresolved {
+        let matches = scan
+            .data_access
+            .iter()
+            .filter(|access| access.resource.is_none())
+            .filter(|access| under_path(access))
+            .filter(|access| wanted(access))
+            .collect::<Vec<_>>();
+        let mut answer = page(&matches, key.limit, key.cursor.as_deref())?;
+        answer["summary"] = counts(&matches);
+        return Ok(answer);
+    }
+    // Per resource: the counts of create, read, update and delete, and the
+    // functions (file and line) that read and that write it.
+    type Use<'s> = (
+        [usize; 4],
+        BTreeSet<(&'s str, Option<u32>)>,
+        BTreeSet<(&'s str, Option<u32>)>,
+    );
+    let mut uses: BTreeMap<(&str, ResourceKind), Use> = BTreeMap::new();
+    let mut unresolved = 0;
+    for access in scan
+        .data_access
+        .iter()
+        .filter(|access| under_path(access))
+        .filter(|access| wanted(access))
+    {
+        let Some(resource) = &access.resource else {
+            unresolved += 1;
+            continue;
+        };
+        let (tally, readers, writers) = uses.entry((resource.as_str(), access.kind)).or_default();
+        let slot = match access.operation {
+            Operation::Create => Some(0),
+            Operation::Read => Some(1),
+            Operation::Update => Some(2),
+            Operation::Delete => Some(3),
+            Operation::Unknown => None,
+        };
+        if let Some(slot) = slot {
+            tally[slot] += 1;
+        }
+        let place = (access.file.as_str(), access.function_line);
+        if access.operation == Operation::Read {
+            readers.insert(place);
+        }
+        if access.operation.writes() {
+            writers.insert(place);
+        }
+    }
+    let resources = uses
+        .into_iter()
+        .map(
+            |((resource, kind), (tally, readers, writers))| ResourceUse {
+                resource,
+                kind,
+                create: tally[0],
+                read: tally[1],
+                update: tally[2],
+                delete: tally[3],
+                readers: readers.len(),
+                writers: writers.len(),
+            },
+        )
+        .collect::<Vec<_>>();
+    let mut answer = page(&resources, key.limit, key.cursor.as_deref())?;
+    answer["unresolved"] = json!(unresolved);
     Ok(answer)
 }
 

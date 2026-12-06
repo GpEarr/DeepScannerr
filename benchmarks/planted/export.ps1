@@ -34,3 +34,8 @@ az storage blob upload --account-name examplebackups --container-name orders --f
 # Nothing below talks to anything outside the program.
 Write-Host "Use Invoke-WebRequest to fetch the report by hand"
 Get-ChildItem -Path 'C:\Orders' | Sort-Object Length
+Get-Process -Name pwsh | Out-Null
+Get-Service -Name Spooler | Out-Null
+Invoke-Expression 'Get-Date'
+Add-Type -AssemblyName System.Web
+$token = gh auth token

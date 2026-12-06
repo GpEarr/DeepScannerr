@@ -17,6 +17,7 @@ mod bash;
 mod cobol;
 mod cobol_flow;
 mod csharp;
+pub(crate) mod decide;
 mod engine;
 pub(crate) mod flow;
 mod go;
@@ -214,10 +215,16 @@ pub(crate) struct Facts {
     /// The steps of each function, in the languages parsed with
     /// tree-sitter.
     pub flows: Vec<flow::Flow>,
+    /// In the richer mode only (K6): the decisions of each flow, in the order of `flows`.
+    pub decisions: Vec<Vec<decide::RawDecision>>,
     /// Namespaces whose members are usable without a prefix.
     pub wildcards: Vec<String>,
     /// Line of the first syntax error, when the file has any.
     pub error_line: Option<u32>,
+    /// The tables and files each statement reads or writes (K5).
+    pub accesses: Vec<crate::data::Seen>,
+    /// The datasets the steps of a job give their programs by DD name.
+    pub datasets: Vec<crate::data::Dataset>,
 }
 
 /// Reads the facts of one source file. `sql_patterns` are the keyword
@@ -254,6 +261,34 @@ pub(crate) fn analyse(format: Format, path: &str, source: &str, sql_patterns: &[
         .calls
         .sort_by(|left, right| (left.line, &left.callee).cmp(&(right.line, &right.callee)));
     facts
+}
+
+/// The flows of one source file with the decisions of each, read in the
+/// richer mode of the flow readers (K6). Nothing for a format whose flow
+/// is not read.
+pub(crate) fn decisions(
+    format: Format,
+    path: &str,
+    source: &str,
+) -> Vec<(flow::Flow, Vec<decide::RawDecision>)> {
+    let facts = match format {
+        Format::Python => engine::analyse_with(&python::Python, source, true),
+        Format::JavaScript => {
+            engine::analyse_with(&javascript::JavaScript::for_path(path, false), source, true)
+        }
+        Format::TypeScript => {
+            engine::analyse_with(&javascript::JavaScript::for_path(path, true), source, true)
+        }
+        Format::Go => engine::analyse_with(&go::Go, source, true),
+        Format::Java => engine::analyse_with(&java::Java, source, true),
+        Format::CSharp => engine::analyse_with(&csharp::CSharp, source, true),
+        Format::Rust => engine::analyse_with(&rust::Rust, source, true),
+        Format::Cobol => cobol::analyse_with(source, true),
+        Format::Bash | Format::PowerShell | Format::Sql | Format::Jcl | Format::Csd => {
+            return Vec::new();
+        }
+    };
+    facts.flows.into_iter().zip(facts.decisions).collect()
 }
 
 /// One line per fact, for compact assertions in tests.

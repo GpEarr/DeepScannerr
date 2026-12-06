@@ -9,9 +9,10 @@ library = "net/http"
 modules = ["net/http"]
 call = [
   { names = ["Get", "Post", "PostForm", "Head", "Client.Get", "Client.Post", "Client.PostForm", "Client.Head", "DefaultClient.Get", "DefaultClient.Post"], argument = 0 },
-  { names = ["NewRequest"], argument = 1 },
-  { names = ["NewRequestWithContext"], argument = 2 },
-  { names = ["Client.Do", "DefaultClient.Do", "Client", "Transport.RoundTrip", "DefaultTransport.RoundTrip"] },
+  { names = ["NewRequest"], argument = 1, construction = true },
+  { names = ["NewRequestWithContext"], argument = 2, construction = true },
+  { names = ["Client.Do", "DefaultClient.Do", "Transport.RoundTrip", "DefaultTransport.RoundTrip"] },
+  { names = ["Client"], construction = true },
 ]
 
 [[rule]]
@@ -22,7 +23,7 @@ library = "HTTP client"
 modules = ["github.com/go-resty/resty/v2", "resty.dev/v3", "github.com/valyala/fasthttp", "github.com/hashicorp/go-retryablehttp", "github.com/parnurzeal/gorequest", "github.com/imroc/req/v3", "github.com/hasura/go-graphql-client", "github.com/machinebox/graphql"]
 call = [
   { names = ["Get", "Post", "Head", "NewClient", "Client.Get", "Client.Post"], argument = 0 },
-  { names = ["NewRequest"], argument = 1 },
+  { names = ["NewRequest"], argument = 1, construction = true },
   { names = ["New", "Do", "Client.Do", "Client", "HostClient", "C"] },
 ]
 

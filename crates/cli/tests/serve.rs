@@ -254,6 +254,8 @@ fn every_tool_is_described_for_an_agent() {
             "get_callers",
             "get_callees",
             "get_impact",
+            "get_data_usage",
+            "get_decisions",
             "get_source",
             "check_claims",
             "check_mentions",
@@ -1580,11 +1582,13 @@ fn k2_claims_are_confirmed_only_on_what_the_graph_shows() {
          "destination": "api.example.com"},
         {"type": "calls_external", "function": "helper", "category": "http"},
         {"type": "calls", "from": "helper", "to": "load"},
-        {"type": "accesses", "function": "load", "resource": "users"},
+        {"type": "accesses", "function": "load", "resource": "users", "path": "app.py"},
         {"type": "exists", "name": "load", "path": "missing"},
         {"type": "exists", "name": "README.md", "kind": "file"},
         {"type": "runs", "entrypoint": "main", "function": "load", "function_path": "app.py"},
         {"type": "runs", "entrypoint": "main", "function": "load", "function_path": "lib"},
+        {"type": "accesses", "function": "load", "resource": "users", "path": "app.py",
+         "mode": "drop"},
     ]);
     let answer = session
         .call("check_claims", json!({"claims": claims}))
@@ -1610,11 +1614,12 @@ fn k2_claims_are_confirmed_only_on_what_the_graph_shows() {
             "confirmed",
             "not_found",
             "ambiguous",
-            "unsupported",
+            "not_found",
             "unsupported",
             "confirmed",
             "confirmed",
             "not_found",
+            "unsupported",
         ],
         "{answer:#}"
     );
@@ -1646,6 +1651,19 @@ fn k2_claims_are_confirmed_only_on_what_the_graph_shows() {
         "https://api.example.com/users"
     );
     assert_eq!(items[12]["candidates"].as_array().unwrap().len(), 2);
+    // `load` reads and writes no table or file: what is counted is said.
+    assert!(
+        items[13]["note"]
+            .as_str()
+            .unwrap()
+            .contains("only the accesses written in the lines of the function are counted"),
+        "{}",
+        items[13]
+    );
+    assert_eq!(
+        items[18]["note"],
+        "`mode` is read, write, create, update or delete"
+    );
     assert_eq!(answer["outcomes"]["confirmed"], 8);
     // The entrypoint, then the way from the function it runs.
     let runs = items[16]["evidence"].as_array().unwrap();
@@ -1664,6 +1682,57 @@ fn k2_claims_are_confirmed_only_on_what_the_graph_shows() {
         .call("check_claims", json!({"claims": many}))
         .unwrap_err();
     assert!(error.contains("at most 50"), "{error}");
+}
+
+#[test]
+fn k2_exists_is_contradicted_only_when_nothing_has_the_name() {
+    // Found by the K7 review: `COTRN01C` with the kind `file` was contradicted,
+    // though the program `COTRN01C` is in the file `COTRN01C.cbl`.
+    // Then `restartDelay`, a Go constant, was contradicted: the scan does not
+    // list constants among the symbols, but the code declares it.
+    let project = tempfile::tempdir().unwrap();
+    write_claims_project(project.path());
+    fs::write(project.path().join("lib/limits.py"), "MAX_ROWS = 10\n").unwrap();
+    let mut session = Session::start(&[path(&project)]);
+
+    let claims = json!([
+        {"type": "exists", "name": "helper", "kind": "file"},
+        {"type": "exists", "name": "helper", "path": "lib"},
+        {"type": "exists", "name": "invented_fn", "kind": "file"},
+        {"type": "exists", "name": "invented_fn", "path": "lib"},
+        {"type": "exists", "name": "MAX_ROWS"},
+        {"type": "exists", "name": "MAX_ROWS", "kind": "symbol", "path": "lib"},
+        {"type": "exists", "name": "MAX_ROWS", "path": "main.py"},
+    ]);
+    let answer = session
+        .call("check_claims", json!({"claims": claims}))
+        .unwrap();
+    let items = answer["items"].as_array().unwrap();
+    let outcomes = items
+        .iter()
+        .map(|item| item["outcome"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        outcomes,
+        [
+            "not_found",
+            "not_found",
+            "contradicted",
+            "contradicted",
+            "not_found",
+            "not_found",
+            "contradicted",
+        ],
+        "{answer:#}"
+    );
+    for item in &items[..2] {
+        let note = item["note"].as_str().unwrap();
+        assert!(note.contains("main.py:4"), "{note}");
+    }
+    for item in &items[4..6] {
+        let note = item["note"].as_str().unwrap();
+        assert!(note.contains("lib/limits.py:1"), "{note}");
+    }
 }
 
 #[test]
@@ -1709,6 +1778,49 @@ fn k2_names_nothing_matches_come_first() {
         .call("check_mentions", json!({"text": "a".repeat(16 * 1024 + 1)}))
         .unwrap_err();
     assert!(error.contains("at most 16384"), "{error}");
+}
+
+#[test]
+fn k2_names_a_destination_matches_only_whole_words() {
+    // Found by the K7 measure: `withHermesOllamaURLHelper` was taken for the destination
+    // `ollama`, a program the code starts.
+    let project = tempfile::tempdir().unwrap();
+    fs::write(
+        project.path().join("main.py"),
+        "import subprocess\nimport requests\n\ndef load():\n    subprocess.run([\"ollama\"])\n    \
+         requests.get(\"https://api.example.com/users\")\n",
+    )
+    .unwrap();
+    let mut session = Session::start(&[path(&project)]);
+
+    let text = "It starts `ollama`, calls `https://api.example.com/users/7` and \
+                `api.example.com`; `withOllamaURLHelper` and `xample.com` are made up.";
+    let answer = session
+        .call("check_mentions", json!({"text": text}))
+        .unwrap();
+    let found = answer["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| {
+            format!(
+                "{} {}",
+                item["name"].as_str().unwrap(),
+                item["class"].as_str().unwrap()
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        found,
+        [
+            "withOllamaURLHelper unmatched",
+            "xample.com unmatched",
+            "ollama destination",
+            "https://api.example.com/users/7 destination",
+            "api.example.com destination",
+        ],
+        "{answer:#}"
+    );
 }
 
 #[test]
@@ -1952,4 +2064,639 @@ fn k4_1_an_agent_annotates_and_reads_annotations_only_where_the_server_allows_it
         only(&mut session, json!({"status": "rejected"})),
         Vec::<u64>::new()
     );
+}
+
+/// A copy of a fixture: a scan leaves a `.deepscannerr` in the directory it
+/// scans, never in the fixture.
+fn fixture_copy(name: &str) -> tempfile::TempDir {
+    fn copy_tree(from: &Path, to: &Path) {
+        fs::create_dir_all(to).unwrap();
+        for entry in fs::read_dir(from).unwrap() {
+            let entry = entry.unwrap();
+            let target = to.join(entry.file_name());
+            if entry.file_type().unwrap().is_dir() {
+                copy_tree(&entry.path(), &target);
+            } else {
+                fs::copy(entry.path(), target).unwrap();
+            }
+        }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    copy_tree(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../core/tests/fixtures")
+            .join(name),
+        dir.path(),
+    );
+    dir
+}
+
+/// A copy of the fixture of K5.
+fn data_access_copy() -> tempfile::TempDir {
+    fixture_copy("data_access")
+}
+
+#[test]
+fn k5_get_data_usage_answers_by_resource_by_function_and_for_the_unresolved() {
+    let project = data_access_copy();
+    let mut session = Session::start(&[path(&project)]);
+
+    let by_resource = session
+        .call("get_data_usage", json!({"resource": "orders"}))
+        .unwrap();
+    assert_eq!(by_resource["total"], 3);
+    assert_eq!(
+        by_resource["summary"],
+        json!({"accesses": 3, "create": 1, "read": 2, "update": 0, "delete": 0,
+               "unknown": 0, "functions": 3})
+    );
+    let write = by_resource["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["operation"] == "create")
+        .unwrap();
+    assert_eq!(write["function"], "SAVE_ORDER");
+    assert_eq!(write["file"], "sql/orders.sql");
+    assert_eq!(write["line"], 3);
+    assert_eq!(write["via"], "INSERT");
+    assert_eq!(write["origin"], "extracted");
+
+    // A dataset: the file and the dataset of its DD are both there.
+    let dataset = session
+        .call(
+            "get_data_usage",
+            json!({"resource": "PROD.CUSTOMER.MASTER", "operation": "update"}),
+        )
+        .unwrap();
+    assert_eq!(dataset["total"], 2);
+    assert_eq!(dataset["items"][0]["origin"], "inferred");
+    assert!(
+        dataset["items"][0]["detail"]
+            .as_str()
+            .unwrap()
+            .contains("DD CUSTDD of step CUSTJOB.STEP010")
+    );
+    assert_eq!(
+        session
+            .call("get_data_usage", json!({"resource": "PS"}))
+            .unwrap()["total"],
+        0
+    );
+
+    let by_function = session
+        .call("get_data_usage", json!({"function": "save_order"}))
+        .unwrap();
+    assert_eq!(by_function["function"], "SAVE_ORDER");
+    assert_eq!(by_function["total"], 3);
+    let program = session
+        .call("get_data_usage", json!({"function": "CUSTUPD"}))
+        .unwrap();
+    assert_eq!(program["total"], 22);
+
+    let unresolved = session
+        .call("get_data_usage", json!({"unresolved": true}))
+        .unwrap();
+    assert_eq!(unresolved["total"], 5);
+    assert!(
+        unresolved["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|item| item["resource"].is_null() && item["detail"].is_string())
+    );
+}
+
+#[test]
+fn k5_get_data_usage_without_arguments_lists_the_resources() {
+    let project = data_access_copy();
+    let mut session = Session::start(&[path(&project)]);
+
+    let answer = session.call("get_data_usage", json!({})).unwrap();
+    assert_eq!(answer["total"], 17);
+    assert_eq!(answer["unresolved"], 5);
+    let orders = answer["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["resource"] == "ORDERS")
+        .unwrap();
+    assert_eq!(
+        orders,
+        &json!({"resource": "ORDERS", "kind": "table", "create": 1, "read": 2,
+                "update": 0, "delete": 0, "readers": 2, "writers": 1})
+    );
+    // A second page goes on from the first.
+    let first = session
+        .call("get_data_usage", json!({"limit": 10}))
+        .unwrap();
+    assert_eq!(first["items"].as_array().unwrap().len(), 10);
+    let second = session
+        .call(
+            "get_data_usage",
+            json!({"limit": 10, "cursor": first["next_cursor"]}),
+        )
+        .unwrap();
+    assert_eq!(second["items"].as_array().unwrap().len(), 7);
+    assert!(second.get("next_cursor").is_none());
+}
+
+#[test]
+fn k5_a_question_about_data_asked_wrongly_says_how_to_ask() {
+    let project = data_access_copy();
+    let mut session = Session::start(&[path(&project)]);
+
+    let extra = session.call("get_data_usage", json!({"table": "orders"}));
+    assert!(extra.unwrap_err().contains("unknown field `table`"));
+    let both = session.call("get_data_usage", json!({"resource": "a", "function": "b"}));
+    assert_eq!(both.unwrap_err(), "give `resource` or `function`, not both");
+    let operation = session.call("get_data_usage", json!({"operation": "drop"}));
+    assert!(operation.unwrap_err().contains("unknown variant `drop`"));
+    let unknown = session.call("get_data_usage", json!({"function": "nobody"}));
+    assert!(unknown.unwrap_err().contains("search_symbols"));
+}
+
+#[test]
+fn k5_get_impact_with_a_resource_lists_its_accesses() {
+    let project = data_access_copy();
+    let mut session = Session::start(&[path(&project)]);
+
+    let impact = session
+        .call("get_impact", json!({"resource": "PROD.CUSTOMER.MASTER"}))
+        .unwrap();
+    assert_eq!(impact["summary"]["accesses"], 5);
+    assert_eq!(impact["accesses"].as_array().unwrap().len(), 5);
+    assert_eq!(impact["changed"].as_array().unwrap().len(), 2);
+    let entrypoints = impact["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|item| item["reached"] == "entrypoint")
+        .collect::<Vec<_>>();
+    assert_eq!(entrypoints.len(), 1, "{impact}");
+    assert_eq!(entrypoints[0]["kind"], "batch_job");
+    assert_eq!(entrypoints[0]["name"], "CUSTJOB.STEP010");
+
+    let both = session.call("get_impact", json!({"resource": "orders", "name": "save"}));
+    assert!(both.unwrap_err().starts_with("`resource` goes alone"));
+    let unknown = session.call("get_impact", json!({"resource": "NOPE"}));
+    assert!(unknown.unwrap_err().contains("get_data_usage"));
+}
+
+#[test]
+fn k5_check_claims_confirms_an_access_the_scan_shows_and_no_answer_has_a_secret() {
+    let project = data_access_copy();
+    let mut session = Session::start(&[path(&project)]);
+
+    let answer = session
+        .call(
+            "check_claims",
+            json!({"claims": [
+                {"type": "accesses", "function": "SAVE_ORDER", "resource": "orders",
+                 "mode": "write"},
+                {"type": "accesses", "function": "save_order", "resource": "orders",
+                 "mode": "read"},
+                {"type": "accesses", "function": "CUSTUPD", "resource": "PROD.CUSTOMER.MASTER"},
+            ]}),
+        )
+        .unwrap();
+    let items = answer["items"].as_array().unwrap();
+    assert_eq!(items[0]["outcome"], "confirmed");
+    assert_eq!(items[0]["evidence"][0]["operation"], "create");
+    assert_eq!(items[0]["evidence"][0]["level"], "syntax");
+    assert_eq!(items[1]["outcome"], "not_found");
+    assert!(
+        items[1]["note"]
+            .as_str()
+            .unwrap()
+            .starts_with("it reads or writes: create ORDERS")
+    );
+    assert_eq!(items[2]["outcome"], "confirmed");
+    assert_eq!(items[2]["evidence"][0]["origin"], "inferred");
+
+    // What the scan holds about the data never shows the password of the
+    // PowerShell script.
+    let mut everything = vec![answer.to_string()];
+    for arguments in [
+        json!({}),
+        json!({"unresolved": true}),
+        json!({"function": "Clear-Sessions"}),
+        json!({"resource": "sessions"}),
+    ] {
+        everything.push(
+            session
+                .call("get_data_usage", arguments)
+                .unwrap()
+                .to_string(),
+        );
+    }
+    for text in everything {
+        assert!(!text.contains("Fixture-Secret-1"), "{text}");
+    }
+    let sessions = session
+        .call("get_data_usage", json!({"function": "Clear-Sessions"}))
+        .unwrap();
+    assert_eq!(sessions["items"][0]["resource"], "SESSIONS");
+    assert_eq!(sessions["items"][0]["operation"], "delete");
+}
+
+// K6: the decisions of a function.
+
+/// Runs `deepscannerr literals hide` (or `show`) on `dir`: what the user
+/// does on the command line. Returns what it printed.
+fn literals(action: &str, dir: &Path, values: &[&str]) -> String {
+    let home = tempfile::tempdir().unwrap();
+    let output = command(home.path())
+        .args(["literals", action])
+        .arg(dir)
+        .args(values)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    String::from_utf8(output.stdout).unwrap()
+}
+
+fn items(answer: &Value) -> &Vec<Value> {
+    answer["items"].as_array().unwrap()
+}
+
+#[test]
+fn k6_get_decisions_gives_each_decision_with_what_its_branches_do() {
+    let project = fixture_copy("decisions_python");
+    let mut session = Session::start(&[path(&project)]);
+
+    let answer = session
+        .call("get_decisions", json!({"name": "price"}))
+        .unwrap();
+    assert_eq!(answer["start"]["function"], "price");
+    assert_eq!(answer["total"], 1);
+    assert!(answer.get("notes").is_none(), "{answer}");
+    let decision = &items(&answer)[0];
+    assert_eq!(decision["file"], "pricing.py");
+    assert_eq!(decision["kind"], "if");
+    assert_eq!(decision["line"], 10);
+    assert_eq!(decision["depth"], 0);
+    assert_eq!(decision["exhaustive"], true);
+    let branches = decision["branches"].as_array().unwrap();
+    assert_eq!(branches.len(), 3);
+    assert_eq!(
+        branches[0]["condition"],
+        json!({
+            "text": "tier == \u{ab}L1\u{bb}",
+            "reads": ["tier"],
+            "literals": [{"id": "L1", "value": "GOLD"}]
+        })
+    );
+    assert_eq!(branches[0]["assigns"], json!(["total"]));
+    assert_eq!(branches[0]["calls"], json!(["audit"]));
+    assert_eq!(branches[1]["condition"]["literals"][0]["value"], "SILVER");
+    assert_eq!(branches[1]["assigns"], json!(["total"]));
+    assert_eq!(branches[2]["condition"]["text"], "else");
+    assert_eq!(branches[2]["exits"][0]["kind"], "throw");
+    assert_eq!(branches[2]["exits"][0]["line"], 16);
+    assert!(!answer.to_string().contains("unknown tier"));
+
+    // A match: what it looks at, and a case that reads nothing.
+    let route = session
+        .call("get_decisions", json!({"name": "route"}))
+        .unwrap();
+    let decision = &items(&route)[0];
+    assert_eq!(decision["kind"], "match");
+    assert_eq!(decision["subject"]["reads"], json!(["cmd.kind"]));
+    assert_eq!(decision["subject"]["text"], "cmd.kind");
+    assert_eq!(decision["branches"][0]["calls"], json!(["audit"]));
+    assert_eq!(
+        decision["branches"][0]["condition"]["literals"][0]["value"],
+        "go"
+    );
+    assert_eq!(decision["branches"][1]["exits"][0]["kind"], "return");
+
+    // Nothing was written by the questions.
+    assert!(
+        !project
+            .path()
+            .join(".deepscannerr/hidden-literals.json")
+            .exists()
+    );
+}
+
+#[test]
+fn k6_the_decisions_come_in_the_order_of_get_flow() {
+    let project = fixture_copy("decisions_python");
+    let mut session = Session::start(&[path(&project)]);
+
+    let flow = session
+        .call("get_flow", json!({"name": "connect"}))
+        .unwrap();
+    let outline = flow["flow"].as_str().unwrap();
+    assert!(
+        outline.find("if dsn ==").unwrap() < outline.find("if password ==").unwrap(),
+        "{outline}"
+    );
+    let answer = session
+        .call("get_decisions", json!({"name": "connect"}))
+        .unwrap();
+    let lines: Vec<u64> = items(&answer)
+        .iter()
+        .map(|item| item["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(lines, [29, 31]);
+    assert_eq!(
+        items(&answer)[0]["branches"][0]["condition"]["reads"],
+        json!(["dsn"])
+    );
+    assert_eq!(
+        items(&answer)[1]["branches"][0]["condition"]["reads"],
+        json!(["password"])
+    );
+}
+
+#[test]
+fn k6_no_credential_leaves_in_clear() {
+    let project = fixture_copy("decisions_python");
+    let mut session = Session::start(&[path(&project)]);
+
+    let answer = session
+        .call("get_decisions", json!({"name": "connect"}))
+        .unwrap();
+
+    let text = answer.to_string();
+    assert!(!text.contains("PLACEHOLDER-VALUE"), "{text}");
+    assert!(!text.contains(":PLACEHOLDER@"), "{text}");
+    assert!(!text.contains("PLACEHOLDER"), "{text}");
+    let first = &items(&answer)[0]["branches"][0]["condition"]["literals"][0];
+    assert_eq!(first["possible_secret"], true);
+    assert_eq!(first["id"], "L1");
+    let second = &items(&answer)[1]["branches"][0]["condition"]["literals"][0];
+    assert_eq!(second["possible_secret"], true);
+    assert_eq!(second["value"], "***");
+    assert_eq!(second["id"], "L2");
+}
+
+#[test]
+fn k6_the_literals_the_user_hides_are_read_again_at_each_question() {
+    let project = fixture_copy("decisions_python");
+    let mut session = Session::start(&[path(&project)]);
+    let before = session
+        .call("get_decisions", json!({"name": "price"}))
+        .unwrap();
+    assert!(before.get("notes").is_none());
+
+    // The command line is run between two questions: no reindex.
+    let printed = literals("hide", project.path(), &["GOLD"]);
+    assert!(!printed.contains("GOLD"), "{printed}");
+    let after = session
+        .call("get_decisions", json!({"name": "price"}))
+        .unwrap();
+    let literal = &items(&after)[0]["branches"][0]["condition"]["literals"][0];
+    assert_eq!(
+        *literal,
+        json!({"id": "L1", "value": "\u{2026}", "hidden": true})
+    );
+    // The other literal is shown, and the answer says some are hidden.
+    assert_eq!(
+        items(&after)[0]["branches"][1]["condition"]["literals"][0]["value"],
+        "SILVER"
+    );
+    let notes = after["notes"].as_array().unwrap();
+    assert_eq!(notes.len(), 1);
+    assert!(notes[0].as_str().unwrap().contains("hidden-literals.json"));
+    assert!(!after.to_string().contains("GOLD"));
+
+    // A glob hides what it matches.
+    literals("show", project.path(), &["GOLD"]);
+    literals("hide", project.path(), &["SIL*"]);
+    let globbed = session
+        .call("get_decisions", json!({"name": "price"}))
+        .unwrap();
+    assert_eq!(
+        items(&globbed)[0]["branches"][0]["condition"]["literals"][0]["value"],
+        "GOLD"
+    );
+    assert_eq!(
+        items(&globbed)[0]["branches"][1]["condition"]["literals"][0]["hidden"],
+        true
+    );
+
+    // Shown again: as before.
+    literals("show", project.path(), &["SIL*"]);
+    let back = session
+        .call("get_decisions", json!({"name": "price"}))
+        .unwrap();
+    assert_eq!(back, before);
+}
+
+#[cfg(unix)]
+#[test]
+fn k6_a_symbolic_link_at_the_file_of_hidden_literals_is_refused() {
+    let project = fixture_copy("decisions_python");
+    let elsewhere = tempfile::tempdir().unwrap();
+    literals("hide", elsewhere.path(), &["GOLD"]);
+    fs::create_dir_all(project.path().join(".deepscannerr")).unwrap();
+    std::os::unix::fs::symlink(
+        elsewhere.path().join(".deepscannerr/hidden-literals.json"),
+        project.path().join(".deepscannerr/hidden-literals.json"),
+    )
+    .unwrap();
+    let mut session = Session::start(&[path(&project)]);
+
+    let refused = session
+        .call("get_decisions", json!({"name": "price"}))
+        .unwrap_err();
+
+    assert!(refused.contains("symbolic link"), "{refused}");
+    // The other tools are not touched by it.
+    assert!(session.call("get_flow", json!({"name": "price"})).is_ok());
+}
+
+#[test]
+fn k6_a_file_that_changed_asks_for_reindex_unless_the_steps_and_lines_are_kept() {
+    let project = fixture_copy("decisions_python");
+    let file = project.path().join("pricing.py");
+    let original = fs::read_to_string(&file).unwrap();
+    let mut session = Session::start(&[path(&project)]);
+    assert!(
+        session
+            .call("get_decisions", json!({"name": "price"}))
+            .is_ok()
+    );
+
+    // A line is added above the function.
+    fs::write(&file, format!("# a line\n{original}")).unwrap();
+    let moved = session
+        .call("get_decisions", json!({"name": "price"}))
+        .unwrap_err();
+    assert!(moved.contains("reindex"), "{moved}");
+    session.call("reindex", json!({})).unwrap();
+    let again = session
+        .call("get_decisions", json!({"name": "price"}))
+        .unwrap();
+    assert_eq!(items(&again)[0]["line"], 11);
+
+    // A call is added where the lines stay the same.
+    fs::write(
+        &file,
+        original.replace("total = amount\n", "total = max(amount, 1)\n"),
+    )
+    .unwrap();
+    let called = session
+        .call("get_decisions", json!({"name": "price"}))
+        .unwrap_err();
+    assert!(called.contains("reindex"), "{called}");
+    session.call("reindex", json!({})).unwrap();
+    let again = session
+        .call("get_decisions", json!({"name": "price"}))
+        .unwrap();
+    assert_eq!(items(&again)[0]["branches"][1]["calls"], json!(["max"]));
+
+    // A change that keeps the steps and the lines is answered from the new text.
+    fs::write(&file, original.replace("amount * 2", "amount * 3")).unwrap();
+    session.call("reindex", json!({})).unwrap();
+    fs::write(&file, original.replace("amount * 2", "amount * 4")).unwrap();
+    let kept = session.call("get_decisions", json!({"name": "price"}));
+    assert!(kept.is_ok(), "{kept:?}");
+}
+
+#[test]
+fn k6_a_question_that_cannot_be_answered_says_why() {
+    let project = fixture_copy("decisions_python");
+    fs::write(
+        project.path().join("run.sh"),
+        "f() {\n  if [ -n \"$1\" ]; then\n    echo hi\n  fi\n}\nf\n",
+    )
+    .unwrap();
+    let mut session = Session::start(&[path(&project)]);
+
+    // A language whose flow is not read: the error of get_flow.
+    let flow = session.call("get_flow", json!({"name": "f"}));
+    let decisions = session.call("get_decisions", json!({"name": "f"}));
+    assert!(flow.is_err());
+    assert_eq!(decisions.unwrap_err(), flow.unwrap_err());
+
+    let unknown = session
+        .call("get_decisions", json!({"name": "price", "bogus": 1}))
+        .unwrap_err();
+    assert!(unknown.contains("unknown field"), "{unknown}");
+    let both = session
+        .call("get_decisions", json!({"name": "price", "entrypoint": "x"}))
+        .unwrap_err();
+    assert!(both.contains("either"), "{both}");
+    let neither = session.call("get_decisions", json!({})).unwrap_err();
+    assert!(neither.contains("either"), "{neither}");
+    let missing = session
+        .call("get_decisions", json!({"name": "nobody"}))
+        .unwrap_err();
+    assert!(missing.contains("no function named"), "{missing}");
+}
+
+#[test]
+fn k6_a_function_without_a_decision_says_so() {
+    let project = fixture_copy("decisions_python");
+    let mut session = Session::start(&[path(&project)]);
+
+    let answer = session
+        .call("get_decisions", json!({"name": "audit"}))
+        .unwrap();
+
+    assert_eq!(answer["total"], 0);
+    assert_eq!(
+        answer["notes"],
+        json!(["no if, switch, match, IF or EVALUATE in it"])
+    );
+}
+
+#[test]
+fn k6_cobol_gives_the_accesses_of_each_branch_and_the_names_of_a_copybook() {
+    let project = fixture_copy("decisions_cobol");
+    let mut session = Session::start(&[path(&project)]);
+
+    let answer = session
+        .call("get_decisions", json!({"name": "2000-PROCESS"}))
+        .unwrap();
+
+    assert_eq!(answer["start"]["function"], "PAYCALC.2000-PROCESS");
+    assert_eq!(answer["total"], 2);
+    let first = &items(&answer)[0];
+    assert_eq!(first["kind"], "if");
+    assert_eq!(first["line"], 20);
+    assert_eq!(first["as_written"], json!(["WS-CUST-ID"]));
+    let branches = first["branches"].as_array().unwrap();
+    // The READ is in the first branch, the SQL in the second.
+    assert_eq!(
+        branches[0]["accesses"],
+        json!([{"line": 21, "resource": "CUST-FILE", "kind": "file",
+                "operation": "read", "via": "READ", "origin": "extracted"}])
+    );
+    assert_eq!(
+        branches[1]["accesses"],
+        json!([{"line": 24, "resource": "CUSTOMERS", "kind": "table",
+                "operation": "read", "via": "EXEC SQL SELECT", "origin": "extracted"}])
+    );
+    assert_eq!(branches[0]["assigns"], json!(["WS-AMT"]));
+    assert_eq!(
+        branches[0]["condition"]["reads"],
+        json!(["WS-FLAG", "WS-CUST-ID"])
+    );
+    // The names of the EXEC SQL are no assignment of the second branch.
+    assert!(branches[1].get("assigns").is_none(), "{}", branches[1]);
+
+    let evaluate = &items(&answer)[1];
+    assert_eq!(evaluate["kind"], "evaluate");
+    assert_eq!(evaluate["subject"]["reads"], json!(["WS-KIND"]));
+    assert_eq!(evaluate["exhaustive"], true);
+    assert!(evaluate.get("as_written").is_none());
+    assert!(evaluate["branches"][0].get("accesses").is_none());
+
+    let notes = answer["notes"].as_array().unwrap();
+    assert_eq!(notes.len(), 1);
+    assert!(notes[0].as_str().unwrap().contains("REPLACING"));
+}
+
+#[test]
+fn k6_cobol_the_program_holds_the_decisions_of_the_paragraphs_it_falls_into() {
+    let project = fixture_copy("decisions_cobol");
+    let mut session = Session::start(&[path(&project)]);
+
+    let by_program = session
+        .call("get_decisions", json!({"entrypoint": "PAYCALC"}))
+        .unwrap();
+    let by_paragraph = session
+        .call("get_decisions", json!({"name": "2000-PROCESS"}))
+        .unwrap();
+
+    assert_eq!(by_program["start"]["function"], "PAYCALC");
+    assert_eq!(by_program["items"], by_paragraph["items"]);
+}
+
+#[test]
+fn k6_cobol_pages_keep_the_ids_of_the_literals() {
+    let project = fixture_copy("decisions_cobol");
+    let mut session = Session::start(&[path(&project)]);
+
+    let first = session
+        .call("get_decisions", json!({"name": "2000-PROCESS", "limit": 1}))
+        .unwrap();
+    assert_eq!(items(&first).len(), 1);
+    let cursor = first["next_cursor"].as_str().unwrap().to_string();
+    assert_eq!(
+        items(&first)[0]["branches"][0]["condition"]["literals"][0]["id"],
+        "L1"
+    );
+
+    let second = session
+        .call(
+            "get_decisions",
+            json!({"name": "2000-PROCESS", "limit": 1, "cursor": cursor}),
+        )
+        .unwrap();
+    assert_eq!(items(&second)[0]["kind"], "evaluate");
+    let ids: Vec<&Value> = items(&second)[0]["branches"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|branch| branch["condition"]["literals"].get(0))
+        .map(|literal| &literal["id"])
+        .collect();
+    assert_eq!(ids, ["L2", "L3"]);
+    assert!(second.get("next_cursor").is_none());
 }

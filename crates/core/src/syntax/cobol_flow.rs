@@ -14,6 +14,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::cobol::{INLINE, Lexed, Token, copy_end, is_verb};
+use super::decide::{DecisionKind, Piece, RawArm, RawCondition, RawDecision, effects, push_once};
 use super::flow::{Arm, ExitKind, Flow, Step, label};
 use super::{Declared, SymbolKind};
 
@@ -83,6 +84,100 @@ const PHRASED: &[&str] = &[
     "JSON",
 ];
 
+/// Words of a condition or of the operands of a statement that name no data.
+const NOT_NAMES: &[&str] = &[
+    "AND",
+    "OR",
+    "NOT",
+    "IS",
+    "ARE",
+    "EQUAL",
+    "EQUALS",
+    "TO",
+    "THAN",
+    "GREATER",
+    "LESS",
+    "UNEQUAL",
+    "EXCEEDS",
+    "ZERO",
+    "ZEROS",
+    "ZEROES",
+    "SPACE",
+    "SPACES",
+    "HIGH-VALUE",
+    "HIGH-VALUES",
+    "LOW-VALUE",
+    "LOW-VALUES",
+    "QUOTE",
+    "QUOTES",
+    "NULL",
+    "NULLS",
+    "ALL",
+    "TRUE",
+    "FALSE",
+    "OTHER",
+    "ALSO",
+    "ANY",
+    "THRU",
+    "THROUGH",
+    "POSITIVE",
+    "NEGATIVE",
+    "NUMERIC",
+    "ALPHABETIC",
+    "ALPHABETIC-LOWER",
+    "ALPHABETIC-UPPER",
+    "OF",
+    "IN",
+    "FUNCTION",
+    "OMITTED",
+    "THEN",
+    "LENGTH",
+    "ADDRESS",
+    "UP",
+    "DOWN",
+    "BY",
+    "FROM",
+    "INTO",
+    "GIVING",
+    "REMAINDER",
+    "ROUNDED",
+    "CORRESPONDING",
+    "CORR",
+    "ON",
+    "SIZE",
+    "ERROR",
+    "AT",
+    "END",
+    "INVALID",
+    "KEY",
+    "EXCEPTION",
+    "OVERFLOW",
+    "SELF",
+    "SUPER",
+    "REPLACING",
+    "WITH",
+    "FILLER",
+    "VALUE",
+    "DEFAULT",
+    "DATA",
+    "ALPHANUMERIC",
+    "ALPHANUMERIC-EDITED",
+    "NUMERIC-EDITED",
+    "NATIONAL",
+    "NATIONAL-EDITED",
+    "DBCS",
+    "EGCS",
+];
+
+/// True for a word that names data: not a verb, not one of `NOT_NAMES`, not
+/// an `END-` word, and with a letter in it.
+fn is_data_name(word: &str) -> bool {
+    !is_verb(word)
+        && !NOT_NAMES.contains(&word)
+        && !word.starts_with("END-")
+        && word.chars().any(char::is_alphabetic)
+}
+
 /// How what is read ends, when it surely does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Ends {
@@ -107,6 +202,10 @@ struct Reader<'t> {
     /// How many branches and loops are open.
     depth: usize,
     ends: Ends,
+    /// Set when get_decisions asks: the decisions are gathered too (K6).
+    rich: bool,
+    /// The decisions met so far, in the order of the steps.
+    found: Vec<RawDecision>,
 }
 
 impl<'t> Reader<'t> {
@@ -131,10 +230,11 @@ impl<'t> Reader<'t> {
             .map_or(1, |lexed| lexed.line)
     }
 
-    /// The tokens from one position to another as a label: every literal
-    /// hidden, since a condition may compare with a secret.
-    fn written(&self, from: usize, to: usize) -> String {
-        let mut text = String::new();
+    /// The tokens from one position to another, with each string kept apart
+    /// from the code around it.
+    fn pieces(&self, from: usize, to: usize) -> Vec<Piece> {
+        let mut pieces = Vec::new();
+        let mut code = String::new();
         let mut before: Option<&Token> = None;
         let to = to.min(self.tokens.len());
         for lexed in &self.tokens[from.min(to)..to] {
@@ -150,19 +250,234 @@ impl<'t> Reader<'t> {
                 _ => false,
             };
             if !tight {
-                text.push(' ');
+                code.push(' ');
             }
             match token {
-                Token::Word(word) => text.push_str(word),
-                Token::Text(_) => text.push_str("\"…\""),
-                Token::Period => text.push('.'),
-                Token::Open => text.push('('),
-                Token::Close => text.push(')'),
-                Token::Other(character) => text.push(*character),
+                Token::Word(word) => code.push_str(word),
+                Token::Text(content) => {
+                    if !code.is_empty() {
+                        pieces.push(Piece::Code(std::mem::take(&mut code)));
+                    }
+                    pieces.push(Piece::Literal(content.clone()));
+                }
+                Token::Period => code.push('.'),
+                Token::Open => code.push('('),
+                Token::Close => code.push(')'),
+                Token::Other(character) => code.push(*character),
             }
             before = Some(token);
         }
+        if !code.is_empty() {
+            pieces.push(Piece::Code(code));
+        }
+        pieces
+    }
+
+    /// The tokens from one position to another as a label: every literal
+    /// hidden, since a condition may compare with a secret.
+    fn written(&self, from: usize, to: usize) -> String {
+        let text: String = self
+            .pieces(from, to)
+            .iter()
+            .map(|piece| match piece {
+                Piece::Code(code) => code.as_str(),
+                Piece::Literal(_) => "\"…\"",
+            })
+            .collect();
         label(&text)
+    }
+
+    /// True when the token at a position is the given one.
+    fn is_token(&self, position: usize, token: &Token) -> bool {
+        self.tokens.get(position).map(|lexed| &lexed.token) == Some(token)
+    }
+
+    /// The position after the parenthesis that closes the one at a position;
+    /// always past it, so a loop over groups ends even at the end of the unit.
+    fn after_group(&self, start: usize) -> usize {
+        let mut at = start;
+        let mut depth = 0;
+        while at < self.end {
+            match self.tokens[at].token {
+                Token::Open => depth += 1,
+                Token::Close => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return at + 1;
+                    }
+                }
+                _ => {}
+            }
+            at += 1;
+        }
+        at.max(start + 1)
+    }
+
+    /// The data names read from one position to another, once each.
+    fn reads(&self, from: usize, to: usize) -> Vec<String> {
+        let mut names = Vec::new();
+        let to = to.min(self.end);
+        let mut at = from;
+        while at < to {
+            let Some(word) = self.word(at) else {
+                at += 1;
+                continue;
+            };
+            match word {
+                "FUNCTION" => at += 2,
+                "DFHRESP" | "DFHVALUE" => {
+                    at += 1;
+                    if self.is_token(at, &Token::Open) {
+                        at = self.after_group(at);
+                    }
+                }
+                _ => {
+                    let parts: Vec<&str> = if word.starts_with(':') {
+                        vec![word]
+                    } else {
+                        word.split(':').collect()
+                    };
+                    for part in parts {
+                        if is_data_name(part) {
+                            push_once(&mut names, part.to_string());
+                        }
+                    }
+                    at += 1;
+                }
+            }
+        }
+        names
+    }
+
+    /// The names a statement assigns, from a position up to `to`, once each.
+    /// It returns where it stopped.
+    fn targets(&self, mut at: usize, to: usize, found: &mut Vec<String>) -> usize {
+        while at < to {
+            match self.word(at) {
+                Some("ROUNDED") => at += 1,
+                Some(word) if is_data_name(word) => {
+                    push_once(found, word.to_string());
+                    at += 1;
+                    while self.is_token(at, &Token::Open) {
+                        at = self.after_group(at);
+                    }
+                    while matches!(self.word(at), Some("OF" | "IN")) {
+                        at += 2;
+                        while self.is_token(at, &Token::Open) {
+                            at = self.after_group(at);
+                        }
+                    }
+                }
+                _ => break,
+            }
+        }
+        at
+    }
+
+    /// The names the statements from a position up to `to` assign.
+    fn assigns(&self, from: usize, to: usize) -> Vec<String> {
+        let mut names = Vec::new();
+        let to = to.min(self.end);
+        let mut p = from;
+        while p < to {
+            let Some(word) = self.word(p) else {
+                p += 1;
+                continue;
+            };
+            if matches!(word, "EXEC" | "EXECUTE") {
+                p = (p + 1..self.end)
+                    .find(|&inside| self.word(inside) == Some("END-EXEC"))
+                    .map_or(self.end, |end| end + 1);
+                continue;
+            }
+            if !matches!(
+                word,
+                "MOVE"
+                    | "COMPUTE"
+                    | "SET"
+                    | "INITIALIZE"
+                    | "ADD"
+                    | "SUBTRACT"
+                    | "MULTIPLY"
+                    | "DIVIDE"
+            ) {
+                p += 1;
+                continue;
+            }
+            // The statement ends at the first period, or at the next verb.
+            let e = (p + 1..to)
+                .find(|&at| {
+                    self.is_period(at)
+                        || self
+                            .word(at)
+                            .is_some_and(|next| is_verb(next) || next.starts_with("END-"))
+                })
+                .unwrap_or(to);
+            match word {
+                "MOVE" => {
+                    if let Some(moved) = (p + 1..e).find(|&at| self.word(at) == Some("TO")) {
+                        self.targets(moved + 1, e, &mut names);
+                    }
+                }
+                "COMPUTE" | "SET" | "INITIALIZE" => {
+                    self.targets(p + 1, e, &mut names);
+                }
+                _ => {
+                    if let Some(giving) = (p + 1..e).find(|&at| self.word(at) == Some("GIVING")) {
+                        let after = self.targets(giving + 1, e, &mut names);
+                        if self.word(after) == Some("REMAINDER") {
+                            self.targets(after + 1, e, &mut names);
+                        }
+                    } else if let Some(keyword) = (p + 1..e)
+                        .find(|&at| matches!(self.word(at), Some("TO" | "FROM" | "BY" | "INTO")))
+                    {
+                        self.targets(keyword + 1, e, &mut names);
+                    }
+                }
+            }
+            p += 1;
+        }
+        names
+    }
+
+    /// A branch as the decisions show it: its lines, what it reads and
+    /// assigns, and what it calls and how it leaves.
+    fn raw_arm(
+        &self,
+        line: u32,
+        condition: RawCondition,
+        from: usize,
+        to: usize,
+        steps: &[Step],
+    ) -> RawArm {
+        let lines = if to > from {
+            (self.line(from), self.line(to - 1))
+        } else {
+            (line, line)
+        };
+        let mut calls = Vec::new();
+        let mut exits = Vec::new();
+        effects(steps, &mut calls, &mut exits);
+        RawArm {
+            line,
+            lines,
+            condition,
+            assigns: self.assigns(from, to),
+            calls,
+            exits,
+        }
+    }
+
+    /// Keeps a decision met in the richer mode, then those met inside it,
+    /// one level deeper.
+    fn decided(&mut self, decision: RawDecision, below: Vec<RawDecision>) {
+        if self.rich {
+            self.found.push(decision);
+            self.found.extend(below.into_iter().map(|mut inner| {
+                inner.depth += 1;
+                inner
+            }));
+        }
     }
 
     /// What is written up to the next statement, as a label: a condition,
@@ -278,17 +593,30 @@ impl<'t> Reader<'t> {
             match word {
                 "IF" => {
                     *position += 1;
+                    let tested = *position;
                     let condition = self.clause(position);
+                    let tested = (tested, *position);
                     if self.word(*position) == Some("THEN") {
                         *position += 1;
                     }
                     let mut inner = stops.to_vec();
                     inner.extend(["ELSE", "END-IF"]);
                     self.depth += 1;
+                    let before = std::mem::take(&mut self.found);
+                    let mut raw = Vec::new();
+                    let from = *position;
+                    let body = self.block(position, &inner, arm);
+                    if self.rich {
+                        let tested = RawCondition {
+                            pieces: self.pieces(tested.0, tested.1),
+                            reads: self.reads(tested.0, tested.1),
+                        };
+                        raw.push(self.raw_arm(line, tested, from, *position, &body));
+                    }
                     let mut arms = vec![Arm {
                         line,
                         label: condition,
-                        steps: self.block(position, &inner, arm),
+                        steps: body,
                     }];
                     let otherwise = self.word(*position) == Some("ELSE");
                     if otherwise {
@@ -296,13 +624,37 @@ impl<'t> Reader<'t> {
                         *position += 1;
                         let mut inner = stops.to_vec();
                         inner.push("END-IF");
+                        let from = *position;
+                        let body = self.block(position, &inner, arm);
+                        if self.rich {
+                            raw.push(self.raw_arm(
+                                line,
+                                RawCondition::otherwise(),
+                                from,
+                                *position,
+                                &body,
+                            ));
+                        }
                         arms.push(Arm {
                             line,
                             label: "else".to_string(),
-                            steps: self.block(position, &inner, arm),
+                            steps: body,
                         });
                     }
                     self.depth -= 1;
+                    let below = std::mem::replace(&mut self.found, before);
+                    self.decided(
+                        RawDecision {
+                            line,
+                            kind: DecisionKind::If,
+                            depth: 0,
+                            subject: None,
+                            arms: raw,
+                            exhaustive: otherwise,
+                            as_written: Vec::new(),
+                        },
+                        below,
+                    );
                     if self.word(*position) == Some("END-IF") {
                         *position += 1;
                     }
@@ -317,9 +669,14 @@ impl<'t> Reader<'t> {
                 "WHEN" if arm => break,
                 // `WHEN` outside `EVALUATE` is of a `SEARCH`.
                 "EVALUATE" | "WHEN" => {
-                    let (subject, end) = if word == "EVALUATE" {
+                    let evaluates = word == "EVALUATE";
+                    let mut looked: Option<(usize, usize)> = None;
+                    let (subject, end) = if evaluates {
                         *position += 1;
-                        (Some(self.clause(position)), "END-EVALUATE")
+                        let from = *position;
+                        let written = self.clause(position);
+                        looked = Some((from, *position));
+                        (Some(written), "END-EVALUATE")
                     } else {
                         (None, "END-SEARCH")
                     };
@@ -327,23 +684,65 @@ impl<'t> Reader<'t> {
                     inner.extend(["WHEN", end]);
                     let mut arms = Vec::new();
                     let mut exhaustive = false;
+                    let mut raw = Vec::new();
                     self.depth += 1;
+                    let before = std::mem::take(&mut self.found);
                     while self.word(*position) == Some("WHEN") {
                         let line = self.line(*position);
                         // Cases one after the other share what follows.
                         let mut cases = Vec::new();
+                        let mut tested = RawCondition::default();
                         while self.word(*position) == Some("WHEN") {
                             *position += 1;
+                            let from = *position;
                             cases.push(self.clause(position));
+                            if self.rich && evaluates {
+                                if !tested.pieces.is_empty() {
+                                    tested.pieces.push(Piece::Code(", ".to_string()));
+                                }
+                                tested.pieces.extend(self.pieces(from, *position));
+                                for name in self.reads(from, *position) {
+                                    push_once(&mut tested.reads, name);
+                                }
+                            }
                         }
                         exhaustive |= cases.iter().any(|case| case == "OTHER");
+                        let from = *position;
+                        let body = self.block(position, &inner, arm);
+                        if self.rich && evaluates {
+                            raw.push(self.raw_arm(line, tested, from, *position, &body));
+                        }
                         arms.push(Arm {
                             line,
                             label: label(&cases.join(", ")),
-                            steps: self.block(position, &inner, arm),
+                            steps: body,
                         });
                     }
                     self.depth -= 1;
+                    let below = std::mem::replace(&mut self.found, before);
+                    if evaluates {
+                        let subject = looked
+                            .map(|(from, to)| RawCondition {
+                                pieces: self.pieces(from, to),
+                                reads: self.reads(from, to),
+                            })
+                            .filter(|subject| !subject.pieces.is_empty());
+                        self.decided(
+                            RawDecision {
+                                line,
+                                kind: DecisionKind::Evaluate,
+                                depth: 0,
+                                subject,
+                                arms: raw,
+                                exhaustive,
+                                as_written: Vec::new(),
+                            },
+                            below,
+                        );
+                    } else {
+                        // The WHEN of a SEARCH is no decision K6 lists: what it holds stays at its level.
+                        self.found.extend(below);
+                    }
                     if self.word(*position) == Some(end) {
                         *position += 1;
                     }
@@ -589,6 +988,7 @@ impl<'t> Reader<'t> {
         self.end = end.min(self.tokens.len());
         self.depth = 0;
         self.ends = Ends::No;
+        self.found.clear();
         let mut steps = Vec::new();
         let mut position = start;
         while position < self.end {
@@ -600,13 +1000,15 @@ impl<'t> Reader<'t> {
     }
 }
 
-/// The flow of every program, section and paragraph of a file.
-pub(super) fn flows(
+/// The flow of every program, section and paragraph of a file and, in the
+/// richer mode, the decisions of each, in the same order.
+pub(super) fn flows_with(
     tokens: &[Lexed],
     symbols: &[Declared],
     units: &[Unit],
     made: &HashMap<usize, Vec<String>>,
-) -> Vec<Flow> {
+    rich: bool,
+) -> (Vec<Flow>, Vec<Vec<RawDecision>>) {
     let mut reader = Reader {
         tokens,
         made,
@@ -614,6 +1016,8 @@ pub(super) fn flows(
         end: 0,
         depth: 0,
         ends: Ends::No,
+        rich,
+        found: Vec::new(),
     };
     let inside = |unit: &Unit, holder: &Unit| holder.start <= unit.header && unit.end <= holder.end;
     let mut paragraphs: Vec<&Unit> = Vec::new();
@@ -633,13 +1037,17 @@ pub(super) fn flows(
     // as long as more of them are found to leave the program, since what
     // performs one of those leaves it too.
     let mut read: HashMap<usize, (Vec<Step>, Ends)> = HashMap::new();
+    // The decisions of each unit, by its symbol, in the order of its steps.
+    let mut decided: HashMap<usize, Vec<RawDecision>> = HashMap::new();
     for _ in 0..4 {
         read.clear();
+        decided.clear();
         for paragraph in &paragraphs {
             read.insert(
                 paragraph.symbol,
                 reader.statements(paragraph.start, paragraph.end),
             );
+            decided.insert(paragraph.symbol, std::mem::take(&mut reader.found));
         }
         for section in &sections {
             let held = paragraphs
@@ -648,12 +1056,14 @@ pub(super) fn flows(
                 .collect::<Vec<_>>();
             let own = held.first().map_or(section.end, |first| first.header);
             let (mut steps, mut ended) = reader.statements(section.start, own);
+            let mut decisions = std::mem::take(&mut reader.found);
             for paragraph in held {
                 if ended != Ends::No {
                     break;
                 }
                 let (more, after) = &read[&paragraph.symbol];
                 steps.extend(more.iter().cloned());
+                decisions.extend(decided[&paragraph.symbol].iter().cloned());
                 ended = *after;
             }
             // Past its last paragraph a section goes on into the next one.
@@ -661,6 +1071,7 @@ pub(super) fn flows(
                 ended = Ends::No;
             }
             read.insert(section.symbol, (steps, ended));
+            decided.insert(section.symbol, decisions);
         }
         let leaving = read
             .iter()
@@ -684,26 +1095,32 @@ pub(super) fn flows(
         held.sort_by_key(|unit| unit.header);
         let own = held.first().map_or(program.end, |first| first.header);
         let (mut steps, mut ended) = reader.statements(program.start, own);
+        let mut decisions = std::mem::take(&mut reader.found);
         for unit in held {
             if matches!(ended, Ends::Jump | Ends::Run) {
                 break;
             }
             let (more, after) = &read[&unit.symbol];
             steps.extend(more.iter().cloned());
+            decisions.extend(decided[&unit.symbol].iter().cloned());
             ended = *after;
         }
         read.insert(program.symbol, (steps, ended));
+        decided.insert(program.symbol, decisions);
     }
-    let mut flows = read
+    let mut pairs = read
         .into_iter()
-        .map(|(symbol, (steps, _))| Flow {
-            line: symbols[symbol].line,
-            end_line: symbols[symbol].end_line,
-            anonymous: false,
-            top_level: false,
-            steps,
+        .map(|(symbol, (steps, _))| {
+            let flow = Flow {
+                line: symbols[symbol].line,
+                end_line: symbols[symbol].end_line,
+                anonymous: false,
+                top_level: false,
+                steps,
+            };
+            (flow, decided.remove(&symbol).unwrap_or_default())
         })
         .collect::<Vec<_>>();
-    flows.sort_by_key(|flow| (flow.line, flow.end_line));
-    flows
+    pairs.sort_by_key(|(flow, _)| (flow.line, flow.end_line));
+    pairs.into_iter().unzip()
 }
