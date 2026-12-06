@@ -437,6 +437,7 @@ Obiettivo: skill e workflow che aiutano gli assistenti di programmazione a svilu
 - Analisi di documenti md e pdf.
 - Pacchetto di installazione offline.
 - Vulnerabilità note con database importato offline.
+- Comunità del grafo calcolate in modo deterministico, con un riassunto per comunità scritto dall'agente come annotazione (la parte utile di GraphRAG, senza LLM né embedding dentro DeepScannerr).
 
 ## 11. Domande aperte
 
