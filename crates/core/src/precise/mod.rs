@@ -1003,6 +1003,17 @@ pub fn dotnet_installation(programs: &[PathBuf], dotnet_root: Option<&Path>) -> 
     csharp::find(programs, dotnet_root)
 }
 
+/// The `java` program the precise level would start for Java, named as it
+/// is started: the first `java` of the `bin` of `java_home`, then of
+/// `programs`, that is the `java` of a JDK (`<home>/bin/java` with
+/// `<home>/lib/modules`) and not a launcher that looks for one. The rule a
+/// scan follows, but for the scanned directory, which the JDK must be
+/// outside of, and for what is known only by running it: its version and
+/// whether it has a compiler. Nothing is run.
+pub fn java_program(programs: &[PathBuf], java_home: Option<&Path>) -> Option<PathBuf> {
+    java::find(programs, java_home)
+}
+
 /// A path the helper gave, when it is one of the scanned directory.
 fn place(file: &str) -> Option<&str> {
     let plain = !file.starts_with('/')

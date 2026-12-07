@@ -1243,29 +1243,23 @@ fn precise_java_copy() -> tempfile::TempDir {
     dir
 }
 
-/// Whether a `java` really runs, in `JAVA_HOME` or `PATH`: a file with the
-/// name is not enough (the `java` of macOS only asks to install one).
+/// Whether the precise level finds a JDK whose `java` runs: the rule of
+/// the scan (`precise::java_program`), so that the `java` of macOS and a
+/// JDK 8 do not count and `java.exe` on Windows does.
 fn jdk_is_there() -> bool {
-    let mut directories: Vec<std::path::PathBuf> = std::env::var_os("JAVA_HOME")
-        .map(|home| Path::new(&home).join("bin"))
-        .into_iter()
-        .collect();
-    if let Some(path) = std::env::var_os("PATH") {
-        directories.extend(std::env::split_paths(&path));
-    }
-    let found = directories
-        .into_iter()
-        .map(|directory| directory.join("java"))
-        .filter(|program| program.is_file())
-        .any(|program| {
-            std::process::Command::new(program)
-                .arg("-version")
-                .stdin(std::process::Stdio::null())
-                .stdout(std::process::Stdio::null())
-                .stderr(std::process::Stdio::null())
-                .status()
-                .is_ok_and(|status| status.success())
-        });
+    let found = deepscannerr_core::precise::java_program(
+        &deepscannerr_core::doctor::program_directories(),
+        deepscannerr_core::doctor::java_home().as_deref(),
+    )
+    .is_some_and(|java| {
+        std::process::Command::new(java)
+            .arg("-version")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    });
     if !found {
         eprintln!("skipped: no working JDK");
     }
@@ -2513,7 +2507,10 @@ fn k6_a_symbolic_link_at_the_file_of_hidden_literals_is_refused() {
 fn k6_a_file_that_changed_asks_for_reindex_unless_the_steps_and_lines_are_kept() {
     let project = fixture_copy("decisions_python");
     let file = project.path().join("pricing.py");
-    let original = fs::read_to_string(&file).unwrap();
+    // A Windows checkout may end the lines of the fixture with `\r\n`: the
+    // edits below look for `\n`.
+    let original = fs::read_to_string(&file).unwrap().replace("\r\n", "\n");
+    fs::write(&file, &original).unwrap();
     let mut session = Session::start(&[path(&project)]);
     assert!(
         session

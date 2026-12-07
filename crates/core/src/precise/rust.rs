@@ -268,7 +268,8 @@ pub(super) fn check(
     };
 
     // The copy: the Rust files and the manifests, nothing else.
-    let copy = temp.path().join("source");
+    // Without `\\?\` on Windows: rust-analyzer names its files without it.
+    let copy = plain(&temp.path().join("source"));
     let mut sources: Vec<(String, String)> = Vec::new();
     for file in files {
         let rust = matches!(
@@ -1109,14 +1110,38 @@ fn places(value: &Value, copy: &Path) -> Vec<Place> {
         .collect()
 }
 
-/// The `file:` URI of an absolute path.
+/// The `file:` URI of an absolute path: `file:///home/…` on Unix,
+/// `file:///C:/…` for a drive and `file://server/share/…` for a share on
+/// Windows, the extended-length prefix `\\?\` left out.
 fn uri(path: &Path) -> String {
-    let text = path.to_string_lossy().replace('\\', "/");
-    let mut encoded = String::from(if text.starts_with('/') {
-        "file://"
-    } else {
-        "file:///"
-    });
+    use std::path::{Component, Prefix};
+    let mut host = String::new();
+    let mut text = String::new();
+    for component in path.components() {
+        match component {
+            Component::Prefix(prefix) => match prefix.kind() {
+                Prefix::Disk(drive) | Prefix::VerbatimDisk(drive) => {
+                    text = format!("/{}:", char::from(drive));
+                }
+                Prefix::UNC(server, share) | Prefix::VerbatimUNC(server, share) => {
+                    host = server.to_string_lossy().into_owned();
+                    text = format!("/{}", share.to_string_lossy());
+                }
+                _ => text = prefix.as_os_str().to_string_lossy().replace('\\', "/"),
+            },
+            Component::RootDir => {}
+            Component::CurDir => text.push_str("/."),
+            Component::ParentDir => text.push_str("/.."),
+            Component::Normal(part) => {
+                text.push('/');
+                text.push_str(&part.to_string_lossy());
+            }
+        }
+    }
+    if text.is_empty() {
+        text.push('/');
+    }
+    let mut encoded = format!("file://{host}");
     for byte in text.bytes() {
         if byte.is_ascii_alphanumeric() || matches!(byte, b'/' | b'-' | b'.' | b'_' | b'~' | b':') {
             encoded.push(byte as char);
@@ -1127,9 +1152,14 @@ fn uri(path: &Path) -> String {
     encoded
 }
 
-/// The path of a `file:` URI.
+/// The path of a `file:` URI, read as [`uri`] writes them and as language
+/// servers do on Windows (`file:///c%3A/…`, drive letter in lower case).
 fn path(uri: &str) -> Option<PathBuf> {
     let rest = uri.strip_prefix("file://")?;
+    let (host, rest) = match rest.find('/') {
+        Some(slash) => rest.split_at(slash),
+        None => (rest, "/"),
+    };
     let bytes = rest.as_bytes();
     let mut decoded = Vec::with_capacity(bytes.len());
     let mut index = 0;
@@ -1144,13 +1174,55 @@ fn path(uri: &str) -> Option<PathBuf> {
         }
     }
     let text = String::from_utf8(decoded).ok()?;
-    // `/C:/…` on Windows.
-    let text = if cfg!(windows) {
-        text.strip_prefix('/').unwrap_or(&text).to_string()
-    } else {
-        text
-    };
+    local_path(host, &text)
+}
+
+/// The path, on this platform, of the path part `text` of a `file:` URI
+/// whose host is `host`.
+fn local_path(host: &str, text: &str) -> Option<PathBuf> {
+    if !(host.is_empty() || host.eq_ignore_ascii_case("localhost")) {
+        // A share: only Windows reaches it as a path.
+        return cfg!(windows)
+            .then(|| PathBuf::from(format!(r"\\{host}{}", text.replace('/', "\\"))));
+    }
+    if cfg!(windows)
+        && let [b'/', drive, b':', ..] = text.as_bytes()
+        && drive.is_ascii_alphabetic()
+    {
+        // `/c:/…`: the drive, in the case Windows writes it.
+        return Some(PathBuf::from(format!(
+            "{}{}",
+            char::from(drive.to_ascii_uppercase()),
+            &text[2..]
+        )));
+    }
     Some(PathBuf::from(text))
+}
+
+/// `path` without the extended-length prefix `\\?\` that canonical paths
+/// have on Windows, so that it compares with the paths of a `file:` URI.
+fn plain(path: &Path) -> PathBuf {
+    use std::path::{Component, Prefix};
+    let mut components = path.components();
+    let start = match components.next() {
+        Some(Component::Prefix(prefix)) => match prefix.kind() {
+            Prefix::VerbatimDisk(drive) => format!("{}:\\", char::from(drive)),
+            Prefix::VerbatimUNC(server, share) => format!(
+                "\\\\{}\\{}\\",
+                server.to_string_lossy(),
+                share.to_string_lossy()
+            ),
+            _ => return path.to_path_buf(),
+        },
+        _ => return path.to_path_buf(),
+    };
+    let mut plain = PathBuf::from(start);
+    for component in components {
+        if let Component::Normal(part) = component {
+            plain.push(part);
+        }
+    }
+    plain
 }
 
 /// A client of the language server protocol.
@@ -1310,9 +1382,52 @@ mod tests {
 
     #[test]
     fn a_path_survives_a_uri_and_back() {
-        let original = Path::new("/tmp/a dir/é#x.rs");
+        let original = std::env::temp_dir().join("a dir").join("é#x.rs");
 
-        assert_eq!(path(&uri(original)).as_deref(), Some(original));
+        assert_eq!(path(&uri(&original)), Some(original));
+    }
+
+    #[test]
+    fn a_uri_names_the_path_as_language_servers_do() {
+        assert_eq!(
+            uri(Path::new("/tmp/a dir/é#x.rs")),
+            "file:///tmp/a%20dir/%C3%A9%23x.rs"
+        );
+        assert_eq!(
+            path("file:///tmp/a%20dir/%C3%A9%23x.rs"),
+            Some(PathBuf::from("/tmp/a dir/é#x.rs"))
+        );
+        assert_eq!(
+            path("file://localhost/tmp/x.rs"),
+            Some(PathBuf::from("/tmp/x.rs"))
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_windows_path_survives_a_uri_and_back() {
+        let disk = Path::new(r"C:\Users\a dir\x.rs");
+        assert_eq!(uri(disk), "file:///C:/Users/a%20dir/x.rs");
+        assert_eq!(
+            path("file:///c%3A/Users/a%20dir/x.rs").as_deref(),
+            Some(disk)
+        );
+
+        let verbatim = Path::new(r"\\?\C:\Users\x.rs");
+        assert_eq!(uri(verbatim), "file:///C:/Users/x.rs");
+        assert_eq!(plain(verbatim), Path::new(r"C:\Users\x.rs"));
+
+        let share = Path::new(r"\\server\share\x.rs");
+        assert_eq!(uri(share), "file://server/share/x.rs");
+        assert_eq!(path("file://server/share/x.rs").as_deref(), Some(share));
+        assert_eq!(plain(Path::new(r"\\?\UNC\server\share\x.rs")), share);
+    }
+
+    #[test]
+    fn a_path_without_the_extended_prefix_is_kept() {
+        let original = std::env::temp_dir().join("x.rs");
+
+        assert_eq!(plain(&original), original);
     }
 
     #[test]

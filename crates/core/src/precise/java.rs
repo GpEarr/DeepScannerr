@@ -14,6 +14,9 @@
 //! agent or a class path to it. Only the `java` a JDK itself holds is
 //! started: a launcher that looks for a JDK and starts it, like the `java`
 //! of macOS, is not, because what it would start cannot be checked first.
+//! On Windows the JVM is given its own program, the helper and the temporary
+//! directory without the `\\?\` prefix of canonical paths, which it does not
+//! accept (see [`super::process::plain_path`]).
 //! Its programs are started by [`super::process`].
 
 use std::collections::BTreeMap;
@@ -23,7 +26,7 @@ use std::process::Command;
 
 use serde::Deserialize;
 
-use super::process::{Failure, TempDir, inside, run};
+use super::process::{Failure, TempDir, inside, plain_path, run};
 use super::{AnswerEdge, AnswerFunction};
 use crate::discovery::{DiscoveredFile, FileKind, Format};
 use crate::doctor;
@@ -178,14 +181,55 @@ fn of_a_jdk(java: &Path) -> bool {
         .is_some_and(|home| home.join("lib").join("modules").is_file())
 }
 
+/// Each `java` found in the `bin` of the JDK `java_home` names, then in
+/// `programs`, in that order and once: the program itself, canonical and not
+/// a link to it, since that is what is checked and what is started. A
+/// relative directory is passed over: it would be looked for in the
+/// directory the tool is run from, which may be the scanned one.
+fn candidates(programs: &[PathBuf], java_home: Option<&Path>) -> Vec<PathBuf> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    let directories = java_home
+        .map(|home| home.join("bin"))
+        .into_iter()
+        .chain(programs.iter().cloned())
+        .filter(|directory| directory.is_absolute());
+    for directory in directories {
+        let Some(java) = doctor::find_program("java", std::slice::from_ref(&directory)) else {
+            continue;
+        };
+        let Ok(real) = std::fs::canonicalize(&java) else {
+            continue;
+        };
+        if !candidates.contains(&real) {
+            candidates.push(real);
+        }
+    }
+    candidates
+}
+
+/// The `java` a scan starts, named as it is started (see [`plain_path`]):
+/// the first of [`candidates`] that is the `java` of a JDK (see
+/// [`of_a_jdk`]). Nothing is run.
+pub(super) fn find(programs: &[PathBuf], java_home: Option<&Path>) -> Option<PathBuf> {
+    candidates(programs, java_home)
+        .into_iter()
+        .find(|java| of_a_jdk(java))
+        .map(|java| plain_path(&java))
+}
+
 /// The JVM that runs the helper: from the temporary directory, with a
 /// class path that holds nothing, its own temporary files there, and none
-/// of [`REMOVED_VARIABLES`].
+/// of [`REMOVED_VARIABLES`]. Both paths are given as [`plain_path`] names
+/// them.
 fn java_command(java: &Path, temp: &Path) -> Command {
+    // Without `\\?\`: the source launcher and `java.nio` refuse a path with
+    // it, and a JVM started by such a path takes its home with it.
+    let java = plain_path(java);
+    let temp = plain_path(temp);
     let helper = temp.join("helper");
     let mut temporary = OsString::from("-Djava.io.tmpdir=");
-    temporary.push(temp);
-    let mut command = Command::new(java);
+    temporary.push(&temp);
+    let mut command = Command::new(&java);
     command
         .arg("-XX:-UsePerfData")
         .arg("-XX:+DisableAttachMechanism")
@@ -194,8 +238,8 @@ fn java_command(java: &Path, temp: &Path) -> Command {
         .arg("--class-path")
         .arg(helper.join("classes"))
         .arg(helper.join(HELPER_FILE))
-        .current_dir(temp)
-        .env("PWD", temp);
+        .current_dir(&temp)
+        .env("PWD", &temp);
     for variable in REMOVED_VARIABLES {
         command.env_remove(variable);
     }
@@ -221,33 +265,15 @@ pub(super) fn check(
     let Ok(root) = std::fs::canonicalize(root) else {
         return stopped("the scanned directory could not be resolved".to_string());
     };
-    // A relative directory would be looked for in the directory the tool
-    // is run from, which may be the scanned one.
-    let mut candidates: Vec<PathBuf> = Vec::new();
-    let directories = java_home
-        .map(|home| home.join("bin"))
-        .into_iter()
-        .chain(programs.iter().cloned())
-        .filter(|directory| directory.is_absolute());
-    for directory in directories {
-        let Some(java) = doctor::find_program("java", std::slice::from_ref(&directory)) else {
-            continue;
-        };
-        // The program itself, not a link to it: that is what is checked
-        // and what is started.
-        let Ok(real) = std::fs::canonicalize(&java) else {
-            continue;
-        };
-        if !candidates.contains(&real) {
-            candidates.push(real);
-        }
-    }
-    if candidates.is_empty() {
+    let found = candidates(programs, java_home);
+    if found.is_empty() {
         return stopped("no `java` program found in JAVA_HOME or PATH".to_string());
     }
     let Some(temp) = TempDir::create(&root, "java") else {
         return stopped("no temporary directory outside the scanned directory".to_string());
     };
+    // The JVM reads the sources by this name: see [`java_command`].
+    let place = plain_path(temp.path());
     let helper = temp.path().join("helper");
     let written = std::fs::create_dir(&helper)
         .and_then(|()| std::fs::create_dir(helper.join("classes")))
@@ -262,7 +288,7 @@ pub(super) fn check(
     let (mut any_inside, mut home_inside, mut no_compiler) = (false, false, false);
     let (mut launcher, mut around) = (false, false);
     let mut failure = None;
-    for candidate in candidates {
+    for candidate in found {
         if inside(&candidate, &root) {
             any_inside = true;
             continue;
@@ -340,7 +366,7 @@ pub(super) fn check(
             &group.directory
         };
         // The helper reads these copies, the text the scan itself read.
-        let sources = temp.path().join(format!("sources-{number}"));
+        let sources = place.join(format!("sources-{number}"));
         let mut copied = std::fs::create_dir(&sources);
         let mut listed = String::new();
         let mut count = 0;
@@ -395,5 +421,68 @@ pub(super) fn check(
         version: Some(version),
         answers,
         warnings,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::env::consts::EXE_SUFFIX;
+
+    fn touch(path: &Path) {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, "").unwrap();
+    }
+
+    #[test]
+    fn the_jvm_is_given_its_paths_without_the_extended_prefix() {
+        let dir = tempfile::tempdir().unwrap();
+        let temp = std::fs::canonicalize(dir.path()).unwrap();
+        touch(&temp.join("java"));
+        let java = std::fs::canonicalize(temp.join("java")).unwrap();
+        let command = java_command(&java, &temp);
+        let prefix = r"\\?\";
+        let program = PathBuf::from(command.get_program());
+        let current = command.get_current_dir().unwrap().to_path_buf();
+        let args: Vec<String> = command
+            .get_args()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect();
+        assert!(!program.to_string_lossy().contains(prefix), "{program:?}");
+        assert!(!current.to_string_lossy().contains(prefix), "{current:?}");
+        for arg in &args {
+            assert!(!arg.contains(prefix), "{arg}");
+        }
+        assert_eq!(std::fs::canonicalize(&program).unwrap(), java);
+        assert_eq!(std::fs::canonicalize(&current).unwrap(), temp);
+        let plain_temp = plain_path(&temp);
+        let tmpdir = format!("-Djava.io.tmpdir={}", plain_temp.display());
+        assert!(args.contains(&tmpdir), "{args:?}");
+        assert!(
+            args.iter()
+                .any(|arg| arg.ends_with("DeepScannerrJava.java")),
+            "{args:?}"
+        );
+    }
+
+    #[test]
+    fn only_the_java_of_a_jdk_is_found() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(dir.path()).unwrap();
+        let jdk = root.join("jdk");
+        let shims = root.join("shims");
+        touch(&jdk.join(format!("bin/java{EXE_SUFFIX}")));
+        touch(&jdk.join("lib/modules"));
+        touch(&shims.join(format!("java{EXE_SUFFIX}")));
+        let expected =
+            plain_path(&std::fs::canonicalize(jdk.join(format!("bin/java{EXE_SUFFIX}"))).unwrap());
+        assert_eq!(find(std::slice::from_ref(&shims), None), None);
+        assert_eq!(
+            find(&[shims.clone(), jdk.join("bin")], None),
+            Some(expected.clone())
+        );
+        assert_eq!(find(&[], Some(&jdk)), Some(expected));
+        assert_eq!(find(&[PathBuf::from("jdk/bin")], None), None);
+        assert_eq!(find(&[], Some(Path::new("jdk"))), None);
     }
 }

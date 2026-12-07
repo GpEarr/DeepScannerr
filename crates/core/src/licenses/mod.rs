@@ -151,7 +151,9 @@ impl Caches {
     }
 
     /// The caches of the current user, at the locations each tool uses by
-    /// default or is told to use through its environment variable.
+    /// default or is told to use through its environment variable. The home
+    /// of the user is the one Cargo, Go, NuGet and Maven take: HOME on Unix,
+    /// USERPROFILE on Windows.
     pub fn from_environment() -> Self {
         let home = std::env::home_dir();
         let variable = |name: &str| {
@@ -159,18 +161,28 @@ impl Caches {
                 .filter(|value| !value.is_empty())
                 .map(PathBuf::from)
         };
-        let in_home = |relative: &str| home.as_ref().map(|home| home.join(relative));
+        let in_home = |relative: &str| home.as_ref().map(|home| below(home, relative));
         let go_path = variable("GOPATH")
             .and_then(|paths| std::env::split_paths(&paths).next())
             .or_else(|| in_home("go"));
         Caches {
             cargo_home: variable("CARGO_HOME").or_else(|| in_home(".cargo")),
-            go_modules: variable("GOMODCACHE").or_else(|| go_path.map(|path| path.join("pkg/mod"))),
+            go_modules: variable("GOMODCACHE")
+                .or_else(|| go_path.map(|path| below(&path, "pkg/mod"))),
             nuget_packages: variable("NUGET_PACKAGES").or_else(|| in_home(".nuget/packages")),
             maven_repository: in_home(".m2/repository"),
             gradle_home: variable("GRADLE_USER_HOME").or_else(|| in_home(".gradle")),
         }
     }
+}
+
+/// `relative`, written with `/`, below `base`, one component at a time: a path
+/// shown to the user then has the separator of the platform throughout.
+pub(crate) fn below(base: &Path, relative: &str) -> PathBuf {
+    relative
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .fold(base.to_path_buf(), |path, part| path.join(part))
 }
 
 /// Sets the licence of every dependency that does not have one yet.
@@ -990,4 +1002,19 @@ fn portable(path: &Path) -> String {
         .map(|component| component.as_os_str().to_string_lossy())
         .collect::<Vec<_>>()
         .join("/")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn below_joins_one_component_at_a_time() {
+        let base = Path::new("home");
+        assert_eq!(
+            below(base, ".cargo/registry/src"),
+            base.join(".cargo").join("registry").join("src")
+        );
+        assert_eq!(below(base, ""), base);
+    }
 }

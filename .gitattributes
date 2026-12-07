@@ -1,0 +1,5 @@
+# The facts recorded next to the syntax samples are compared byte for byte
+# with what the tests produce, which always ends lines with `\n`: keep them
+# so on every platform. The samples themselves follow the platform, so a
+# Windows checkout also tries sources with `\r\n`.
+*.facts text eol=lf
