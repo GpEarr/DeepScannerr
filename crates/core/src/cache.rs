@@ -112,6 +112,9 @@ impl Cache {
             serde_json::to_string(catalog.rules())
                 .expect("rules are plain data")
                 .as_bytes(),
+            serde_json::to_string(catalog.stubs())
+                .expect("stubs are plain data")
+                .as_bytes(),
         ] {
             fingerprint.update((part.len() as u64).to_le_bytes());
             fingerprint.update(part);

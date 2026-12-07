@@ -94,9 +94,10 @@ id = "python-sqlite"
 languages = ["python"]
 category = "database"
 library = "sqlite3"
+import_is_evidence = false
 modules = ["sqlite3", "aiosqlite"]
 call = [
-  { names = ["connect"], argument = 0, keyword = ["database"] },
+  { names = ["connect"], argument = 0, keyword = ["database"], in_process = true },
 ]
 
 [[rule]]

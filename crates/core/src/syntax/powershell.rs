@@ -210,6 +210,7 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
                     line: line(node),
                     callee: kind.to_lowercase(),
                     inferred: false,
+                    enclosed_by: Vec::new(),
                     arguments: rest,
                 });
             }
@@ -220,6 +221,7 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
         line: line(node),
         callee,
         inferred: false,
+        enclosed_by: Vec::new(),
         arguments,
     });
 }
@@ -265,6 +267,7 @@ fn static_call(node: Node, source: &str, constants: &Constants) -> Option<Call> 
         line: line(node),
         callee,
         inferred: false,
+        enclosed_by: Vec::new(),
         arguments,
     })
 }

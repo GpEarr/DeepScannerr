@@ -7,6 +7,7 @@
 //! each key (`ConnectionStrings:Default`), which is how code asks for it.
 
 use super::catalog::Category;
+use super::destination::embedded;
 
 /// A value of a configuration file that names a destination.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -643,7 +644,9 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
                 && shape == "url"
                 && !environment
                 && !is_destination_context(&context);
-            if documentation || link {
+            // A database that runs inside the program is not a destination.
+            let inside = category == Category::Database && embedded(value);
+            if documentation || link || inside {
                 return;
             }
             read.found.push(Found {
@@ -727,6 +730,22 @@ mod tests {
                 )
             })
             .collect()
+    }
+
+    #[test]
+    fn a_database_inside_the_program_is_not_a_destination_but_its_setting_is_kept() {
+        let text = "spring.datasource.url=jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1\n\
+                    other.url=jdbc:postgresql://db.example.com/app\n";
+        assert_eq!(
+            found("application-test.properties", text),
+            ["2 database url other.url=jdbc:postgresql://db.example.com/app"]
+        );
+        let kept = read("application-test.properties", text)
+            .settings
+            .iter()
+            .map(|setting| setting.key.clone())
+            .collect::<Vec<_>>();
+        assert_eq!(kept, ["spring.datasource.url", "other.url"]);
     }
 
     #[test]

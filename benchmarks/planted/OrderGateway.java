@@ -61,6 +61,11 @@ public class OrderGateway {
         return DriverManager.getConnection("jdbc:postgresql://pg.example.com:5432/orders", user, secret); // EXPECT database
     }
 
+    // An embedded database runs inside the program: not reported.
+    public Connection scratch() throws SQLException {
+        return DriverManager.getConnection("jdbc:h2:mem:orders");
+    }
+
     public MongoClient documents() {
         return MongoClients.create("mongodb://mongo.example.com:27017"); // EXPECT database
     }

@@ -170,6 +170,10 @@ pub(crate) struct Call {
     /// True when the name was followed through a variable of the file.
     pub inferred: bool,
     pub arguments: Vec<Argument>,
+    /// The names of the calls whose argument list holds this call, the
+    /// innermost first: in `when(client.get(uri))`, `client.get` is
+    /// enclosed by `when`. Only the parsers of tree-sitter fill it.
+    pub enclosed_by: Vec<String>,
 }
 
 /// Something that may hand a function to a framework: a decorator, an
@@ -421,6 +425,42 @@ mod tests {
     #[test]
     fn cics_definitions() {
         check("sample.csd", Format::Csd);
+    }
+
+    /// The names of the calls enclosing each URI construction of a Java file.
+    fn enclosing(imports: &str, body: &str) -> Vec<Vec<String>> {
+        let source = format!("{imports}\nclass T {{ void f() {{ {body} }} }}\n");
+        let facts = analyse(Format::Java, "T.java", &source, &[]);
+        facts
+            .calls
+            .iter()
+            .filter(|call| call.callee.ends_with("URI"))
+            .map(|call| call.enclosed_by.clone())
+            .collect()
+    }
+
+    #[test]
+    fn a_call_knows_the_calls_whose_arguments_enclose_it() {
+        let wildcard = "import static org.mockito.Mockito.*;";
+        assert_eq!(
+            enclosing(wildcard, "when(client.get(new URI(\"x\")));"),
+            vec![vec!["client.get".to_string(), "when".to_string()]]
+        );
+        assert_eq!(
+            enclosing(wildcard, "verify(m).get(new URI(\"x\"));"),
+            vec![vec!["verify().get".to_string()]]
+        );
+        assert_eq!(
+            enclosing(wildcard, "URI u = new URI(\"x\"); when(m).thenReturn(u);"),
+            vec![Vec::<String>::new()]
+        );
+        assert_eq!(
+            enclosing(
+                "import static org.mockito.Mockito.verify;",
+                "verify(m).get(new URI(\"x\"));"
+            ),
+            vec![vec!["org.mockito.Mockito.verify().get".to_string()]]
+        );
     }
 
     #[test]

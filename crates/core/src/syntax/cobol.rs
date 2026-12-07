@@ -824,6 +824,7 @@ impl<'t> Reader<'t> {
             line,
             callee,
             inferred,
+            enclosed_by: Vec::new(),
             arguments,
         });
     }

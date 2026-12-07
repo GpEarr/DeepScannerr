@@ -406,6 +406,7 @@ mod tests {
             line: 7,
             callee: "SqlDataAdapter".to_string(),
             inferred: false,
+            enclosed_by: Vec::new(),
             arguments: arguments
                 .into_iter()
                 .map(|value| Argument {

@@ -65,10 +65,10 @@ id = "csharp-sql-drivers"
 languages = ["csharp"]
 category = "database"
 library = "ADO.NET driver"
-modules = ["Npgsql", "MySql.Data.MySqlClient", "MySqlConnector", "Oracle.ManagedDataAccess.Client", "Oracle.DataAccess.Client", "System.Data.OracleClient", "System.Data.Odbc", "System.Data.OleDb", "Microsoft.Data.Sqlite", "System.Data.SQLite", "IBM.Data.DB2", "IBM.Data.DB2.Core", "FirebirdSql.Data.FirebirdClient", "Snowflake.Data.Client", "Teradata.Client.Provider"]
+modules = ["Npgsql", "MySql.Data.MySqlClient", "MySqlConnector", "Oracle.ManagedDataAccess.Client", "Oracle.DataAccess.Client", "System.Data.OracleClient", "System.Data.Odbc", "System.Data.OleDb", "IBM.Data.DB2", "IBM.Data.DB2.Core", "FirebirdSql.Data.FirebirdClient", "Snowflake.Data.Client", "Teradata.Client.Provider"]
 call = [
   { names = ["NpgsqlConnectionStringBuilder", "MySqlConnectionStringBuilder"], argument = 0, keyword = ["connectionString"], construction = true },
-  { names = ["NpgsqlConnection", "NpgsqlDataSource.Create", "NpgsqlDataSourceBuilder", "MySqlConnection", "OracleConnection", "OdbcConnection", "OleDbConnection", "SqliteConnection", "SQLiteConnection", "DB2Connection", "FbConnection", "SnowflakeDbConnection", "TdConnection"], argument = 0, keyword = ["connectionString"] },
+  { names = ["NpgsqlConnection", "NpgsqlDataSource.Create", "NpgsqlDataSourceBuilder", "MySqlConnection", "OracleConnection", "OdbcConnection", "OleDbConnection", "DB2Connection", "FbConnection", "SnowflakeDbConnection", "TdConnection"], argument = 0, keyword = ["connectionString"] },
 ]
 
 [[rule]]
@@ -78,7 +78,8 @@ category = "database"
 library = "Entity Framework"
 modules = ["Microsoft.EntityFrameworkCore", "System.Data.Entity", "Dapper", "NHibernate.Cfg", "LinqToDB"]
 call = [
-  { names = ["UseSqlServer", "UseNpgsql", "UseMySql", "UseMySQL", "UseSqlite", "UseOracle", "UseCosmos", "UseInMemoryDatabase", "UseAzureSql"], argument = 0, keyword = ["connectionString"], any_receiver = true },
+  { names = ["UseSqlServer", "UseNpgsql", "UseMySql", "UseMySQL", "UseOracle", "UseCosmos", "UseAzureSql"], argument = 0, keyword = ["connectionString"], any_receiver = true },
+  { names = ["UseSqlite", "UseInMemoryDatabase"], any_receiver = true, in_process = true },
 ]
 
 [[rule]]

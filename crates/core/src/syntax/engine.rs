@@ -601,8 +601,34 @@ impl<L: Language> Analysis<'_, L> {
             callee: named.text,
             inferred: named.inferred,
             arguments,
+            enclosed_by: Vec::new(),
         };
         Some((call, hands.then_some(hook), written_in_place))
+    }
+
+    /// The names of the calls whose arguments enclose a node, innermost
+    /// first. `named` holds the calls met so far, which are all the
+    /// ancestors of a node, since parents are visited before children.
+    fn enclosing(&self, node: Node, named: &HashMap<usize, String>) -> Vec<String> {
+        let mut found = Vec::new();
+        let mut current = node;
+        for _ in 0..MAX_DEPTH {
+            let Some(parent) = current.parent() else {
+                break;
+            };
+            if let Some(name) = named.get(&parent.id())
+                && let Shape::Call {
+                    arguments: Some(arguments),
+                    ..
+                } = self.language.shape(parent, self.source)
+                && arguments.start_byte() <= node.start_byte()
+                && node.end_byte() <= arguments.end_byte()
+            {
+                found.push(name.clone());
+            }
+            current = parent;
+        }
+        found
     }
 
     /// The name an argument passes: `handler`, `views.list`, and in Java
@@ -732,7 +758,8 @@ pub(super) fn analyse_with<L: Language>(language: &L, source: &str, rich: bool) 
         if facts.starts.is_none() && language.starts(node, source) {
             facts.starts = Some(line(node));
         }
-        if let Some((call, hook, written_in_place)) = analysis.call(node) {
+        if let Some((mut call, hook, written_in_place)) = analysis.call(node) {
+            call.enclosed_by = analysis.enclosing(node, &named);
             named.insert(node.id(), call.callee.clone());
             if let Some(hook) = &hook {
                 in_place.extend(written_in_place.into_iter().map(|node| (hook.line, node)));

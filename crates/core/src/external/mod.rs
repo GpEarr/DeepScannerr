@@ -318,7 +318,15 @@ fn source(
     let mut matched = Vec::new();
     for call in &facts.calls {
         let mut sql_read = false;
-        for found in catalog.matches(format, call, &facts.wildcards, &facts.imports) {
+        let matches = catalog.matches(format, call, &facts.wildcards, &facts.imports);
+        // A call written among the arguments of a stub or a verification
+        // never runs: not reported, and it gives no data access, but its
+        // rules are matched, so the import is not reported in its place.
+        if !matches.is_empty() && catalog.stubbed(format, call, &facts.imports) {
+            matched.extend(matches.iter().map(|found| found.rule));
+            continue;
+        }
+        for found in matches {
             let rule = &catalog.rules()[found.rule];
             let call_rule = &rule.calls[found.call];
             // `git clone`: the first word belongs to the name.
@@ -348,6 +356,12 @@ fn source(
                 sql_read = true;
                 result.accesses.extend(data::sql_in_call(call));
             }
+            // An engine inside the process: its SQL is read, it is not
+            // reported, and the import is not reported in its place.
+            if call_rule.in_process {
+                matched.push(found.rule);
+                continue;
+            }
             let skip_first = first.is_some_and(|first| {
                 let spelled = catalog::fold(format, &format!("{} {first}", call.callee));
                 call_rule
@@ -360,6 +374,15 @@ fn source(
                 continue;
             };
             matched.push(found.rule);
+            // A database that the destination puts inside the process.
+            if rule.category == Category::Database
+                && destination
+                    .text
+                    .as_deref()
+                    .is_some_and(destination::embedded)
+            {
+                continue;
+            }
             let inferred = found.inferred || call.inferred || destination.inferred;
             result.pending.push(Pending {
                 call: ExternalCall {

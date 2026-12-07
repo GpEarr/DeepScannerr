@@ -67,6 +67,31 @@ pub(crate) fn tidy(text: &str) -> String {
     cut
 }
 
+/// True when a connection string names an engine that runs inside the
+/// program: SQLite, or H2, HSQLDB and Derby in memory or on a file. Their
+/// URLs have no `//` before the options, which is how a server shows.
+/// Case is ignored.
+pub(crate) fn embedded(text: &str) -> bool {
+    let text = text.trim().to_ascii_lowercase();
+    if text.starts_with("jdbc:sqlite:")
+        || text.starts_with("sqlite:")
+        || text.starts_with("sqlite+")
+    {
+        return true;
+    }
+    if let Some(rest) = ["jdbc:h2:", "jdbc:hsqldb:", "jdbc:derby:"]
+        .iter()
+        .find_map(|prefix| text.strip_prefix(prefix))
+    {
+        // What follows the first `;` is options, and an option may hold a URL.
+        let options = rest.split(';').next().unwrap_or_default();
+        if !options.is_empty() && !options.contains("//") {
+            return true;
+        }
+    }
+    text.contains(":memory:") || text.contains("mode=memory")
+}
+
 /// What a value tells about the destination.
 pub(crate) fn of_value(value: &Value, inferred: bool) -> Destination {
     match value {
@@ -222,6 +247,41 @@ pub(crate) fn of_call(
 mod tests {
     use super::*;
 
+    #[test]
+    fn embedded_engines_are_told_by_the_connection_string() {
+        for text in [
+            "jdbc:h2:mem:test",
+            "jdbc:h2:file:./db",
+            "jdbc:h2:~/db",
+            "JDBC:H2:MEM:test",
+            "jdbc:hsqldb:mem:x",
+            "jdbc:derby:memory:db;create=true",
+            "jdbc:sqlite:app.db",
+            "sqlite:///app.db",
+            "sqlite+aiosqlite:///x",
+            ":memory:",
+            "file::memory:?cache=shared",
+            "Data Source=:memory:",
+            "jdbc:h2:mem:x;INIT=RUNSCRIPT FROM 'http://s/x.sql'",
+        ] {
+            assert!(embedded(text), "{text}");
+        }
+        for text in [
+            "jdbc:h2:tcp://h/db",
+            "jdbc:h2:ssl://h/db",
+            "jdbc:hsqldb:hsql://h/db",
+            "jdbc:derby://h:1527/db",
+            "jdbc:h2:",
+            "jdbc:hsqldb:",
+            "jdbc:derby:",
+            "jdbc:postgresql://h/db",
+            "sqlitecloud://h",
+            "libsql://h",
+        ] {
+            assert!(!embedded(text), "{text}");
+        }
+    }
+
     fn text(name: Option<&str>, value: &str) -> Argument {
         Argument {
             name: name.map(str::to_string),
@@ -235,6 +295,7 @@ mod tests {
             line: 1,
             callee: "x".to_string(),
             inferred: false,
+            enclosed_by: Vec::new(),
             arguments,
         }
     }
@@ -256,6 +317,7 @@ mod tests {
             require_keyword: false,
             except: Vec::new(),
             unless_imports: Vec::new(),
+            in_process: false,
         }
     }
 

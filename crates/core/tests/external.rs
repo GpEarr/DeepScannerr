@@ -747,3 +747,180 @@ fn bug4_c_a_rule_of_the_user_can_name_modules_that_silence_an_entry() {
         ["a.py:2 queue call extracted acme.bus.publish -> orders.eu [resolved]"]
     );
 }
+
+const MOCKITO_IMPORTS: &str = "import static org.mockito.BDDMockito.given;\nimport static org.mockito.Mockito.*;\nimport java.net.URI;\nimport org.springframework.web.client.RestTemplate;\n";
+
+fn java_class(imports: &str, body: &str) -> String {
+    format!(
+        "{imports}\nclass Gateway {{\n    RestTemplate rest;\n    void f() throws Exception {{\n{body}\n    }}\n}}\n"
+    )
+}
+
+#[test]
+fn bug4_d_calls_written_inside_a_mockito_stub_are_not_reported() {
+    let stubbed = [
+        "        given(rest.getForObject(new URI(\"https://stub.example.com/a\"), String.class));",
+        "        when(rest.getForObject(eq(new URI(\"https://when.example.com\")), eq(String.class)));",
+        "        verify(rest).getForObject(new URI(\"https://verify.example.com\"), String.class);",
+        "        doReturn(\"x\").when(rest).getForObject(new URI(\"https://doreturn.example.com\"), String.class);",
+    ]
+    .join("\n");
+    let plain = "        rest.getForObject(\"https://api.example.com/x\", String.class);";
+    let scan = scanned(&[
+        (
+            "Mixed.java",
+            &java_class(MOCKITO_IMPORTS, &format!("{stubbed}\n{plain}")),
+        ),
+        ("Stubs.java", &java_class(MOCKITO_IMPORTS, &stubbed)),
+        (
+            "Own.java",
+            &java_class(
+                "import org.springframework.web.client.RestTemplate;\n",
+                "        when(rest.getForObject(\"https://api.example.com/y\", String.class));",
+            ),
+        ),
+        (
+            "Assert.java",
+            &java_class(
+                MOCKITO_IMPORTS,
+                "        then(x).isEqualTo(rest.getForObject(\"https://api.example.com/z\", String.class));",
+            ),
+        ),
+    ]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "Assert.java:9 http call inferred org.springframework.web.client.RestTemplate.getForObject -> https://api.example.com/z [resolved]",
+            "Mixed.java:13 http call inferred org.springframework.web.client.RestTemplate.getForObject -> https://api.example.com/x [resolved]",
+            "Own.java:6 http call inferred org.springframework.web.client.RestTemplate.getForObject -> https://api.example.com/y [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_e_databases_inside_the_process_are_not_reported_but_servers_are() {
+    let jdbc = |name: &str, url: &str| {
+        (
+            format!("{name}.java"),
+            format!(
+                "import java.sql.DriverManager;\n\nclass {name} {{\n    void f() throws Exception {{\n        DriverManager.getConnection(\"{url}\");\n    }}\n}}\n"
+            ),
+        )
+    };
+    let embedded = [
+        ("H2Mem", "jdbc:h2:mem:test"),
+        ("H2File", "jdbc:h2:file:./db"),
+        ("HsqlMem", "jdbc:hsqldb:mem:x"),
+        ("DerbyMem", "jdbc:derby:memory:db;create=true"),
+        ("Sqlite", "jdbc:sqlite:app.db"),
+    ]
+    .map(|(name, url)| jdbc(name, url));
+    let remote = [
+        ("Postgres", "jdbc:postgresql://pg.example.com/app"),
+        ("DerbyServer", "jdbc:derby://db.example.com:1527/app"),
+    ]
+    .map(|(name, url)| jdbc(name, url));
+    let mut files = Vec::new();
+    for (path, text) in embedded.iter().chain(&remote) {
+        files.push((path.as_str(), text.as_str()));
+    }
+    files.push((
+        "application-test.properties",
+        "spring.datasource.url=jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1\n",
+    ));
+    files.push((
+        "application.properties",
+        "spring.datasource.url=jdbc:postgresql://db.example.com/app\n",
+    ));
+    let scan = scanned(&files);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "DerbyServer.java:5 database call extracted java.sql.DriverManager.getConnection -> jdbc:derby://db.example.com:1527/app [resolved]",
+            "Postgres.java:5 database call extracted java.sql.DriverManager.getConnection -> jdbc:postgresql://pg.example.com/app [resolved]",
+            "application.properties:1 database configuration extracted spring.datasource.url -> jdbc:postgresql://db.example.com/app [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_f_sqlite_is_not_reported_in_any_language_and_remote_engines_are() {
+    let scan = scanned(&[
+        (
+            "files.py",
+            "import sqlite3\n\nsqlite3.connect(\"orders.db\")\nsqlite3.connect(\":memory:\")\n",
+        ),
+        (
+            "engines.py",
+            "from sqlalchemy import create_engine\n\ncreate_engine(\"sqlite:///app.db\")\ncreate_engine(\"postgresql://db.example.com/app\")\n",
+        ),
+        (
+            "Context.cs",
+            "using Microsoft.EntityFrameworkCore;\nusing Microsoft.Data.Sqlite;\n\nclass Context {\n    void F(DbContextOptionsBuilder options) {\n        options.UseSqlite(\"Data Source=app.db\");\n        options.UseInMemoryDatabase(\"t\");\n        var c = new SqliteConnection(\"Data Source=:memory:\");\n    }\n}\n",
+        ),
+        (
+            "Remote.cs",
+            "using Microsoft.EntityFrameworkCore;\n\nclass Remote {\n    void F(DbContextOptionsBuilder options) {\n        options.UseNpgsql(\"Host=db.example.com\");\n    }\n}\n",
+        ),
+        (
+            "local.js",
+            "const Database = require('better-sqlite3');\nconst db = new Database(\"app.db\");\n",
+        ),
+        (
+            "pool.rs",
+            "use sqlx::SqlitePool;\n\nfn count(pool: &SqlitePool) {}\n",
+        ),
+        (
+            "diesel.rs",
+            "use diesel::prelude::*;\n\nfn open() {\n    let c = SqliteConnection::establish(\"app.db\");\n}\n",
+        ),
+        (
+            "diesel_sqlite.rs",
+            "use diesel::prelude::*;\nuse diesel::sqlite::SqliteConnection;\n\nfn open() {\n    let c = SqliteConnection::establish(\"app.db\");\n}\n",
+        ),
+        (
+            "cache.rs",
+            "use rusqlite::Connection;\n\nfn open() {\n    let c = Connection::open(\"cache.db\");\n}\n",
+        ),
+        (
+            "duck.rs",
+            "use duckdb::Connection;\n\nfn open() {\n    let c = Connection::open(\"x.duckdb\");\n}\n",
+        ),
+        (
+            "main.go",
+            "package main\n\nimport (\n\t\"database/sql\"\n\t_ \"github.com/mattn/go-sqlite3\"\n)\n\nfunc open() {\n\tsql.Open(\"sqlite3\", \":memory:\")\n}\n",
+        ),
+        (
+            "remote.go",
+            "package main\n\nimport \"database/sql\"\n\nfunc open() {\n\tsql.Open(\"postgres\", \"postgres://db.example.com/app\")\n}\n",
+        ),
+        (
+            "whole.rs",
+            "use sqlx::sqlite;\n\nfn f(p: &sqlite::SqlitePool) {}\n",
+        ),
+        ("glob.rs", "use diesel::sqlite::*;\n\nfn f() {}\n"),
+        (
+            "PgPool.rs",
+            "use sqlx::PgPool;\n\nfn count(pool: &PgPool) {}\n",
+        ),
+        (
+            "Only.cs",
+            "using Microsoft.EntityFrameworkCore;\n\nclass Only {}\n",
+        ),
+    ]);
+
+    // Only the remote engines, and the imports of drivers with no call.
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "Only.cs:1 database import extracted Microsoft.EntityFrameworkCore -> ? [unresolved]",
+            "PgPool.rs:1 database import extracted sqlx::PgPool -> ? [unresolved]",
+            "Remote.cs:5 database call inferred DbContextOptionsBuilder.UseNpgsql -> Host=db.example.com [resolved]",
+            "duck.rs:4 database call extracted duckdb::Connection::open -> x.duckdb [resolved]",
+            "engines.py:4 database call extracted sqlalchemy.create_engine -> postgresql://db.example.com/app [resolved]",
+            "remote.go:6 database call extracted database/sql.Open -> postgres://db.example.com/app [resolved]",
+        ]
+    );
+}

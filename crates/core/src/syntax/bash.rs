@@ -93,6 +93,7 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
         // /usr/bin/curl is curl.
         callee: name.rsplit('/').next().unwrap_or(&name).to_string(),
         inferred: false,
+        enclosed_by: Vec::new(),
         arguments: arguments(words),
     });
 }

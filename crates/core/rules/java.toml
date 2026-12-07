@@ -297,3 +297,17 @@ languages = ["java"]
 category = "cloud"
 library = "hosted service SDK"
 modules = ["com.stripe.*", "com.twilio.*", "com.slack.api.*", "io.sentry.*", "com.openai.*", "com.anthropic.*", "io.kubernetes.client.*", "io.fabric8.kubernetes.*", "com.github.dockerjava.*", "io.minio.*", "com.datadoghq.*", "com.okta.*", "com.auth0.*", "com.salesforce.*"]
+
+# ------------------------------------------------------------------ Mockito
+
+# A call written among the arguments of a stubbing or a verification is never
+# run: `when(client.get(uri))`, `verify(client).get(uri)`.
+[[stub]]
+id = "java-mockito"
+languages = ["java"]
+modules = ["org.mockito"]
+names = [
+  "when", "given", "lenient().when", "verify()", "then().should()",
+  "doReturn().when()", "doThrow().when()", "doNothing().when()", "doAnswer().when()", "doCallRealMethod().when()",
+  "willReturn().given()", "willThrow().given()", "willDoNothing().given()", "willAnswer().given()", "willCallRealMethod().given()",
+]

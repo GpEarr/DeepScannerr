@@ -324,6 +324,7 @@ fn call(line: u32, callee: String, given: &[(Option<&str>, Option<&str>)]) -> Ca
         line,
         callee,
         inferred: false,
+        enclosed_by: Vec::new(),
         arguments: given
             .iter()
             .filter_map(|(name, value)| {

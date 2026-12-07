@@ -54,7 +54,7 @@ id = "go-sql-drivers"
 languages = ["go"]
 category = "database"
 library = "SQL driver"
-modules = ["github.com/lib/pq", "github.com/go-sql-driver/mysql", "github.com/mattn/go-sqlite3", "modernc.org/sqlite", "github.com/denisenkom/go-mssqldb", "github.com/microsoft/go-mssqldb", "github.com/sijms/go-ora/v2", "github.com/godror/godror", "github.com/snowflakedb/gosnowflake", "github.com/ClickHouse/clickhouse-go/v2"]
+modules = ["github.com/lib/pq", "github.com/go-sql-driver/mysql", "github.com/denisenkom/go-mssqldb", "github.com/microsoft/go-mssqldb", "github.com/sijms/go-ora/v2", "github.com/godror/godror", "github.com/snowflakedb/gosnowflake", "github.com/ClickHouse/clickhouse-go/v2"]
 call = [
   { names = ["Open", "ParseDSN", "NewConnector", "ParseURL"], argument = 0, keyword = ["Addr"] },
 ]
@@ -64,7 +64,7 @@ id = "go-gorm"
 languages = ["go"]
 category = "database"
 library = "GORM"
-modules = ["gorm.io/gorm", "gorm.io/driver/postgres", "gorm.io/driver/mysql", "gorm.io/driver/sqlite", "gorm.io/driver/sqlserver", "github.com/jinzhu/gorm", "xorm.io/xorm", "entgo.io/ent/dialect/sql"]
+modules = ["gorm.io/gorm", "gorm.io/driver/postgres", "gorm.io/driver/mysql", "gorm.io/driver/sqlserver", "github.com/jinzhu/gorm", "xorm.io/xorm", "entgo.io/ent/dialect/sql"]
 call = [
   { names = ["Open", "NewEngine"], argument = 0, keyword = ["DSN"] },
 ]

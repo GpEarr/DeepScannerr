@@ -47,8 +47,29 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 #     unless_imports  modules whose import in the file means the entry is not
 #                   reported, such as net/http/httptest, where requests are
 #                   served inside the test itself; a trailing * is a prefix
+#     in_process    true when the engine runs inside the program (SQLite, an
+#                   in-memory database): the entry is not reported, its import
+#                   is not reported in its place, and its names are not evidence
+#                   for an import; the SQL it is given is still read for data
+#                   access
 #   values     value types among the modules (URI, InetAddress): importing one
-#              of them is not evidence by itself
+#              of them is not evidence by itself; also a part of a library
+#              that only reaches an engine inside the program (sqlx::sqlite)
+#
+# A [[stub]] says which calls only stub or verify what they enclose, so that a
+# call written among their arguments never runs (Mockito's when and verify):
+#
+#   id         unique name; a stub in your own file with the same id replaces this one
+#   languages  as for a rule
+#   modules    importing one of them, or something under it, turns the stub on; a
+#              module may also qualify a name, as in org.mockito.Mockito.when
+#   names      the calls that stub. A name without () means the call is one of its
+#              arguments: "when" for when(client.get(x)). A name ending in ()
+#              means the call is an argument of a method called on its result:
+#              "verify()" for verify(mock).get(x)
+#
+# A call written among the arguments of one of them, in a file that turns the
+# stub on, is not reported, and its import is not reported in its place.
 #
 # A file that imports a module of a rule without making any of its calls is
 # reported once, as an import. Set import_is_evidence = false on a rule whose
@@ -172,6 +193,11 @@ pub struct CallRule {
     /// the requests of a test are served inside the process.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unless_imports: Vec<String>,
+    /// The engine runs inside the program (SQLite, an in-memory database):
+    /// the entry is not reported, nor its import in its place, and its
+    /// names are not evidence for an import. Its SQL is still read.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub in_process: bool,
 }
 
 impl CallRule {
@@ -212,11 +238,27 @@ pub struct Rule {
     pub calls: Vec<CallRule>,
 }
 
+/// Calls that only stub or verify what they enclose: a call written among
+/// their arguments never runs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Stub {
+    pub id: String,
+    pub languages: Vec<Format>,
+    /// Importing one of them, or something under it, turns the stub on.
+    pub modules: Vec<String>,
+    /// `when`: the call is one of the arguments. `verify()`: the call is an
+    /// argument of a method called on the result.
+    pub names: Vec<String>,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RuleFile {
     #[serde(default)]
     rule: Vec<Rule>,
+    #[serde(default)]
+    stub: Vec<Stub>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -254,6 +296,7 @@ pub(crate) struct Match {
 
 pub struct Catalog {
     rules: Vec<Rule>,
+    stubs: Vec<Stub>,
     exact: HashMap<(Format, String), Vec<Entry>>,
     prefixed: Vec<Prefixed>,
     any_receiver: HashMap<(Format, String), Vec<Entry>>,
@@ -295,7 +338,7 @@ pub(crate) fn fold(format: Format, name: &str) -> String {
     }
 }
 
-fn parse(text: &str) -> Result<Vec<Rule>, CatalogError> {
+fn parse(text: &str) -> Result<(Vec<Rule>, Vec<Stub>), CatalogError> {
     let file: RuleFile =
         toml::from_str(text).map_err(|error| CatalogError(error.message().to_string()))?;
     let mut seen = BTreeMap::new();
@@ -336,7 +379,31 @@ fn parse(text: &str) -> Result<Vec<Rule>, CatalogError> {
             }
         }
     }
-    Ok(file.rule)
+    let mut seen = BTreeMap::new();
+    for stub in &file.stub {
+        let fail = |problem: &str| Err(CatalogError(format!("stub \"{}\": {problem}", stub.id)));
+        if stub.id.trim().is_empty() {
+            return Err(CatalogError("a stub has an empty id".to_string()));
+        }
+        if seen.insert(stub.id.as_str(), ()).is_some() {
+            return fail("the id is used twice");
+        }
+        if stub.languages.is_empty() {
+            return fail("languages is empty");
+        }
+        if stub.modules.is_empty()
+            || stub
+                .modules
+                .iter()
+                .any(|module| module.trim_end_matches('*').is_empty())
+        {
+            return fail("modules is empty");
+        }
+        if stub.names.is_empty() || stub.names.iter().any(|name| name.trim().is_empty()) {
+            return fail("names is empty");
+        }
+    }
+    Ok((file.rule, file.stub))
 }
 
 impl Catalog {
@@ -352,35 +419,49 @@ impl Catalog {
 
     /// The default catalog.
     pub fn builtin() -> Catalog {
-        let rules = parse(&Catalog::builtin_text()).expect("the default catalog is valid");
-        Catalog::of(rules)
+        let (rules, stubs) = parse(&Catalog::builtin_text()).expect("the default catalog is valid");
+        Catalog::of(rules, stubs)
     }
 
     /// A catalog holding only the rules of `text`.
     pub fn from_text(text: &str) -> Result<Catalog, CatalogError> {
-        Ok(Catalog::of(parse(text)?))
+        let (rules, stubs) = parse(text)?;
+        Ok(Catalog::of(rules, stubs))
     }
 
     /// This catalog with the rules of `text` added. A rule of `text` whose
     /// `id` is already in the catalog takes the place of the old one.
     pub fn extended_with(&self, text: &str) -> Result<Catalog, CatalogError> {
         let mut rules = self.rules.clone();
-        for rule in parse(text)? {
+        let mut stubs = self.stubs.clone();
+        let (added, added_stubs) = parse(text)?;
+        for rule in added {
             match rules.iter_mut().find(|known| known.id == rule.id) {
                 Some(known) => *known = rule,
                 None => rules.push(rule),
             }
         }
-        Ok(Catalog::of(rules))
+        for stub in added_stubs {
+            match stubs.iter_mut().find(|known| known.id == stub.id) {
+                Some(known) => *known = stub,
+                None => stubs.push(stub),
+            }
+        }
+        Ok(Catalog::of(rules, stubs))
     }
 
     pub fn rules(&self) -> &[Rule] {
         &self.rules
     }
 
-    fn of(rules: Vec<Rule>) -> Catalog {
+    pub fn stubs(&self) -> &[Stub] {
+        &self.stubs
+    }
+
+    fn of(rules: Vec<Rule>, stubs: Vec<Stub>) -> Catalog {
         let mut catalog = Catalog {
             rules,
+            stubs,
             exact: HashMap::new(),
             prefixed: Vec::new(),
             any_receiver: HashMap::new(),
@@ -477,10 +558,14 @@ impl Catalog {
             // `import java.net.URI` is not evidence of a rule about
             // `java.net.Socket`: the part imported must be one the rule names.
             let part = rest.split(join).next().unwrap_or(rest);
-            rule.calls.iter().flat_map(|call| &call.names).any(|name| {
-                let name = fold(format, name);
-                name.split(join).next() == Some(part)
-            })
+            rule.calls
+                .iter()
+                .filter(|call| !call.in_process)
+                .flat_map(|call| &call.names)
+                .any(|name| {
+                    let name = fold(format, name);
+                    name.split(join).next() == Some(part)
+                })
         })
     }
 
@@ -513,6 +598,65 @@ impl Catalog {
                 Some((position, import))
             })
             .collect()
+    }
+
+    /// True when `call` is written among the arguments of a call that only
+    /// stubs or verifies, in a file whose imports turn that stub on: it is
+    /// never run.
+    pub(crate) fn stubbed(&self, format: Format, call: &Call, imports: &[Imported]) -> bool {
+        if call.enclosed_by.is_empty() {
+            return false;
+        }
+        let join = separator(format);
+        // A qualifier is nothing, or a module of the stub or a member of one.
+        let qualifies = |qualifier: &str, modules: &[String]| {
+            let Some(qualifier) = qualifier.strip_suffix(join) else {
+                return qualifier.is_empty();
+            };
+            modules.iter().any(|module| {
+                qualifier == module
+                    || qualifier
+                        .strip_prefix(module.as_str())
+                        .is_some_and(|rest| rest.starts_with(join))
+            })
+        };
+        self.stubs
+            .iter()
+            .filter(|stub| stub.languages.contains(&format))
+            .any(|stub| {
+                let modules = stub
+                    .modules
+                    .iter()
+                    .map(|module| fold(format, module.trim_end_matches('*')))
+                    .collect::<Vec<_>>();
+                let on = imports.iter().any(|import| {
+                    let import = fold(format, &import.module);
+                    modules.iter().any(|module| {
+                        import == *module
+                            || import
+                                .strip_prefix(module.as_str())
+                                .is_some_and(|rest| rest.starts_with(join))
+                    })
+                });
+                on && call.enclosed_by.iter().any(|enclosing| {
+                    let enclosing = fold(format, enclosing);
+                    stub.names.iter().any(|name| {
+                        let name = fold(format, name);
+                        match name.strip_suffix("()") {
+                            // The rest of the name is a call on the result.
+                            Some(_) => {
+                                let wanted = format!("{name}{join}");
+                                enclosing
+                                    .match_indices(&wanted)
+                                    .any(|(start, _)| qualifies(&enclosing[..start], &modules))
+                            }
+                            None => enclosing
+                                .strip_suffix(name.as_str())
+                                .is_some_and(|qualifier| qualifies(qualifier, &modules)),
+                        }
+                    })
+                })
+            })
     }
 
     /// The rules that recognise `call`.
@@ -638,6 +782,7 @@ mod tests {
             line: 1,
             callee: callee.to_string(),
             inferred: false,
+            enclosed_by: Vec::new(),
             arguments: Vec::new(),
         }
     }
@@ -1008,6 +1153,160 @@ mod tests {
             ),
             ["acme-bus"]
         );
+    }
+
+    /// Whether a call that is written among the arguments of `enclosed_by`
+    /// is a stubbed one, in a file with these imports.
+    fn stubbed(catalog: &Catalog, format: Format, enclosed_by: &[&str], imports: &[&str]) -> bool {
+        let mut inner = call("client.get");
+        inner.enclosed_by = enclosed_by.iter().map(|name| name.to_string()).collect();
+        let imports = imports
+            .iter()
+            .map(|module| import(module))
+            .collect::<Vec<_>>();
+        catalog.stubbed(format, &inner, &imports)
+    }
+
+    #[test]
+    fn a_call_among_the_arguments_of_a_mockito_stub_is_stubbed() {
+        let catalog = Catalog::builtin();
+        assert!(catalog.stubs().iter().any(|stub| stub.id == "java-mockito"));
+        let yes = |enclosed_by: &[&str], imports: &[&str]| {
+            stubbed(&catalog, Format::Java, enclosed_by, imports)
+        };
+        let mockito = ["org.mockito.Mockito"];
+        assert!(yes(&["when"], &mockito));
+        assert!(yes(&["client.get", "when"], &mockito));
+        assert!(yes(&["given"], &mockito));
+        assert!(yes(&["lenient().when"], &mockito));
+        assert!(yes(&["verify().get"], &mockito));
+        assert!(yes(&["then().should().get"], &mockito));
+        assert!(yes(&["doReturn().when().get"], &mockito));
+        assert!(yes(&["org.mockito.Mockito.when"], &mockito));
+        assert!(yes(&["org.mockito.Mockito.verify().get"], &mockito));
+        assert!(yes(
+            &["org.mockito.InOrder.verify().get"],
+            &["org.mockito.InOrder"]
+        ));
+        // Any import under the module turns the stub on.
+        assert!(yes(&["when"], &["org.mockito.Mock"]));
+        // The arguments of a stub's answer run for real.
+        assert!(!yes(&["when().thenAnswer"], &mockito));
+        assert!(!yes(&["when().thenReturn"], &mockito));
+        assert!(!yes(&["then"], &mockito));
+        assert!(!yes(&["then().isEqualTo"], &mockito));
+        assert!(!yes(&["verify"], &mockito));
+        // RestAssured is not Mockito.
+        assert!(!yes(&["given().when().get"], &mockito));
+        assert!(!yes(
+            &["io.restassured.RestAssured.given().when().get"],
+            &mockito
+        ));
+        assert!(!yes(&["io.restassured.RestAssured.when"], &mockito));
+        // Nothing enclosing, or a file that does not import Mockito.
+        assert!(!yes(&[], &mockito));
+        assert!(!yes(&["when"], &["java.net.URI"]));
+        assert!(!stubbed(
+            &catalog,
+            Format::Python,
+            &["when"],
+            &["org.mockito"]
+        ));
+    }
+
+    #[test]
+    fn a_stub_of_the_user_silences_the_calls_it_encloses() {
+        let catalog = Catalog::builtin()
+            .extended_with(
+                r#"
+                [[stub]]
+                id = "acme-testing"
+                languages = ["python"]
+                modules = ["acme.testing"]
+                names = ["stubbed"]
+                "#,
+            )
+            .unwrap();
+        assert_eq!(catalog.stubs().len(), Catalog::builtin().stubs().len() + 1);
+        assert!(stubbed(
+            &catalog,
+            Format::Python,
+            &["stubbed"],
+            &["acme.testing"]
+        ));
+        assert!(!stubbed(&catalog, Format::Python, &["stubbed"], &["acme"]));
+        assert!(!stubbed(
+            &catalog,
+            Format::Python,
+            &["other"],
+            &["acme.testing"]
+        ));
+        // The same id takes the place of the old stub.
+        let replaced = catalog
+            .extended_with(
+                "[[stub]]\nid = \"java-mockito\"\nlanguages = [\"java\"]\nmodules = [\"org.mockito\"]\nnames = [\"only\"]\n",
+            )
+            .unwrap();
+        assert_eq!(replaced.stubs().len(), catalog.stubs().len());
+        assert!(!stubbed(
+            &replaced,
+            Format::Java,
+            &["when"],
+            &["org.mockito"]
+        ));
+        assert!(stubbed(
+            &replaced,
+            Format::Java,
+            &["only"],
+            &["org.mockito"]
+        ));
+    }
+
+    #[test]
+    fn a_stub_with_a_mistake_is_refused() {
+        let catalog = Catalog::builtin();
+        let error = |text: &str| catalog.extended_with(text).unwrap_err().to_string();
+        let stub = |id: &str, modules: &str, names: &str| {
+            format!(
+                "[[stub]]\nid = \"{id}\"\nlanguages = [\"java\"]\nmodules = {modules}\nnames = {names}\n"
+            )
+        };
+        assert_eq!(
+            error(&stub("x", "[\"m\"]", "[]")),
+            "stub \"x\": names is empty"
+        );
+        assert_eq!(
+            error(&stub("x", "[]", "[\"n\"]")),
+            "stub \"x\": modules is empty"
+        );
+        assert_eq!(
+            error(&stub(" ", "[\"m\"]", "[\"n\"]")),
+            "a stub has an empty id"
+        );
+        let one = stub("x", "[\"m\"]", "[\"n\"]");
+        assert_eq!(
+            error(&format!("{one}\n{one}")),
+            "stub \"x\": the id is used twice"
+        );
+    }
+
+    #[test]
+    fn an_import_naming_only_an_in_process_name_is_not_evidence() {
+        let catalog = Catalog::builtin();
+        let brought = |format: Format, module: &str| {
+            catalog
+                .imported(format, &[import(module)], &[])
+                .into_iter()
+                .map(|(rule, _)| catalog.rules[rule].id.clone())
+                .collect::<Vec<_>>()
+        };
+        assert!(brought(Format::Rust, "sqlx::SqlitePool").is_empty());
+        assert_eq!(brought(Format::Rust, "sqlx::PgPool"), ["rust-sqlx"]);
+        assert_eq!(
+            brought(Format::CSharp, "Microsoft.EntityFrameworkCore"),
+            ["csharp-entity-framework"]
+        );
+        assert!(brought(Format::Python, "sqlite3").is_empty());
     }
 
     #[test]

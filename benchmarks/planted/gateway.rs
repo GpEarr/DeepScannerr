@@ -32,7 +32,7 @@ pub async fn store(url: &str) -> sqlx::Result<sqlx::PgPool> {
 }
 
 pub fn local() -> rusqlite::Result<rusqlite::Connection> {
-    rusqlite::Connection::open("/var/lib/orders/cache.db") // EXPECT database
+    rusqlite::Connection::open("/var/lib/orders/cache.db")
 }
 
 pub fn cache() -> redis::RedisResult<RedisClient> {

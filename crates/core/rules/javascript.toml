@@ -106,10 +106,10 @@ call = [
 id = "js-sql-servers"
 languages = ["javascript", "typescript"]
 category = "database"
-library = "SQL Server, Oracle or SQLite driver"
-modules = ["mssql", "tedious", "oracledb", "sqlite3", "better-sqlite3", "sqlite", "@libsql/client", "duckdb"]
+library = "SQL Server, Oracle, libSQL or DuckDB driver"
+modules = ["mssql", "tedious", "oracledb", "@libsql/client", "duckdb"]
 call = [
-  { names = [".", "default", "connect", "ConnectionPool", "Connection", "getConnection", "createPool", "Database", "open", "createClient", "verbose().Database"], keyword = ["connectString", "connectionString", "server", "url", "filename"], argument = 0 },
+  { names = [".", "default", "connect", "ConnectionPool", "Connection", "getConnection", "createPool", "Database", "createClient"], keyword = ["connectString", "connectionString", "server", "url", "filename"], argument = 0 },
 ]
 
 [[rule]]

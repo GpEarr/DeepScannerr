@@ -6,3 +6,6 @@ billing:
 sponsors:
   - avatarUrl: https://avatars.example.com/u/1
     html_url: https://github.com/example
+spring:
+  datasource:
+    url: jdbc:h2:mem:orders;DB_CLOSE_DELAY=-1

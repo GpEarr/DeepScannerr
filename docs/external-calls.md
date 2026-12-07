@@ -16,26 +16,27 @@ nav_order: 5
 DeepScannerr was run on its own repository, with its own catalog of external-call rules:
 
 ```bash
-deepscannerr scan . --no-graph --format json
+deepscannerr scan . --no-graph --no-cache --format json
 ```
 
-It reports 337 external calls. 320 of them are in `benchmarks/planted/` and in the test fixtures under `crates/*/tests/`: code written on purpose to contain external calls, so that the tests can check they are found. They are never compiled into the executable or run. The remaining 17 are below, all of them.
+It reports 366 external calls. 329 of them are in `benchmarks/planted/` and in the test fixtures under `crates/*/tests/`: code written on purpose to contain external calls, so that the tests can check they are found. They are never compiled into the executable or run. The remaining 37 are below or are the tooling of the project itself: `xtask/` (starts `cargo`, `git` and the checks), the CI workflow, `deny.toml` and the script of the documentation site.
 
 ## In the executable
 
 | Where | What the scan reports | What it is | When |
 |---|---|---|---|
 | `crates/cli/src/serve/http.rs:11` | socket (`std::net`), import | The listener of the MCP server over HTTP. It **accepts** connections, on `127.0.0.1:8765` unless told otherwise, with a mandatory bearer token; it never opens one. | Only `serve --http` |
-| `crates/core/src/store.rs:660` | database (`rusqlite`) | Opens the SQLite graph file — a local file, `<PATH>/.deepscannerr/graph.db` or the one given with `--graph`. SQLite is compiled in; there is no server. | `scan`, `report`, `serve` (not with `--no-graph`) |
-| `crates/core/src/cache.rs:138` | database (`rusqlite`) | Opens the incremental cache, a local SQLite file in the user's cache directory. | Every scan unless `--no-cache` |
 | `crates/core/src/precise/go.rs:60` | process (`std::process::Command`) | Starts the Go toolchain to build and run the Go helper, with `GOPROXY=off`, `GOVCS=*:off`, `GOSUMDB=off`, `GOTOOLCHAIN=local` and Go telemetry off. | Only with `--precise`, on Go code |
 | `crates/core/src/precise/java.rs:188` | process | Starts the `java` of a JDK on the Java helper. | Only with `--precise`, on Java code |
-| `crates/core/src/precise/csharp.rs:316` | process | Starts the `dotnet` of a .NET SDK on the C# helper, with telemetry, first-run experience and diagnostics off; no MSBuild, no restore. | Only with `--precise`, on C# code |
-| `crates/core/src/precise/typescript.rs:453` | process | Starts `node` on the TypeScript helper, under the Node.js permission model: it may read only its own copies and the `typescript` package, and nothing else. | Only with `--precise`, on JavaScript and TypeScript code |
+| `crates/core/src/precise/csharp.rs:380` | process | Starts the `dotnet` of a .NET SDK on the C# helper, with telemetry, first-run experience and diagnostics off; no MSBuild, no restore. | Only with `--precise`, on C# code |
+| `crates/core/src/precise/typescript.rs:470` | process | Starts `node` on the TypeScript helper, under the Node.js permission model: it may read only its own copies and the `typescript` package, and nothing else. | Only with `--precise`, on JavaScript and TypeScript code |
+| `crates/core/src/precise/rust.rs:173, 205` | process | Starts the `rustc` found in `PATH` to ask for its sysroot, then the `rust-analyzer`, `cargo` and `rustc` of that sysroot, with cargo offline, no build scripts, no procedural macros and no wrapper. | Only with `--precise`, on Rust code |
 | `crates/core/src/precise/python.rs:572` | process | Starts `python3` on the Python helper, which loads mypy and installs an audit hook that stops it if anything starts a program, writes a file or opens one outside its copies. | Only with `--precise`, on Python code |
 | `crates/core/src/precise/helper.java:107` | http (`java.net.URI`), destination `mem` | **Not an external call.** `new URI("mem", …)` names a source file held in memory, as the Java compiler API requires; nothing is opened. Reported because the rule for `java.net.URI` cannot tell. | — |
 
-All five toolchains run with standard input closed, in a temporary directory outside the scanned one that is removed afterwards, for at most 300 seconds each. They build and run nothing of the scanned project and write nothing in it.
+The graph file (`<PATH>/.deepscannerr/graph.db`, or the one given with `--graph`; opened by `scan`, `report` and `serve`, not with `--no-graph`) and the incremental cache (a local file in the user's cache directory, opened by every scan unless `--no-cache`) are opened by SQLite, which is compiled in and runs inside the process: there is no server, so the scan does not report them as external calls.
+
+All six toolchains run with standard input closed, in a temporary directory outside the scanned one that is removed afterwards, for at most 300 seconds each. They build and run nothing of the scanned project and write nothing in it.
 
 Two more things read outside the scanned directory, without being calls in the sense of the catalog:
 
@@ -50,8 +51,10 @@ These scripts are not part of the executable; they are run by hand to measure it
 |---|---|
 | `benchmarks/measure.py:35, 110, 111` | Runs the release build, and runs it inside `sandbox-exec` with `(deny network*)` to prove it needs no network. |
 | `benchmarks/measure.py:104` | Opens a local socket to check that the sandbox really denies the network before trusting it. |
-| `benchmarks/compare.py:42, 68, 268` | Runs DeepScannerr, Graphify and CodeGraph inside the same sandbox; copies repositories with `cp -c`; reads the commit with `git`. |
-| `benchmarks/compare.py:192` | Reads the SQLite database CodeGraph writes, to count its nodes and edges. |
+| `benchmarks/compare.py:43, 69, 269` | Runs DeepScannerr, Graphify and CodeGraph inside the same sandbox; copies repositories with `cp -c`; reads the commit with `git`. |
+| `benchmarks/mcp_bench.py:274, 277, 280, 348` | Copies the repositories with `cp -c`, builds the Graphify and CodeGraph indexes of each copy, and runs `claude -p` (Claude Code, which calls the Anthropic API over the network) on each question, with only Read, Grep, Glob and the MCP server of the arm under test. |
+
+In the same way, `benchmarks/compare.py` reads the SQLite database that CodeGraph writes, to count its nodes and edges: a local file, opened in the process, not reported as an external call. The other scripts of `benchmarks/` only start local programs (`cp`, `git`, the release build, `sandbox-exec`, `syft` under `sandbox-exec`).
 
 ## How the absence of network traffic is checked
 
