@@ -338,6 +338,12 @@ fn source(
             if except {
                 continue;
             }
+            // A test server inside the process: not reported, but the rule
+            // is matched, so the import is not reported in its place.
+            if call_rule.silenced_by(format, &facts.imports) {
+                matched.push(found.rule);
+                continue;
+            }
             if rule.category == Category::Database && !sql_read {
                 sql_read = true;
                 result.accesses.extend(data::sql_in_call(call));

@@ -149,7 +149,17 @@ python3 -I benchmarks/external_sample.py ~/.cache/deepscannerr-bench dropped 1 2
 
 Più della metà degli errori rimasti sono codice di test che parla con sé stesso: distinguere un server in memoria da uno vero richiede di seguire da dove viene il client, cosa che il livello sintattico non fa.
 
-Le chiamate inserite apposta in `benchmarks/planted` (0 errori su 177) non rappresentano il codice reale: lì non ci sono file di dati, test o tipi usati come valori. Dopo BUG3 contengono anche righe trappola per ogni correzione (`Get-Process` locale, `Add-Type`, `gh auth token`, `ALTER FUNCTION dblink_connect_u`, una tabella `file_fdw`, un client `fake` di Kubernetes, avatar e homepage in un YAML).
+**Correzioni (BUG4).** Una voce del catalogo può nominare moduli (`unless_imports`) il cui import nel file la esclude: lì la richiesta resta nel processo. In Go, `http.NewRequest`, `http.NewRequestWithContext` e `http.Client{}` non sono segnalati in un file che importa `net/http/httptest` (richieste servite con un recorder o un contesto di test, trasporti finti in quei file); `http.Get`, `http.Post` e `Client.Do` restano. In C#, le voci di `HttpClient` (chiamate, `HttpRequestMessage`, costruzione) non sono segnalate in un file che importa `Microsoft.AspNetCore.Mvc.Testing` o `Microsoft.AspNetCore.TestHost` (`WebApplicationFactory`, `TestServer`); anche l'import di `System.Net.Http` non è riportato al loro posto. Un test che importa Mvc.Testing e chiama anche un servizio esterno vero con `HttpClient` perde quella voce: il caso è raro e accettato.
+
+Restano irrisolti:
+
+- Un `RoundTripper` finto in un file che non importa `httptest`: distinguerlo da un trasporto reale che ne avvolge un altro richiede la definizione del tipo.
+- Una sottoclasse di `WebApplicationFactory` dichiarata in un altro file, con un file di test che non importa Mvc.Testing; un `global using` in un altro file è lo stesso caso.
+- Una richiesta costruita solo per leggere gli header impostati: l'uso non si vede alla chiamata.
+
+Il terzo giro sul corpus è ancora da fare: le cifre sopra sono quelle del secondo giro e non sono cambiate.
+
+Le chiamate inserite apposta in `benchmarks/planted` (0 errori su 177) non rappresentano il codice reale: lì non ci sono file di dati, test o tipi usati come valori. Dopo BUG3 contengono anche righe trappola per ogni correzione (`Get-Process` locale, `Add-Type`, `gh auth token`, `ALTER FUNCTION dblink_connect_u`, una tabella `file_fdw`, un client `fake` di Kubernetes, avatar e homepage in un YAML). Dopo BUG4 ci sono anche due file trappola: un test Go che importa `httptest` e un test C# con `WebApplicationFactory` e `TestServer`.
 
 ## Come è stata fatta ogni misura
 
@@ -157,7 +167,7 @@ Le chiamate inserite apposta in `benchmarks/planted` (0 errori su 177) non rappr
 
 **Determinismo.** Due esecuzioni di `scan --format json` e di `report --output-dir` sugli stessi file, confronto degli hash. `run.json` è escluso perché contiene per scelta l'ora dell'esecuzione.
 
-**Chiamate esterne.** La cartella `benchmarks/planted` contiene tredici file, uno o più per ciascuno dei dieci formati e un file di configurazione, con 170 chiamate verso l'esterno scritte come le scriverebbe uno sviluppatore, per le librerie a catalogo. Ogni riga che comunica con l'esterno è marcata `EXPECT <categoria>`; le righe che preparano o usano una connessione già contata (un client costruito, una query su una connessione aperta) sono marcate `ALLOW`: una segnalazione lì non è né richiesta né sbagliata. Una segnalazione su una riga senza marca conta come errata; ogni file contiene anche righe che somigliano a una chiamata e non lo sono. Il test `planted` fallisce se la quota trovata scende sotto il 90% o le segnalazioni errate superano il 10%.
+**Chiamate esterne.** La cartella `benchmarks/planted` contiene quindici file, uno o più per ciascuno dei dieci formati e un file di configurazione, con 170 chiamate verso l'esterno scritte come le scriverebbe uno sviluppatore, per le librerie a catalogo. Ogni riga che comunica con l'esterno è marcata `EXPECT <categoria>`; le righe che preparano o usano una connessione già contata (un client costruito, una query su una connessione aperta) sono marcate `ALLOW`: una segnalazione lì non è né richiesta né sbagliata. Una segnalazione su una riga senza marca conta come errata; ogni file contiene anche righe che somigliano a una chiamata e non lo sono. Il test `planted` fallisce se la quota trovata scende sotto il 90% o le segnalazioni errate superano il 10%.
 
 Avvertenze su questa misura:
 

@@ -7,12 +7,13 @@ languages = ["go"]
 category = "http"
 library = "net/http"
 modules = ["net/http"]
+# Requests and clients built in a file with httptest are served inside the test.
 call = [
   { names = ["Get", "Post", "PostForm", "Head", "Client.Get", "Client.Post", "Client.PostForm", "Client.Head", "DefaultClient.Get", "DefaultClient.Post"], argument = 0 },
-  { names = ["NewRequest"], argument = 1, construction = true },
-  { names = ["NewRequestWithContext"], argument = 2, construction = true },
+  { names = ["NewRequest"], argument = 1, construction = true, unless_imports = ["net/http/httptest"] },
+  { names = ["NewRequestWithContext"], argument = 2, construction = true, unless_imports = ["net/http/httptest"] },
   { names = ["Client.Do", "DefaultClient.Do", "Transport.RoundTrip", "DefaultTransport.RoundTrip"] },
-  { names = ["Client"], construction = true },
+  { names = ["Client"], construction = true, unless_imports = ["net/http/httptest"] },
 ]
 
 [[rule]]

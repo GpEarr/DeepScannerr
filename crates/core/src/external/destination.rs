@@ -255,6 +255,7 @@ mod tests {
             construction: false,
             require_keyword: false,
             except: Vec::new(),
+            unless_imports: Vec::new(),
         }
     }
 

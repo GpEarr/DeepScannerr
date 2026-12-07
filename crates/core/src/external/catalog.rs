@@ -44,6 +44,9 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 #                   arguments is given (Get-Process -ComputerName)
 #     except        commands with their first word that are not reported,
 #                   such as "gh auth"
+#     unless_imports  modules whose import in the file means the entry is not
+#                   reported, such as net/http/httptest, where requests are
+#                   served inside the test itself; a trailing * is a prefix
 #   values     value types among the modules (URI, InetAddress): importing one
 #              of them is not evidence by itself
 #
@@ -165,6 +168,26 @@ pub struct CallRule {
     /// `gh auth` reads a token kept on the machine.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub except: Vec<String>,
+    /// Modules whose import in the file means the entry is not reported:
+    /// the requests of a test are served inside the process.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unless_imports: Vec<String>,
+}
+
+impl CallRule {
+    /// True when the file imports one of the modules of `unless_imports`.
+    pub(crate) fn silenced_by(&self, format: Format, imports: &[Imported]) -> bool {
+        self.unless_imports.iter().any(|listed| {
+            let listed = fold(format, listed);
+            imports.iter().any(|import| {
+                let module = fold(format, &import.module);
+                match listed.strip_suffix('*') {
+                    Some(prefix) => module.starts_with(prefix),
+                    None => module == listed,
+                }
+            })
+        })
+    }
 }
 
 fn yes() -> bool {
@@ -300,6 +323,13 @@ fn parse(text: &str) -> Result<Vec<Rule>, CatalogError> {
         for call in &rule.calls {
             if call.names.is_empty() || call.names.iter().any(|name| name.trim().is_empty()) {
                 return fail("a call has no names");
+            }
+            if call
+                .unless_imports
+                .iter()
+                .any(|module| module.trim_end_matches('*').is_empty())
+            {
+                return fail("an unless_imports module is empty");
             }
             if call.any_receiver && rule.modules.is_empty() {
                 return fail("any_receiver needs modules");

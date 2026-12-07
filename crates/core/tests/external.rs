@@ -672,3 +672,78 @@ fn bug3_d_sql_that_declares_or_reads_locally_is_not_a_call() {
         ]
     );
 }
+
+#[test]
+fn bug4_a_go_requests_of_a_test_with_httptest_stay_in_the_process() {
+    let scan = scanned(&[
+        (
+            "handler_test.go",
+            "package main\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n)\n\nfunc check(ctx context.Context) {\n\treq, _ := http.NewRequest(\"GET\", \"/orders\", nil)\n\treq2, _ := http.NewRequestWithContext(ctx, \"GET\", \"/orders\", nil)\n\treq3 := httptest.NewRequest(\"GET\", \"/orders\", nil)\n\tclient := &http.Client{Transport: fake{}}\n\thttp.Get(\"https://api.example.com/health\")\n}\n",
+        ),
+        (
+            "main.go",
+            "package main\n\nimport \"net/http\"\n\nfunc main() {\n\treq, _ := http.NewRequest(\"GET\", \"https://api.example.com/v1\", nil)\n}\n",
+        ),
+    ]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "handler_test.go:13 http call extracted net/http.Get -> https://api.example.com/health [resolved]",
+            "main.go:6 http construction extracted net/http.NewRequest -> https://api.example.com/v1 [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_b_csharp_clients_of_a_test_host_stay_in_the_process() {
+    let scan = scanned(&[
+        (
+            "OrdersTests.cs",
+            "using Xunit;\nusing System.Net.Http;\nusing Microsoft.AspNetCore.Mvc.Testing;\n\nclass OrdersTests {\n    WebApplicationFactory<Program> factory;\n    async void Run() {\n        var client = factory.CreateClient();\n        await client.GetAsync(\"/orders\");\n        var request = new HttpRequestMessage(HttpMethod.Get, \"/orders\");\n        var other = new HttpClient();\n    }\n}\n",
+        ),
+        (
+            "ServerTests.cs",
+            "using System.Net.Http;\nusing Microsoft.AspNetCore.TestHost;\n\nclass ServerTests {\n    async void Run(TestServer server) {\n        await server.CreateClient().GetAsync(\"/orders\");\n    }\n}\n",
+        ),
+        (
+            "Gateway.cs",
+            "using System.Net.Http;\n\nclass Gateway {\n    async void Run() {\n        await new HttpClient().GetAsync(\"https://api.example.com/x\");\n    }\n}\n",
+        ),
+    ]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "Gateway.cs:5 http call inferred HttpClient -> ? [unresolved]",
+            "Gateway.cs:5 http call inferred HttpClient.GetAsync -> https://api.example.com/x [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_c_a_rule_of_the_user_can_name_modules_that_silence_an_entry() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "a.py",
+        "from acme import bus\nbus.publish(\"x\", topic=\"orders.eu\")\n",
+    );
+    write(
+        dir.path(),
+        "b.py",
+        "from acme import bus\nimport acme.testing\nbus.publish(\"x\", topic=\"orders.us\")\n",
+    );
+    let catalog = Catalog::builtin()
+        .extended_with(
+            "[[rule]]\nid = \"acme-bus\"\nlanguages = [\"python\"]\ncategory = \"queue\"\nlibrary = \"Acme bus\"\nmodules = [\"acme.bus\"]\ncall = [{ names = [\"publish\"], keyword = [\"topic\"], unless_imports = [\"acme.testing\"] }]\n",
+        )
+        .unwrap();
+
+    let scan = scan_using(dir.path(), &Caches::none(), &catalog).unwrap();
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        ["a.py:2 queue call extracted acme.bus.publish -> orders.eu [resolved]"]
+    );
+}

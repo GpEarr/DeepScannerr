@@ -1,5 +1,6 @@
 # -------------------------------------------------------------------- C#
 
+# A test host (Mvc.Testing, TestHost) serves the requests inside the process.
 [[rule]]
 id = "csharp-httpclient"
 languages = ["csharp"]
@@ -7,9 +8,9 @@ category = "http"
 library = "System.Net.Http"
 modules = ["System.Net.Http"]
 call = [
-  { names = ["HttpClient.GetAsync", "HttpClient.GetStringAsync", "HttpClient.GetStreamAsync", "HttpClient.GetByteArrayAsync", "HttpClient.PostAsync", "HttpClient.PutAsync", "HttpClient.DeleteAsync", "HttpClient.PatchAsync", "HttpClient.GetFromJsonAsync", "HttpClient.PostAsJsonAsync", "HttpClient.PutAsJsonAsync"], argument = 0, keyword = ["requestUri"] },
-  { names = ["HttpRequestMessage"], argument = 1, keyword = ["requestUri"] },
-  { names = ["HttpClient", "HttpClient.SendAsync", "HttpClient.Send", "HttpClientHandler", "SocketsHttpHandler"] },
+  { names = ["HttpClient.GetAsync", "HttpClient.GetStringAsync", "HttpClient.GetStreamAsync", "HttpClient.GetByteArrayAsync", "HttpClient.PostAsync", "HttpClient.PutAsync", "HttpClient.DeleteAsync", "HttpClient.PatchAsync", "HttpClient.GetFromJsonAsync", "HttpClient.PostAsJsonAsync", "HttpClient.PutAsJsonAsync"], argument = 0, keyword = ["requestUri"], unless_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
+  { names = ["HttpRequestMessage"], argument = 1, keyword = ["requestUri"], unless_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
+  { names = ["HttpClient", "HttpClient.SendAsync", "HttpClient.Send", "HttpClientHandler", "SocketsHttpHandler"], unless_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
 ]
 
 [[rule]]
@@ -20,7 +21,7 @@ category = "http"
 library = "System.Net.Http"
 modules = ["System.Net.Http", "System.Net.Http.Json"]
 call = [
-  { names = ["GetAsync", "GetStringAsync", "GetStreamAsync", "GetByteArrayAsync", "PostAsync", "PutAsync", "DeleteAsync", "PatchAsync", "GetFromJsonAsync", "PostAsJsonAsync", "PutAsJsonAsync"], argument = 0, keyword = ["requestUri"], any_receiver = true },
+  { names = ["GetAsync", "GetStringAsync", "GetStreamAsync", "GetByteArrayAsync", "PostAsync", "PutAsync", "DeleteAsync", "PatchAsync", "GetFromJsonAsync", "PostAsJsonAsync", "PutAsJsonAsync"], argument = 0, keyword = ["requestUri"], any_receiver = true, unless_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
 ]
 
 [[rule]]
