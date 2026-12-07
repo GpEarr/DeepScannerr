@@ -250,19 +250,20 @@ pub(super) fn without_extended_prefix(text: &str) -> Option<String> {
     }
 }
 
-/// `directory`, canonical, as programs that do not keep the extended-length
+/// `path`, canonical, as programs that do not keep the extended-length
 /// prefix name it: the go command names the directory it runs in without
-/// `\\?\`, and the paths it gives compare only with that form. The form
-/// without the prefix is taken only when it resolves to `directory`
-/// itself: Windows reads a name that ends with `.` or a space, or a device
-/// name, as another path there. Elsewhere `directory` is unchanged.
-pub(super) fn plain_directory(directory: &Path) -> PathBuf {
-    directory
-        .to_str()
+/// `\\?\`, and the paths it gives compare only with that form; a JVM refuses
+/// a path with it (`java.nio` reads `?` as a character a name cannot have),
+/// and one started by such a path takes its own home with it. The form
+/// without the prefix is taken only when it resolves to `path` itself:
+/// Windows reads a name that ends with `.` or a space, or a device name, as
+/// another path there. Elsewhere `path` is unchanged.
+pub(super) fn plain_path(path: &Path) -> PathBuf {
+    path.to_str()
         .and_then(without_extended_prefix)
         .map(PathBuf::from)
-        .filter(|plain| std::fs::canonicalize(plain).is_ok_and(|again| again == directory))
-        .unwrap_or_else(|| directory.to_path_buf())
+        .filter(|plain| std::fs::canonicalize(plain).is_ok_and(|again| again == path))
+        .unwrap_or_else(|| path.to_path_buf())
 }
 
 /// Whether a file starts as a program of the machine does (ELF, Mach-O,
@@ -337,10 +338,10 @@ mod tests {
     }
 
     #[test]
-    fn a_plain_directory_names_the_same_directory() {
+    fn a_plain_path_names_the_same_directory() {
         let temp = tempfile::tempdir().unwrap();
         let canonical = std::fs::canonicalize(temp.path()).unwrap();
-        let plain = plain_directory(&canonical);
+        let plain = plain_path(&canonical);
         assert_eq!(std::fs::canonicalize(&plain).unwrap(), canonical);
         #[cfg(unix)]
         assert_eq!(plain, canonical);
@@ -348,10 +349,24 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn a_plain_directory_has_no_extended_prefix_on_windows() {
+    fn a_plain_path_has_no_extended_prefix_on_windows() {
         let temp = tempfile::tempdir().unwrap();
         let canonical = std::fs::canonicalize(temp.path()).unwrap();
-        let plain = plain_directory(&canonical);
+        let plain = plain_path(&canonical);
+        assert!(!plain.to_str().unwrap().starts_with(r"\\?\"));
+    }
+
+    #[test]
+    fn a_plain_path_of_a_file_names_the_same_file() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("java");
+        std::fs::write(&file, "").unwrap();
+        let file = std::fs::canonicalize(&file).unwrap();
+        let plain = plain_path(&file);
+        assert_eq!(std::fs::canonicalize(&plain).unwrap(), file);
+        #[cfg(unix)]
+        assert_eq!(plain, file);
+        #[cfg(windows)]
         assert!(!plain.to_str().unwrap().starts_with(r"\\?\"));
     }
 }

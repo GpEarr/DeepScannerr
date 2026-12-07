@@ -523,24 +523,19 @@ fn a_call_a_compiler_linked_says_so_on_its_edge() {
 
 #[test]
 fn a_call_the_java_compiler_linked_says_so_on_its_edge() {
-    let directories: Vec<std::path::PathBuf> = deepscannerr_core::doctor::java_home()
-        .map(|home| home.join("bin"))
-        .into_iter()
-        .chain(deepscannerr_core::doctor::program_directories())
-        .collect();
-    // A file named `java` is not enough: the `java` of macOS only asks to
-    // install one.
-    let working = directories.iter().any(|directory| {
-        deepscannerr_core::doctor::find_program("java", std::slice::from_ref(directory))
-            .is_some_and(|java| {
-                std::process::Command::new(java)
-                    .arg("-version")
-                    .stdin(std::process::Stdio::null())
-                    .stdout(std::process::Stdio::null())
-                    .stderr(std::process::Stdio::null())
-                    .status()
-                    .is_ok_and(|status| status.success())
-            })
+    // The `java` the precise level would start, and that runs.
+    let working = deepscannerr_core::precise::java_program(
+        &deepscannerr_core::doctor::program_directories(),
+        deepscannerr_core::doctor::java_home().as_deref(),
+    )
+    .is_some_and(|java| {
+        std::process::Command::new(java)
+            .arg("-version")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
     });
     if !working {
         eprintln!("skipped: no working JDK");

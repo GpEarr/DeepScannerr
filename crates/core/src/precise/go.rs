@@ -19,7 +19,7 @@ use std::process::Command;
 
 use serde::Deserialize;
 
-use super::process::{Failure, TempDir, inside, plain_directory, run};
+use super::process::{Failure, TempDir, inside, plain_path, run};
 use super::{AnswerEdge, AnswerFunction};
 use crate::doctor;
 
@@ -145,7 +145,7 @@ pub(super) fn check(root: &Path, modules: &[(String, String)], programs: &[PathB
     // directory it runs in: on Windows without `\\?\`. The files of another
     // module of the folder, which `go list` finds from there, then compare
     // with it.
-    let scanned = plain_directory(&root);
+    let scanned = plain_path(&root);
 
     let source = temp.path().join("helper");
     let written = std::fs::create_dir(&source)
@@ -182,7 +182,7 @@ pub(super) fn check(root: &Path, modules: &[(String, String)], programs: &[PathB
         for part in directory.split('/').filter(|part| !part.is_empty()) {
             path.push(part);
         }
-        let path = plain_directory(&path);
+        let path = plain_path(&path);
         // A module that keeps its dependencies with it is read from them.
         let vendored = std::fs::symlink_metadata(path.join("vendor").join("modules.txt"))
             .is_ok_and(|metadata| metadata.is_file());

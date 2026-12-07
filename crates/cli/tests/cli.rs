@@ -1440,6 +1440,7 @@ fn precise_java_copy() -> tempfile::TempDir {
 /// The program `name` of a JDK that really runs, looked for in `JAVA_HOME`
 /// and then `PATH`: a file with the name is not enough, the `java` and
 /// `javac` of macOS only ask to install a JDK.
+#[cfg(unix)]
 fn working_jdk_program(name: &str) -> Option<std::path::PathBuf> {
     let mut directories: Vec<std::path::PathBuf> = std::env::var_os("JAVA_HOME")
         .map(|home| Path::new(&home).join("bin"))
@@ -1463,8 +1464,23 @@ fn working_jdk_program(name: &str) -> Option<std::path::PathBuf> {
         })
 }
 
+/// Whether the precise level finds a JDK whose `java` runs: the rule of
+/// the scan (`precise::java_program`), so that the `java` of macOS and a
+/// JDK 8 do not count and `java.exe` on Windows does.
 fn jdk_is_there() -> bool {
-    let found = working_jdk_program("java").is_some();
+    let found = deepscannerr_core::precise::java_program(
+        &deepscannerr_core::doctor::program_directories(),
+        deepscannerr_core::doctor::java_home().as_deref(),
+    )
+    .is_some_and(|java| {
+        Command::new(java)
+            .arg("-version")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    });
     if !found {
         eprintln!("skipped: no working JDK");
     }
