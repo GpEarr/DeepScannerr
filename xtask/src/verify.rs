@@ -166,7 +166,7 @@ pub struct Verified {
 fn not_yet(level: Level) -> Vec<String> {
     let mut not_yet = vec!["property tests (S10.6)".to_string()];
     if level == Level::Full {
-        not_yet.extend(["fuzzing (S7)".to_string(), "coverage (S10.3)".to_string()]);
+        not_yet.extend(["fuzzing (S7)".to_string()]);
     }
     not_yet
 }
@@ -434,6 +434,7 @@ pub fn verify(options: &Options, out: &mut dyn Write) -> Result<Verified, String
         range,
         base_tree: base_tree.as_deref(),
         codeql,
+        coverage: crate::coverage::tool(&tools, options.level),
         databases: &databases,
         today: options.today,
     };
@@ -522,9 +523,17 @@ pub fn verify(options: &Options, out: &mut dyn Write) -> Result<Verified, String
             .checks
             .iter()
             .any(|check| check.name == "codeql" && check.skipped.is_none());
+        let coverage_ran = summary
+            .checks
+            .iter()
+            .any(|check| check.name == "coverage" && check.skipped.is_none());
         for entry in accepted.unused() {
             // A result of CodeQL is looked for only where CodeQL ran.
             if entry.fingerprint.starts_with("codeql") && !codeql_ran {
+                continue;
+            }
+            // A result of the coverage is looked for only where it was measured.
+            if entry.fingerprint.starts_with("coverage") && !coverage_ran {
                 continue;
             }
             // A result of the traceability fails only at the full level (DV6).

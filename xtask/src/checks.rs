@@ -1,5 +1,5 @@
 //! The checks of the verification (docs/spec-verification.md, S3, S4, S5, S6,
-//! S10.2).
+//! S10.2-S10.4).
 //! Each runs one tool on the tree verified, writes what the tool printed
 //! under the directory of the results, and tells what it found.
 
@@ -75,6 +75,9 @@ pub struct Context<'a> {
     pub base_tree: Option<&'a Path>,
     /// The CodeQL of verify/tools.toml, or why it may not run here (S6.5).
     pub codeql: Result<&'a Tool, String>,
+    /// The cargo-llvm-cov of verify/tools.toml when this level measures the
+    /// coverage: the full level, with the tool listed for it (S10.3).
+    pub coverage: Option<&'a Tool>,
     /// Where CodeQL makes its databases, remade at each run: target/verify/codeql.
     pub databases: &'a Path,
     /// The day of the verification, for the date of DV6.
@@ -108,10 +111,11 @@ impl Context<'_> {
 }
 
 /// The checks, in the order they run, with the requirements they meet.
-pub const CHECKS: [(&str, &str); 10] = [
+pub const CHECKS: [(&str, &str); 11] = [
     ("fmt", "S3.1"),
     ("clippy", "S3.2"),
     ("test", "S3.3-S3.5"),
+    ("coverage", "S10.3, S10.4"),
     ("deny", "S4.1, S4.2"),
     ("licences", "S4.3"),
     ("licence-compare", "S4.4"),
@@ -122,13 +126,14 @@ pub const CHECKS: [(&str, &str); 10] = [
 ];
 
 /// The checks of the full level only.
-pub const FULL_ONLY: [&str; 1] = ["codeql"];
+pub const FULL_ONLY: [&str; 2] = ["codeql", "coverage"];
 
 pub fn run(name: &str, context: &Context) -> Report {
     match name {
         "fmt" => fmt(context),
         "clippy" => clippy(context),
         "test" => test(context),
+        "coverage" => crate::coverage::check(context),
         "deny" => deny(context),
         "licences" => licences(context),
         "licence-compare" => licence_compare(context),
@@ -312,17 +317,22 @@ pub fn read_test_log(text: &str) -> TestLog {
     log
 }
 
+/// S3.3-S3.5: the tests, run once under cargo llvm-cov when the level measures the coverage (S10.3).
 fn test(context: &Context) -> Report {
     let log = context.log("test.log");
-    let status = context
-        .env
-        .command("cargo", context.tree)
-        .and_then(|mut command| {
-            run::logged(
-                command.args(["test", "--workspace", "--locked", "--", "--show-output"]),
-                &log,
-            )
-        });
+    let status = if context.coverage.is_some() {
+        crate::coverage::run_tests(context, &log)
+    } else {
+        context
+            .env
+            .command("cargo", context.tree)
+            .and_then(|mut command| {
+                run::logged(
+                    command.args(["test", "--workspace", "--locked", "--", "--show-output"]),
+                    &log,
+                )
+            })
+    };
     let status = match status {
         Ok(status) => status,
         Err(error) => return Report::failed("test", error),
@@ -541,7 +551,7 @@ fn licences(context: &Context) -> Report {
         Err(error) => return Report::failed("licences", error),
     };
     let policy = context.tree.join("verify").join("license-policy.toml");
-    let output = run::output(
+    let output = run::output(run::without_coverage(
         std::process::Command::new(&program)
             .arg("check")
             .arg(context.tree)
@@ -549,7 +559,7 @@ fn licences(context: &Context) -> Report {
             .arg(&policy)
             .args(["--format", "json"])
             .current_dir(context.tree),
-    );
+    ));
     let output = match output {
         Ok(output) => output,
         Err(error) => return Report::failed("licences", error),
@@ -667,14 +677,14 @@ fn licence_compare(context: &Context) -> Report {
         by_deny.insert(format!("{name}@{version}"), names);
     }
     let report_file = context.log("report.json");
-    let output = run::output(
+    let output = run::output(run::without_coverage(
         std::process::Command::new(&program)
             .arg("report")
             .arg(context.tree)
             .args(["--format", "json", "--output"])
             .arg(&report_file)
             .current_dir(context.tree),
-    );
+    ));
     if let Err(error) = output {
         return Report::failed("licence-compare", error);
     }
@@ -743,14 +753,14 @@ fn diff(context: &Context) -> Report {
             ..Report::default()
         };
     }
-    let output = run::output(
+    let output = run::output(run::without_coverage(
         std::process::Command::new(&program)
             .arg("diff")
             .arg(base)
             .arg(context.tree)
             .args(["--format", "text"])
             .current_dir(context.tree),
-    );
+    ));
     let output = match output {
         Ok(output) => output,
         Err(error) => return Report::failed("diff", error),

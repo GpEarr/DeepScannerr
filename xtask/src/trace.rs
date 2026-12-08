@@ -134,7 +134,7 @@ pub fn order(id: &str) -> (char, u32, u32, String) {
 
 /// `relative` under `tree`, when each of its parts is a plain name and none
 /// is a symbolic link.
-fn inside(tree: &Path, relative: &str) -> Option<PathBuf> {
+pub(crate) fn inside(tree: &Path, relative: &str) -> Option<PathBuf> {
     let mut path = tree.to_path_buf();
     let mut parts = 0;
     for component in Path::new(relative).components() {

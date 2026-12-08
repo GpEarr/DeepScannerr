@@ -164,7 +164,7 @@ pub fn missing_packs(tool: &Tool, path: &OsStr, root: &Path) -> Vec<String> {
             .current_dir(root)
             .env("PATH", path)
             .stdin(Stdio::null());
-        run::offline(&mut command)
+        run::offline(run::without_coverage(&mut command))
             .output()
             .is_ok_and(|output| output.status.success())
     };

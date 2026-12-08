@@ -1,6 +1,6 @@
 //! Running the programs of the verification: each found in the `PATH` the
 //! verification was given, with the variables git sets for a hook removed,
-//! and with cargo kept offline (docs/spec-verification.md, S1.12).
+//! with what an enclosing cargo llvm-cov set removed (S10.3), and with cargo kept offline (docs/spec-verification.md, S1.12).
 
 use std::ffi::OsString;
 use std::fs::File;
@@ -58,6 +58,30 @@ pub fn offline(command: &mut Command) -> &mut Command {
         .env("DOTNET_SKIP_FIRST_TIME_EXPERIENCE", "1")
 }
 
+/// Whether `name`, with `value`, is what an enclosing `cargo llvm-cov` sets
+/// for the programs it runs.
+fn coverage_variable(name: &str, value: &str) -> bool {
+    name.starts_with("CARGO_LLVM_COV")
+        || name.starts_with("__CARGO_LLVM_COV")
+        || name == "LLVM_PROFILE_FILE"
+        || (matches!(name, "RUSTC_WRAPPER" | "RUSTC_WORKSPACE_WRAPPER")
+            && value.contains("cargo-llvm-cov"))
+}
+
+/// Drops what an enclosing `cargo llvm-cov` set, so that a verification run
+/// by a test that is itself measured (S10.3) runs as any other. An inner
+/// `cargo llvm-cov` would take the `RUSTC_WRAPPER` of the outer one, which is
+/// cargo-llvm-cov itself, for a wrapper of its own and call itself without
+/// end; and what it starts would write its measure where the outer one reads.
+pub fn without_coverage(command: &mut Command) -> &mut Command {
+    for (name, value) in std::env::vars_os() {
+        if coverage_variable(&name.to_string_lossy(), &value.to_string_lossy()) {
+            command.env_remove(&name);
+        }
+    }
+    command
+}
+
 pub struct Env {
     /// The `PATH` programs are found in.
     pub path: OsString,
@@ -86,6 +110,7 @@ impl Env {
         for name in GIT_VARIABLES {
             command.env_remove(name);
         }
+        without_coverage(&mut command);
         Ok(command)
     }
 
@@ -131,6 +156,20 @@ pub fn output(command: &mut Command) -> Result<Output, String> {
 pub fn logged(command: &mut Command, log: &Path) -> Result<ExitStatus, String> {
     let file =
         File::create(log).map_err(|error| format!("cannot write {}: {error}", log.display()))?;
+    logged_to(command, log, file)
+}
+
+/// `command`, with what it prints added at the end of `log`.
+pub fn logged_after(command: &mut Command, log: &Path) -> Result<ExitStatus, String> {
+    let file = File::options()
+        .append(true)
+        .create(true)
+        .open(log)
+        .map_err(|error| format!("cannot write {}: {error}", log.display()))?;
+    logged_to(command, log, file)
+}
+
+fn logged_to(command: &mut Command, log: &Path, file: File) -> Result<ExitStatus, String> {
     let errors = file
         .try_clone()
         .map_err(|error| format!("cannot write {}: {error}", log.display()))?;

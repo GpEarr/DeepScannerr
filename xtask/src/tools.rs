@@ -17,6 +17,12 @@
 //! levels = ["full"]
 //! use = "open-source"
 //! packs = ["codeql/rust-queries@0.1.48"]
+//!
+//! [tools.llvm-tools]
+//! command = ["llvm-profdata", "--version"]
+//! install = "rustup component add llvm-tools-preview"
+//! levels = ["full"]
+//! rustlib = true
 //! ```
 
 use std::collections::BTreeMap;
@@ -77,6 +83,10 @@ pub struct Tool {
     /// ever downloaded (S6.4).
     #[serde(default)]
     pub packs: Vec<String>,
+    /// The program is one of the LLVM tools of the Rust toolchain, looked for
+    /// in `<sysroot>/lib/rustlib/<host>/bin` and not in `PATH`.
+    #[serde(default)]
+    pub rustlib: bool,
 }
 
 /// What is found of a tool on this machine.
@@ -117,17 +127,30 @@ impl Tools {
 
 /// Runs the command of `tool` with `path` as `PATH`, in `directory`.
 pub fn find(tool: &Tool, path: &OsStr, directory: &Path) -> Found {
-    let Some(program) = program(&tool.command[0], path) else {
+    let found = if tool.rustlib {
+        rustlib_bin(path, directory)
+            .map(|bin| {
+                bin.join(format!(
+                    "{}{}",
+                    tool.command[0],
+                    std::env::consts::EXE_SUFFIX
+                ))
+            })
+            .filter(|program| program.is_file())
+    } else {
+        program(&tool.command[0], path)
+    };
+    let Some(program) = found else {
         return Found::Missing;
     };
     // Printing a version never needs the network.
-    let output = crate::run::offline(
+    let output = crate::run::offline(crate::run::without_coverage(
         Command::new(program)
             .args(&tool.command[1..])
             .current_dir(directory)
             .env("PATH", path)
             .stdin(Stdio::null()),
-    )
+    ))
     .output();
     let Ok(output) = output else {
         return Found::Missing;
@@ -174,6 +197,25 @@ pub fn program(name: &str, path: &OsStr) -> Option<PathBuf> {
         )));
         (!std::env::consts::EXE_SUFFIX.is_empty() && suffixed.is_file()).then_some(suffixed)
     })
+}
+
+/// Where `rustup component add llvm-tools-preview` puts the LLVM tools of
+/// the toolchain the `rustc` of `path` runs in `directory`: next to the
+/// `lib` its `--print target-libdir` gives, in `bin`.
+pub fn rustlib_bin(path: &OsStr, directory: &Path) -> Option<PathBuf> {
+    let rustc = program("rustc", path)?;
+    let output = crate::run::offline(crate::run::without_coverage(
+        Command::new(rustc)
+            .args(["--print", "target-libdir"])
+            .current_dir(directory)
+            .env("PATH", path)
+            .stdin(Stdio::null()),
+    ))
+    .output()
+    .ok()
+    .filter(|output| output.status.success())?;
+    let libdir = PathBuf::from(String::from_utf8_lossy(&output.stdout).trim());
+    Some(libdir.parent()?.join("bin"))
 }
 
 #[cfg(test)]

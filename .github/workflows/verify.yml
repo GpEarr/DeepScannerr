@@ -37,10 +37,10 @@ jobs:
 
       # rust-analyzer, with the sources of the standard library it reads,
       # is the precise level of Rust: at the full level no test may skip
-      # itself (S3.5).
+      # itself (S3.5). The LLVM tools read the line coverage (S10.3).
       - name: Rust
         run: |
-          rustup toolchain install stable --profile minimal --component rustfmt,clippy,rust-analyzer,rust-src
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy,rust-analyzer,rust-src,llvm-tools-preview
           rustup default stable
 
       # The toolchains of the precise level: at the full level no test may
@@ -84,7 +84,7 @@ jobs:
       # The tools of verify/tools.toml, at the versions it gives.
       - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
         with:
-          tool: cargo-deny@0.22.3
+          tool: cargo-deny@0.22.3,cargo-llvm-cov@0.9.4
       - name: gitleaks
         run: |
           cd "$RUNNER_TEMP"

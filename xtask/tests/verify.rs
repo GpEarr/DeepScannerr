@@ -16,6 +16,9 @@ const LIB_OK: &str = "pub fn two() -> u32 {\n    2\n}\n\n#[cfg(test)]\nmod tests
 const LIB_BROKEN: &str = "pub fn two() -> u32 {\n    3\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn two_is_two() {\n        assert_eq!(super::two(), 2);\n    }\n}\n";
 const LIB_SKIPS: &str = "pub fn two() -> u32 {\n    2\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn needs_a_toolchain() {\n        eprintln!(\"skipped: no probe toolchain\");\n    }\n}\n";
 
+const LIB_TWO_TESTED: &str = "pub fn two() -> u32 {\n    2\n}\n\npub fn three() -> u32 {\n    3\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn two_is_two() {\n        assert_eq!(super::two(), 2);\n    }\n\n    #[test]\n    fn three_is_three() {\n        assert_eq!(super::three(), 3);\n    }\n}\n";
+const LIB_TWO_HALF_TESTED: &str = "pub fn two() -> u32 {\n    2\n}\n\npub fn three() -> u32 {\n    3\n}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn two_is_two() {\n        assert_eq!(super::two(), 2);\n    }\n}\n";
+
 const TOOLS: &str = "[tools.probe]\nversion = \"1.0\"\ncommand = [\"probe\", \"--version\"]\ninstall = \"get the probe 1.0\"\nlevels = [\"quick\", \"full\"]\n";
 
 struct Repository {
@@ -673,6 +676,15 @@ fn s6_5_without_an_osi_licence_codeql_is_skipped_with_the_reason() {
     );
 }
 
+/// The text of `text` from `header` up to the next table, or to the end.
+fn section(text: &str, header: &str) -> String {
+    let start = text.find(header).unwrap();
+    match text[start..].find("\n[") {
+        Some(end) => text[start..start + end + 1].to_string(),
+        None => text[start..].to_string(),
+    }
+}
+
 /// The workspace of this repository and the `PATH` with its real CodeQL,
 /// when it is there with its query packs.
 fn real_codeql() -> Option<(PathBuf, OsString)> {
@@ -701,11 +713,7 @@ fn s6_3_real_codeql_fails_on_a_vulnerable_example_outside_the_product() {
         return;
     };
     let text = fs::read_to_string(workspace.join("verify/tools.toml")).unwrap();
-    let start = text.find("[tools.codeql]").unwrap();
-    let section = match text[start..].find("\n[") {
-        Some(end) => &text[start..start + end + 1],
-        None => &text[start..],
-    };
+    let section = section(&text, "[tools.codeql]");
     let repository = Repository::new(LIB_OK);
     repository.write("Cargo.toml", &manifest("Apache-2.0"));
     repository.write("verify/tools.toml", &format!("{TOOLS}\n{section}"));
@@ -726,6 +734,39 @@ fn s6_3_real_codeql_fails_on_a_vulnerable_example_outside_the_product() {
         "{out}"
     );
     assert!(verified.results.join("codeql-rust.sarif").is_file());
+}
+
+/// The directories of the real cargo-llvm-cov and of the rustc whose LLVM
+/// tools it reads with, when both are there.
+fn real_llvm_cov() -> Option<Vec<PathBuf>> {
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let text = fs::read_to_string(workspace.join("verify/tools.toml")).ok()?;
+    let tools = tools::Tools::read(&text).ok()?;
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let present = ["cargo-llvm-cov", "llvm-tools"].iter().all(|name| {
+        tools.tools.get(*name).is_some_and(|tool| {
+            matches!(
+                tools::find(tool, &path, &workspace),
+                tools::Found::Present(_)
+            )
+        })
+    });
+    if !present {
+        eprintln!("skipped: no cargo-llvm-cov with the llvm-tools in PATH");
+        return None;
+    }
+    Some(
+        ["cargo-llvm-cov", "rustc"]
+            .iter()
+            .map(|name| {
+                tools::program(name, &path)
+                    .unwrap()
+                    .parent()
+                    .unwrap()
+                    .to_path_buf()
+            })
+            .collect(),
+    )
 }
 
 fn copy_codeql(from: &Path, to: &Path) {
@@ -798,6 +839,7 @@ fn s6_7_each_query_of_verify_codeql_has_tests_that_pass() {
         .arg(copy.path().join("codeql/rust/test"))
         .env("CARGO_NET_OFFLINE", "true");
     xtask::run::offline(&mut command);
+    xtask::run::without_coverage(&mut command);
     let output = command.output().unwrap();
     let text = format!(
         "{}{}",
@@ -917,6 +959,119 @@ fn s10_2_a_test_that_is_gone_and_an_identifier_no_spec_has_are_reported() {
     assert!(out.contains("traceability    skipped"), "{out}");
     assert!(
         out.contains("not run: verify/traceability.toml is not there (S10.1)"),
+        "{out}"
+    );
+}
+
+#[test]
+fn s10_3_s10_4_a_drop_of_coverage_fails_full_and_a_rise_is_proposed() {
+    if !unix() {
+        return;
+    }
+    let Some(directories) = real_llvm_cov() else {
+        return;
+    };
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let text = fs::read_to_string(workspace.join("verify/tools.toml")).unwrap();
+    let repository = Repository::new(LIB_TWO_TESTED);
+    repository.write(
+        "verify/tools.toml",
+        &format!(
+            "{TOOLS}\n{}\n{}",
+            section(&text, "[tools.cargo-llvm-cov]"),
+            section(&text, "[tools.llvm-tools]")
+        ),
+    );
+    let options = |commit: &str| {
+        let mut options = repository.options(Level::Full, Some(commit), &["test", "coverage"]);
+        let mut joined = std::env::split_paths(&options.path).collect::<Vec<_>>();
+        joined.extend(directories.clone());
+        options.path = std::env::join_paths(joined).unwrap();
+        options
+    };
+
+    // Every line is covered, and 100.00 is the value kept.
+    repository.write(
+        "verify/coverage.toml",
+        "measured_with = \"0.9.4\"\n\n[lines]\nprobe = 100.00\n",
+    );
+    let commit = repository.commit("everything covered");
+    let (verified, out) = repository.verify(&options(&commit));
+    assert_eq!(verified.outcome, Outcome::Passed, "{out}");
+    assert!(out.contains("probe 100.00%"), "{out}");
+    assert!(!out.contains("commit this line"), "{out}");
+
+    // A test is gone: `three` is no longer covered, which is a drop of more
+    // than a point.
+    repository.write("src/lib.rs", LIB_TWO_HALF_TESTED);
+    let commit = repository.commit("a test is gone");
+    let (verified, out) = repository.verify(&options(&commit));
+    assert_eq!(verified.outcome, Outcome::Failed, "{out}");
+    assert!(out.contains("[coverage:probe]"), "{out}");
+    assert!(
+        out.contains("more than one point below the 100.00% of verify/coverage.toml"),
+        "{out}"
+    );
+
+    // The value kept is lower than the measure: the line to commit is
+    // proposed, and nothing is written.
+    repository.write("src/lib.rs", LIB_TWO_TESTED);
+    repository.write(
+        "verify/coverage.toml",
+        "measured_with = \"0.9.4\"\n\n[lines]\nprobe = 50.00\n",
+    );
+    let commit = repository.commit("a lower value");
+    let (verified, out) = repository.verify(&options(&commit));
+    assert_eq!(verified.outcome, Outcome::Passed, "{out}");
+    assert!(
+        out.contains("commit this line in [lines]: probe = 100.00 # 2026-12-05"),
+        "{out}"
+    );
+    // The check runs in the worktree of the commit: nothing is written there either.
+    for tree in [
+        repository.root().to_path_buf(),
+        repository.root().join("target/verify/worktree"),
+    ] {
+        assert!(
+            fs::read_to_string(tree.join("verify/coverage.toml"))
+                .unwrap()
+                .contains("probe = 50.00"),
+            "{}",
+            tree.display()
+        );
+    }
+
+    // A doc test fails: cargo llvm-cov leaves the doc tests out, and the
+    // check test runs them after it, as plain `cargo test` does (S3.3).
+    repository.write(
+        "src/lib.rs",
+        &LIB_TWO_TESTED.replacen(
+            "pub fn two()",
+            "/// ```\n/// assert_eq!(probe::two(), 3);\n/// ```\npub fn two()",
+            1,
+        ),
+    );
+    let commit = repository.commit("a doc test that fails");
+    let (verified, out) = repository.verify(&options(&commit));
+    assert_eq!(verified.outcome, Outcome::Failed, "{out}");
+    assert!(out.contains("[test:doc"), "{out}");
+
+    // A test fails: it is reported with the fingerprint of S3, and the
+    // coverage, which cargo llvm-cov did not measure, adds no failure.
+    repository.write(
+        "src/lib.rs",
+        &LIB_TWO_TESTED.replace(
+            "assert_eq!(super::three(), 3)",
+            "assert_eq!(super::three(), 4)",
+        ),
+    );
+    let commit = repository.commit("a test that fails");
+    let (verified, out) = repository.verify(&options(&commit));
+    assert_eq!(verified.outcome, Outcome::Failed, "{out}");
+    assert!(out.contains("three_is_three]"), "{out}");
+    assert!(!out.contains("[coverage]"), "{out}");
+    assert!(
+        out.contains("tests failed, so cargo llvm-cov measured nothing"),
         "{out}"
     );
 }

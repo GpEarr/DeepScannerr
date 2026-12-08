@@ -791,10 +791,16 @@ tests = [
 ]
 
 [requirement."S10.3"]
-tests = []
+tests = [
+    "xtask/tests/verify.rs::s10_3_s10_4_a_drop_of_coverage_fails_full_and_a_rise_is_proposed",
+    "xtask/src/coverage.rs::a_rise_is_proposed_and_a_drop_of_more_than_a_point_fails",
+]
 
 [requirement."S10.4"]
-tests = []
+tests = [
+    "xtask/tests/verify.rs::s10_3_s10_4_a_drop_of_coverage_fails_full_and_a_rise_is_proposed",
+    "xtask/src/coverage.rs::a_rise_is_proposed_and_a_drop_of_more_than_a_point_fails",
+]
 
 [requirement."S10.5"]
 tests = []
