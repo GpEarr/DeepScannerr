@@ -1,7 +1,7 @@
 {
   "name": "spec-driven",
-  "version": "0.1.0",
-  "description": "Spec-driven development for any language: EARS acceptance criteria and flow diagrams, a scrum board on GitHub Projects, and a milestone workflow that builds each requirement test-first.",
+  "version": "0.2.0",
+  "description": "Spec-driven development for any language: EARS acceptance criteria and flow diagrams, a scrum board on GitHub Projects with epics, features, PBIs and tasks, and a milestone workflow that builds each requirement test-first.",
   "author": {
     "name": "GpEarr"
   },
