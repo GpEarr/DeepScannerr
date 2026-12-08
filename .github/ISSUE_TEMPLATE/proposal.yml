@@ -1,0 +1,35 @@
+name: Proposal
+description: A new feature, language, format or change of behaviour, agreed in Discussions or small enough to discuss here.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For an open idea, start in [Discussions › Ideas](https://github.com/GpEarr/DeepScannerr/discussions/categories/ideas). An issue is for a proposal concrete enough to plan.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and why DeepScannerr does not let you today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: What DeepScannerr should do. Commands, options or output you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: How we would know it works
+      description: One or more checks, ideally as "When …, DeepScannerr reports …".
+  - type: checkboxes
+    id: promises
+    attributes:
+      label: The promises
+      description: DeepScannerr never opens an outgoing connection, gives the same output for the same input, and runs no language model.
+      options:
+        - label: The proposal keeps all three.
+          required: true
