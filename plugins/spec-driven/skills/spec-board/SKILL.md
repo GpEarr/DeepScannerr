@@ -246,10 +246,10 @@ In `foreign` mode, create a label only if no label with that name exists, and le
    ```bash
    PID=$(gh project view "$N" --owner "$BOARD_OWNER" --format json --jq .id)
    gh project field-list "$N" --owner "$BOARD_OWNER" --format json --jq '.fields[] | select(.name == "Level" or .name == "Status") | {name, id, options}'
-   ITEM=$(gh project item-add "$N" --owner "$BOARD_OWNER" --url <issue url> --format json --jq .id)   # the item id, whether new or already there
+   ITEM=$(gh project item-add "$N" --owner "$BOARD_OWNER" --url <issue url> --format json --jq .id)
    gh project item-edit --id "$ITEM" --project-id "$PID" --field-id <field id> --single-select-option-id <option id>
    ```
-   Create the issues without `--project` in that case, since `item-add` adds them. Pace the calls (about one a second), and on "rate limit exceeded" wait a minute and go on: never retry at once in a loop.
+   Create the issues without `--project` in that case, since `item-add` adds them. A project whose *Auto-add* workflow is on adds a new issue by itself, and then `item-add` fails with `Content already exists in this project`: take the item id from the list read once with `gh project item-list "$N" --owner "$BOARD_OWNER" --limit 1000 --format json`, refreshed only when an issue is missing from it. Pace the calls (about one a second), and on "rate limit exceeded" wait a minute and go on: never retry at once in a loop.
 4. An issue that is in the tree but has another parent stays where it is: tell the user, do not move it.
 
 ### 5. Status follows the spec, only forward
