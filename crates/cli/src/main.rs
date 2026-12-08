@@ -10,7 +10,7 @@ use deepscannerr_core::dependencies::Relation;
 use deepscannerr_core::diff::{self, Diff, Snapshot};
 use deepscannerr_core::discovery::{Ecosystem, FileKind, Format as SourceFormat};
 use deepscannerr_core::docplan;
-use deepscannerr_core::doctor::{self, CacheState, Diagnosis};
+use deepscannerr_core::doctor;
 use deepscannerr_core::entrypoints::EntrypointKind;
 use deepscannerr_core::external::{Catalog, Category, DestinationState, Evidence, Origin};
 use deepscannerr_core::impact::Impact;
@@ -124,29 +124,12 @@ enum Command {
         #[arg(long, value_name = "FILE", requires = "annotations")]
         annotations_file: Option<PathBuf>,
     },
-    /// Tell what is missing on this machine for a complete analysis; runs nothing
-    Doctor {
-        /// Directory to diagnose
-        path: PathBuf,
-        /// What to print
-        #[arg(long, value_enum, default_value_t = DoctorFormat::Text)]
-        format: DoctorFormat,
-    },
     /// Serve what a scan found to an agent over MCP, on standard input and
-    /// output or over HTTP
+    /// output
     Serve {
         /// Directories to scan and serve
         #[arg(required = true)]
         paths: Vec<PathBuf>,
-        /// Serve over HTTP instead of standard input and output, on PORT or
-        /// ADDRESS:PORT [default: 127.0.0.1:8765]. Every request must carry
-        /// the token as `Authorization: Bearer`
-        #[arg(long, value_name = "ADDRESS", num_args = 0..=1, default_missing_value = "")]
-        http: Option<String>,
-        /// Read the token for HTTP from this file; without it the token is
-        /// taken from DEEPSCANNERR_TOKEN, or a new one is made and printed
-        #[arg(long, value_name = "FILE", requires = "http")]
-        token_file: Option<PathBuf>,
         /// Where generate_report writes [default: <PATH>/deepscannerr-report]
         #[arg(long, value_name = "DIR")]
         output_dir: Option<PathBuf>,
@@ -424,14 +407,6 @@ enum Format {
     Spdx,
 }
 
-#[derive(Clone, Copy, ValueEnum)]
-enum DoctorFormat {
-    /// What is missing, the command to run and what is lost without it
-    Text,
-    /// The same, as JSON
-    Json,
-}
-
 /// Makes a closed output end the program quietly: whoever reads the output
 /// through `head` or a pager stops reading before it ends, and that is not
 /// an error to report.
@@ -494,11 +469,8 @@ fn main() -> ExitCode {
             });
             write_report(&path, target, &rules, no_cache, precise, knowledge)
         }
-        Command::Doctor { path, format } => diagnose(&path, format),
         Command::Serve {
             paths,
-            http,
-            token_file,
             output_dir,
             rules,
             no_cache,
@@ -509,8 +481,6 @@ fn main() -> ExitCode {
             roots: paths,
             rules,
             output_dir,
-            http,
-            token_file,
             no_cache,
             precise,
             annotations,
@@ -1451,312 +1421,6 @@ fn print_licenses(result: &Scan) {
     }
     for (reason, count) in reasons {
         println!("  {count:>5}  unknown: {}", reason.description());
-    }
-}
-
-fn diagnose(path: &Path, format: DoctorFormat) -> ExitCode {
-    let caches = Caches::from_environment();
-    let result = match deepscannerr_core::scan_with(path, &caches) {
-        Ok(result) => result,
-        Err(error) => {
-            eprintln!("error: {error}");
-            return ExitCode::from(EXIT_ERROR);
-        }
-    };
-    let diagnosis = doctor::diagnose(&result, &caches, &doctor::program_directories());
-    match format {
-        DoctorFormat::Text => print_diagnosis(&diagnosis),
-        DoctorFormat::Json => print_json(&diagnosis),
-    }
-    if diagnosis.is_complete() {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::from(EXIT_WARNINGS)
-    }
-}
-
-fn print_diagnosis(diagnosis: &Diagnosis) {
-    if diagnosis.ecosystems.is_empty() {
-        println!("No dependency manifest found: there is no package to look up.");
-    }
-    for report in &diagnosis.ecosystems {
-        println!(
-            "{}: {} {} read, {} {} with a resolved version",
-            report.ecosystem.label(),
-            report.projects,
-            if report.projects == 1 {
-                "file"
-            } else {
-                "files"
-            },
-            report.packages,
-            if report.packages == 1 {
-                "package"
-            } else {
-                "packages"
-            },
-        );
-        let stored = report.packages - report.packages_missing;
-        let state = match report.cache {
-            CacheState::Complete => "complete".to_string(),
-            CacheState::Incomplete => format!(
-                "incomplete ({stored} of {} packages stored locally)",
-                report.packages
-            ),
-            CacheState::Absent => "absent (no package stored locally)".to_string(),
-            CacheState::NotNeeded => "not needed (no resolved version to look up)".to_string(),
-        };
-        println!("  Local packages: {state}");
-        for location in &report.locations {
-            match (&location.path, location.present) {
-                (Some(path), Some(present)) => println!(
-                    "    {}: {} ({})",
-                    location.description,
-                    path.display(),
-                    if present { "present" } else { "not present" }
-                ),
-                _ => println!("    {}", location.description),
-            }
-        }
-        for finding in &report.findings {
-            println!("  {}", finding.project);
-            println!("    Problem: {}", finding.problem);
-            println!("    Lost:    {}", finding.lost);
-            match &finding.command {
-                Some(command) => {
-                    let directory = if finding.directory.is_empty() {
-                        "."
-                    } else {
-                        &finding.directory
-                    };
-                    println!("    Run:     {command}");
-                    println!("    In:      {directory}");
-                }
-                None => println!("    Run:     no command solves this"),
-            }
-            if let Some(note) = &finding.note {
-                println!("    Note:    {note}");
-            }
-        }
-        println!();
-    }
-
-    if !diagnosis.toolchains.is_empty() {
-        let precise: Vec<String> = diagnosis
-            .toolchains
-            .iter()
-            .filter(|found| found.precise)
-            // "JavaScript and TypeScript" is one entry of the list.
-            .map(|found| found.language.replace(" and ", "/"))
-            .collect();
-        let except = if precise.is_empty() {
-            String::new()
-        } else {
-            // "Go", "Go and Java", "Go, JavaScript/TypeScript, C# and Java".
-            let listed = match precise.split_last() {
-                Some((last, rest)) if !rest.is_empty() => {
-                    format!("{} and {last}", rest.join(", "))
-                }
-                _ => precise.concat(),
-            };
-            format!(", except for {listed} (see below)")
-        };
-        println!(
-            "Call graph: read from the syntax, with no toolchain. Reading it with the compiler \
-             of each language is not part of this version{except}; it will need:"
-        );
-        for toolchain in &diagnosis.toolchains {
-            let files = if toolchain.files == 1 {
-                "file"
-            } else {
-                "files"
-            };
-            let state = match &toolchain.path {
-                Some(path) => format!("found at {}", path.display()),
-                None => format!("not found: install {}", toolchain.install),
-            };
-            println!(
-                "  {} ({} {files}): {}, {state}",
-                toolchain.language, toolchain.files, toolchain.program
-            );
-        }
-        for toolchain in diagnosis.toolchains.iter().filter(|found| found.precise) {
-            if toolchain.language == "Java" {
-                // Nothing is run here: whether what was found is a JDK
-                // that works is known only to a scan with --precise.
-                let state = match &toolchain.path {
-                    Some(_) => {
-                        " A `javac` found by name may be the launcher of macOS, which is not a \
-                         JDK: doctor runs nothing and cannot tell. With such a launcher in PATH, \
-                         set JAVA_HOME."
-                    }
-                    None => {
-                        " No JDK is in PATH: unless JAVA_HOME names one, --precise would leave \
-                         the graph as it is and warn."
-                    }
-                };
-                println!(
-                    "Precise call graph: with --precise (scan, report, flow, impact, serve) the \
-                     calls of Java are also linked by the Java compiler of a JDK, 11 or later, \
-                     through interfaces, overridden methods and across files. It runs the \
-                     `java` of the JDK JAVA_HOME names, or else the one in PATH when it is in a \
-                     JDK (never a launcher that chooses a JDK by itself), with a helper of its \
-                     own: no \
-                     network, no Maven or Gradle, no annotation processor; it builds and runs \
-                     nothing of the project and writes nothing in the directory. Code whose \
-                     dependencies are not among the sources keeps the links read from the \
-                     syntax.{state}"
-                );
-                continue;
-            }
-            if toolchain.language == "C#" {
-                // Nothing is run here: whether what was found is the host
-                // of an SDK is known only to a scan with --precise.
-                let state = match &toolchain.path {
-                    Some(_) => {
-                        " A `dotnet` found by name may be a script or a launcher, or an \
-                         installation with no SDK: doctor runs nothing and cannot tell. With \
-                         such a program in PATH, set DOTNET_ROOT."
-                    }
-                    None => {
-                        " No `dotnet` is in PATH: unless DOTNET_ROOT names a .NET SDK, --precise \
-                         would leave the graph as it is and warn."
-                    }
-                };
-                println!(
-                    "Precise call graph: with --precise (scan, report, flow, impact, serve) the \
-                     calls of C# are also linked by the C# compiler of a .NET SDK, 6 or later, \
-                     through interfaces, overridden methods, extension methods and across files \
-                     and projects. It runs the `dotnet` of the installation DOTNET_ROOT names, \
-                     or else the one in PATH when it is the host of an installation with an SDK \
-                     (never a script or a launcher), with a helper of its own: no network, no \
-                     MSBuild, no restore, no analyzer or source generator; it builds and runs \
-                     nothing of the project and writes nothing in the directory. Code that uses \
-                     a package keeps the links read from the syntax.{state}"
-                );
-                continue;
-            }
-            if toolchain.language == "JavaScript and TypeScript" {
-                // Nothing is run or read here: whether what was found is
-                // Node.js itself, of a version that will do, with a
-                // `typescript` package, is known only to a scan with
-                // --precise.
-                let state = match &toolchain.path {
-                    Some(_) => {
-                        " A `node` found by name may be a script or a launcher, or have no \
-                         `typescript` package beside it: doctor runs nothing and cannot tell."
-                    }
-                    None => {
-                        " No `node` is in PATH: --precise would leave the graph as it is and warn."
-                    }
-                };
-                println!(
-                    "Precise call graph: with --precise (scan, report, flow, impact, serve) the \
-                     calls of JavaScript and TypeScript are also linked by the TypeScript \
-                     compiler, 5 or 6, through imports and re-exports, interfaces, overridden \
-                     methods and across files. It runs the `node` found in PATH, 22.13 or later, \
-                     when it is Node.js itself (never a script or a launcher), on the \
-                     `typescript` package DEEPSCANNERR_TYPESCRIPT names, or else the one \
-                     installed globally beside that `node` (never the one of the project), with \
-                     a helper of its own that opens no connection, under the permission model \
-                     of Node.js, which lets it read only its own copies and that package: no \
-                     npm, no node_modules, no plugin; it builds and runs nothing of the project \
-                     and writes nothing in the directory. Calls on values with no type, and \
-                     code that uses a package of node_modules, keep the links read from the \
-                     syntax.{state}"
-                );
-                continue;
-            }
-            if toolchain.language == "Rust" {
-                // Nothing is run here: whether the toolchain of the
-                // `rustc` in PATH has rust-analyzer is known only to a scan
-                // with --precise.
-                let state = match &toolchain.path {
-                    Some(_) => {
-                        " Whether the toolchain has rust-analyzer (rustup component add \
-                         rust-analyzer) is known only to a scan: doctor runs nothing."
-                    }
-                    None => {
-                        " No `cargo` is in PATH: --precise would leave the graph as it is and \
-                         warn."
-                    }
-                };
-                println!(
-                    "Precise call graph: with --precise (scan, report, flow, impact, serve) the \
-                     calls of Rust are also linked by rust-analyzer, through traits, generics, \
-                     macros and across the crates of a workspace. It runs the rust-analyzer of \
-                     the toolchain of the `rustc` found in PATH on a copy of the Rust files and \
-                     manifests, outside the directory, with cargo offline and the configuration \
-                     of the project set aside: no build script, no procedural macro, no check, \
-                     no wrapper; it builds and runs nothing of the project and writes nothing \
-                     in the directory. Calls into crates that are not in the local cache of \
-                     cargo, and code left out by #[cfg], keep the links read from the \
-                     syntax.{state}"
-                );
-                continue;
-            }
-            if toolchain.language == "Python" {
-                // Nothing is run or read here: whether what was found is
-                // the interpreter of an installation, of a version that
-                // will do, with a mypy package, is known only to a scan
-                // with --precise.
-                let state = match &toolchain.path {
-                    Some(_) => {
-                        " A `python3` or `python` found by name may be a script, a shim or the \
-                         placeholder of macOS, or have no mypy installed for it: doctor runs \
-                         nothing and cannot tell."
-                    }
-                    None => {
-                        " No `python3` or `python` is in PATH: --precise would leave the graph \
-                         as it is and warn."
-                    }
-                };
-                println!(
-                    "Precise call graph: with --precise (scan, report, flow, impact, serve) the \
-                     calls of Python are also linked by mypy 2, used as a library, through \
-                     imports and re-exports, inherited and overridden methods, constructors and \
-                     across files. It runs the `python3` or `python` found in PATH, 3.10 or \
-                     later, when it is the interpreter of a Python installation (never a \
-                     script, a shim or a placeholder that looks for a Python), with the mypy \
-                     package of the directory DEEPSCANNERR_MYPY names, or else the one \
-                     installed for that python (never one of the project or of a virtual \
-                     environment), and a helper of its own that opens no connection and stops \
-                     itself if anything in it starts a program, writes a file or opens one \
-                     outside its copies, mypy and Python: no pip, no configuration file, no \
-                     plugin, no site-packages; it imports and runs nothing of the project and \
-                     writes nothing in the directory. Calls on values with no type, and code \
-                     that uses a package that is not among the sources, keep the links read \
-                     from the syntax.{state}"
-                );
-                continue;
-            }
-            let state = match &toolchain.path {
-                Some(_) => "",
-                None => " It is not in PATH: --precise would leave the graph as it is and warn.",
-            };
-            println!(
-                "Precise call graph: with --precise (scan, report, flow, impact, serve) the \
-                 calls of {} are also linked by its type checker, through interfaces and \
-                 across packages. It runs `{}` without the network, builds and runs nothing \
-                 of the project and writes nothing in the directory; packages whose \
-                 dependencies are not on this machine keep the links read from the syntax.{state}",
-                toolchain.language, toolchain.program
-            );
-        }
-        println!();
-    }
-
-    if !diagnosis.warnings.is_empty() {
-        println!("Not read by the scan:");
-        for warning in &diagnosis.warnings {
-            println!("  {}", warning.message);
-        }
-        println!();
-    }
-    if diagnosis.is_complete() {
-        println!("Nothing is missing for a complete analysis.");
-    } else {
-        println!("Nothing was run or installed: the commands above are for you to run.");
     }
 }
 

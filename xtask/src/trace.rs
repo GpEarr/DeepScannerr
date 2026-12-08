@@ -54,6 +54,11 @@ pub struct Requirement {
     pub text: Option<String>,
     #[serde(default)]
     pub tests: Vec<String>,
+    /// The item of the specification that removed the requirement (D10 of
+    /// docs/spec.md, for example `V10.2`). The specification keeps the
+    /// requirement as history; it needs no test, and none is looked for.
+    #[serde(default)]
+    pub removed: Option<String>,
 }
 
 pub struct Traceability {
@@ -207,9 +212,11 @@ pub fn findings(
     let mut ids = defined.iter().collect::<Vec<_>>();
     ids.sort_by_key(|id| order(id));
     for id in ids {
-        let tests = traceability
-            .requirements
-            .get(id)
+        let requirement = traceability.requirements.get(id);
+        if requirement.is_some_and(|requirement| requirement.removed.is_some()) {
+            continue;
+        }
+        let tests = requirement
             .map(|requirement| requirement.tests.iter().collect::<BTreeSet<_>>())
             .unwrap_or_default();
         if tests.is_empty() {
@@ -310,7 +317,9 @@ mod tests {
     use std::collections::BTreeSet;
     use std::fs;
 
-    use super::{SPECIFICATIONS, Traceability, identifiers, order, rust_test, test_exists};
+    use super::{
+        SPECIFICATIONS, Traceability, findings, identifiers, order, rust_test, test_exists,
+    };
 
     fn set(ids: &[&str]) -> BTreeSet<String> {
         ids.iter().map(|id| id.to_string()).collect()
@@ -386,6 +395,26 @@ mod tests {
         ] {
             assert!(Traceability::read(wrong).is_err(), "{wrong}");
         }
+    }
+
+    #[test]
+    fn a_removed_requirement_needs_no_test() {
+        let traceability = Traceability::read(
+            "blocking_from = \"2027-03-08\"\n\
+             [requirement.R7]\nremoved = \"V10.2\"\n\
+             [requirement.R8]\ntests = []\n",
+        )
+        .unwrap();
+        let tree = tempfile::tempdir().unwrap();
+        let (found, covered) = findings(tree.path(), &set(&["R7", "R8"]), &traceability);
+        assert_eq!(covered, 0);
+        assert_eq!(
+            found
+                .iter()
+                .map(|finding| finding.fingerprint.as_str())
+                .collect::<Vec<_>>(),
+            ["trace:R8"]
+        );
     }
 
     #[test]
