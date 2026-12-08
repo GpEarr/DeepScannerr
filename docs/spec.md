@@ -448,7 +448,7 @@ Criteri:
 - **V8.13.11** Su telefono, nella simulazione di Lighthouse, le pagine stanno nei valori "buoni" dei Core Web Vitals (LCP ≤ 2,5 s, CLS ≤ 0,1, TBT come stima di INP ≤ 200 ms) e hanno almeno 90 in Performance, Accessibility, Best Practices e SEO. Mermaid è caricato solo nelle pagine che hanno un diagramma.
 - **V8.13.12** Ogni pagina ha un titolo "Pagina — DeepScannerr", una descrizione sua, l'icona del sito e un'immagine di anteprima da 1200×630 per i link condivisi; il sito pubblica una sitemap.
 - **V8.13.13** I testi seguono la Google developer documentation style guide: titoli brevi che dicono il compito, in maiuscolo solo all'iniziale; frasi brevi in seconda persona; procedure numerate, un'azione per passo; link che dicono dove portano, mai "qui".
-- **V8.13.14** Il workflow del sito fissa ogni action a un commit (come S9.3) e, prima di pubblicare, controlla i link interni e misura con Lighthouse CI la home, il manuale e il confronto nelle quattro lingue: fallisce sotto le soglie di V8.13.11 o se un link interno è rotto.
+- **V8.13.14** Il workflow del sito fissa ogni action a un commit (come S9.3) e, prima di pubblicare, controlla i link interni e misura con Lighthouse CI la home, il manuale e il confronto nelle quattro lingue: fallisce sotto le soglie di V8.13.11 o se un link interno è rotto. Il sito si pubblica solo da `main`, quindi descrive l'ultima versione rilasciata e non il lavoro in corso su `develop`.
 
 Domanda da chiudere: restare su Just the Docs 0.10, con i file del tema copiati per le lingue e i criteri aggiunti a mano, o passare a un generatore che ha già indice laterale, copia del codice, tema scuro e più lingue. La scelta si fa prima di V8.13.4, confrontando quanto codice proprio resta da mantenere.
 

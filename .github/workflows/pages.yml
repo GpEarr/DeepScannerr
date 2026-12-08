@@ -1,9 +1,10 @@
-# Publishes the documentation in docs/ to GitHub Pages.
+# Publishes the documentation in docs/ to GitHub Pages, from main only: the
+# site describes the released version, not the work in progress on develop.
 name: Documentation
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
     paths: ["docs/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
