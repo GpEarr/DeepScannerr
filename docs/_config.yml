@@ -22,8 +22,8 @@ exclude:
 # pages of the page's language and the switch in the header links to the same
 # page in the others (see _data/i18n.yml). Each language has its own search
 # index. The theme files copied under _includes, _layouts and assets/js come
-# from just-the-docs 0.10.1 with the language added: copy them again from the
-# new version if remote_theme changes.
+# from just-the-docs 0.10.1 (MIT, see THIRD-PARTY-NOTICES.md) with the language
+# added: copy them again from the new version if remote_theme changes.
 # The two Italian working documents keep no front matter of their own: they are
 # given a title and a place in the Italian navigation here, and are linked at
 # the end of the other languages' navigation.
