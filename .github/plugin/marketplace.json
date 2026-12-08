@@ -1,0 +1,16 @@
+{
+  "name": "deepscannerr",
+  "owner": {
+    "name": "GpEarr"
+  },
+  "metadata": {
+    "description": "Plugins from the DeepScannerr project, for GitHub Copilot. Claude Code reads the same plugins from .claude-plugin/marketplace.json."
+  },
+  "plugins": [
+    {
+      "name": "spec-driven",
+      "source": "./plugins/spec-driven",
+      "description": "Spec-driven development for any language: EARS acceptance criteria and flow diagrams, and a scrum board on GitHub Projects. The milestone workflow is Claude Code only; in Copilot its phases are followed by hand."
+    }
+  ]
+}
