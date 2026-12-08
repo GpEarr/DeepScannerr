@@ -59,7 +59,7 @@ The licence of each package is looked up in three local sources, in order: the p
 
 ### 5. External calls
 
-A catalog of 206 rules (`deepscannerr rules`) describes, per language and library, how a program talks to the outside: HTTP clients, database drivers, message queues, RPC, raw sockets, file transfer and remote shells, process execution, mail and cloud SDKs. A rule names the modules the library is imported as, the calls to report and which argument holds the destination.
+A catalog of 207 rules (`deepscannerr rules`) describes, per language and library, how a program talks to the outside: HTTP clients, database drivers, message queues, RPC, raw sockets, file transfer and remote shells, process execution, mail and cloud SDKs. A rule names the modules the library is imported as, the calls to report and which argument holds the destination.
 
 For each call found, the tool records file, line, category, library and destination. The destination is followed when the code writes it — a literal, a constant, a string built from literals, a key of a configuration file of the project — and otherwise marked *partial* or *unresolved*. Credentials in URLs, connection strings, headers and command lines, and tokens known by their shape, are masked (`***`) before anything is stored; dependency versions and ranges are cleaned the same way. A library imported without any recognised call is reported once per file as an *import*, so that nothing the code could reach goes unmentioned.
 

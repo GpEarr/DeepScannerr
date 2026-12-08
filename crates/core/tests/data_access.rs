@@ -1020,3 +1020,20 @@ fn the_operation_helpers_tell_what_changes_data() {
         ["create", "read", "update", "delete", "unknown"]
     );
 }
+
+#[test]
+fn sqlite3_of_a_script_is_not_external_but_its_sql_is_still_read() {
+    let project = tempfile::tempdir().unwrap();
+    fs::write(
+        project.path().join("clean.sh"),
+        "#!/bin/sh\nsqlite3 app.db \"DELETE FROM sessions\"\n",
+    )
+    .unwrap();
+    let scan = scan(project.path()).unwrap();
+
+    assert!(scan.external_calls.is_empty(), "{:?}", scan.external_calls);
+    assert_eq!(
+        lines(&scan, "clean.sh"),
+        ["clean.sh:2 delete table SESSIONS in null by sqlite3"]
+    );
+}

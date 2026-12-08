@@ -160,7 +160,7 @@ What each direct dependency is for:
 | SQLite (the amalgamation, compiled through `libsqlite3-sys` with the `bundled` feature) | `libsqlite3-sys` | Public domain |
 | The C parsers of the tree-sitter grammars | the `tree-sitter-*` crates | MIT |
 | The SPDX licence list (identifiers, names, exceptions) and 45 reference licence texts, list version `4103e93` of 2026-11-25 | `crates/core/data/spdx/` | Data from [spdx/license-list-data](https://github.com/spdx/license-list-data); each reference text is the text of that licence, reproduced as a reference |
-| The external-call rule catalog (206 rules) | `crates/core/rules/` | Apache-2.0, part of DeepScannerr |
+| The external-call rule catalog (207 rules) | `crates/core/rules/` | Apache-2.0, part of DeepScannerr |
 | The five helpers of the precise level (`helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`) | `crates/core/src/precise/` | Apache-2.0, part of DeepScannerr |
 
 ## Toolchains of the precise level

@@ -11,3 +11,7 @@
 10 call system.net.dns.gethostentry("x")
 11 call curl("https://y.example.com")
 12 call start-process("notepad.exe")
+15 call restart-computer(computername=env:COMPUTERNAME)
+16 call restart-computer(computername=env:computername)
+17 call get-service(computername="localhost", computername="srv01")
+18 call invoke-webrequest("https://q.example.com/a")

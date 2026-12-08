@@ -3,6 +3,8 @@ package com.example.orders;
 
 import java.io.IOException;
 import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URI;
 import java.net.URL;
@@ -26,6 +28,7 @@ import jakarta.mail.Transport;
 import jakarta.mail.internet.MimeMessage;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
+import static java.lang.System.arraycopy;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.springframework.web.client.RestTemplate;
@@ -59,6 +62,11 @@ public class OrderGateway {
 
     public Connection store(String user, String secret) throws SQLException {
         return DriverManager.getConnection("jdbc:postgresql://pg.example.com:5432/orders", user, secret); // EXPECT database
+    }
+
+    // An embedded database runs inside the program: not reported.
+    public Connection scratch() throws SQLException {
+        return DriverManager.getConnection("jdbc:h2:mem:orders");
     }
 
     public MongoClient documents() {
@@ -109,6 +117,20 @@ public class OrderGateway {
 
     public S3Client invoices() {
         return S3Client.create(); // EXPECT cloud
+    }
+
+    public void addresses() throws IOException {
+        new URL("file:///tmp/a.jar");
+        URI.create("/nested/path");
+        new InetSocketAddress(0);
+        new InetSocketAddress("0.0.0.0", 8080);
+        InetAddress.getByName("0.0.0.0");
+        InetAddress.getByName("10.0.0.5"); // ALLOW
+        new InetSocketAddress("db.internal", 5432); // EXPECT socket
+    }
+
+    public void copy(byte[] from, byte[] to) {
+        arraycopy(from, 0, to, 0, from.length);
     }
 
     // Nothing below talks to anything outside the program.

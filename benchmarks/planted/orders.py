@@ -18,6 +18,7 @@ import requests
 import requests as rq
 from kafka import KafkaProducer
 from pymongo import MongoClient
+from sqlalchemy import create_engine
 
 API = "https://api.example.com"
 TIMEOUT = 5
@@ -55,7 +56,11 @@ def load_rows(dsn):
 
 
 def local_cache():
-    return sqlite3.connect("/var/lib/orders/cache.db")  # EXPECT database
+    return sqlite3.connect("/var/lib/orders/cache.db")
+
+
+def engine():
+    return create_engine("sqlite:///orders.db")
 
 
 def cache():

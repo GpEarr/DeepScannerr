@@ -22,7 +22,7 @@ DeepScannerr was run side by side with the two most popular tools that turn a co
 | Parsing | tree-sitter, plus own scanners for SQL, COBOL, JCL | tree-sitter | tree-sitter |
 | Graph of code | Symbols, imports, calls with certainty, entrypoints, flows, impact | Nodes and edges (calls, imports, contains, references…), communities | Nodes and edges (calls, contains, references, imports…) in SQLite |
 | Dependencies, licences, SBOM | Yes: six ecosystems, licences from local caches, CycloneDX and SPDX | No | No |
-| External-call inventory | Yes: 206 rules, ten categories, destinations with secrets masked | No | No |
+| External-call inventory | Yes: 207 rules, ten categories, destinations with secrets masked | No | No |
 | Call graph checked by a compiler | Yes, with `--precise` (Go, Java, C#, JS/TS, Python) | No | No |
 | Documents and images | No | Yes, through a language model (needs an API key; sends their content to it) | No |
 | Reads files excluded by `.gitignore` | Yes, by design: an audit must see everything | No | No |

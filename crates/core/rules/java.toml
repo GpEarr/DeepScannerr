@@ -130,7 +130,8 @@ category = "database"
 library = "Elasticsearch, Cassandra or other store"
 modules = ["org.elasticsearch.client", "co.elastic.clients.elasticsearch", "org.apache.http", "com.datastax.driver.core", "com.datastax.oss.driver.api.core", "org.neo4j.driver", "com.couchbase.client.java", "org.apache.hadoop.hbase.client", "net.spy.memcached", "org.apache.zookeeper", "org.apache.curator.framework"]
 call = [
-  { names = ["HttpHost", "HttpHost.create", "Cluster.Builder.addContactPoint", "GraphDatabase.driver", "Cluster.connect", "ZooKeeper", "CuratorFrameworkFactory.newClient", "InetSocketAddress"], argument = 0 },
+  { names = ["HttpHost", "HttpHost.create", "Cluster.Builder.addContactPoint", "GraphDatabase.driver", "Cluster.connect", "ZooKeeper", "CuratorFrameworkFactory.newClient"], argument = 0 },
+  { names = ["InetSocketAddress"], argument = 0, min_arguments = 2, unless_wildcard = true },
   { names = ["RestClient.builder", "CqlSession.builder", "Cluster.builder", "ConnectionFactory.createConnection", "MemcachedClient"] },
 ]
 
@@ -207,8 +208,9 @@ library = "java.net sockets"
 modules = ["java.net", "java.nio.channels", "javax.net.ssl", "javax.net"]
 values = ["InetAddress", "Inet4Address", "Inet6Address", "InetSocketAddress"]
 call = [
-  { names = ["InetSocketAddress"], argument = 0, construction = true },
-  { names = ["Socket", "InetAddress.getByName", "InetAddress.getAllByName", "SocketChannel.open", "AsynchronousSocketChannel.connect", "SocketChannel.connect", "Socket.connect", "SSLSocketFactory.createSocket", "SocketFactory.createSocket"], argument = 0 },
+  { names = ["InetSocketAddress"], argument = 0, construction = true, min_arguments = 2, unless_wildcard = true },
+  { names = ["InetAddress.getByName", "InetAddress.getAllByName"], argument = 0, construction_if_address = true, unless_wildcard = true },
+  { names = ["Socket", "SocketChannel.open", "AsynchronousSocketChannel.connect", "SocketChannel.connect", "Socket.connect", "SSLSocketFactory.createSocket", "SocketFactory.createSocket"], argument = 0 },
   { names = ["DatagramSocket", "MulticastSocket", "DatagramChannel.open"] },
 ]
 
@@ -239,6 +241,7 @@ call = [
 
 [[rule]]
 id = "java-process"
+import_is_evidence = false
 languages = ["java"]
 category = "process"
 library = "java.lang"
@@ -297,3 +300,17 @@ languages = ["java"]
 category = "cloud"
 library = "hosted service SDK"
 modules = ["com.stripe.*", "com.twilio.*", "com.slack.api.*", "io.sentry.*", "com.openai.*", "com.anthropic.*", "io.kubernetes.client.*", "io.fabric8.kubernetes.*", "com.github.dockerjava.*", "io.minio.*", "com.datadoghq.*", "com.okta.*", "com.auth0.*", "com.salesforce.*"]
+
+# ------------------------------------------------------------------ Mockito
+
+# A call written among the arguments of a stubbing or a verification is never
+# run: `when(client.get(uri))`, `verify(client).get(uri)`.
+[[stub]]
+id = "java-mockito"
+languages = ["java"]
+modules = ["org.mockito"]
+names = [
+  "when", "given", "lenient().when", "verify()", "then().should()",
+  "doReturn().when()", "doThrow().when()", "doNothing().when()", "doAnswer().when()", "doCallRealMethod().when()",
+  "willReturn().given()", "willThrow().given()", "willDoNothing().given()", "willAnswer().given()", "willCallRealMethod().given()",
+]

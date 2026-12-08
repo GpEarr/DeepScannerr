@@ -129,6 +129,9 @@ impl SymbolKind {
 pub(crate) struct Imported {
     pub line: u32,
     pub module: String,
+    /// The import brings in types only (`import type { A } from 'm'`), so
+    /// no code of the module is reached.
+    pub type_only: bool,
 }
 
 /// Names a JavaScript or TypeScript module passes on from another module:
@@ -170,6 +173,10 @@ pub(crate) struct Call {
     /// True when the name was followed through a variable of the file.
     pub inferred: bool,
     pub arguments: Vec<Argument>,
+    /// The names of the calls whose argument list holds this call, the
+    /// innermost first: in `when(client.get(uri))`, `client.get` is
+    /// enclosed by `when`. Only the parsers of tree-sitter fill it.
+    pub enclosed_by: Vec<String>,
 }
 
 /// Something that may hand a function to a framework: a decorator, an
@@ -319,7 +326,12 @@ pub(crate) fn render(facts: &Facts) -> Vec<String> {
         ));
     }
     for import in &facts.imports {
-        lines.push(format!("{} import {}", import.line, import.module));
+        let kind = if import.type_only {
+            "import type"
+        } else {
+            "import"
+        };
+        lines.push(format!("{} {kind} {}", import.line, import.module));
     }
     for wildcard in &facts.wildcards {
         lines.push(format!("wildcard {wildcard}"));
@@ -421,6 +433,83 @@ mod tests {
     #[test]
     fn cics_definitions() {
         check("sample.csd", Format::Csd);
+    }
+
+    /// The imports of a TypeScript source, as the render prints them.
+    fn typescript_imports(source: &str) -> Vec<String> {
+        let facts = analyse(Format::TypeScript, "a.ts", source, &[]);
+        render(&facts)
+            .into_iter()
+            .filter(|line| line.contains(" import"))
+            .collect()
+    }
+
+    #[test]
+    fn type_only_imports_are_marked() {
+        for source in [
+            "import type {X} from 'm';",
+            "import type X from 'm';",
+            "import type * as N from 'm';",
+            "import {type A, type B} from 'm';",
+        ] {
+            assert_eq!(typescript_imports(source), ["1 import type m"], "{source}");
+        }
+        for source in [
+            "import X, {type Y} from 'm';",
+            "import {type A, b} from 'm';",
+            "import 'm';",
+            "import {} from 'm';",
+            "import * as N from 'm';",
+        ] {
+            assert_eq!(typescript_imports(source), ["1 import m"], "{source}");
+        }
+    }
+
+    #[test]
+    fn a_type_only_import_still_brings_its_names() {
+        let facts = analyse(
+            Format::TypeScript,
+            "a.ts",
+            "import type {X} from 'm';\nnew X();\n",
+            &[],
+        );
+        assert!(facts.calls.iter().any(|call| call.callee == "m.X"));
+    }
+
+    /// The names of the calls enclosing each URI construction of a Java file.
+    fn enclosing(imports: &str, body: &str) -> Vec<Vec<String>> {
+        let source = format!("{imports}\nclass T {{ void f() {{ {body} }} }}\n");
+        let facts = analyse(Format::Java, "T.java", &source, &[]);
+        facts
+            .calls
+            .iter()
+            .filter(|call| call.callee.ends_with("URI"))
+            .map(|call| call.enclosed_by.clone())
+            .collect()
+    }
+
+    #[test]
+    fn a_call_knows_the_calls_whose_arguments_enclose_it() {
+        let wildcard = "import static org.mockito.Mockito.*;";
+        assert_eq!(
+            enclosing(wildcard, "when(client.get(new URI(\"x\")));"),
+            vec![vec!["client.get".to_string(), "when".to_string()]]
+        );
+        assert_eq!(
+            enclosing(wildcard, "verify(m).get(new URI(\"x\"));"),
+            vec![vec!["verify().get".to_string()]]
+        );
+        assert_eq!(
+            enclosing(wildcard, "URI u = new URI(\"x\"); when(m).thenReturn(u);"),
+            vec![Vec::<String>::new()]
+        );
+        assert_eq!(
+            enclosing(
+                "import static org.mockito.Mockito.verify;",
+                "verify(m).get(new URI(\"x\"));"
+            ),
+            vec![vec!["org.mockito.Mockito.verify().get".to_string()]]
+        );
     }
 
     #[test]

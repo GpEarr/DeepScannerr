@@ -22,7 +22,7 @@ DeepScannerr è stato messo a confronto diretto con i due strumenti più diffusi
 | Parsing | tree-sitter, più scanner propri per SQL, COBOL, JCL | tree-sitter | tree-sitter |
 | Grafo del codice | Simboli, import, chiamate con certezza, entrypoint, flussi, impatto | Nodi e archi (calls, imports, contains, references…), comunità | Nodi e archi (calls, contains, references, imports…) in SQLite |
 | Dipendenze, licenze, SBOM | Sì: sei ecosistemi, licenze dalle cache locali, CycloneDX e SPDX | No | No |
-| Inventario delle chiamate esterne | Sì: 206 regole, dieci categorie, destinazioni con i segreti mascherati | No | No |
+| Inventario delle chiamate esterne | Sì: 207 regole, dieci categorie, destinazioni con i segreti mascherati | No | No |
 | Grafo delle chiamate verificato da un compilatore | Sì, con `--precise` (Go, Java, C#, JS/TS, Python) | No | No |
 | Documenti e immagini | No | Sì, tramite un modello linguistico (serve una chiave API; gli invia il loro contenuto) | No |
 | Legge i file esclusi da `.gitignore` | Sì, per scelta: un audit deve vedere tutto | No | No |

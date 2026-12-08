@@ -824,6 +824,7 @@ impl<'t> Reader<'t> {
             line,
             callee,
             inferred,
+            enclosed_by: Vec::new(),
             arguments,
         });
     }
@@ -867,7 +868,11 @@ impl<'t> Reader<'t> {
         match verb {
             "INCLUDE" => {
                 if let Some(module) = self.name(start + 1) {
-                    self.facts.imports.push(Imported { line, module });
+                    self.facts.imports.push(Imported {
+                        line,
+                        module,
+                        type_only: false,
+                    });
                 }
             }
             // What declares and does nothing when the program runs.
@@ -1223,7 +1228,11 @@ impl<'t> Reader<'t> {
                         name.split('.').next().unwrap_or(name).to_string()
                     });
                     if let Some(module) = module.filter(|module| !module.is_empty()) {
-                        self.facts.imports.push(Imported { line, module });
+                        self.facts.imports.push(Imported {
+                            line,
+                            module,
+                            type_only: false,
+                        });
                     }
                     // `REPLACING` may hold any word: none of them is code.
                     position = copy_end(self.tokens, position);
