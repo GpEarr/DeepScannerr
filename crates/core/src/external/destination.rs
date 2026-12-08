@@ -169,6 +169,53 @@ pub(crate) fn local(text: &str) -> bool {
     }
 }
 
+/// True for a path written from a root or from the current folder: `/x`,
+/// `./x`, `../x`, `.\x`, `..\x` or `C:/x`. It is narrower than `local()`,
+/// which accepts any text without a colon and `host:port`, and so would drop
+/// host names; here `//host`, a UNC path, `api.x` and `db:5432` are not paths.
+pub(crate) fn bare_path(text: &str) -> bool {
+    let text = text.trim();
+    if text.starts_with("//") || text.starts_with("\\\\") || !local(text) {
+        return false;
+    }
+    let mut characters = text.chars();
+    match (characters.next(), characters.next(), characters.next()) {
+        (Some('/'), _, _) => true,
+        (Some('.'), Some('/' | '\\'), _) => true,
+        (Some('.'), Some('.'), Some('/' | '\\')) => true,
+        (Some(drive), Some(':'), Some('/' | '\\')) => drive.is_ascii_alphabetic(),
+        _ => false,
+    }
+}
+
+/// The IP address written as the whole destination, brackets allowed. It is
+/// only parsed: nothing is resolved or connected.
+fn address(text: &str) -> Option<std::net::IpAddr> {
+    let text = text.trim();
+    let text = text
+        .strip_prefix('[')
+        .and_then(|inner| inner.strip_suffix(']'))
+        .unwrap_or(text);
+    text.parse().ok()
+}
+
+/// True when the destination is written in full as an IP literal.
+pub(crate) fn is_address(destination: &Destination) -> bool {
+    destination.state == DestinationState::Resolved
+        && destination.text.as_deref().and_then(address).is_some()
+}
+
+/// True when the destination is written in full as the wildcard address
+/// (0.0.0.0 or ::): a listening address, not a peer.
+pub(crate) fn is_wildcard(destination: &Destination) -> bool {
+    destination.state == DestinationState::Resolved
+        && destination
+            .text
+            .as_deref()
+            .and_then(address)
+            .is_some_and(|address| address.is_unspecified())
+}
+
 /// True for the `Name` of `Name:`: letters, digits and `_` only.
 fn has_name(name: &str) -> bool {
     !name.is_empty()
@@ -387,6 +434,9 @@ mod tests {
             unless_imports: Vec::new(),
             in_process: false,
             unless_local: false,
+            min_arguments: None,
+            unless_wildcard: false,
+            construction_if_address: false,
         }
     }
 
@@ -470,6 +520,57 @@ mod tests {
         assert!(!is_local_root(&partial("data/")));
         assert!(!is_local_root(&partial("\\\\")));
         assert!(!is_local_root(&Destination::unresolved()));
+    }
+
+    fn written(text: &str) -> Destination {
+        Destination {
+            text: Some(text.to_string()),
+            state: DestinationState::Resolved,
+            inferred: false,
+            key: None,
+        }
+    }
+
+    #[test]
+    fn a_bare_path_is_not_a_host() {
+        for path in [
+            "/nested/path",
+            "./a",
+            "../a",
+            ".\\a",
+            "C:/x",
+            "C:\\x",
+            "d:\\y",
+        ] {
+            assert!(bare_path(path), "{path}");
+        }
+        for other in [
+            "//host/x",
+            "\\\\host\\share",
+            "api.x",
+            "db:5432",
+            "localhost:8080",
+            "https://x",
+            "C:x",
+            "",
+        ] {
+            assert!(!bare_path(other), "{other}");
+        }
+    }
+
+    #[test]
+    fn an_ip_literal_and_the_wildcard_are_told_apart() {
+        for text in ["10.0.0.5", "::1", "[::1]", "0.0.0.0"] {
+            assert!(is_address(&written(text)), "{text}");
+        }
+        assert!(!is_address(&written("db.internal")));
+        for text in ["0.0.0.0", "::", "[::]"] {
+            assert!(is_wildcard(&written(text)), "{text}");
+        }
+        assert!(!is_wildcard(&written("10.0.0.5")));
+        let mut partial = written("0.0.0.0");
+        partial.state = DestinationState::Partial;
+        assert!(!is_wildcard(&partial) && !is_address(&partial));
     }
 
     fn remote_only(argument: Option<usize>) -> CallRule {

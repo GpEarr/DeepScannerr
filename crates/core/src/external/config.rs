@@ -55,9 +55,51 @@ const SCHEMA_HOSTS: [&str; 14] = [
     "tempuri.org",
 ];
 
+/// Schemes that name something on this machine: none of them has a category.
+const LOCAL_SCHEMES: [&str; 4] = ["file", "jar", "classpath", "data"];
+
+/// True when the written destination has a scheme that stays on the machine.
+/// `jar:` stays only when the URL it wraps does; an unknown scheme does not.
+pub(crate) fn stays_on_machine(text: &str) -> bool {
+    let text = text.trim();
+    let Some((scheme, rest)) = text.split_once(':') else {
+        return false;
+    };
+    let scheme = scheme.to_ascii_lowercase();
+    let written = !scheme.is_empty()
+        && scheme.starts_with(|first: char| first.is_ascii_alphabetic())
+        && scheme.chars().all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '+' | '.' | '-')
+        });
+    if !written {
+        return false;
+    }
+    if scheme == "jar" {
+        let inner = rest.split_once(':').map(|(inner, _)| inner);
+        return match inner {
+            Some(inner) => category_of_scheme(inner).is_none() && stays_on_machine(rest),
+            None => false,
+        };
+    }
+    if scheme == "file" {
+        // Backslashes read as slashes on Windows, so they name a host too.
+        let rest = rest.replace('\\', "/");
+        if let Some(after) = rest.strip_prefix("//") {
+            // A file URL with a host reaches out: a UNC share, or FTP in Java.
+            let authority = after.split('/').next().unwrap_or("");
+            return if authority.is_empty() {
+                !after.starts_with("//")
+            } else {
+                authority.eq_ignore_ascii_case("localhost")
+            };
+        }
+    }
+    LOCAL_SCHEMES.contains(&scheme.as_str())
+}
+
 /// The category of what a URL scheme reaches, or `None` for schemes that
 /// stay on the machine or name no destination.
-fn category_of_scheme(scheme: &str) -> Option<Category> {
+pub(crate) fn category_of_scheme(scheme: &str) -> Option<Category> {
     let scheme = scheme.to_ascii_lowercase();
     if scheme.starts_with("jdbc:") {
         return Some(Category::Database);
@@ -713,6 +755,40 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_local_scheme_stays_on_the_machine() {
+        for stays in [
+            "file:///tmp/a.jar",
+            "FILE:/x",
+            "classpath:app.xml",
+            "data:text/plain,x",
+            "jar:file:/x.jar!/a",
+            "file://localhost/tmp/a",
+        ] {
+            assert!(stays_on_machine(stays), "{stays}");
+        }
+        for reaches in [
+            "jar:https://h/x.jar!/a",
+            "https://api.x",
+            "myapp://x",
+            "urn:isbn:1",
+            "jar:x",
+            "file://fileserver/share/a.jar",
+            "file:////fileserver/share/a.jar",
+            "jar:file://h/x.jar!/a",
+            "file:\\\\fileserver\\share\\a.jar",
+            "file:/\\fileserver/share",
+            "jar:file:\\\\h\\x.jar!/a",
+            "db.internal",
+            "",
+        ] {
+            assert!(!stays_on_machine(reaches), "{reaches}");
+        }
+        for scheme in LOCAL_SCHEMES {
+            assert_eq!(category_of_scheme(scheme), None, "{scheme}");
+        }
+    }
 
     fn found(path: &str, text: &str) -> Vec<String> {
         read(path, text)

@@ -1057,3 +1057,53 @@ fn bug4_i_a_powershell_host_in_csharp_is_not_a_process() {
         ]
     );
 }
+
+#[test]
+fn bug4_j_a_construction_on_this_machine_is_not_reported() {
+    let body = [
+        "        new URL(\"file:///tmp/a.jar\");",
+        "        URI.create(\"/nested/path\");",
+        "        URI.create(\"https://api.x\");",
+        "        new InetSocketAddress(0);",
+        "        new InetSocketAddress(port);",
+        "        new InetSocketAddress(\"0.0.0.0\", 8080);",
+        "        new InetSocketAddress(\"::\", 8080);",
+        "        new InetSocketAddress(\"db.internal\", 5432);",
+        "        InetAddress.getByName(\"10.0.0.5\");",
+        "        InetAddress.getByName(\"0.0.0.0\");",
+        "        InetAddress.getByName(\"db.internal\");",
+        "        InetAddress.getByName(host);",
+        "        URI.create(\"file:\" + name);",
+        "        URI.create(path);",
+    ]
+    .join("\n");
+    let imports = "import java.net.URI;\nimport java.net.URL;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;";
+    let java = java_class(imports, &body);
+    let scan = scanned(&[("Gateway.java", &java)]);
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "Gateway.java:10 http construction extracted java.net.URI.create -> https://api.x [resolved]",
+            "Gateway.java:15 socket construction extracted java.net.InetSocketAddress -> db.internal [resolved]",
+            "Gateway.java:16 socket construction extracted java.net.InetAddress.getByName -> 10.0.0.5 [resolved]",
+            "Gateway.java:18 socket call extracted java.net.InetAddress.getByName -> db.internal [resolved]",
+            "Gateway.java:19 socket call extracted java.net.InetAddress.getByName -> ? [unresolved]",
+            "Gateway.java:20 http construction extracted java.net.URI.create -> file: [partial]",
+            "Gateway.java:21 http construction extracted java.net.URI.create -> ? [unresolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_j_the_local_drop_is_generic() {
+    let scan = scanned(&[(
+        "main.go",
+        "package main\n\nimport \"net/http\"\n\nfunc f() {\n\thttp.NewRequest(\"GET\", \"/orders\", nil)\n\thttp.NewRequest(\"GET\", \"https://api.x/orders\", nil)\n}\n",
+    )]);
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "main.go:7 http construction extracted net/http.NewRequest -> https://api.x/orders [resolved]"
+        ]
+    );
+}

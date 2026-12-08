@@ -130,7 +130,8 @@ category = "database"
 library = "Elasticsearch, Cassandra or other store"
 modules = ["org.elasticsearch.client", "co.elastic.clients.elasticsearch", "org.apache.http", "com.datastax.driver.core", "com.datastax.oss.driver.api.core", "org.neo4j.driver", "com.couchbase.client.java", "org.apache.hadoop.hbase.client", "net.spy.memcached", "org.apache.zookeeper", "org.apache.curator.framework"]
 call = [
-  { names = ["HttpHost", "HttpHost.create", "Cluster.Builder.addContactPoint", "GraphDatabase.driver", "Cluster.connect", "ZooKeeper", "CuratorFrameworkFactory.newClient", "InetSocketAddress"], argument = 0 },
+  { names = ["HttpHost", "HttpHost.create", "Cluster.Builder.addContactPoint", "GraphDatabase.driver", "Cluster.connect", "ZooKeeper", "CuratorFrameworkFactory.newClient"], argument = 0 },
+  { names = ["InetSocketAddress"], argument = 0, min_arguments = 2, unless_wildcard = true },
   { names = ["RestClient.builder", "CqlSession.builder", "Cluster.builder", "ConnectionFactory.createConnection", "MemcachedClient"] },
 ]
 
@@ -207,8 +208,9 @@ library = "java.net sockets"
 modules = ["java.net", "java.nio.channels", "javax.net.ssl", "javax.net"]
 values = ["InetAddress", "Inet4Address", "Inet6Address", "InetSocketAddress"]
 call = [
-  { names = ["InetSocketAddress"], argument = 0, construction = true },
-  { names = ["Socket", "InetAddress.getByName", "InetAddress.getAllByName", "SocketChannel.open", "AsynchronousSocketChannel.connect", "SocketChannel.connect", "Socket.connect", "SSLSocketFactory.createSocket", "SocketFactory.createSocket"], argument = 0 },
+  { names = ["InetSocketAddress"], argument = 0, construction = true, min_arguments = 2, unless_wildcard = true },
+  { names = ["InetAddress.getByName", "InetAddress.getAllByName"], argument = 0, construction_if_address = true, unless_wildcard = true },
+  { names = ["Socket", "SocketChannel.open", "AsynchronousSocketChannel.connect", "SocketChannel.connect", "Socket.connect", "SSLSocketFactory.createSocket", "SocketFactory.createSocket"], argument = 0 },
   { names = ["DatagramSocket", "MulticastSocket", "DatagramChannel.open"] },
 ]
 

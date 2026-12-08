@@ -3,6 +3,8 @@ package com.example.orders;
 
 import java.io.IOException;
 import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URI;
 import java.net.URL;
@@ -114,6 +116,16 @@ public class OrderGateway {
 
     public S3Client invoices() {
         return S3Client.create(); // EXPECT cloud
+    }
+
+    public void addresses() throws IOException {
+        new URL("file:///tmp/a.jar");
+        URI.create("/nested/path");
+        new InetSocketAddress(0);
+        new InetSocketAddress("0.0.0.0", 8080);
+        InetAddress.getByName("0.0.0.0");
+        InetAddress.getByName("10.0.0.5"); // ALLOW
+        new InetSocketAddress("db.internal", 5432); // EXPECT socket
     }
 
     // Nothing below talks to anything outside the program.

@@ -39,7 +39,11 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 #                   one of the modules
 #     construction  true when the call builds a request, an address or a
 #                   connection string without sending it; it is reported with
-#                   the evidence "construction", weaker than "call"
+#                   the evidence "construction", weaker than "call". One whose
+#                   written destination has a scheme that stays on the machine
+#                   (file:, jar: around a local URL, classpath:, data:) or is a
+#                   bare path (/, ./, ../, a drive) is not reported; a partial
+#                   or computed one is
 #     require_keyword  true to report the call only when one of the keyword
 #                   arguments, or the argument at `argument`, is given with a
 #                   value that does not name this machine: localhost, ., 127.0.0.1,
@@ -61,6 +65,16 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 #                   such as Registry::HKEY_USERS. A UNC path, //host, a URL, a
 #                   host:path or a value computed at run time is still
 #                   reported (New-PSDrive -Root)
+#     min_arguments  the entry is reported only when the call has at least that
+#                   many arguments, literals included: new InetSocketAddress(8080)
+#                   only names a port to listen on
+#     unless_wildcard  true when the entry is not reported if the destination
+#                   is written as the wildcard address 0.0.0.0 or ::, brackets
+#                   allowed: it is an address to listen on
+#     construction_if_address  true when the entry is reported as a
+#                   construction if the destination is written as an IP literal,
+#                   because nothing is looked up (InetAddress.getByName("10.0.0.5"));
+#                   with a name or a computed value it stays a call
 #   values     value types among the modules (URI, InetAddress): importing one
 #              of them is not evidence by itself; also a part of a library
 #              that only reaches an engine inside the program (sqlx::sqlite)
@@ -214,6 +228,18 @@ pub struct CallRule {
     /// folder reaches nothing.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unless_local: bool,
+    /// The entry is reported only when the call has at least this many
+    /// arguments.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_arguments: Option<usize>,
+    /// The entry is not reported when the destination is written as the
+    /// wildcard address (0.0.0.0, `::`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unless_wildcard: bool,
+    /// The entry is a construction when the destination is written as an IP
+    /// literal: nothing is looked up.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub construction_if_address: bool,
 }
 
 impl CallRule {
@@ -1276,6 +1302,25 @@ mod tests {
             &["only"],
             &["org.mockito"]
         ));
+    }
+
+    #[test]
+    fn the_fields_about_addresses_parse_and_survive_printing() {
+        let catalog = Catalog::builtin();
+        let rule = |field: &str| {
+            format!(
+                "[[rule]]\nid = \"x-y\"\nlanguages = [\"java\"]\ncategory = \"socket\"\nlibrary = \"y\"\nmodules = [\"m\"]\ncall = [{{ names = [\"A\"], argument = 0, {field} }}]\n"
+            )
+        };
+        let used = catalog
+            .extended_with(&rule(
+                "min_arguments = 2, unless_wildcard = true, construction_if_address = true",
+            ))
+            .unwrap();
+        let call = &used.rules().iter().find(|r| r.id == "x-y").unwrap().calls[0];
+        assert_eq!(call.min_arguments, Some(2));
+        assert!(call.unless_wildcard && call.construction_if_address);
+        assert!(catalog.extended_with(&rule("min_argument = 2")).is_err());
     }
 
     #[test]

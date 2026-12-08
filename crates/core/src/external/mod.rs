@@ -362,6 +362,13 @@ fn source(
                 matched.push(found.rule);
                 continue;
             }
+            if call_rule
+                .min_arguments
+                .is_some_and(|least| call.arguments.len() < least)
+            {
+                matched.push(found.rule);
+                continue;
+            }
             let skip_first = first.is_some_and(|first| {
                 let spelled = catalog::fold(format, &format!("{} {first}", call.callee));
                 call_rule
@@ -383,6 +390,21 @@ fn source(
             {
                 continue;
             }
+            let construction = call_rule.construction
+                || (call_rule.construction_if_address && destination::is_address(&destination));
+            // A listening address is not a peer.
+            if call_rule.unless_wildcard && destination::is_wildcard(&destination) {
+                continue;
+            }
+            // An address written on this machine: a local scheme or a path.
+            if construction
+                && destination.state == DestinationState::Resolved
+                && destination.text.as_deref().is_some_and(|text| {
+                    config::stays_on_machine(text) || destination::bare_path(text)
+                })
+            {
+                continue;
+            }
             // A mapped drive on a path written on this machine.
             if call_rule.unless_local && destination::is_local_root(&destination) {
                 continue;
@@ -395,7 +417,7 @@ fn source(
                     category: rule.category,
                     library: rule.library.clone(),
                     rule: rule.id.clone(),
-                    evidence: if call_rule.construction {
+                    evidence: if construction {
                         Evidence::Construction
                     } else {
                         Evidence::Call
