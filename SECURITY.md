@@ -13,15 +13,13 @@ Only the maintainers see the report. You can follow it and talk with them there.
 
 ## What happens next
 
-- We confirm that we received it within 7 days.
-- We tell you whether we accept it, and our plan, within 30 days.
-- We fix it on `develop`, release the fix, and then publish a security advisory that credits you, unless you prefer not to be named.
+DeepScannerr is maintained on a best-effort basis, with no guaranteed response time. When a report is confirmed, the fix and a security advisory crediting you (unless you prefer not to be named) are published together.
 
-Please give us the time to release a fix before you disclose the issue; 90 days is the usual limit, and we will agree on a date with you.
+Please keep the issue private until a fix is out, or until you and the maintainers agree otherwise in the report.
 
 ## Supported versions
 
-DeepScannerr has no release yet. Until the first one, fixes go to the latest commit of `develop` and `main`. From the first release on, the latest minor version receives security fixes.
+Only the latest version is supported: fixes go to `develop` and into the next release, not to older versions.
 
 ## Out of scope
 
