@@ -1,0 +1,14 @@
+{
+  "name": "deepscannerr",
+  "owner": {
+    "name": "GpEarr"
+  },
+  "description": "Claude Code plugins from the DeepScannerr project.",
+  "plugins": [
+    {
+      "name": "spec-driven",
+      "source": "./plugins/spec-driven",
+      "description": "Spec-driven development for any language: EARS acceptance criteria and flow diagrams, a scrum board on GitHub Projects, and a milestone workflow that builds each requirement test-first."
+    }
+  ]
+}
