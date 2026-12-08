@@ -160,7 +160,7 @@ A che cosa serve ogni dipendenza diretta:
 | SQLite (l'amalgamation, compilata attraverso `libsqlite3-sys` con la feature `bundled`) | `libsqlite3-sys` | Pubblico dominio |
 | I parser C delle grammatiche tree-sitter | i crate `tree-sitter-*` | MIT |
 | L'elenco delle licenze SPDX (identificatori, nomi, eccezioni) e 45 testi di licenza di riferimento, versione dell'elenco `4103e93` del 2026-11-25 | `crates/core/data/spdx/` | Dati da [spdx/license-list-data](https://github.com/spdx/license-list-data); ogni testo di riferimento è il testo di quella licenza, riprodotto come riferimento |
-| Il catalogo delle regole per le chiamate esterne (206 regole) | `crates/core/rules/` | Apache-2.0, parte di DeepScannerr |
+| Il catalogo delle regole per le chiamate esterne (207 regole) | `crates/core/rules/` | Apache-2.0, parte di DeepScannerr |
 | I cinque helper del livello preciso (`helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`) | `crates/core/src/precise/` | Apache-2.0, parte di DeepScannerr |
 
 ## Toolchain del livello preciso {#toolchains-of-the-precise-level}

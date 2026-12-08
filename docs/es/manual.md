@@ -240,7 +240,7 @@ Ninguna herramienta del servidor MCP puede cambiar la elección, y una respuesta
 
 ### `rules`
 
-Imprime el catálogo integrado de reglas de llamadas externas (206 reglas, una por biblioteca y lenguaje). Sirve como punto de partida del archivo propio para `--rules`. Cada regla indica los lenguajes, la categoría (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), los módulos con los que se importa la biblioteca y las llamadas que se deben informar, con el argumento que contiene el destino:
+Imprime el catálogo integrado de reglas de llamadas externas (207 reglas, una por biblioteca y lenguaje). Sirve como punto de partida del archivo propio para `--rules`. Cada regla indica los lenguajes, la categoría (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), los módulos con los que se importa la biblioteca y las llamadas que se deben informar, con el argumento que contiene el destino:
 
 ```toml
 [[rule]]

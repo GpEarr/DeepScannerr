@@ -12,3 +12,7 @@ function Get-Data {
     Start-Process notepad.exe
 }
 class Thing { [void] Run() {} }
+Restart-Computer -ComputerName $env:COMPUTERNAME
+Restart-Computer -ComputerName $ComputerName
+Get-Service -ComputerName localhost, srv01
+Invoke-WebRequest 'https://q.example.com/a'

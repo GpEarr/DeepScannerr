@@ -383,6 +383,10 @@ fn source(
             {
                 continue;
             }
+            // A mapped drive on a path written on this machine.
+            if call_rule.unless_local && destination::is_local_root(&destination) {
+                continue;
+            }
             let inferred = found.inferred || call.inferred || destination.inferred;
             result.pending.push(Pending {
                 call: ExternalCall {

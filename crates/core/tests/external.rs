@@ -924,3 +924,136 @@ fn bug4_f_sqlite_is_not_reported_in_any_language_and_remote_engines_are() {
         ]
     );
 }
+
+#[test]
+fn bug4_g_a_computer_cmdlet_needs_another_computer() {
+    let scan = scanned(&[
+        (
+            "tasks.ps1",
+            "Restart-Computer -Force\n\
+             Restart-Computer -ComputerName localhost\n\
+             Restart-Computer 'LOCALHOST'\n\
+             Stop-Computer -ComputerName .\n\
+             Get-Process -ComputerName 127.0.0.1\n\
+             Get-Service -ComputerName '::1'\n\
+             Rename-Computer -NewName web02\n\
+             Add-Computer -DomainName corp.example.com -ComputerName $env:COMPUTERNAME\n\
+             Get-WmiObject Win32_Service -ComputerName \"$env:COMPUTERNAME\"\n\
+             Get-Process -ComputerName:localhost\n\
+             Restart-Computer -ComputerName srv01\n\
+             Restart-Computer srv02\n\
+             Restart-Computer -ComputerName 'srv04.example.com'\n\
+             Stop-Computer -ComputerName $ComputerName\n\
+             Get-Service -ComputerName localhost, srv05\n\
+             Rename-Computer -ComputerName srv06 -NewName web02\n\
+             Restart-Computer -ComputerName \"$env:COMPUTERNAME-standby\"\n",
+        ),
+        (
+            "setup.sql",
+            "CREATE SERVER local_fdw FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', port '5433');\n\
+             CREATE SERVER app_fdw FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'app');\n",
+        ),
+        (
+            "secrets.ps1",
+            "Invoke-Sqlcmd -ConnectionString 'Server=db.internal;Password=hunter2'\n",
+        ),
+    ]);
+
+    let reported = lines(&scan.external_calls);
+    assert_eq!(
+        reported,
+        [
+            "secrets.ps1:1 database call extracted invoke-sqlcmd -> Server=db.internal;Password=*** [resolved]",
+            "setup.sql:2 database call extracted CREATE SERVER -> app [resolved]",
+            "tasks.ps1:11 rpc call extracted restart-computer -> srv01 [resolved]",
+            "tasks.ps1:12 rpc call extracted restart-computer -> srv02 [resolved]",
+            "tasks.ps1:13 rpc call extracted restart-computer -> srv04.example.com [resolved]",
+            "tasks.ps1:14 rpc call extracted stop-computer -> ? [unresolved]",
+            "tasks.ps1:15 rpc call extracted get-service -> srv05 [resolved]",
+            "tasks.ps1:16 rpc call extracted rename-computer -> srv06 [resolved]",
+            "tasks.ps1:17 rpc call extracted restart-computer -> ? [unresolved]",
+        ]
+    );
+    // A script parameter is not this machine: the name it is read from.
+    let parameter = scan
+        .external_calls
+        .iter()
+        .find(|call| call.file == "tasks.ps1" && call.line == 14)
+        .unwrap();
+    assert!(
+        parameter
+            .detail
+            .as_deref()
+            .is_some_and(|detail| detail.contains("computername")),
+        "{:?}",
+        parameter.detail
+    );
+    assert!(!reported.iter().any(|line| line.contains("hunter2")));
+    assert!(!format!("{:?}", scan.external_calls).contains("hunter2"));
+}
+
+#[test]
+fn bug4_h_a_drive_on_a_local_root_is_not_a_remote_share() {
+    let scan = scanned(&[(
+        "drives.ps1",
+        "New-PSDrive -Name T -PSProvider FileSystem -Root TestDrive:\\\n\
+         New-PSDrive -Name T2 -PSProvider FileSystem -Root 'TestDrive:\\data'\n\
+         New-PSDrive -Name L -PSProvider FileSystem -Root 'C:\\Orders'\n\
+         New-PSDrive -Name H -PSProvider Registry -Root HKLM:\\Software\\App\n\
+         New-PSDrive -Name E -PSProvider Environment -Root Env:\n\
+         New-PSDrive -Name R -PSProvider FileSystem -Root 'data\\archive'\n\
+         New-PSDrive -Name U -PSProvider Registry -Root Registry::HKEY_USERS\n\
+         New-PSDrive T3 FileSystem 'TestDrive:\\x'\n\
+         New-PSDrive -Name S -PSProvider FileSystem -Root \\\\srv\\share\n\
+         New-PSDrive -Name F -PSProvider FileSystem -Root 'FileSystem::\\\\files.internal\\data'\n\
+         New-PSDrive -Name V -PSProvider FileSystem -Root $share\n\
+         New-PSDrive -Name P -PSProvider FileSystem -Root \"\\\\$server\\data\"\n\
+         New-PSDrive S2 FileSystem \\\\srv2\\share\n\
+         New-SmbMapping -LocalPath X: -RemotePath \\\\files.internal\\public\n\
+         New-SmbMapping -LocalPath Y: -RemotePath 'D:\\local'\n",
+    )]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "drives.ps1:9 file_transfer call extracted new-psdrive -> \\\\srv\\share [resolved]",
+            "drives.ps1:10 file_transfer call extracted new-psdrive -> FileSystem::\\\\files.internal\\data [resolved]",
+            "drives.ps1:11 file_transfer call extracted new-psdrive -> ? [unresolved]",
+            "drives.ps1:12 file_transfer call extracted new-psdrive -> \\\\ [partial]",
+            "drives.ps1:13 file_transfer call extracted new-psdrive -> \\\\srv2\\share [resolved]",
+            "drives.ps1:14 file_transfer call extracted new-smbmapping -> \\\\files.internal\\public [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_i_a_powershell_host_in_csharp_is_not_a_process() {
+    let scan = scanned(&[(
+        "Engine.cs",
+        "using System.Management.Automation;\n\
+             using System.Management.Automation.Runspaces;\n\
+             using CliWrap;\n\
+             \n\
+             class Engine {\n\
+                 void Local(string script) {\n\
+                     PowerShell.Create().AddCommand(\"Get-Date\").Invoke();\n\
+                     PowerShell.Create().AddScript(script);\n\
+                     var space = RunspaceFactory.CreateRunspace();\n\
+                 }\n\
+                 void Remote(string keyPath) {\n\
+                     var web = new WSManConnectionInfo(new Uri(\"http://ops.example.com:5985/wsman\"));\n\
+                     var ssh = new SSHConnectionInfo(\"admin\", \"srv03\", keyPath);\n\
+                     Cli.Wrap(\"git\");\n\
+                 }\n\
+             }\n",
+    )]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "Engine.cs:12 rpc construction inferred WSManConnectionInfo -> ? [unresolved]",
+            "Engine.cs:13 rpc construction inferred SSHConnectionInfo -> srv03 [resolved]",
+            "Engine.cs:14 process call inferred Cli.Wrap -> git [resolved]",
+        ]
+    );
+}

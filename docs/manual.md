@@ -240,7 +240,7 @@ No tool of the MCP server can change the choice, and an answer that hides litera
 
 ### `rules`
 
-Prints the built-in catalog of external-call rules (206 rules, one per library and language). Use it as the starting point of your own file for `--rules`. Each rule names the languages, the category (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), the modules the library is imported as and the calls to report, with the argument that holds the destination:
+Prints the built-in catalog of external-call rules (207 rules, one per library and language). Use it as the starting point of your own file for `--rules`. Each rule names the languages, the category (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), the modules the library is imported as and the calls to report, with the argument that holds the destination:
 
 ```toml
 [[rule]]

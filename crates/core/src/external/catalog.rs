@@ -41,7 +41,10 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 #                   connection string without sending it; it is reported with
 #                   the evidence "construction", weaker than "call"
 #     require_keyword  true to report the call only when one of the keyword
-#                   arguments is given (Get-Process -ComputerName)
+#                   arguments, or the argument at `argument`, is given with a
+#                   value that does not name this machine: localhost, ., 127.0.0.1,
+#                   ::1 and $env:COMPUTERNAME count as not given. The destination
+#                   is the first such value (Get-Process -ComputerName srv01)
 #     except        commands with their first word that are not reported,
 #                   such as "gh auth"
 #     unless_imports  modules whose import in the file means the entry is not
@@ -52,6 +55,12 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 #                   is not reported in its place, and its names are not evidence
 #                   for an import; the SQL it is given is still read for data
 #                   access
+#     unless_local  true when the entry is not reported if the destination is
+#                   a path written on this machine: a drive (C:, TestDrive:,
+#                   HKLM:, Env:), a relative or rooted path, or a provider path
+#                   such as Registry::HKEY_USERS. A UNC path, //host, a URL, a
+#                   host:path or a value computed at run time is still
+#                   reported (New-PSDrive -Root)
 #   values     value types among the modules (URI, InetAddress): importing one
 #              of them is not evidence by itself; also a part of a library
 #              that only reaches an engine inside the program (sqlx::sqlite)
@@ -181,8 +190,10 @@ pub struct CallRule {
     /// without sending it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub construction: bool,
-    /// The call is reported only when one of its `keyword` arguments is
-    /// given: without it, the command works on the machine itself.
+    /// The call is reported only when one of its `keyword` arguments, or the
+    /// argument at `argument`, is given with a value that does not name this
+    /// machine (localhost, `.`, 127.0.0.1, `::1`, `$env:COMPUTERNAME`):
+    /// without it, the command works on the machine itself.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub require_keyword: bool,
     /// Commands, with their first word, that the entry does not report:
@@ -198,6 +209,11 @@ pub struct CallRule {
     /// names are not evidence for an import. Its SQL is still read.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub in_process: bool,
+    /// The entry is not reported when its destination is a path written on
+    /// this machine (a drive, a relative path): a mapped drive on a local
+    /// folder reaches nothing.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unless_local: bool,
 }
 
 impl CallRule {

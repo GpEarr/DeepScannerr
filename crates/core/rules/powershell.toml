@@ -79,8 +79,9 @@ languages = ["powershell"]
 category = "file_transfer"
 library = "PowerShell remoting"
 call = [
-  { names = ["invoke-command", "icm", "new-pssession", "nsn", "enter-pssession", "etsn", "new-cimsession", "connect-pssession", "connect-wsman", "restart-computer", "stop-computer", "rename-computer", "add-computer", "copy-vmfile"], keyword = ["computername", "connectionuri", "hostname", "vmname"], argument = 0 },
-  { names = ["new-psdrive", "new-smbmapping", "net use", "net.exe use", "robocopy", "robocopy.exe", "xcopy", "new-smbshare"], keyword = ["root", "remotepath", "path"], find = "remote" },
+  { names = ["invoke-command", "icm", "new-pssession", "nsn", "enter-pssession", "etsn", "new-cimsession", "connect-pssession", "connect-wsman", "copy-vmfile"], keyword = ["computername", "connectionuri", "hostname", "vmname"], argument = 0 },
+  { names = ["new-psdrive", "new-smbmapping"], keyword = ["root", "remotepath"], find = "remote", unless_local = true },
+  { names = ["net use", "net.exe use", "robocopy", "robocopy.exe", "xcopy", "new-smbshare"], keyword = ["root", "remotepath", "path"], find = "remote" },
   { names = ["ssh", "ssh.exe", "plink", "plink.exe", "putty", "putty.exe", "mstsc", "mstsc.exe", "psexec", "psexec.exe", "winrs"], keyword = ["v", "r"], find = "host", options = ["i", "p", "o", "l", "pw", "P", "u", "ssh"] },
   { names = ["scp", "scp.exe", "sftp", "sftp.exe", "pscp", "pscp.exe", "winscp.com", "winscp.exe", "ftp", "ftp.exe"], find = "remote", options = ["i", "P", "o", "pw", "s", "script", "log"] },
   { names = ["git clone", "git fetch", "git pull", "git push"], find = "url", options = ["b", "branch", "depth", "o", "c"] },
@@ -93,6 +94,8 @@ category = "rpc"
 library = "WMI, CIM or directory services"
 call = [
   { names = ["get-wmiobject", "gwmi", "invoke-wmimethod", "get-ciminstance", "gcim", "invoke-cimmethod", "set-wmiinstance", "register-wmievent", "get-service", "get-process", "get-eventlog", "get-winevent", "get-hotfix", "get-counter"], keyword = ["computername", "cimsession"], require_keyword = true },
+  { names = ["restart-computer", "stop-computer"], keyword = ["computername"], argument = 0, require_keyword = true },
+  { names = ["rename-computer", "add-computer"], keyword = ["computername"], require_keyword = true },
   { names = ["get-aduser", "get-adcomputer", "get-adgroup", "get-adgroupmember", "get-adobject", "get-addomain", "set-aduser", "new-aduser", "get-addomaincontroller", "system.directoryservices.directoryentry", "directoryservices.directoryentry", "adsi", "system.directoryservices.directorysearcher", "adsisearcher"], keyword = ["server"], argument = 0 },
 ]
 

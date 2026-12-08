@@ -171,11 +171,22 @@ id = "csharp-powershell-host"
 import_is_evidence = false
 languages = ["csharp"]
 category = "process"
-library = "System.Management.Automation"
-modules = ["System.Management.Automation", "System.Management.Automation.Runspaces", "CliWrap"]
+library = "CliWrap"
+modules = ["CliWrap"]
 call = [
-  { names = ["PowerShell.Create().AddScript", "PowerShell.AddScript", "PowerShell.AddCommand", "Cli.Wrap"], argument = 0 },
-  { names = ["PowerShell.Create", "RunspaceFactory.CreateRunspace"] },
+  { names = ["Cli.Wrap"], argument = 0 },
+]
+
+[[rule]]
+id = "csharp-powershell-remoting"
+import_is_evidence = false
+languages = ["csharp"]
+category = "rpc"
+library = "System.Management.Automation"
+modules = ["System.Management.Automation.Runspaces"]
+call = [
+  { names = ["WSManConnectionInfo"], keyword = ["uri", "computerName"], construction = true },
+  { names = ["SSHConnectionInfo"], argument = 1, keyword = ["computerName"], construction = true },
 ]
 
 [[rule]]

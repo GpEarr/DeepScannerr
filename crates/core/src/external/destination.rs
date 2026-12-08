@@ -134,6 +134,67 @@ fn is_remote(word: &str) -> bool {
     }
 }
 
+/// True for a value that names the machine itself: `localhost`, `.`,
+/// `127.0.0.1`, `::1` and `$env:COMPUTERNAME`, in any case. A start of a
+/// text, a variable or a value the file does not tell is not this machine.
+fn this_machine(value: &Value) -> bool {
+    match value {
+        Value::Text(text) => {
+            let text = text.trim();
+            [".", "localhost", "127.0.0.1", "::1"]
+                .iter()
+                .any(|name| text.eq_ignore_ascii_case(name))
+        }
+        Value::Environment(key) => key == "COMPUTERNAME",
+        _ => false,
+    }
+}
+
+/// True for a path written on this machine: a drive (`C:`, `TestDrive:`,
+/// `HKLM:`), a relative or rooted path. A UNC path, `//host`, a URL, a
+/// `host:path` or an empty text is not. A provider path is told by what
+/// follows its `::`.
+pub(crate) fn local(text: &str) -> bool {
+    let text = text.trim();
+    if text.is_empty() || text.contains("://") || text.starts_with("\\\\") || text.starts_with("//")
+    {
+        return false;
+    }
+    if let Some((_, path)) = text.split_once("::") {
+        return local(path);
+    }
+    match text.split_once(':') {
+        Some((drive, _)) => has_name(drive),
+        None => true,
+    }
+}
+
+/// True for the `Name` of `Name:`: letters, digits and `_` only.
+fn has_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || character == '_')
+}
+
+/// True when the destination is a local path that is written. A start of a
+/// path counts only when it already has a drive: the rest could still make
+/// a UNC path or a host.
+pub(crate) fn is_local_root(destination: &Destination) -> bool {
+    let Some(text) = destination.text.as_deref() else {
+        return false;
+    };
+    match destination.state {
+        DestinationState::Resolved => local(text),
+        DestinationState::Partial => {
+            text.split_once(':')
+                .is_some_and(|(drive, _)| has_name(drive))
+                && local(text)
+        }
+        DestinationState::Unresolved => false,
+    }
+}
+
 /// The destination of `call` according to `rule`, or `None` when the rule
 /// looks for a remote path and the command names only local ones.
 ///
@@ -155,23 +216,12 @@ pub(crate) fn of_call(
     };
     let known = |argument: &&Argument| argument.value != Value::Unknown;
     let found = |argument: &Argument| Some(of_value(&argument.value, argument.inferred));
-
-    // `Get-Process` reaches another machine only with `-ComputerName`.
-    let given = |keyword: &String| {
-        call.arguments.iter().any(|argument| {
-            argument
-                .name
-                .as_deref()
-                .is_some_and(|name| same(name, keyword))
-        })
-    };
-    if rule.require_keyword && !rule.keyword.iter().any(given) {
-        return None;
-    }
-
-    for keyword in &rule.keyword {
-        let named = call
-            .arguments
+    // `Get-Process -ComputerName localhost` works on the machine itself, so
+    // for such an entry a value that names this machine is not given.
+    let given = |argument: &&Argument| !rule.require_keyword || !this_machine(&argument.value);
+    let skipped = usize::from(skip_first);
+    let named = |keyword: &String| {
+        call.arguments
             .iter()
             .filter(|argument| {
                 argument
@@ -179,20 +229,38 @@ pub(crate) fn of_call(
                     .as_deref()
                     .is_some_and(|name| same(name, keyword))
             })
-            .find(known);
-        if let Some(argument) = named {
+            .filter(given)
+            .collect::<Vec<_>>()
+    };
+    let positional = |position: usize| {
+        call.arguments
+            .iter()
+            .filter(|argument| argument.name.is_none())
+            .nth(position + skipped)
+            .filter(given)
+    };
+
+    // `Get-Process` reaches another machine only with `-ComputerName`.
+    if rule.require_keyword
+        && !rule
+            .keyword
+            .iter()
+            .any(|keyword| !named(keyword).is_empty())
+        && !rule
+            .argument
+            .is_some_and(|position| positional(position).is_some())
+    {
+        return None;
+    }
+
+    for keyword in &rule.keyword {
+        if let Some(argument) = named(keyword).into_iter().find(known) {
             return found(argument);
         }
     }
 
-    let skipped = usize::from(skip_first);
     if let Some(position) = rule.argument {
-        let positional = call
-            .arguments
-            .iter()
-            .filter(|argument| argument.name.is_none())
-            .nth(position + skipped)
-            .filter(known);
+        let positional = positional(position).filter(known);
         if let Some(argument) = positional {
             return found(argument);
         }
@@ -318,7 +386,155 @@ mod tests {
             except: Vec::new(),
             unless_imports: Vec::new(),
             in_process: false,
+            unless_local: false,
         }
+    }
+
+    fn valued(name: Option<&str>, value: Value) -> Argument {
+        Argument {
+            name: name.map(str::to_string),
+            value,
+            inferred: false,
+        }
+    }
+
+    #[test]
+    fn this_machine_is_told_by_its_names() {
+        for name in [
+            "localhost",
+            "LocalHost",
+            " LOCALHOST ",
+            ".",
+            "127.0.0.1",
+            "::1",
+        ] {
+            assert!(this_machine(&Value::Text(name.to_string())), "{name}");
+        }
+        assert!(this_machine(&Value::Environment(
+            "COMPUTERNAME".to_string()
+        )));
+        for value in [
+            Value::Environment("computername".to_string()),
+            Value::Environment("HOSTNAME".to_string()),
+            Value::Text("srv01".to_string()),
+            Value::Text("localhost.example.com".to_string()),
+            Value::Prefix("localhost".to_string()),
+            Value::Unknown,
+        ] {
+            assert!(!this_machine(&value), "{value:?}");
+        }
+    }
+
+    #[test]
+    fn a_path_written_on_this_machine_is_local() {
+        for path in [
+            "C:/x",
+            "C:\\x",
+            "TestDrive:",
+            "TestDrive:\\data",
+            "HKLM:/x",
+            "Env:",
+            "data/x",
+            "data\\archive",
+            "/mnt/data",
+            "~",
+            ".",
+            "Registry::HKEY_USERS",
+        ] {
+            assert!(local(path), "{path}");
+        }
+        for path in [
+            "\\\\srv\\share",
+            "//host/share",
+            "https://h/x",
+            "user@host:path",
+            "host.example.com:path",
+            "FileSystem::\\\\srv\\share",
+            "Microsoft.PowerShell.Core\\FileSystem::\\\\srv\\share",
+            "",
+            "  ",
+        ] {
+            assert!(!local(path), "{path}");
+        }
+    }
+
+    #[test]
+    fn a_start_of_a_path_is_local_only_with_its_drive() {
+        let partial = |text: &str| Destination {
+            text: Some(text.to_string()),
+            state: DestinationState::Partial,
+            inferred: false,
+            key: None,
+        };
+        assert!(is_local_root(&partial("C:\\data\\")));
+        assert!(!is_local_root(&partial("data/")));
+        assert!(!is_local_root(&partial("\\\\")));
+        assert!(!is_local_root(&Destination::unresolved()));
+    }
+
+    fn remote_only(argument: Option<usize>) -> CallRule {
+        CallRule {
+            require_keyword: true,
+            ..rule(argument, &["computername"], None, &[])
+        }
+    }
+
+    #[test]
+    fn a_keyword_naming_this_machine_is_not_given() {
+        let rule = remote_only(None);
+        let named = |value: Value| call(vec![valued(Some("computername"), value)]);
+        assert_eq!(
+            of_call(&named(Value::Text("localhost".into())), &rule, true, false),
+            None
+        );
+        assert_eq!(of_call(&call(Vec::new()), &rule, true, false), None);
+        assert_eq!(
+            resolved(&named(Value::Text("srv01".into())), &rule).as_deref(),
+            Some("srv01")
+        );
+        // What the file does not tell, and a variable, may be another machine.
+        for value in [Value::Unknown, Value::Environment("computername".into())] {
+            let destination = of_call(&named(value), &rule, true, false).unwrap();
+            assert_eq!(destination.state, DestinationState::Unresolved);
+        }
+        assert_eq!(
+            of_call(
+                &named(Value::Environment("COMPUTERNAME".into())),
+                &rule,
+                true,
+                false
+            ),
+            None
+        );
+        // The first value that counts.
+        let list = call(vec![
+            valued(Some("computername"), Value::Text("localhost".into())),
+            valued(Some("computername"), Value::Text("srv01".into())),
+        ]);
+        assert_eq!(resolved(&list, &rule).as_deref(), Some("srv01"));
+    }
+
+    #[test]
+    fn a_positional_name_counts_when_the_rule_gives_its_place() {
+        let rule = remote_only(Some(0));
+        let positional = |value: &str| call(vec![valued(None, Value::Text(value.into()))]);
+        assert_eq!(
+            resolved(&positional("srv02"), &rule).as_deref(),
+            Some("srv02")
+        );
+        assert_eq!(of_call(&positional("localhost"), &rule, true, false), None);
+        // The first word belongs to the name: the argument is the second.
+        let shifted = call(vec![
+            valued(None, Value::Text("first".into())),
+            valued(None, Value::Text("srv03".into())),
+        ]);
+        assert_eq!(
+            of_call(&shifted, &rule, true, true)
+                .and_then(|found| found.text)
+                .as_deref(),
+            Some("srv03")
+        );
+        assert_eq!(of_call(&shifted, &remote_only(None), true, true), None);
     }
 
     fn resolved(call: &Call, rule: &CallRule) -> Option<String> {
