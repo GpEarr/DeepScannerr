@@ -9,6 +9,8 @@
 # `use = "open-source"` and a licence approved by OSI in Cargo.toml (S6.5).
 # `packs` are the CodeQL query packs that must be on disk: the verification
 # never downloads them.
+#
+# `rustlib = true`: the program is one of the LLVM tools of the Rust toolchain, looked for in <sysroot>/lib/rustlib/<host>/bin and not in PATH.
 
 [tools.rustfmt]
 command = ["cargo", "fmt", "--version"]
@@ -51,3 +53,19 @@ version = "1.99.0"
 command = ["rustc", "+1.99.0", "--version"]
 install = "rustup toolchain install 1.99.0 --profile minimal --component rust-src"
 levels = ["full"]
+
+# Line coverage at the full level (S10.3): the tests of S3 run under it.
+[tools.cargo-llvm-cov]
+version = "0.9.4"
+command = ["cargo-llvm-cov", "llvm-cov", "--version"]
+install = "cargo install --locked cargo-llvm-cov@0.9.4"
+levels = ["full"]
+
+# The LLVM tools of the Rust toolchain, which cargo-llvm-cov reads the
+# measure with. The verification gives them to it: without them it would
+# install them with rustup, over the network (S1.5, S1.12).
+[tools.llvm-tools]
+command = ["llvm-profdata", "--version"]
+install = "rustup component add llvm-tools-preview"
+levels = ["full"]
+rustlib = true

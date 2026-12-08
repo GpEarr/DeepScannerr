@@ -12,10 +12,12 @@
 pub mod accepted;
 pub mod checks;
 pub mod codeql;
+pub mod coverage;
 pub mod date;
 pub mod prepush;
 pub mod run;
 pub mod tools;
+pub mod trace;
 pub mod verify;
 
 use std::ffi::OsString;
@@ -33,8 +35,10 @@ usage:
       commit in a work tree of its own under target/verify/; without, on the
       files as they are. --base names the commit the remote already has: the
       search for secrets covers only the commits after it. --only runs only
-      those checks (fmt, clippy, test, deny, licences, licence-compare, diff,
-      secrets, codeql, which needs --full); such a result is never reused for a push.
+      those checks (fmt, clippy, test, coverage, deny, licences,
+      licence-compare, diff, secrets, traceability, codeql; codeql and
+      coverage need --full, coverage needs test); such a result is never
+      reused for a push.
   cargo xtask verify --doctor
       Lists the tools each level needs, those missing and how to get them.
   cargo xtask verify --pre-push [REMOTE [URL]]
@@ -139,6 +143,12 @@ fn verify_command(
             .find(|name| checks::FULL_ONLY.contains(&name.as_str()))
     {
         return Err(format!("{name} runs only at the full level: add --full"));
+    }
+    if let Some(only) = &options.only
+        && only.iter().any(|name| name == "coverage")
+        && !only.iter().any(|name| name == "test")
+    {
+        return Err("coverage reads what the check test measures: add test to --only".to_string());
     }
     if doctor {
         return verify::doctor(root, path, out).map(|complete| {
