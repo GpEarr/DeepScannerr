@@ -105,6 +105,8 @@ Il livello completo vale per i push verso `main` e verso i tag. Il livello rapid
 
 - **S4.1** La verifica deve eseguire `cargo deny check` con la configurazione `deny.toml` del repository, controllando avvisi di sicurezza, licenze, crate vietati o duplicati e sorgenti ammesse (solo crates.io).
 - **S4.2** Quando la rete è disponibile, la verifica deve aggiornare il database degli avvisi RustSec. Se l'aggiornamento non riesce, allora deve usare la copia locale e avvisare quando è più vecchia di 7 giorni.
+> Dalla V10 di [spec.md](spec.md) (D10) DeepScannerr non legge più dipendenze e licenze: S4.3 e S4.4 sono tolti, e S4.5 elenca solo le chiamate esterne nuove. Le licenze dei crate di DeepScannerr restano controllate da cargo-deny (S4.1).
+
 - **S4.3** La verifica deve eseguire DeepScannerr su sé stesso: `deepscannerr check . --policy verify/license-policy.toml`, compilato dal commit verificato.
 - **S4.4** Se `cargo deny` e `deepscannerr check` danno una licenza diversa per lo stesso crate, allora la verifica deve segnalarlo come difetto di DeepScannerr, senza bloccare il push.
 - **S4.5** Quando il commit pushato aggiunge dipendenze, licenze o chiamate esterne rispetto al commit remoto, la verifica deve elencarle nel riepilogo con `deepscannerr diff`, a titolo informativo.
@@ -138,6 +140,8 @@ Il livello completo vale per i push verso `main` e verso i tag. Il livello rapid
 - **S7.6** La CI settimanale deve eseguire ogni target per un'ora e aprire una issue per ogni nuovo input che fallisce.
 
 ### S8. Test dinamici del server MCP (P1)
+
+> Dalla V10 di [spec.md](spec.md) (D10) il server su HTTP è tolto: S8.1 vale per i messaggi su standard input e output (JSON malformato, messaggi JSON-RPC non validi, `root`, percorsi con `..` e collegamenti simbolici), e S8.2-S8.3 (ZAP) sono tolti.
 
 - **S8.1** I test di integrazione del server su HTTP devono coprire, oltre a quelli esistenti:
   - token mancante, corto o errato;

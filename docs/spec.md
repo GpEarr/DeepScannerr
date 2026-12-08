@@ -1,6 +1,6 @@
 # DeepScannerr — Specifiche di prodotto
 
-Stato: bozza 1, 2 dicembre 2026. Nome di lavoro: vedi la domanda aperta D1.
+Stato: bozza 1, 2 dicembre 2026; riposizionata l'8 dicembre 2026 (vedi D10 e la V10). Nome di lavoro: vedi la domanda aperta D1.
 
 ## 1. In breve
 
@@ -15,10 +15,13 @@ Il prodotto cresce per versioni:
 | **V3** | Modernizzazione legacy | COBOL, analisi precisa di .NET Framework, T-SQL e PowerShell tramite un helper .NET opzionale |
 | **V4** | Base di conoscenza per agenti | Piano di documentazione, verifica delle affermazioni di un agente, annotazioni separate dai fatti, uso dei dati e decisioni: vedi [spec-knowledge-base.md](spec-knowledge-base.md) |
 | **V5** | Pipeline di verifica | Verifica del codice di DeepScannerr legata all'hook `pre-push` e alla CI: lint, test, catena di fornitura, segreti, CodeQL, fuzzing, test del server HTTP. Vedi [spec-verification.md](spec-verification.md) |
-| **V6** | Documentazione del codice in inglese | Documentazione del codice analizzato, scritta in inglese, ricavata dal grafo e dal piano di documentazione della V4: da dettagliare |
-| **V7** | Interfaccia grafica | Una GUI locale che porta le funzioni della riga di comando a chi non è tecnico: scegliere una cartella, avviare l'analisi, leggere report, licenze, chiamate esterne e flussi, rivedere le annotazioni: da dettagliare |
+| **V6** | Documentazione del codice in inglese: **tolta (D10)** | Documentazione del codice analizzato, scritta in inglese, ricavata dal grafo e dal piano di documentazione della V4: da dettagliare |
+| **V7** | Interfaccia grafica: **rimandata (D10)** | Una GUI locale che porta le funzioni della riga di comando a chi non è tecnico: scegliere una cartella, avviare l'analisi, leggere report, licenze, chiamate esterne e flussi, rivedere le annotazioni: da dettagliare |
 | **V8** | Progetto open source di comunità | Farsi trovare, far contribuire e togliere l'ostacolo dell'installazione: file per chi contribuisce, release con binari, un sito della documentazione leggibile in quattro lingue, registri e lancio. Dopo le altre versioni |
-| **V9** | Skill e workflow per gli assistenti di programmazione | Skill e workflow per lo sviluppo e l'analisi del codice con DeepScannerr, compatibili con Claude, GitHub Copilot, Phi e Gemini. Le ricerche sui formati fanno parte della versione: da dettagliare |
+| **V9** | Skill e workflow per gli assistenti di programmazione | Skill e workflow per lo sviluppo e l'analisi del codice con DeepScannerr, compatibili con Claude, GitHub Copilot, Phi e Gemini. Le ricerche sui formati fanno parte della versione: da dettagliare. **Ridotta (D10)**: vedi la V9 |
+| **V10** | Concentrarsi sulle lacune degli altri strumenti | Togliere ciò che altri strumenti fanno meglio (server HTTP, `doctor`, dipendenze, licenze, SBOM dei componenti, grafo preciso); chiamate tra procedure SQL; chiamate esterne come servizi CycloneDX e SARIF; precisione delle chiamate esterne. Viene prima del resto di V8 e V9 |
+
+**Dall'8 dicembre 2026 DeepScannerr copre le lacune degli altri strumenti, non li sostituisce** (D10). Resta ciò che nessuno strumento open source fa: l'inventario delle chiamate verso l'esterno; il codice legacy (COBOL, JCL, CICS, SQL) nello stesso grafo del codice moderno; chi legge e chi scrive ogni tabella, file e dataset; entrypoint, flussi e impatto; la verifica di ciò che un agente scrive sul codice. Dipendenze, licenze, SBOM dei componenti e vulnerabilità restano a Syft, Trivy, cdxgen, ScanCode e OSV-Scanner, il grafo preciso ai compilatori. Il censimento da cui viene la decisione è in [census.md](census.md).
 
 Questo documento dettaglia la V1 e fissa i vincoli che valgono per tutte le versioni.
 
@@ -28,13 +31,15 @@ Chi deve valutare una codebase in un ambiente isolato (per un audit, una due dil
 
 Il costo è un inventario fatto a mano: lento, incompleto e impossibile da rifare identico dopo ogni modifica al codice.
 
+**Rivisto l'8 dicembre 2026 (D10).** Le prime due domande hanno ormai strumenti maturi che funzionano anche senza rete: Syft, Trivy e cdxgen per le librerie, ScanCode e ORT per le licenze, OSV-Scanner per le vulnerabilità. La terza no: nessuno strumento open source elenca con cosa parla un sistema in tutti i suoi linguaggi. E chi deve capire un sistema legacy (COBOL, JCL, CICS, SQL) trova solo prodotti commerciali, quasi tutti basati su un modello linguistico o sul cloud. DeepScannerr copre queste lacune e si affianca agli altri strumenti, con risultati nei loro formati (CycloneDX, SARIF).
+
 ## 3. Vincoli validi per tutte le versioni
 
-- **Nessuna connessione in uscita.** Durante l'analisi lo strumento non apre connessioni di rete. Fa eccezione solo l'installazione iniziale dello strumento e delle toolchain.
+- **Nessuna connessione in uscita.** Durante l'analisi lo strumento non apre connessioni di rete. Fa eccezione solo l'installazione iniziale dello strumento e delle toolchain. Dalla V10 l'eseguibile non contiene codice di rete: il server MCP parla solo su standard input e output.
 - **Nucleo deterministico.** Stesso input e stessa versione dello strumento producono lo stesso output, byte per byte. Nessun modello linguistico nel nucleo.
 - **Origine dichiarata di ogni dato.** Ogni nodo e arco del grafo dice se è *estratto* (letto direttamente dal codice o da un file) o *inferito* (dedotto con una regola), e da quale file e riga proviene.
 - **Nucleo in Rust**, distribuito come singolo eseguibile. Il parsing sintattico usa tree-sitter, con le grammatiche incluse nell'eseguibile. Fa eccezione l'SQL, letto da uno scanner lessicale proprio: nessuna grammatica regge sui dialetti che un audit incontra (vedi D7).
-- **Helper .NET opzionale dalla V3**, come processo separato che il nucleo interroga solo per i linguaggi che lo richiedono. Senza helper il nucleo funziona comunque, con precisione ridotta su quei linguaggi.
+- **Nessun programma avviato** (dalla V10). Lo strumento non avvia alcun programma: né quelli del progetto analizzato né le toolchain installate sulla macchina. Il livello preciso del grafo (D9) e l'helper .NET della V3, che le avviavano, sono tolti dalla V10.
 - **Grafo in un solo file locale** (SQLite), dentro una cartella `.deepscannerr/` nella radice del progetto analizzato.
 
 ## 4. Obiettivi della V1
@@ -210,7 +215,7 @@ I valori nella colonna Graphify sono attese ricavate a memoria, non misure: vann
 Le misure, con il modo di ripeterle, sono in [benchmark.md](benchmark.md). Coprono rete, determinismo, formati, chiamate inserite apposta, velocità e dimensione delle risposte MCP. Il 5 dicembre 2026 sono state misurate sui 33 repository a commit bloccato del confronto con Graphify ([comparison.md](comparison.md)) anche tre metriche:
 - **Dipendenze rispetto a syft:** 100% (23.515 su 23.516), raggiunto. Alla prima misura era il 37,9%, perché `yarn.lock` e `pnpm-lock.yaml` non erano letti (BUG2).
 - **Chiamate esterne segnalate a torto:** non raggiunto. Nel campione manuale di 200 voci 38,5% alla prima misura, 25,0% dopo BUG3 (19,4% senza la prova `construction`). Più della metà degli errori rimasti sono codice di test che parla con sé stesso (server in memoria, stub, database in memoria).
-- **Token per domanda di audit:** non raggiunto, 1,7 volte meno token nuovi e il 43% di costo in meno, su 30 domande sui lockfile.
+- **Token per domanda di audit:** non raggiunto, 1,7 volte meno token nuovi e il 43% di costo in meno, su 30 domande sui lockfile. **Obiettivo tolto (D10):** il [benchmark MCP](mcp-benchmark.md) mostra che un agente con il solo grep risponde già al 99%; conta il costo per risposta corretta, e le domande sui lockfile escono con le dipendenze.
 
 Resta da fare il confronto delle licenze con ScanCode.
 
@@ -257,6 +262,8 @@ Misure delle metriche V2, del 5 dicembre 2026:
 
 ### V1 — Audit e compliance
 
+> Dalla V10 sono tolti l'inventario delle dipendenze (R2), le licenze (R3, R11), gli SBOM dei componenti (R12), `doctor` (R7) e il server su HTTP (R8). I punti che li descrivono, qui e nella sezione 8, restano come storia.
+
 Tappe proposte, ognuna utilizzabile da sola:
 
 1. Scheletro del progetto, scoperta dei file, dipendenze per i sei ecosistemi, SBOM CycloneDX (R1, R2, R5, R9).
@@ -266,6 +273,8 @@ Tappe proposte, ognuna utilizzabile da sola:
 5. Benchmark contro Graphify e contro i riferimenti esterni (sezione 9).
 
 ### V2 — Analisi dei programmi moderni
+
+> Dalla V10 il livello preciso è tolto, per ogni linguaggio, con la diagnosi delle sue toolchain (V2.12): resta il livello sintattico. I punti che lo descrivono restano come storia.
 
 - **V2.1** Grafo delle chiamate per Rust, Go, TypeScript, JavaScript, C#, Java e Python: livello sintattico sempre, livello preciso solo quando lo si chiede con un'opzione esplicita e la toolchain del linguaggio è installata (D9).
   - Fatto il livello sintattico. Ogni chiamata è collegata alla funzione del progetto che raggiunge, seguendo gli import del file, i tipi che il file stesso mostra, il tipo in cui la chiamata è scritta, il pacchetto (Go, con il percorso letto da `go.mod`) e i percorsi relativi (JavaScript e TypeScript). Una chiamata a una libreria non dà alcun collegamento.
@@ -325,6 +334,8 @@ Tappe proposte, ognuna utilizzabile da sola:
 
 ### V3 — Modernizzazione legacy
 
+> Dalla V10 l'helper .NET (V3.2: .NET Framework, T-SQL con ScriptDom, PowerShell con il suo parser) è tolto con il livello preciso. Le chiamate tra procedure SQL passano al livello sintattico (V10.5).
+
 - **V3.1** COBOL: programmi, copybook, `CALL`, `EXEC SQL`, `EXEC CICS`.
   - Fatto. I file `.cbl`, `.cob`, `.cobol`, `.cpy`, `.pco` e `.sqb` sono letti da uno scanner proprio, a parole e non con una grammatica (vedi D8): ciò che serve sta in poche parole a posti noti, in ogni dialetto, e un file non è mai rifiutato per una clausola sconosciuta. Sono letti sia il formato fisso (colonne 1-6 e oltre la 72 scartate, colonna 7 per commenti, righe di debug e continuazione dei letterali) sia quello libero; quale dei due è deciso dalla colonna 7 delle righe, oppure dalla direttiva `>>SOURCE FORMAT`.
   - Simboli: ogni `PROGRAM-ID` è un `program` (fino al suo `END PROGRAM`, anche annidato), ogni sezione e paragrafo della `PROCEDURE DIVISION` è una `section` o un `paragraph` con il programma come contenitore. I nomi sono confrontati in maiuscolo.
@@ -379,9 +390,13 @@ Requisiti in formato EARS, e licenze degli strumenti, in [spec-verification.md](
 
 ### V6 — Documentazione del codice in inglese
 
+**Tolta l'8 dicembre 2026 (D10).** Scrivere documentazione con un modello linguistico è il terreno degli strumenti commerciali di modernizzazione. Ciò che serve a chi la scrive con il proprio agente è già nella V4: l'ordine, i fatti e la verifica.
+
 Da dettagliare in una specifica propria. Obiettivo: la documentazione del codice analizzato, scritta in inglese, qualunque sia la lingua dei commenti e dei nomi del progetto. Parte da ciò che la V4 prepara: l'ordine di lettura e il piano di documentazione (K3), le annotazioni separate dai fatti (K4) e la verifica delle affermazioni (K2), che controlla ogni nome e relazione citati nel testo prima che sia accettato.
 
 ### V7 — Interfaccia grafica
+
+**Rimandata (D10).** Prima un report HTML scritto per chi non sviluppa e le conversazioni con chi userebbe DeepScannerr; poi la decisione.
 
 Da dettagliare in una specifica propria. Obiettivo: chi non usa la riga di comando (responsabili della conformità, auditor, analisti) deve poter usare DeepScannerr da solo, senza conoscere comandi e opzioni. Si parte da ciò che c'è: la GUI chiama lo stesso core della riga di comando e del server MCP, e non calcola niente di suo.
 
@@ -413,7 +428,7 @@ Da fare dopo le altre versioni. Obiettivo: rendere DeepScannerr un progetto che 
 5. Issue `good first issue`: regole del catalogo delle chiamate esterne, framework degli entrypoint, traduzioni.
 6. GitHub Discussions per domande e idee.
 7. Board pubblica, e issue pubbliche scritte in inglese.
-8. Release con binari per Linux, macOS e Windows, dalla `v0.1.0`, con un CHANGELOG.
+8. Release con binari per Linux, macOS e Windows, dalla `v0.1.0`, con un CHANGELOG. Dalla V10 comprende il pacchetto per l'installazione senza rete (prima tra le idee senza versione) e le skill della V9.
 9. Pubblicazione su crates.io e formula Homebrew.
 10. OpenSSF Scorecard e badge OpenSSF Best Practices.
 11. Registri ed elenchi: registro dei server MCP, *awesome-mcp-servers*, Tool Center di CycloneDX, *awesome-rust*, *awesome-static-analysis*.
@@ -454,6 +469,8 @@ Domanda da chiudere: restare su Just the Docs 0.10, con i file del tema copiati 
 
 ### V9 — Skill e workflow per gli assistenti di programmazione
 
+**Ridotta (D10).** Un solo formato di skill, senza un adattatore per ogni assistente (punto 6 tolto); le skill seguono ciò che resta (punto 3: chiamate esterne, legacy, documentazione verificata, non più dipendenze e licenze); la misura con un solo assistente, quello del benchmark MCP (punto 8); le skill si installano con il pacchetto della release (punto 7, in V8.8). Prima vengono le correzioni degli strumenti MCP già misurate, sulla board come V9.9-V9.13: descrizioni più leggere (V9.12) e verifica obbligatoria prima della risposta (V9.13) per prime.
+
 Obiettivo: skill e workflow che aiutano gli assistenti di programmazione a sviluppare e ad analizzare il codice usando DeepScannerr, lo strumento MCP e la riga di comando. Devono funzionare con Claude, GitHub Copilot, Phi e Gemini. Valgono i vincoli di tutte le versioni: nessuna chiamata verso l'esterno da parte di DeepScannerr; con Phi, che gira in locale, anche l'assistente resta sulla macchina. Le ricerche sono la prima attività della versione: la specifica si dettaglia dopo. Attività, ognuna una issue sulla board:
 
 1. Ricerca sui formati di skill, istruzioni, prompt e workflow di Claude, GitHub Copilot e Gemini, e su come Phi, che gira in locale, usa gli strumenti MCP e con quali limiti di contesto. Esito: una nota in `docs/research/` e la scelta di un formato sorgente unico.
@@ -461,16 +478,29 @@ Obiettivo: skill e workflow che aiutano gli assistenti di programmazione a svilu
 3. Skill di analisi: audit di dipendenze, licenze e chiamate esterne; flussi, impatto e chiamanti; modernizzazione del codice legacy; piano di documentazione.
 4. Skill di sviluppo: impatto di una modifica prima di farla, verifica di ciò che l'assistente afferma con `check_claims` e `check_mentions`, annotazioni, revisione di un diff.
 5. Workflow in più passi: report di audit completo, documentazione di un modulo legacy (piano, riassunti verificati, annotazioni), revisione di una pull request.
-6. Adattatori per ogni assistente, generati dal formato sorgente: Claude, GitHub Copilot, Gemini, e una versione compatta per Phi.
+6. ~~Adattatori per ogni assistente, generati dal formato sorgente: Claude, GitHub Copilot, Gemini, e una versione compatta per Phi.~~ Tolto (D10).
 7. Installazione senza rete delle skill e dei workflow nel progetto analizzato.
 8. Misura: gli stessi compiti con ogni assistente, con riuscita, token e tempo, come nel benchmark MCP.
 
+### V10 — Concentrarsi sulle lacune degli altri strumenti
+
+Decisa l'8 dicembre 2026 (D10), dopo il [censimento](census.md). Viene prima del resto della V8 e della V9. La release che la contiene è la 0.2.0, con una sezione "Removed" nel CHANGELOG: prima della 1.0 una versione minore può togliere comandi, campi e strumenti.
+
+1. **V10.1** Togliere `serve --http`. Il server MCP parla solo su standard input e output, e l'eseguibile non contiene codice di rete. Escono le opzioni del server HTTP, `DEEPSCANNERR_TOKEN` e la dipendenza `getrandom`; i test dinamici del server (S8) si riducono a standard input e output.
+2. **V10.2** Togliere `doctor`. Controllava le cache delle licenze e le toolchain del livello preciso, che escono con V10.3 e V10.4.
+3. **V10.3** Togliere dipendenze, licenze e SBOM dei componenti: R2, R3, R11, R12; il comando `check`; gli strumenti MCP `list_dependencies`, `get_dependency` e `list_licenses`; i tipi `depends_on` e `license` di `check_claims`; pacchetti e licenze in `diff`, nel report, nel JSON (con una nuova versione dello schema) e nel grafo SQLite. Per DeepScannerr stesso restano cargo-deny e `deny.toml` (S4.1); S4.3 e S4.4 sono tolti, S4.5 elenca solo le chiamate esterne nuove.
+4. **V10.4** Togliere il livello preciso: `--precise`, gli helper e i loro test. Le risposte di riferimento dei benchmark (confronto con Graphify e CodeGraph, benchmark MCP) vengono dagli indicizzatori SCIP dei compilatori (scip-go, scip-java, scip-typescript, scip-python, scip-dotnet, `rust-analyzer scip`), avviati dagli script dei benchmark e mai dall'eseguibile. La verifica impedisce che il codice del prodotto avvii un programma o apra una connessione.
+5. **V10.5** Chiamate tra procedure SQL al livello sintattico: `EXEC` ed `EXECUTE`, `CALL` e `PERFORM` verso le procedure e le funzioni del progetto, in tutti i dialetti letti, al posto di ScriptDom per il T-SQL.
+6. **V10.6** Risultati per gli altri strumenti: le chiamate esterne come `services` di CycloneDX, da unire allo SBOM di Syft o di Trivy, e come SARIF per i cruscotti di code scanning.
+7. **V10.7** Precisione delle chiamate esterne su codice reale: al più il 10% segnalato a torto nel campione manuale (oggi il 25%, vedi le metriche della sezione 9), prima di metterle in primo piano nel sito.
+8. **V10.8** Sito, README e descrizione del repository riscritti attorno a ciò che resta, con gli strumenti da usare per il resto (V8.1, V8.2, V8.13).
+
 ### Senza versione assegnata
 
-- Test funzionali generati dai diagrammi di flusso.
-- Analisi di documenti md e pdf.
-- Pacchetto di installazione offline.
-- Vulnerabilità note con database importato offline.
+- Test funzionali generati dai diagrammi di flusso. **Tolto (D10)**: lontano da ciò che DeepScannerr copre.
+- Analisi di documenti md e pdf. **Tolta (D10)**: la fa Graphify, e un audit del codice non ne ha bisogno.
+- Pacchetto di installazione offline. **Spostato in V8.8 (D10).**
+- Vulnerabilità note con database importato offline. **Tolte (D10)**: OSV-Scanner e Trivy lo fanno senza rete, e senza l'inventario delle dipendenze non ci sarebbe su cosa applicarle.
 - Comunità del grafo calcolate in modo deterministico, con un riassunto per comunità scritto dall'agente come annotazione (la parte utile di GraphRAG, senza LLM né embedding dentro DeepScannerr).
 
 ## 11. Domande aperte
@@ -485,4 +515,5 @@ Obiettivo: skill e workflow che aiutano gli assistenti di programmazione a svilu
 | D6 | Quanto sono grandi i repository tipici? Serve per confermare i target di velocità. | Responsabile del progetto | No |
 | D7 | **Risolta.** Le grammatiche tree-sitter per PowerShell e per i dialetti SQL sono abbastanza mature? Prova su codice reale: la grammatica PowerShell legge senza errori il 97,3% dei file e quella Bash il 97,9%, quindi si usano. La grammatica SQL legge senza errori il 18% di 6.996 file e nessuno dei cinque campioni di dialetto (T-SQL, PL/SQL, PostgreSQL, MySQL, DB2): l'SQL è letto da uno scanner lessicale proprio, che riconosce gli oggetti creati e le sequenze di parole chiave del catalogo di regole. | Sviluppo | No |
 | D9 | **Risolta.** Il livello preciso del grafo delle chiamate può eseguire la toolchain del linguaggio sul codice analizzato? Solo se richiesto: il livello preciso si attiva con un'opzione esplicita e non è mai attivo da solo, perché eseguire la toolchain significa far girare script di build e macro del repository. Quando è attivo, la toolchain è forzata a restare senza rete (`cargo --offline`, `GOPROXY=off` con `GOTOOLCHAIN=local`, `dotnet --no-restore`) e non deve modificare i file analizzati. Senza l'opzione l'analisi resta solo sintattica. Applicata per Go, per Java, per C#, per JavaScript e TypeScript e per Python nella V2 con l'opzione `--precise`: del codice analizzato nulla è compilato o eseguito, la toolchain gira senza rete e senza scrivere nella cartella analizzata (per Java: il compilatore di un JDK attraverso un helper, senza Maven né Gradle, con i processori di annotazioni spenti e senza generare file `.class`; per C#: il compilatore dell'SDK attraverso un helper Roslyn, senza MSBuild né restore; l'ipotesi iniziale `dotnet --no-restore` non è usata, perché ogni comando di build valuta i target del repository; per JavaScript e TypeScript: il compilatore di un pacchetto `typescript` installato fuori dal progetto, attraverso un helper avviato con `node` sotto il modello dei permessi, senza npm e senza `node_modules`; per Python: mypy 2 di un pacchetto installato fuori dal progetto, usato come libreria da un helper avviato con il `python` di un'installazione, isolato (`-I -S -B`) e con un audit hook che ferma il processo, senza pip, senza ambienti virtuali e senza la configurazione del progetto); Rust resta al solo livello sintattico. | Responsabile del progetto | No |
+| D10 | **Risolta.** DeepScannerr deve sostituire gli altri strumenti di audit o coprirne le lacune? Coprirle (8 dicembre 2026): le chiamate verso l'esterno, il legacy nello stesso grafo del moderno, l'uso dei dati, la verifica di ciò che scrive un agente. Ciò che altri fanno meglio è tolto con la V10; il [censimento](census.md) dà le ragioni voce per voce. | Responsabile del progetto | No |
 | D8 | **Risolta in parte.** La grammatica tree-sitter per COBOL regge su codice reale, o la V3 richiede un parser diverso? Scelto un parser diverso senza provare la grammatica: per l'SQL la grammatica aveva letto senza errori il 18% dei file (D7), il COBOL ha altrettanti dialetti e due formati di riga, e ciò che la V3 chiede (programmi, paragrafi, `COPY`, `CALL`, `EXEC`) si riconosce da parole chiave. Lo scanner è provato su esempi scritti apposta, in formato fisso e libero, e su tre repository pubblici scritti per GnuCOBOL (281 file, 32.123 righe: programmi, paragrafi, `COPY` e `CALL` coincidono con un conteggio indipendente, dopo sei correzioni; vedi `docs/benchmark.md`). Provato poi su COBOL da mainframe, con CardDemo di AWS (106 file COBOL in formato fisso, 61 tra job e procedure, 4 file di definizioni CICS): programmi, paragrafi, `EXEC SQL`, `EXEC CICS`, `EXEC DLI`, transazioni e step di job coincidono con un conteggio indipendente, dopo altre due correzioni. Resta un solo repository per questo genere di codice, ed è dimostrativo: una prova su codice di produzione può ancora dire altro. | Sviluppo | No |
