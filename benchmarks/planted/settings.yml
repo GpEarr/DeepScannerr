@@ -9,3 +9,23 @@ sponsors:
 spring:
   datasource:
     url: jdbc:h2:mem:orders;DB_CLOSE_DELAY=-1
+# Where the service itself answers is not a place it connects to.
+proxy:
+  environment:
+    - VIRTUAL_HOST=shop.example.com
+    - LETSENCRYPT_HOST=shop.example.com
+    - GF_SERVER_ROOT_URL=https://grafana.example.com/
+    - ASPNETCORE_URLS=http://+:8080
+    - INVENTORY_URL=https://inventory.example.com/v1 # EXPECT http
+site_url: https://docs.example.com/
+# A printed URL is not reached, a fetched one is.
+steps:
+  - run: echo https://printed.example.com/done
+  - pwsh: Write-Host "See https://printed.example.com/help"
+  - run: curl -fsS https://health.example.com/ping # EXPECT http
+# Release text is for people.
+release:
+  with:
+    body: |
+      Full changelog: https://github.com/example/app/compare/v1...v2
+      Download from https://downloads.example.com/v2

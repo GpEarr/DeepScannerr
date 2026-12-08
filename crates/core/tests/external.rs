@@ -1107,3 +1107,72 @@ fn bug4_j_the_local_drop_is_generic() {
         ]
     );
 }
+
+#[test]
+fn bug4_k_the_address_where_the_service_answers_is_not_reported() {
+    let scan = scanned(&[
+        (
+            "docker-compose.yml",
+            "services:\n  web:\n    environment:\n      - VIRTUAL_HOST=shop.example.com\n      - LETSENCRYPT_HOST=shop.example.com\n      - GF_SERVER_ROOT_URL=https://grafana.example.com/\n      - ASPNETCORE_URLS=http://+:8080\n      - UPSTREAM_URL=https://api.example.com/v1\n",
+        ),
+        (
+            "Properties/launchSettings.json",
+            "{\n  \"profiles\": {\n    \"web\": {\n      \"applicationUrl\": \"https://dev.example.com:5001;http://localhost:5000\"\n    }\n  }\n}\n",
+        ),
+        (
+            ".env",
+            "SITE_URL=https://www.example.com\nAPI_URL=https://api2.example.com\n",
+        ),
+        ("mkdocs.yml", "site_url: https://docs.example.com/\n"),
+    ]);
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            ".env:2 http configuration extracted API_URL -> https://api2.example.com [resolved]",
+            "docker-compose.yml:8 http configuration extracted services.web.environment.UPSTREAM_URL -> https://api.example.com/v1 [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_l_a_url_that_echo_prints_is_not_reported() {
+    let scan = scanned(&[(
+        ".github/workflows/ci.yml",
+        "jobs:\n  build:\n    steps:\n      - run: echo https://x.example.com/printed\n      - run: curl https://y.example.com/reached\n      - pwsh: Write-Host \"See https://w.example.com\"\n      - run: echo postgres://db.example.com/app\n      - run: |\n          echo \"Deployed to https://z.example.com\"\n          curl -fsS https://v.example.com/health\n          echo https://u.example.com | xargs curl\n          echo \"registry=https://npm.example.com/\" >> .npmrc\n",
+    )]);
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            ".github/workflows/ci.yml:5 http configuration extracted jobs.build.steps.run -> https://y.example.com/reached [resolved]",
+            ".github/workflows/ci.yml:7 database configuration extracted jobs.build.steps.run -> postgres://db.example.com/app [resolved]",
+            ".github/workflows/ci.yml:10 http configuration extracted  -> https://v.example.com/health [resolved]",
+            ".github/workflows/ci.yml:11 http configuration extracted  -> https://u.example.com [resolved]",
+            ".github/workflows/ci.yml:12 http configuration extracted  -> https://npm.example.com/ [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_m_release_text_is_for_people_but_other_blocks_are_not() {
+    let scan = scanned(&[
+        (
+            ".github/workflows/release.yml",
+            "jobs:\n  release:\n    steps:\n      - uses: softprops/action-gh-release@v2\n        with:\n          body: |\n            Full changelog: https://github.com/o/r/compare/v1...v2\n\n            Download from https://dl.example.com/v2\n        url: https://deploy.example.com/hook\n",
+        ),
+        (
+            "config.yml",
+            "release_notes: https://example.com/notes\nchangelog: https://example.com/changes\n",
+        ),
+        (
+            "k8s/map.yml",
+            "data:\n  nginx.conf: |\n    proxy_pass http://backend.internal:8080;\n",
+        ),
+    ]);
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            ".github/workflows/release.yml:10 http configuration extracted jobs.release.steps.url -> https://deploy.example.com/hook [resolved]",
+            "k8s/map.yml:3 http configuration extracted  -> http://backend.internal:8080 [resolved]",
+        ]
+    );
+}

@@ -19,7 +19,7 @@ DeepScannerr was run on its own repository, with its own catalog of external-cal
 deepscannerr scan . --no-graph --no-cache --format json
 ```
 
-It reports 374 external calls. 337 of them are in `benchmarks/planted/` and in the test fixtures under `crates/*/tests/`: code written on purpose to contain external calls, so that the tests can check they are found. They are never compiled into the executable or run. The remaining 37 are below or are the tooling of the project itself: `xtask/` (starts `cargo`, `git` and the checks), the CI workflow, `deny.toml` and the script of the documentation site.
+It reports 376 external calls. 339 of them are in `benchmarks/planted/` and in the test fixtures under `crates/*/tests/`: code written on purpose to contain external calls, so that the tests can check they are found. They are never compiled into the executable or run. The remaining 37 are below or are the tooling of the project itself: `xtask/` (starts `cargo`, `git` and the checks), the CI workflow, `deny.toml` and the script of the documentation site.
 
 ## In the executable
 

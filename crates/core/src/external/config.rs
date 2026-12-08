@@ -165,8 +165,8 @@ pub(crate) fn before_placeholder(value: &str) -> (&str, bool) {
     }
 }
 
-/// The URLs of a line, each with its category.
-fn urls(line: &str) -> Vec<(Category, String, bool)> {
+/// The URLs of a line, each with its category and where it starts.
+fn urls(line: &str) -> Vec<(Category, String, bool, usize)> {
     let mut found = Vec::new();
     let mut searched = 0;
     while let Some(position) = line[searched..].find("://") {
@@ -209,7 +209,7 @@ fn urls(line: &str) -> Vec<(Category, String, bool)> {
         if host.is_empty() && !partial {
             continue;
         }
-        found.push((category, url.to_string(), partial));
+        found.push((category, url.to_string(), partial, start));
     }
     // jdbc:oracle:thin:@host:1521:sid has no `://`.
     let mut searched = 0;
@@ -225,7 +225,7 @@ fn urls(line: &str) -> Vec<(Category, String, bool)> {
             continue;
         }
         let (url, partial) = before_placeholder(url);
-        found.push((Category::Database, url.to_string(), partial));
+        found.push((Category::Database, url.to_string(), partial, start));
     }
     found
 }
@@ -537,99 +537,196 @@ fn words(key: &str) -> Vec<String> {
     words
 }
 
+const DESTINATIONS: [&str; 33] = [
+    "url",
+    "urls",
+    "uri",
+    "uris",
+    "endpoint",
+    "endpoints",
+    "host",
+    "hosts",
+    "hostname",
+    "server",
+    "servers",
+    "base",
+    "api",
+    "registry",
+    "registries",
+    "mirror",
+    "mirrors",
+    "proxy",
+    "broker",
+    "brokers",
+    "address",
+    "addr",
+    "dsn",
+    "origin",
+    "remote",
+    "upstream",
+    "webhook",
+    "hook",
+    "gateway",
+    "connection",
+    "source",
+    "sources",
+    "feed",
+];
+const COMMANDS: [&str; 13] = [
+    "run",
+    "script",
+    "scripts",
+    "command",
+    "commands",
+    "cmd",
+    "args",
+    "entrypoint",
+    "pwsh",
+    "powershell",
+    "bash",
+    "shell",
+    "inline",
+];
+// What a link for people is called: it is never a destination.
+const LINKS: [&str; 31] = [
+    "description",
+    "title",
+    "summary",
+    "about",
+    "help",
+    "doc",
+    "docs",
+    "documentation",
+    "homepage",
+    "website",
+    "avatar",
+    "html",
+    "thumb",
+    "thumbnail",
+    "image",
+    "img",
+    "icon",
+    "logo",
+    "picture",
+    "photo",
+    "license",
+    "licence",
+    "author",
+    "contact",
+    "funding",
+    "sponsor",
+    "profile",
+    "body",
+    "note",
+    "notes",
+    "changelog",
+];
+
+/// The key shapes that name where the service itself answers. `true` means
+/// the words must be the whole key, `false` that they may end a longer one.
+const SELF_ADDRESSES: [(&[&str], bool); 8] = [
+    (&["virtual", "host"], false),
+    (&["letsencrypt", "host"], false),
+    (&["application", "url"], false),
+    (&["aspnetcore", "urls"], false),
+    (&["root", "url"], false),
+    (&["external", "url"], true),
+    (&["public", "url"], true),
+    (&["site", "url"], true),
+];
+
+/// True when the own key names where the service itself answers
+/// (`VIRTUAL_HOST`, `applicationUrl`, `GF_SERVER_ROOT_URL`, `site_url`): its
+/// address is not a place the program connects to. The generic shapes must
+/// be the whole key, as `KEYCLOAK_PUBLIC_URL` may name another service.
+fn is_self_address(context: &str) -> bool {
+    let last = context.rsplit('.').next().unwrap_or(context);
+    let own = words(last);
+    SELF_ADDRESSES.iter().any(|(shape, whole)| {
+        if *whole {
+            own == *shape
+        } else {
+            own.len() >= shape.len() && own[own.len() - shape.len()..] == **shape
+        }
+    })
+}
+
+/// True for the key of text for people, which holds links to follow.
+fn is_link_key(context: &str) -> bool {
+    let last = context.rsplit('.').next().unwrap_or(context);
+    matches!(last, "$id" | "$ref")
+        || words(last)
+            .iter()
+            .any(|word| LINKS.contains(&word.as_str()))
+}
+
+/// True for a line of a script: no key, or a key that holds a command.
+fn is_command_context(context: &str) -> bool {
+    context.is_empty()
+        || words(context)
+            .iter()
+            .any(|word| COMMANDS.contains(&word.as_str()))
+}
+
+/// True when the URL at `offset` of `command` is printed by echo, printf,
+/// Write-Host or Write-Output and goes nowhere else. Any doubt says false.
+fn is_printed(command: &str, offset: usize) -> bool {
+    let Some(before) = command.get(..offset) else {
+        return false;
+    };
+    let after = &command[offset..];
+    if command.contains("::set-output") || command.contains("::set-env") {
+        return false;
+    }
+    let mut start = 0;
+    let mut captured = false;
+    for mark in [";", "&&", "||", "|", "$(", "`", "("] {
+        if let Some(position) = before.rfind(mark)
+            && position + mark.len() > start
+        {
+            start = position + mark.len();
+            captured = matches!(mark, "$(" | "`" | "(");
+        }
+    }
+    if captured {
+        return false;
+    }
+    let rest = command.trim_end();
+    if rest.ends_with('\\') || rest.ends_with('`') {
+        return false;
+    }
+    let first = before[start..]
+        .split_whitespace()
+        .next()
+        .unwrap_or_default();
+    if !["echo", "printf", "write-host", "write-output"]
+        .contains(&first.to_ascii_lowercase().as_str())
+    {
+        return false;
+    }
+    let bytes = after.as_bytes();
+    let piped = bytes.iter().enumerate().any(|(at, byte)| {
+        *byte == b'|' && (at == 0 || bytes[at - 1] != b'|') && bytes.get(at + 1) != Some(&b'|')
+    });
+    !piped && !after.contains('>')
+}
+
+/// True for the value that opens a YAML block scalar: `|`, `>-`, `|2`.
+fn is_block_indicator(value: &str) -> bool {
+    value.starts_with(['|', '>'])
+        && value[1..]
+            .chars()
+            .all(|character| character.is_ascii_digit() || matches!(character, '+' | '-'))
+}
+
 /// True when the full name of a key says that its web address is a place
 /// the program connects to: a URL, an endpoint, a registry, a command line.
 /// A line that sets no key is a line of a script or of a list.
 fn is_destination_context(context: &str) -> bool {
-    const DESTINATIONS: [&str; 33] = [
-        "url",
-        "urls",
-        "uri",
-        "uris",
-        "endpoint",
-        "endpoints",
-        "host",
-        "hosts",
-        "hostname",
-        "server",
-        "servers",
-        "base",
-        "api",
-        "registry",
-        "registries",
-        "mirror",
-        "mirrors",
-        "proxy",
-        "broker",
-        "brokers",
-        "address",
-        "addr",
-        "dsn",
-        "origin",
-        "remote",
-        "upstream",
-        "webhook",
-        "hook",
-        "gateway",
-        "connection",
-        "source",
-        "sources",
-        "feed",
-    ];
-    const COMMANDS: [&str; 13] = [
-        "run",
-        "script",
-        "scripts",
-        "command",
-        "commands",
-        "cmd",
-        "args",
-        "entrypoint",
-        "pwsh",
-        "powershell",
-        "bash",
-        "shell",
-        "inline",
-    ];
-    // What a link for people is called: it is never a destination.
-    const LINKS: [&str; 27] = [
-        "description",
-        "title",
-        "summary",
-        "about",
-        "help",
-        "doc",
-        "docs",
-        "documentation",
-        "homepage",
-        "website",
-        "avatar",
-        "html",
-        "thumb",
-        "thumbnail",
-        "image",
-        "img",
-        "icon",
-        "logo",
-        "picture",
-        "photo",
-        "license",
-        "licence",
-        "author",
-        "contact",
-        "funding",
-        "sponsor",
-        "profile",
-    ];
     if context.is_empty() {
         return true;
     }
-    let last = context.rsplit('.').next().unwrap_or(context);
-    if matches!(last, "$id" | "$ref")
-        || words(last)
-            .iter()
-            .any(|word| LINKS.contains(&word.as_str()))
-    {
+    if is_link_key(context) {
         return false;
     }
     words(context)
@@ -646,12 +743,23 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
     let environment = is_environment(&lowered);
     // The keys a YAML or JSON line is nested under, each with its indentation.
     let mut parents: Vec<(usize, String)> = Vec::new();
+    // The indentation of the key of an open block of text for people.
+    let mut block: Option<usize> = None;
     let mut read = Read::default();
     for (position, line) in text.lines().enumerate() {
         if is_comment(line) {
             continue;
         }
         let line_number = line_number(position);
+        let line_indent = line.len() - line.trim_start().len();
+        let mut in_block = false;
+        if let Some(depth) = block {
+            if line.trim().is_empty() || line_indent > depth {
+                in_block = true;
+            } else {
+                block = None;
+            }
+        }
         let mut set = pair(line);
         // The full name of the key, to tell a destination from a link.
         let mut context = String::new();
@@ -679,27 +787,47 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
         if lowered.starts_with("xmlns") || lowered.contains("schema") || lowered == "doctype" {
             continue;
         }
-        let mut add = |category: Category, shape: &'static str, value: &str, partial: bool| {
-            // A web address is often a link for people to follow: it is a
-            // destination only under a key or in a command that says so.
-            let link = category == Category::Http
-                && shape == "url"
-                && !environment
-                && !is_destination_context(&context);
-            // A database that runs inside the program is not a destination.
-            let inside = category == Category::Database && embedded(value);
-            if documentation || link || inside {
-                return;
+        if yaml
+            && !in_block
+            && let Some((_, value)) = &set
+            && is_block_indicator(value)
+            && is_link_key(&context)
+        {
+            let mut own = line.trim_start();
+            while let Some(inner) = own.strip_prefix("- ") {
+                own = inner.trim_start();
             }
-            read.found.push(Found {
-                line: line_number,
-                category,
-                shape,
-                key: key.to_string(),
-                value: value.to_string(),
-                partial,
-            });
-        };
+            block = Some(line.len() - own.len());
+        }
+        let mut add =
+            |category: Category, shape: &'static str, value: &str, partial: bool, printed: bool| {
+                // The address where the service itself answers is not reached.
+                if matches!(category, Category::Http | Category::Socket)
+                    && matches!(shape, "url" | "host")
+                    && is_self_address(&context)
+                {
+                    return;
+                }
+                // A web address is often a link for people to follow: it is a
+                // destination only under a key or in a command that says so.
+                let link = category == Category::Http
+                    && shape == "url"
+                    && !environment
+                    && (in_block || printed || !is_destination_context(&context));
+                // A database that runs inside the program is not a destination.
+                let inside = category == Category::Database && embedded(value);
+                if documentation || link || inside {
+                    return;
+                }
+                read.found.push(Found {
+                    line: line_number,
+                    category,
+                    shape,
+                    key: key.to_string(),
+                    value: value.to_string(),
+                    partial,
+                });
+            };
         match &set {
             Some((_, value)) if is_connection_string(value) => {
                 let (value, partial) = before_placeholder(value);
@@ -708,12 +836,31 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
                     "connection-string",
                     value,
                     partial,
+                    false,
                 );
             }
             _ => {
                 let urls = urls(line);
-                for (category, url, partial) in &urls {
-                    add(*category, "url", url, *partial);
+                // The text of the command, to see what prints a URL.
+                let (text_start, text) = match &set {
+                    Some((_, value)) => {
+                        let start = (value.as_ptr() as usize).wrapping_sub(line.as_ptr() as usize);
+                        if start <= line.len() && start + value.len() <= line.len() {
+                            (start, *value)
+                        } else {
+                            (0, "")
+                        }
+                    }
+                    None => (line_indent, line.trim()),
+                };
+                let command = is_command_context(&context);
+                for (category, url, partial, offset) in &urls {
+                    let printed = command
+                        && *category == Category::Http
+                        && offset
+                            .checked_sub(text_start)
+                            .is_some_and(|at| is_printed(text, at));
+                    add(*category, "url", url, *partial, printed);
                 }
                 if let Some((key, value)) = &set
                     && urls.is_empty()
@@ -725,7 +872,7 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
                         .map(|host| unquote(host).trim_matches(['[', ']', ' ']))
                     {
                         if is_host(host) {
-                            add(category, "host", host, false);
+                            add(category, "host", host, false, false);
                         }
                     }
                 }
@@ -959,6 +1106,73 @@ mod tests {
                 "$schema: https://json-schema.org/draft/2020-12/schema\nxmlns: http://www.w3.org/2001/XMLSchema\nlog: file:///var/log/app.log\nicon: classpath://icons/app.png\n"
             )
             .is_empty()
+        );
+    }
+
+    #[test]
+    fn keys_naming_where_the_service_answers_are_self_addresses() {
+        for key in [
+            "VIRTUAL_HOST",
+            "LETSENCRYPT_HOST",
+            "applicationUrl",
+            "ASPNETCORE_URLS",
+            "GF_SERVER_ROOT_URL",
+            "site_url",
+            "profiles.web.applicationUrl",
+        ] {
+            assert!(is_self_address(key), "{key}");
+        }
+        for key in [
+            "APP_PUBLIC_URL",
+            "upstream_url",
+            "api_url",
+            "KEYCLOAK_PUBLIC_URL",
+        ] {
+            assert!(!is_self_address(key), "{key}");
+        }
+    }
+
+    #[test]
+    fn a_url_is_printed_only_by_a_command_that_prints_it() {
+        let printed = |command: &str| {
+            let offset = command.find("https://").unwrap();
+            is_printed(command, offset)
+        };
+        assert!(printed("echo https://x"));
+        assert!(printed("printf '%s' https://x"));
+        assert!(printed("Write-Host \"See https://x\""));
+        assert!(printed("curl -s y | echo https://x"));
+        assert!(!printed("curl https://x"));
+        assert!(!printed("echo https://x | xargs curl"));
+        assert!(!printed("echo \"r=https://x\" >> .npmrc"));
+        assert!(!printed("echo ok && curl https://x"));
+        assert!(!printed("echo \"::set-output name=u::https://x\""));
+        assert!(!printed("echo $(curl https://x)"));
+        assert!(!printed("curl \"$(echo https://x)\""));
+        assert!(!printed("Invoke-WebRequest (Write-Output https://x)"));
+        assert!(!printed("echo https://x \\"));
+        assert!(!printed("Write-Output https://x `"));
+    }
+
+    #[test]
+    fn a_block_under_a_link_key_is_text_for_people() {
+        let text = "steps:\n  - with:\n      body: |\n        Full changelog: https://github.com/o/r/compare/v1...v2\n\n        Download from https://dl.example.com/v2\n        cache redis://cache.internal:6379\n      url: https://deploy.example.com/hook\n";
+        assert_eq!(
+            found("release.yml", text),
+            [
+                "7 database url =redis://cache.internal:6379",
+                "8 http url steps.with.url=https://deploy.example.com/hook",
+            ]
+        );
+        let script =
+            "steps:\n  - run: |\n      echo see\n      curl https://v.example.com/health\n";
+        assert_eq!(found("ci.yml", script).len(), 1);
+        let map = "data:\n  nginx.conf: |\n    proxy_pass http://backend.internal:8080;\n";
+        assert_eq!(found("map.yml", map).len(), 1);
+        let dash = "releases:\n  - body: |\n      See https://dl.example.com/v2\n    url: https://deploy.example.com/hook\n";
+        assert_eq!(
+            found("releases.yml", dash),
+            ["4 http url releases.url=https://deploy.example.com/hook"]
         );
     }
 }
