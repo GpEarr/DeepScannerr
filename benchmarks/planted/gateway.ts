@@ -13,6 +13,8 @@ import { BlobServiceClient } from '@azure/storage-blob';
 import { Storage } from '@google-cloud/storage';
 import { Client as ElasticClient } from '@elastic/elasticsearch';
 import sgMail from '@sendgrid/mail';
+import type { MongoClient } from 'mongodb';
+import protoLoader from '@grpc/proto-loader';
 
 interface Order {
   id: string;
@@ -85,6 +87,12 @@ export async function notify(text: string): Promise<void> {
 export const blobs = BlobServiceClient.fromConnectionString(process.env.AZURE_STORAGE ?? ''); // EXPECT cloud
 
 export const buckets = new Storage({ projectId: 'orders-prod' }); // EXPECT cloud
+
+export const definition = protoLoader.loadSync('orders.proto');
+
+export function mongoOf(client: MongoClient): MongoClient {
+  return client;
+}
 
 // Nothing below talks to anything outside the program.
 export function notExternal(orders: Map<string, Order>, id: string): number {

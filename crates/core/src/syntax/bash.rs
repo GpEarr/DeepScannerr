@@ -84,6 +84,7 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
             facts.imports.push(Imported {
                 line: line(node),
                 module: file.clone(),
+                type_only: false,
             });
         }
         return;

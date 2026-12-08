@@ -129,6 +129,9 @@ impl SymbolKind {
 pub(crate) struct Imported {
     pub line: u32,
     pub module: String,
+    /// The import brings in types only (`import type { A } from 'm'`), so
+    /// no code of the module is reached.
+    pub type_only: bool,
 }
 
 /// Names a JavaScript or TypeScript module passes on from another module:
@@ -323,7 +326,12 @@ pub(crate) fn render(facts: &Facts) -> Vec<String> {
         ));
     }
     for import in &facts.imports {
-        lines.push(format!("{} import {}", import.line, import.module));
+        let kind = if import.type_only {
+            "import type"
+        } else {
+            "import"
+        };
+        lines.push(format!("{} {kind} {}", import.line, import.module));
     }
     for wildcard in &facts.wildcards {
         lines.push(format!("wildcard {wildcard}"));
@@ -425,6 +433,47 @@ mod tests {
     #[test]
     fn cics_definitions() {
         check("sample.csd", Format::Csd);
+    }
+
+    /// The imports of a TypeScript source, as the render prints them.
+    fn typescript_imports(source: &str) -> Vec<String> {
+        let facts = analyse(Format::TypeScript, "a.ts", source, &[]);
+        render(&facts)
+            .into_iter()
+            .filter(|line| line.contains(" import"))
+            .collect()
+    }
+
+    #[test]
+    fn type_only_imports_are_marked() {
+        for source in [
+            "import type {X} from 'm';",
+            "import type X from 'm';",
+            "import type * as N from 'm';",
+            "import {type A, type B} from 'm';",
+        ] {
+            assert_eq!(typescript_imports(source), ["1 import type m"], "{source}");
+        }
+        for source in [
+            "import X, {type Y} from 'm';",
+            "import {type A, b} from 'm';",
+            "import 'm';",
+            "import {} from 'm';",
+            "import * as N from 'm';",
+        ] {
+            assert_eq!(typescript_imports(source), ["1 import m"], "{source}");
+        }
+    }
+
+    #[test]
+    fn a_type_only_import_still_brings_its_names() {
+        let facts = analyse(
+            Format::TypeScript,
+            "a.ts",
+            "import type {X} from 'm';\nnew X();\n",
+            &[],
+        );
+        assert!(facts.calls.iter().any(|call| call.callee == "m.X"));
     }
 
     /// The names of the calls enclosing each URI construction of a Java file.

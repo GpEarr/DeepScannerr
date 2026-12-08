@@ -28,6 +28,7 @@ import jakarta.mail.Transport;
 import jakarta.mail.internet.MimeMessage;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
+import static java.lang.System.arraycopy;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.springframework.web.client.RestTemplate;
@@ -126,6 +127,10 @@ public class OrderGateway {
         InetAddress.getByName("0.0.0.0");
         InetAddress.getByName("10.0.0.5"); // ALLOW
         new InetSocketAddress("db.internal", 5432); // EXPECT socket
+    }
+
+    public void copy(byte[] from, byte[] to) {
+        arraycopy(from, 0, to, 0, from.length);
     }
 
     // Nothing below talks to anything outside the program.

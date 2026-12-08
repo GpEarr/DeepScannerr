@@ -169,10 +169,9 @@ id = "js-grpc"
 languages = ["javascript", "typescript"]
 category = "rpc"
 library = "gRPC"
-modules = ["@grpc/grpc-js", "grpc", "@grpc/proto-loader", "nice-grpc", "@connectrpc/connect", "@connectrpc/connect-node", "@connectrpc/connect-web"]
+modules = ["@grpc/grpc-js", "grpc", "nice-grpc", "@connectrpc/connect", "@connectrpc/connect-node", "@connectrpc/connect-web"]
 call = [
   { names = ["Client", "createChannel", "makeGenericClientConstructor", "createGrpcTransport", "createConnectTransport", "createGrpcWebTransport"], argument = 0, keyword = ["baseUrl"] },
-  { names = ["loadPackageDefinition", "loadSync", "load"] },
 ]
 
 [[rule]]

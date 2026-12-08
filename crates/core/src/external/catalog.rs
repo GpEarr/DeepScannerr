@@ -573,10 +573,12 @@ impl Catalog {
     fn brings(&self, rule: &Rule, format: Format, import: &str, any_part: bool) -> bool {
         let join = separator(format);
         let import = fold(format, import);
-        // The fakes and doubles a library ships for tests reach nothing.
+        // The fakes and doubles a library ships for tests, and the apply
+        // configurations of client-go (builders of request bodies), reach
+        // nothing.
         if import
             .split(['/', '.'])
-            .any(|part| matches!(part, "fake" | "fakes" | "testing"))
+            .any(|part| matches!(part, "fake" | "fakes" | "testing" | "applyconfigurations"))
         {
             return false;
         }
@@ -634,7 +636,8 @@ impl Catalog {
             })
             .filter_map(|(position, rule)| {
                 let import = imports.iter().find(|import| {
-                    self.brings(rule, format, &import.module, false)
+                    !import.type_only
+                        && self.brings(rule, format, &import.module, false)
                         && !is_value(rule, format, &import.module)
                 })?;
                 Some((position, import))
@@ -833,6 +836,7 @@ mod tests {
         Imported {
             line: 1,
             module: module.to_string(),
+            type_only: false,
         }
     }
 
@@ -1277,6 +1281,16 @@ mod tests {
             &["acme.testing"]
         ));
         assert!(!stubbed(&catalog, Format::Python, &["stubbed"], &["acme"]));
+        // Apply configurations, like fakes, bring in nothing.
+        let ids = Catalog::builtin();
+        let rule = ids.rules.iter().find(|rule| rule.id == "go-saas").unwrap();
+        assert!(ids.brings(rule, Format::Go, "k8s.io/client-go/kubernetes", false));
+        assert!(!ids.brings(
+            rule,
+            Format::Go,
+            "k8s.io/client-go/applyconfigurations/core/v1",
+            false
+        ));
         assert!(!stubbed(
             &catalog,
             Format::Python,

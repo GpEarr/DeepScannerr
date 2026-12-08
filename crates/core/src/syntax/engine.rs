@@ -200,6 +200,16 @@ impl Scope {
         self.imports.push(Imported {
             line,
             module: module.to_string(),
+            type_only: false,
+        });
+    }
+
+    /// Records that the file imports only types of `module` at `line`.
+    pub(super) fn module_types(&mut self, module: &str, line: u32) {
+        self.imports.push(Imported {
+            line,
+            module: module.to_string(),
+            type_only: true,
         });
     }
 

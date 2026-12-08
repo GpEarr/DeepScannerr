@@ -1176,3 +1176,102 @@ fn bug4_m_release_text_is_for_people_but_other_blocks_are_not() {
         ]
     );
 }
+
+#[test]
+fn bug4_n_an_import_of_java_lang_is_not_evidence() {
+    let scan = scanned(&[(
+        "A.java",
+        "import static java.lang.System.arraycopy;\nclass A { void f(int[] a, int[] b) { arraycopy(a, 0, b, 0, 1); System.arraycopy(a, 0, b, 0, 1); } }\n",
+    )]);
+    assert_eq!(lines(&scan.external_calls), Vec::<String>::new());
+    let scan = scanned(&[(
+        "B.java",
+        "class B { void f() throws Exception { new ProcessBuilder(\"ls\").start(); } }\n",
+    )]);
+    let found = lines(&scan.external_calls);
+    assert!(!found.is_empty(), "{found:?}");
+    assert!(
+        found.iter().all(|line| line.contains(" process ")),
+        "{found:?}"
+    );
+    let scan = scanned(&[(
+        "C.java",
+        "import java.lang.ProcessBuilder;\nclass C { void f() throws Exception { new ProcessBuilder(\"ls\").start(); } }\n",
+    )]);
+    let found = lines(&scan.external_calls);
+    assert!(!found.is_empty(), "{found:?}");
+    assert!(
+        found.iter().all(|line| !line.starts_with("C.java:1 ")),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn bug4_o_client_go_apply_configurations_reach_nothing() {
+    let scan = scanned(&[(
+        "main.go",
+        "package main\nimport corev1 \"k8s.io/client-go/applyconfigurations/core/v1\"\nfunc main() { _ = corev1.Pod(\"a\", \"b\") }\n",
+    )]);
+    assert_eq!(lines(&scan.external_calls), Vec::<String>::new());
+    let scan = scanned(&[(
+        "main.go",
+        "package main\nimport \"k8s.io/client-go/kubernetes\"\nfunc main() { _ = kubernetes.Foo }\n",
+    )]);
+    let found = lines(&scan.external_calls);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].starts_with("main.go:2 "), "{found:?}");
+}
+
+#[test]
+fn bug4_p_a_type_only_import_is_not_evidence() {
+    for source in [
+        "import type { AxiosInstance } from 'axios';\n",
+        "import { type AxiosInstance } from 'axios';\n",
+    ] {
+        let scan = scanned(&[("a.ts", source)]);
+        assert_eq!(
+            lines(&scan.external_calls),
+            Vec::<String>::new(),
+            "{source}"
+        );
+    }
+    let scan = scanned(&[("a.ts", "import axios from 'axios';\n")]);
+    assert_eq!(lines(&scan.external_calls).len(), 1);
+    // An earlier type import does not hide a later value import.
+    let scan = scanned(&[(
+        "a.ts",
+        "import type { X } from 'axios';\nimport axios from 'axios';\n",
+    )]);
+    let found = lines(&scan.external_calls);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].starts_with("a.ts:2 "), "{found:?}");
+}
+
+#[test]
+fn bug4_q_grpc_loaders_read_proto_files_only() {
+    let scan = scanned(&[(
+        "a.js",
+        "const protoLoader = require('@grpc/proto-loader');\nprotoLoader.loadSync('a.proto');\n",
+    )]);
+    assert_eq!(lines(&scan.external_calls), Vec::<String>::new());
+    let scan = scanned(&[(
+        "b.js",
+        "const grpc = require('@grpc/grpc-js');\nconst protoLoader = require('@grpc/proto-loader');\nconst def = protoLoader.loadSync('a.proto');\ngrpc.loadPackageDefinition(def);\n",
+    )]);
+    let found = lines(&scan.external_calls);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].starts_with("b.js:1 ") && found[0].contains(" rpc "),
+        "{found:?}"
+    );
+    let scan = scanned(&[(
+        "c.js",
+        "const grpc = require('@grpc/grpc-js');\nconst c = new grpc.Client('orders.example.com:50051', creds);\n",
+    )]);
+    let found = lines(&scan.external_calls);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].contains(" rpc ") && found[0].contains("orders.example.com"),
+        "{found:?}"
+    );
+}

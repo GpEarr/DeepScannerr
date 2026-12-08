@@ -456,11 +456,15 @@ impl Language for JavaScript {
                     return;
                 };
                 let module = module_name(&specifier);
-                scope.module(&module, line(node));
-                let Some(clause) = children(node)
+                let clause = children(node)
                     .into_iter()
-                    .find(|child| child.kind() == "import_clause")
-                else {
+                    .find(|child| child.kind() == "import_clause");
+                if type_only(node, clause) {
+                    scope.module_types(&module, line(node));
+                } else {
+                    scope.module(&module, line(node));
+                }
+                let Some(clause) = clause else {
                     return;
                 };
                 for part in children(clause) {
@@ -850,4 +854,29 @@ impl Language for JavaScript {
             _ => None,
         }
     }
+}
+
+/// True when an import statement brings in types only: `import type …`, or
+/// `import { type A, type B } from 'm'`. The `type` tokens are anonymous.
+fn type_only(statement: Node, clause: Option<Node>) -> bool {
+    let has_type = |node: Node| {
+        let mut cursor = node.walk();
+        node.children(&mut cursor)
+            .any(|child| !child.is_named() && matches!(child.kind(), "type" | "typeof"))
+    };
+    if has_type(statement) {
+        return true;
+    }
+    let Some(clause) = clause else {
+        return false;
+    };
+    let parts = children(clause);
+    let [named] = parts.as_slice() else {
+        return false;
+    };
+    if named.kind() != "named_imports" {
+        return false;
+    }
+    let specifiers = children(*named);
+    !specifiers.is_empty() && specifiers.into_iter().all(has_type)
 }

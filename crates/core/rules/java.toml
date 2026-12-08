@@ -241,6 +241,7 @@ call = [
 
 [[rule]]
 id = "java-process"
+import_is_evidence = false
 languages = ["java"]
 category = "process"
 library = "java.lang"
