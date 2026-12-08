@@ -1,6 +1,7 @@
 ---
 layout: null
 ---
+/*! Copied from Just the Docs 0.10.1 (https://github.com/just-the-docs/just-the-docs) and changed for the languages of this site. Copyright (c) 2016 Patrick Marsceill, MIT License: see THIRD-PARTY-NOTICES.md at the root of the repository. */
 (function (jtd, undefined) {
 
 // Event handling
