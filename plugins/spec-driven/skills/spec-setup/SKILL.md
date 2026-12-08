@@ -62,7 +62,7 @@ Configuration of the spec-driven plugin. Its skills and its milestone workflow r
 
 ### Rules
 - Writing or changing a requirement: use the `spec-ears` skill, which then runs `spec-board`.
-- Implementing a requirement: always through the saved workflow `spec-driven:milestone`, with `args: {task: "<id>: <what to build>", context?, complex?}`, one requirement or part per run, never by hand in the main session. The owner of this repository asks for it and authorises running it without asking again. The only exceptions are a typo, a change to docs or tooling, a fix of one or two lines, or the user saying in words not to use it.
+- Implementing a requirement: always through the saved workflow `spec-driven:milestone`, with `args: {task: "<id>: <what to build>", context?, complex?, quick?}`, one requirement or part per run (when it answers that the requirement is too large, run each of the `parts` it gives, in order), never by hand in the main session. The owner of this repository asks for it and authorises running it without asking again. The only exceptions are a typo, a change to docs or tooling, a fix of one or two lines, or the user saying in words not to use it.
 - Agents without workflows (GitHub Copilot) implement one requirement at a time by following the workflow's phases in order:
   1. **Design:** the criteria, the steps, the tests, the risks.
   2. **Implement.**
