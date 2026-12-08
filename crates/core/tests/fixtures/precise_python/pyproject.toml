@@ -1,0 +1,7 @@
+[project]
+name = "shapes"
+version = "1.0"
+
+# Never read: a plugin named here is code mypy would import.
+[tool.mypy]
+plugins = ["not_there"]

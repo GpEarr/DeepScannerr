@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Planted external calls: Bash.
+set -euo pipefail
+
+API="https://api.example.com"
+BACKUP_HOST="backup.example.com"
+
+curl -fsS "$API/orders" -o /tmp/orders.json # EXPECT http
+curl -X POST -H 'Content-Type: application/json' -d @/tmp/order.json https://api.example.com/orders # EXPECT http
+wget -q https://downloads.example.com/tools/latest.tar.gz -O /tmp/tools.tgz # EXPECT http
+
+psql "postgresql://report@pg.example.com:5432/orders" -c 'SELECT count(*) FROM orders' # EXPECT database
+mysql -h mysql.example.com -u report orders < /tmp/report.sql # EXPECT database
+mysqldump -h mysql.example.com orders > /tmp/orders.sql # EXPECT database
+redis-cli -h cache.example.com ping # EXPECT database
+
+ssh deploy@"$BACKUP_HOST" 'systemctl restart orders' # EXPECT file_transfer
+scp /tmp/orders.sql deploy@backup.example.com:/srv/backups/ # EXPECT file_transfer
+rsync -az /var/lib/orders/ "deploy@$BACKUP_HOST:/srv/orders/" # EXPECT file_transfer
+docker push registry.example.com/orders/api:latest # EXPECT file_transfer
+
+nc -z cache.example.com 6379 # EXPECT socket
+
+if ! curl -fsS "$API/health" > /dev/null; then # EXPECT http
+  echo "Orders API is down" | mail -s "Orders alert" ops@example.com # EXPECT mail
+fi
+
+aws s3 cp /tmp/orders.sql s3://example-backups/orders/ # EXPECT cloud
+gcloud storage cp /tmp/orders.sql gs://example-backups/orders/ # EXPECT cloud
+az storage blob upload --account-name examplebackups --container-name orders --file /tmp/orders.sql # EXPECT cloud
+npm install --registry https://npm.example.com # EXPECT http
+
+# Nothing below talks to anything outside the program.
+echo "Use curl or wget to fetch the report by hand"
+tar czf /tmp/orders.tgz /var/lib/orders

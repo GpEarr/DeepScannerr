@@ -1,0 +1,9 @@
+CREATE TABLE orders (id INT PRIMARY KEY);
+
+CREATE PROCEDURE close_orders()
+BEGIN
+  UPDATE orders SET closed = 1;
+END;
+
+CREATE TRIGGER orders_audit AFTER INSERT ON orders
+FOR EACH ROW INSERT INTO audit VALUES (NEW.id);

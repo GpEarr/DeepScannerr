@@ -1,0 +1,48 @@
+# The languages of the site, in the order the switch lists them. English pages
+# sit at the root of docs/, the others in a folder named by their code, under
+# the same file name. `more` lists pages written in one language only, shown
+# at the end of the other languages' navigation.
+order: [en, it, es, fr]
+
+en:
+  name: English
+  home: /
+  switch: Language
+  search: Search DeepScannerr
+  footer: DeepScannerr is licensed under the Apache License 2.0.
+  more:
+    - title: Product specification (Italian)
+      path: spec.md
+    - title: V1 measurements (Italian)
+      path: benchmark.md
+
+it:
+  name: Italiano
+  home: /it/
+  switch: Lingua
+  search: Cerca in DeepScannerr
+  footer: DeepScannerr è distribuito con licenza Apache 2.0.
+
+es:
+  name: Español
+  home: /es/
+  switch: Idioma
+  search: Buscar en DeepScannerr
+  footer: DeepScannerr se distribuye con la licencia Apache 2.0.
+  more:
+    - title: Especificación del producto (en italiano)
+      path: spec.md
+    - title: Mediciones de la V1 (en italiano)
+      path: benchmark.md
+
+fr:
+  name: Français
+  home: /fr/
+  switch: Langue
+  search: Rechercher dans DeepScannerr
+  footer: DeepScannerr est distribué sous licence Apache 2.0.
+  more:
+    - title: Spécification du produit (en italien)
+      path: spec.md
+    - title: Mesures de la V1 (en italien)
+      path: benchmark.md

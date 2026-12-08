@@ -1,0 +1,39 @@
+{%- comment -%}
+  The language switch: each language links to the same page in that language,
+  or to its home when the page is not translated. English pages sit at the root,
+  the others under it/, es/ and fr/ with the same file name.
+{%- endcomment -%}
+{%- assign switch_lang = page.lang | default: "en" -%}
+{%- assign switch_base = page.path -%}
+{%- assign switch_first = page.path | split: "/" | first -%}
+{%- if site.data.i18n[switch_first] and switch_first != "en" -%}
+  {%- assign switch_prefix = switch_first | append: "/" -%}
+  {%- assign switch_base = page.path | remove_first: switch_prefix -%}
+{%- endif -%}
+<nav class="language-switch" aria-label="{{ site.data.i18n[switch_lang].switch }}">
+  <ul>
+    {%- for code in site.data.i18n.order -%}
+      {%- if code == switch_lang -%}
+        {%- assign switch_url = page.url -%}
+      {%- else -%}
+        {%- if code == "en" -%}
+          {%- assign switch_target = switch_base -%}
+        {%- else -%}
+          {%- assign switch_target = code | append: "/" | append: switch_base -%}
+        {%- endif -%}
+        {%- assign switch_page = site.html_pages | where: "path", switch_target | where: "lang", code | first -%}
+        {%- if switch_page -%}
+          {%- assign switch_url = switch_page.url -%}
+        {%- else -%}
+          {%- assign switch_url = site.data.i18n[code].home -%}
+        {%- endif -%}
+      {%- endif -%}
+      <li>
+        <a href="{{ switch_url | relative_url }}" hreflang="{{ code }}" lang="{{ code }}"
+          {%- if code == switch_lang %} aria-current="true" class="current"{% endif %}>
+          {{- site.data.i18n[code].name -}}
+        </a>
+      </li>
+    {%- endfor -%}
+  </ul>
+</nav>

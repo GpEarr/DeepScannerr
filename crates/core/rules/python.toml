@@ -1,0 +1,371 @@
+# ---------------------------------------------------------------- Python
+
+[[rule]]
+id = "python-requests"
+languages = ["python"]
+category = "http"
+library = "requests"
+modules = ["requests"]
+call = [
+  { names = ["get", "post", "put", "delete", "head", "patch", "options"], argument = 0, keyword = ["url"] },
+  { names = ["Session.get", "Session.post", "Session.put", "Session.delete", "Session.head", "Session.patch", "Session.options"], argument = 0, keyword = ["url"] },
+  { names = ["request", "Session.request"], argument = 1, keyword = ["url"] },
+  { names = ["Session"] },
+]
+
+[[rule]]
+id = "python-httpx"
+languages = ["python"]
+category = "http"
+library = "httpx"
+modules = ["httpx"]
+call = [
+  { names = ["get", "post", "put", "delete", "head", "patch", "options", "stream"], argument = 0, keyword = ["url"] },
+  { names = ["Client.get", "Client.post", "Client.put", "Client.delete", "Client.head", "Client.patch", "AsyncClient.get", "AsyncClient.post", "AsyncClient.put", "AsyncClient.delete", "AsyncClient.head", "AsyncClient.patch"], argument = 0, keyword = ["url"] },
+  { names = ["request", "Client.request", "AsyncClient.request"], argument = 1, keyword = ["url"] },
+  { names = ["Client", "AsyncClient"], keyword = ["base_url"] },
+]
+
+[[rule]]
+id = "python-urllib"
+languages = ["python"]
+category = "http"
+library = "urllib"
+modules = ["urllib.request", "urllib2"]
+call = [
+  { names = ["urlopen", "urlretrieve", "Request"], argument = 0, keyword = ["url"] },
+]
+
+[[rule]]
+id = "python-http-client"
+languages = ["python"]
+category = "http"
+library = "http.client"
+modules = ["http.client", "httplib"]
+call = [
+  { names = ["HTTPConnection", "HTTPSConnection"], argument = 0, keyword = ["host"] },
+]
+
+[[rule]]
+id = "python-urllib3"
+languages = ["python"]
+category = "http"
+library = "urllib3"
+modules = ["urllib3"]
+call = [
+  { names = ["request", "PoolManager.request", "PoolManager.urlopen"], argument = 1, keyword = ["url"] },
+  { names = ["PoolManager", "HTTPConnectionPool", "HTTPSConnectionPool", "ProxyManager"], argument = 0 },
+]
+
+[[rule]]
+id = "python-aiohttp"
+languages = ["python"]
+category = "http"
+library = "aiohttp"
+modules = ["aiohttp"]
+call = [
+  { names = ["ClientSession.get", "ClientSession.post", "ClientSession.put", "ClientSession.delete", "ClientSession.head", "ClientSession.patch", "ClientSession.ws_connect"], argument = 0, keyword = ["url"] },
+  { names = ["request", "ClientSession.request"], argument = 1, keyword = ["url"] },
+  { names = ["ClientSession"], keyword = ["base_url"] },
+]
+
+[[rule]]
+id = "python-postgresql"
+languages = ["python"]
+category = "database"
+library = "PostgreSQL driver"
+modules = ["psycopg2", "psycopg", "asyncpg", "pg8000", "aiopg"]
+call = [
+  { names = ["connect", "create_pool", "AsyncConnection.connect", "Connection.connect", "pool.SimpleConnectionPool", "pool.ThreadedConnectionPool"], keyword = ["dsn", "conninfo", "host"], argument = 0 },
+]
+
+[[rule]]
+id = "python-mysql"
+languages = ["python"]
+category = "database"
+library = "MySQL driver"
+modules = ["pymysql", "MySQLdb", "mysql.connector", "aiomysql"]
+call = [
+  { names = ["connect", "Connect", "Connection", "create_pool", "connection.MySQLConnection"], keyword = ["host", "unix_socket"], argument = 0 },
+]
+
+[[rule]]
+id = "python-sqlite"
+languages = ["python"]
+category = "database"
+library = "sqlite3"
+import_is_evidence = false
+modules = ["sqlite3", "aiosqlite"]
+call = [
+  { names = ["connect"], argument = 0, keyword = ["database"], in_process = true },
+]
+
+[[rule]]
+id = "python-odbc-oracle-mssql"
+languages = ["python"]
+category = "database"
+library = "ODBC, Oracle or SQL Server driver"
+modules = ["pyodbc", "cx_Oracle", "oracledb", "pymssql", "ibm_db", "teradatasql", "snowflake.connector"]
+call = [
+  { names = ["connect", "makedsn", "create_pool", "SessionPool"], keyword = ["dsn", "server", "host", "account"], argument = 0 },
+]
+
+[[rule]]
+id = "python-sqlalchemy"
+languages = ["python"]
+category = "database"
+library = "SQLAlchemy"
+modules = ["sqlalchemy", "sqlalchemy.ext.asyncio", "sqlmodel"]
+call = [
+  { names = ["create_engine", "create_async_engine", "engine.create_engine"], argument = 0, keyword = ["url"] },
+]
+
+[[rule]]
+id = "python-mongodb"
+languages = ["python"]
+category = "database"
+library = "MongoDB driver"
+modules = ["pymongo", "motor.motor_asyncio", "mongoengine"]
+call = [
+  { names = ["MongoClient", "AsyncIOMotorClient", "connect"], argument = 0, keyword = ["host"] },
+]
+
+[[rule]]
+id = "python-redis"
+languages = ["python"]
+category = "database"
+library = "redis"
+modules = ["redis", "redis.asyncio", "aioredis"]
+call = [
+  { names = ["from_url", "Redis.from_url", "StrictRedis.from_url"], argument = 0, keyword = ["url"] },
+  { names = ["Redis", "StrictRedis", "RedisCluster", "ConnectionPool"], keyword = ["host", "unix_socket_path"], argument = 0 },
+]
+
+[[rule]]
+id = "python-search-and-wide-column"
+languages = ["python"]
+category = "database"
+library = "Elasticsearch or Cassandra driver"
+modules = ["elasticsearch", "opensearchpy", "cassandra.cluster", "clickhouse_driver", "influxdb_client", "neo4j"]
+call = [
+  { names = ["Elasticsearch", "AsyncElasticsearch", "OpenSearch", "Cluster", "Client", "InfluxDBClient", "GraphDatabase.driver"], argument = 0, keyword = ["hosts", "url", "host", "contact_points"] },
+]
+
+[[rule]]
+id = "python-amqp"
+languages = ["python"]
+category = "queue"
+library = "AMQP client"
+modules = ["pika", "kombu", "aio_pika", "amqp"]
+call = [
+  { names = ["URLParameters", "ConnectionParameters", "Connection", "connect", "connect_robust"], argument = 0, keyword = ["host", "url", "hostname"] },
+  { names = ["BlockingConnection", "SelectConnection"] },
+]
+
+[[rule]]
+id = "python-kafka"
+languages = ["python"]
+category = "queue"
+library = "Kafka client"
+modules = ["kafka", "confluent_kafka", "aiokafka"]
+call = [
+  { names = ["KafkaProducer", "KafkaConsumer", "KafkaAdminClient", "AIOKafkaProducer", "AIOKafkaConsumer"], keyword = ["bootstrap_servers"] },
+  { names = ["Producer", "Consumer", "admin.AdminClient"] },
+]
+
+[[rule]]
+id = "python-task-queues"
+languages = ["python"]
+category = "queue"
+library = "Celery, RQ, NATS, MQTT or ZeroMQ"
+modules = ["celery", "rq", "nats", "paho.mqtt.client", "zmq", "stomp"]
+call = [
+  { names = ["Celery"], keyword = ["broker"] },
+  { names = ["connect", "Client.connect", "Connection"], argument = 0, keyword = ["servers", "host"] },
+  { names = ["Queue", "Client", "Context"] },
+]
+
+[[rule]]
+id = "python-grpc"
+languages = ["python"]
+category = "rpc"
+library = "gRPC"
+modules = ["grpc", "grpc.aio"]
+call = [
+  { names = ["insecure_channel", "secure_channel"], argument = 0, keyword = ["target"] },
+]
+
+[[rule]]
+id = "python-rpc"
+languages = ["python"]
+category = "rpc"
+library = "XML-RPC, SOAP or Thrift"
+modules = ["xmlrpc.client", "xmlrpclib", "zeep", "suds.client", "thrift.transport.TSocket", "Pyro4", "rpyc"]
+call = [
+  { names = ["ServerProxy", "Server", "Client", "TSocket", "Proxy", "connect"], argument = 0, keyword = ["uri", "wsdl", "url", "host"] },
+]
+
+[[rule]]
+id = "python-socket"
+languages = ["python"]
+category = "socket"
+library = "socket"
+modules = ["socket", "ssl"]
+call = [
+  { names = ["create_connection", "socket.connect", "socket.connect_ex", "getaddrinfo", "gethostbyname"], argument = 0, keyword = ["address"] },
+  { names = ["socket", "create_default_context"] },
+]
+
+[[rule]]
+id = "python-websocket"
+languages = ["python"]
+category = "socket"
+library = "WebSocket client"
+modules = ["websockets", "websocket", "socketio"]
+call = [
+  { names = ["connect", "create_connection", "WebSocketApp", "client.connect", "Client.connect", "AsyncClient.connect"], argument = 0, keyword = ["uri", "url"] },
+]
+
+[[rule]]
+id = "python-asyncio-streams"
+import_is_evidence = false
+languages = ["python"]
+category = "socket"
+library = "asyncio"
+modules = ["asyncio"]
+call = [
+  { names = ["open_connection", "open_unix_connection"], argument = 0, keyword = ["host", "path"] },
+]
+
+[[rule]]
+id = "python-ftp"
+languages = ["python"]
+category = "file_transfer"
+library = "ftplib"
+modules = ["ftplib"]
+call = [
+  { names = ["FTP", "FTP_TLS", "FTP.connect", "FTP_TLS.connect"], argument = 0, keyword = ["host"] },
+]
+
+[[rule]]
+id = "python-ssh"
+languages = ["python"]
+category = "file_transfer"
+library = "SSH client"
+modules = ["paramiko", "pysftp", "fabric", "asyncssh", "netmiko", "scp", "telnetlib"]
+call = [
+  { names = ["SSHClient.connect", "Transport", "Connection", "connect", "ConnectHandler", "Telnet"], argument = 0, keyword = ["hostname", "host"] },
+  { names = ["SSHClient", "SCPClient"] },
+]
+
+[[rule]]
+id = "python-smb"
+languages = ["python"]
+category = "file_transfer"
+library = "SMB client"
+modules = ["smbclient", "smb.SMBConnection", "smbprotocol"]
+call = [
+  { names = ["register_session", "SMBConnection", "open_file"], argument = 0, keyword = ["server"] },
+]
+
+[[rule]]
+id = "python-subprocess"
+languages = ["python"]
+category = "process"
+library = "subprocess"
+modules = ["subprocess"]
+call = [
+  { names = ["run", "call", "check_call", "check_output", "Popen", "getoutput", "getstatusoutput"], argument = 0, keyword = ["args"] },
+]
+
+[[rule]]
+id = "python-os-process"
+import_is_evidence = false
+languages = ["python"]
+category = "process"
+library = "os"
+modules = ["os"]
+call = [
+  { names = ["system", "popen", "execl", "execle", "execlp", "execv", "execve", "execvp", "execvpe", "startfile", "posix_spawn"], argument = 0 },
+  { names = ["spawnl", "spawnle", "spawnlp", "spawnv", "spawnve", "spawnvp"], argument = 1 },
+]
+
+[[rule]]
+id = "python-asyncio-process"
+import_is_evidence = false
+languages = ["python"]
+category = "process"
+library = "asyncio"
+modules = ["asyncio"]
+call = [
+  { names = ["create_subprocess_exec", "create_subprocess_shell"], argument = 0 },
+]
+
+[[rule]]
+id = "python-process-wrappers"
+languages = ["python"]
+category = "process"
+library = "pexpect, sh or plumbum"
+modules = ["pexpect", "sh", "plumbum"]
+call = [
+  { names = ["spawn", "run", "Command", "local"], argument = 0 },
+]
+
+[[rule]]
+id = "python-smtp"
+languages = ["python"]
+category = "mail"
+library = "smtplib"
+modules = ["smtplib", "aiosmtplib"]
+call = [
+  { names = ["SMTP", "SMTP_SSL", "LMTP", "SMTP.connect", "SMTP_SSL.connect", "send"], argument = 0, keyword = ["host", "hostname"] },
+]
+
+[[rule]]
+id = "python-mailbox"
+languages = ["python"]
+category = "mail"
+library = "imaplib or poplib"
+modules = ["imaplib", "poplib"]
+call = [
+  { names = ["IMAP4", "IMAP4_SSL", "POP3", "POP3_SSL"], argument = 0, keyword = ["host"] },
+]
+
+[[rule]]
+id = "python-mail-services"
+languages = ["python"]
+category = "mail"
+library = "mail service SDK"
+modules = ["sendgrid", "mailchimp_transactional", "postmarker", "yagmail"]
+
+[[rule]]
+id = "python-aws"
+languages = ["python"]
+category = "cloud"
+library = "AWS SDK"
+modules = ["boto3", "botocore", "aiobotocore", "aioboto3", "boto"]
+call = [
+  { names = ["client", "resource", "Session.client", "Session.resource", "session.Session.client", "session.Session.resource"], keyword = ["endpoint_url", "service_name"], argument = 0 },
+  { names = ["Session", "session.Session"] },
+]
+
+[[rule]]
+id = "python-google-cloud"
+languages = ["python"]
+category = "cloud"
+library = "Google Cloud SDK"
+modules = ["google.cloud*", "googleapiclient*", "firebase_admin*", "google.auth*", "gcsfs"]
+
+[[rule]]
+id = "python-azure"
+languages = ["python"]
+category = "cloud"
+library = "Azure SDK"
+modules = ["azure.*", "msal", "adal", "msgraph*"]
+
+[[rule]]
+id = "python-saas"
+languages = ["python"]
+category = "cloud"
+library = "hosted service SDK"
+modules = ["openai", "anthropic", "stripe", "twilio", "slack_sdk*", "sentry_sdk", "datadog*", "oci", "kubernetes*", "docker", "hvac"]

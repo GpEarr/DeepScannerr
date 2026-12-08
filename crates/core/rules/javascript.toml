@@ -1,0 +1,293 @@
+# ------------------------------------------------- JavaScript and TypeScript
+
+[[rule]]
+id = "js-fetch"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "browser and Node.js built-ins"
+call = [
+  { names = ["fetch", "window.fetch", "globalThis.fetch", "self.fetch", "navigator.sendBeacon", "EventSource", "importScripts"], argument = 0 },
+  { names = ["XMLHttpRequest.open"], argument = 1 },
+  { names = ["XMLHttpRequest"] },
+]
+
+[[rule]]
+id = "js-jquery-ajax"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "jQuery"
+call = [
+  { names = ["$.ajax", "$.get", "$.post", "$.getJSON", "$.getScript", "jQuery.ajax", "jQuery.get", "jQuery.post", "jQuery.getJSON"], keyword = ["url"], argument = 0 },
+]
+
+[[rule]]
+id = "js-node-http"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "node:http"
+modules = ["http", "https", "http2"]
+call = [
+  { names = ["get", "request", "connect"], keyword = ["host", "hostname"], argument = 0 },
+]
+
+[[rule]]
+id = "js-axios"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "axios"
+modules = ["axios"]
+call = [
+  { names = [".", "get", "post", "put", "delete", "patch", "head", "options", "request", "default.get", "default.post"], keyword = ["url"], argument = 0 },
+  { names = ["create", "default.create"], keyword = ["baseURL"] },
+]
+
+[[rule]]
+id = "js-http-clients"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "HTTP client"
+modules = ["node-fetch", "cross-fetch", "isomorphic-fetch", "got", "ky", "superagent", "undici", "request", "request-promise", "needle", "phin", "wretch", "ofetch"]
+call = [
+  { names = [".", "default", "fetch", "request", "get", "post", "put", "delete", "patch", "head", "stream"], keyword = ["url", "uri", "origin"], argument = 0 },
+  { names = ["extend", "create", "Agent", "Pool", "Client"], keyword = ["prefixUrl", "baseUrl", "baseURL"], argument = 0 },
+]
+
+[[rule]]
+id = "js-graphql"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "GraphQL client"
+modules = ["graphql-request", "@apollo/client", "apollo-boost", "urql", "@urql/core"]
+call = [
+  { names = ["request", "GraphQLClient", "HttpLink", "createHttpLink", "ApolloClient", "createClient", "Client"], keyword = ["uri", "url"], argument = 0 },
+]
+
+[[rule]]
+id = "js-postgresql"
+languages = ["javascript", "typescript"]
+category = "database"
+library = "PostgreSQL driver"
+modules = ["pg", "pg-promise", "postgres", "pg-pool", "@neondatabase/serverless", "@vercel/postgres"]
+call = [
+  { names = [".", "default", "Client", "Pool", "native.Client", "native.Pool", "neon", "createPool", "createClient"], keyword = ["connectionString", "host"], argument = 0 },
+]
+
+[[rule]]
+id = "js-mysql"
+languages = ["javascript", "typescript"]
+category = "database"
+library = "MySQL driver"
+modules = ["mysql", "mysql2", "mysql2/promise", "mariadb"]
+call = [
+  { names = ["createConnection", "createPool", "createPoolCluster", "default.createConnection", "default.createPool"], keyword = ["uri", "host", "socketPath"], argument = 0 },
+]
+
+[[rule]]
+id = "js-mongodb"
+languages = ["javascript", "typescript"]
+category = "database"
+library = "MongoDB driver"
+modules = ["mongodb", "mongoose"]
+call = [
+  { names = ["MongoClient", "MongoClient.connect", "connect", "createConnection", "default.connect", "default.createConnection"], argument = 0, keyword = ["url", "uri"] },
+]
+
+[[rule]]
+id = "js-redis"
+languages = ["javascript", "typescript"]
+category = "database"
+library = "Redis client"
+modules = ["redis", "ioredis", "@redis/client", "@upstash/redis"]
+call = [
+  { names = [".", "default", "createClient", "createCluster", "Redis", "Cluster"], keyword = ["url", "host", "path"], argument = 0 },
+]
+
+[[rule]]
+id = "js-sql-servers"
+languages = ["javascript", "typescript"]
+category = "database"
+library = "SQL Server, Oracle, libSQL or DuckDB driver"
+modules = ["mssql", "tedious", "oracledb", "@libsql/client", "duckdb"]
+call = [
+  { names = [".", "default", "connect", "ConnectionPool", "Connection", "getConnection", "createPool", "Database", "createClient"], keyword = ["connectString", "connectionString", "server", "url", "filename"], argument = 0 },
+]
+
+[[rule]]
+id = "js-orm"
+languages = ["javascript", "typescript"]
+category = "database"
+library = "ORM or query builder"
+modules = ["sequelize", "knex", "typeorm", "@prisma/client", "drizzle-orm*", "@mikro-orm/core", "objection", "kysely"]
+call = [
+  { names = [".", "default", "Sequelize", "knex", "createConnection", "DataSource", "MikroORM.init"], keyword = ["url", "connection", "host", "connectionString", "storage"], argument = 0 },
+  { names = ["PrismaClient"] },
+]
+
+[[rule]]
+id = "js-search-and-wide-column"
+languages = ["javascript", "typescript"]
+category = "database"
+library = "Elasticsearch, Cassandra or other store"
+modules = ["@elastic/elasticsearch", "@opensearch-project/opensearch", "cassandra-driver", "neo4j-driver", "@clickhouse/client", "@influxdata/influxdb-client", "couchbase", "memcached", "@supabase/supabase-js"]
+call = [
+  { names = ["Client", "driver", "default.driver", "createClient", "InfluxDB", "connect", "Cluster.connect", ".", "default"], keyword = ["node", "nodes", "contactPoints", "url", "host"], argument = 0 },
+]
+
+[[rule]]
+id = "js-amqp"
+languages = ["javascript", "typescript"]
+category = "queue"
+library = "AMQP client"
+modules = ["amqplib", "amqplib/callback_api", "amqp-connection-manager", "rhea"]
+call = [
+  { names = ["connect", "default.connect"], argument = 0, keyword = ["hostname", "host"] },
+]
+
+[[rule]]
+id = "js-kafka"
+languages = ["javascript", "typescript"]
+category = "queue"
+library = "Kafka client"
+modules = ["kafkajs", "node-rdkafka", "kafka-node", "@confluentinc/kafka-javascript"]
+call = [
+  { names = ["Kafka", "KafkaClient", "Producer", "KafkaConsumer", "KafkaJS.Kafka"], keyword = ["brokers", "kafkaHost", "metadata.broker.list", "bootstrap.servers"] },
+]
+
+[[rule]]
+id = "js-queues"
+languages = ["javascript", "typescript"]
+category = "queue"
+library = "BullMQ, NATS, MQTT or ZeroMQ"
+modules = ["bullmq", "bull", "bee-queue", "nats", "mqtt", "async-mqtt", "zeromq", "stompit", "@stomp/stompjs", "pusher", "pusher-js"]
+call = [
+  { names = ["connect", "connectAsync", "default.connect"], argument = 0, keyword = ["servers", "host", "url"] },
+  { names = [".", "default", "Queue", "Worker", "QueueEvents", "Client"], keyword = ["connection", "redis", "brokerURL"], argument = 1 },
+]
+
+[[rule]]
+id = "js-grpc"
+languages = ["javascript", "typescript"]
+category = "rpc"
+library = "gRPC"
+modules = ["@grpc/grpc-js", "grpc", "nice-grpc", "@connectrpc/connect", "@connectrpc/connect-node", "@connectrpc/connect-web"]
+call = [
+  { names = ["Client", "createChannel", "makeGenericClientConstructor", "createGrpcTransport", "createConnectTransport", "createGrpcWebTransport"], argument = 0, keyword = ["baseUrl"] },
+]
+
+[[rule]]
+id = "js-rpc"
+languages = ["javascript", "typescript"]
+category = "rpc"
+library = "SOAP, JSON-RPC or tRPC"
+modules = ["soap", "strong-soap", "jayson", "xmlrpc", "@trpc/client", "thrift", "json-rpc-2.0"]
+call = [
+  { names = ["createClient", "createClientAsync", "Client.http", "Client.https", "client.http", "client.https", "httpBatchLink", "httpLink", "createConnection"], argument = 0, keyword = ["url", "host"] },
+]
+
+[[rule]]
+id = "js-node-net"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "node:net"
+modules = ["net", "tls", "dgram", "dns", "dns/promises"]
+call = [
+  { names = ["connect", "createConnection", "Socket.connect", "lookup", "resolve", "resolve4", "resolve6"], keyword = ["host", "path"], argument = 0 },
+  { names = ["Socket", "createSocket", "TLSSocket"] },
+]
+
+[[rule]]
+id = "js-websocket"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "WebSocket"
+call = [
+  { names = ["WebSocket", "window.WebSocket", "RTCPeerConnection"], argument = 0 },
+]
+
+[[rule]]
+id = "js-websocket-libraries"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "WebSocket client"
+modules = ["ws", "socket.io-client", "websocket", "isomorphic-ws", "sockjs-client", "reconnecting-websocket", "@microsoft/signalr"]
+call = [
+  { names = [".", "default", "WebSocket", "io", "connect", "w3cwebsocket", "client.connect", "HubConnectionBuilder.withUrl"], argument = 0, keyword = ["url"] },
+]
+
+[[rule]]
+id = "js-ssh-ftp"
+languages = ["javascript", "typescript"]
+category = "file_transfer"
+library = "SSH, SFTP or FTP client"
+modules = ["ssh2", "ssh2-sftp-client", "node-ssh", "basic-ftp", "ftp", "jsftp", "ssh2-promise", "scp2", "smb2", "@marsaud/smb2", "simple-git"]
+call = [
+  { names = ["Client.connect", "NodeSSH.connect", "default.connect", "Client.access", "connect", "scp", "clone", "default.clone"], keyword = ["host", "share"], argument = 0 },
+  { names = ["Client", "NodeSSH", ".", "default"], keyword = ["host", "share"] },
+]
+
+[[rule]]
+id = "js-child-process"
+languages = ["javascript", "typescript"]
+category = "process"
+library = "node:child_process"
+modules = ["child_process"]
+call = [
+  { names = ["exec", "execSync", "spawn", "spawnSync", "execFile", "execFileSync", "fork"], argument = 0 },
+]
+
+[[rule]]
+id = "js-process-wrappers"
+languages = ["javascript", "typescript"]
+category = "process"
+library = "execa, shelljs or cross-spawn"
+modules = ["execa", "shelljs", "cross-spawn", "node-pty", "zx"]
+call = [
+  { names = [".", "default", "execa", "execaSync", "execaCommand", "execaCommandSync", "exec", "sync", "spawn", "default.exec"], argument = 0 },
+]
+
+[[rule]]
+id = "js-deno-bun-process"
+languages = ["javascript", "typescript"]
+category = "process"
+library = "Deno or Bun runtime"
+call = [
+  { names = ["Deno.Command", "Deno.run", "Bun.spawn", "Bun.spawnSync"], argument = 0, keyword = ["cmd"] },
+]
+
+[[rule]]
+id = "js-mail"
+languages = ["javascript", "typescript"]
+category = "mail"
+library = "mail client"
+modules = ["nodemailer", "@sendgrid/mail", "mailgun.js", "mailgun-js", "postmark", "resend", "emailjs", "imap", "imapflow", "smtp-client", "@aws-sdk/client-ses"]
+call = [
+  { names = ["createTransport", "default.createTransport", "SMTPClient", "ImapFlow", "ServerClient", "Resend", ".", "default"], keyword = ["host", "service", "url"], argument = 0 },
+]
+
+[[rule]]
+id = "js-aws"
+languages = ["javascript", "typescript"]
+category = "cloud"
+library = "AWS SDK"
+modules = ["aws-sdk", "aws-sdk/*", "@aws-sdk/*", "aws-amplify", "@aws-amplify/*", "@smithy/*"]
+
+[[rule]]
+id = "js-google-cloud"
+languages = ["javascript", "typescript"]
+category = "cloud"
+library = "Google Cloud SDK"
+modules = ["@google-cloud/*", "googleapis", "google-auth-library", "firebase", "firebase/*", "firebase-admin", "firebase-admin/*", "@google/generative-ai", "@google/genai"]
+
+[[rule]]
+id = "js-azure"
+languages = ["javascript", "typescript"]
+category = "cloud"
+library = "Azure SDK"
+modules = ["@azure/*", "azure-storage", "@microsoft/microsoft-graph-client", "msal", "@azure/msal-*"]
+
+[[rule]]
+id = "js-saas"
+languages = ["javascript", "typescript"]
+category = "cloud"
+library = "hosted service SDK"
+modules = ["openai", "@anthropic-ai/sdk", "stripe", "twilio", "@slack/web-api", "@slack/bolt", "@sentry/*", "dd-trace", "@datadog/*", "@octokit/*", "octokit", "@kubernetes/client-node", "dockerode", "@vercel/*", "@cloudflare/*", "cloudinary", "algoliasearch", "@auth0/*", "auth0", "newrelic", "@segment/analytics-node", "posthog-node", "posthog-js", "mixpanel"]

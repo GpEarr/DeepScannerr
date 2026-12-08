@@ -1,0 +1,24 @@
+5 function f
+5 module inner
+7 struct S
+8 enum E
+9 method m
+9 trait T
+11 method run
+21 function main
+1 import reqwest::Client
+2 import std::process::Command
+3 import tokio::net::TcpListener
+3 import tokio::net::TcpStream
+4 import sqlx
+wildcard sqlx
+12 call reqwest::Client::new()
+13 call ~reqwest::Client::get("https://x.example.com/"…)
+13 call ~reqwest::Client::get()::send()
+14 call reqwest::get(~"https://api.example.com")
+15 call std::process::Command::arg("-l")
+15 call std::process::Command::arg()::spawn()
+15 call std::process::Command::new("ls")
+16 call tokio::net::TcpStream::connect("10.0.0.1:80")
+17 call std::env::var("DATABASE_URL")
+18 call Ok(?)

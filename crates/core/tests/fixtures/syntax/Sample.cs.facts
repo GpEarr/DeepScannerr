@@ -1,0 +1,18 @@
+4 module App.Services
+6 class Service
+9 method Run
+20 interface IService
+21 struct P
+22 enum E
+23 class R
+1 import System.Net.Http
+2 import System.Data.SqlClient
+3 import System.Console
+wildcard System.Console
+wildcard System.Net.Http
+11 call HttpClient()
+12 call ~HttpClient.GetAsync("https://api.example.com/"…)
+13 call SqlConnection(~"Server=db;Database=app;User Id=sa;Password=secret;")
+15 call Process.Start("cmd.exe", "/c dir")
+16 call Environment.GetEnvironmentVariable("API")
+17 call System.Net.WebRequest.Create(url="http://x")

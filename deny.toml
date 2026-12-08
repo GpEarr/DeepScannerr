@@ -1,0 +1,35 @@
+# What `cargo deny check` accepts among the crates DeepScannerr depends
+# on: the verification of V5 (docs/spec-verification.md, S4.1) runs it on
+# every push.
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+# A yanked crate is as bad as a vulnerable one: its author withdrew it.
+yanked = "deny"
+
+[licenses]
+version = 2
+# The licences a crate DeepScannerr is built from may be under. Every
+# other licence makes the check fail, until it is reviewed and added.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Unicode-3.0",
+    "Zlib",
+]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# The crates of the workspace depend on each other by path.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

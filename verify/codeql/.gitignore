@@ -1,0 +1,9 @@
+# What `codeql test run` leaves beside each test: the crate it makes of the
+# test (Cargo.toml, Cargo.lock, lib.rs, target/), the database, and the
+# results that differ from the expected ones.
+*.testproj/
+*.actual
+Cargo.toml
+Cargo.lock
+lib.rs
+target/

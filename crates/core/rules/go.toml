@@ -1,0 +1,256 @@
+# -------------------------------------------------------------------- Go
+
+[[rule]]
+id = "go-net-http"
+import_is_evidence = false
+languages = ["go"]
+category = "http"
+library = "net/http"
+modules = ["net/http"]
+# Requests and clients built in a file with httptest are served inside the test.
+call = [
+  { names = ["Get", "Post", "PostForm", "Head", "Client.Get", "Client.Post", "Client.PostForm", "Client.Head", "DefaultClient.Get", "DefaultClient.Post"], argument = 0 },
+  { names = ["NewRequest"], argument = 1, construction = true, unless_imports = ["net/http/httptest"] },
+  { names = ["NewRequestWithContext"], argument = 2, construction = true, unless_imports = ["net/http/httptest"] },
+  { names = ["Client.Do", "DefaultClient.Do", "Transport.RoundTrip", "DefaultTransport.RoundTrip"] },
+  { names = ["Client"], construction = true, unless_imports = ["net/http/httptest"] },
+]
+
+[[rule]]
+id = "go-http-clients"
+languages = ["go"]
+category = "http"
+library = "HTTP client"
+modules = ["github.com/go-resty/resty/v2", "resty.dev/v3", "github.com/valyala/fasthttp", "github.com/hashicorp/go-retryablehttp", "github.com/parnurzeal/gorequest", "github.com/imroc/req/v3", "github.com/hasura/go-graphql-client", "github.com/machinebox/graphql"]
+call = [
+  { names = ["Get", "Post", "Head", "NewClient", "Client.Get", "Client.Post"], argument = 0 },
+  { names = ["NewRequest"], argument = 1, construction = true },
+  { names = ["New", "Do", "Client.Do", "Client", "HostClient", "C"] },
+]
+
+[[rule]]
+id = "go-database-sql"
+languages = ["go"]
+category = "database"
+library = "database/sql"
+modules = ["database/sql", "github.com/jmoiron/sqlx"]
+call = [
+  { names = ["Open", "Connect", "MustConnect", "MustOpen", "ConnectContext"], argument = 1 },
+]
+
+[[rule]]
+id = "go-postgresql"
+languages = ["go"]
+category = "database"
+library = "pgx"
+modules = ["github.com/jackc/pgx*", "github.com/jackc/pgconn", "github.com/go-pg/pg*"]
+call = [
+  { names = ["Connect", "New", "NewWithConfig", "ParseConfig"], argument = 1 },
+  { names = ["ParseURL"], argument = 0 },
+]
+
+[[rule]]
+id = "go-sql-drivers"
+languages = ["go"]
+category = "database"
+library = "SQL driver"
+modules = ["github.com/lib/pq", "github.com/go-sql-driver/mysql", "github.com/denisenkom/go-mssqldb", "github.com/microsoft/go-mssqldb", "github.com/sijms/go-ora/v2", "github.com/godror/godror", "github.com/snowflakedb/gosnowflake", "github.com/ClickHouse/clickhouse-go/v2"]
+call = [
+  { names = ["Open", "ParseDSN", "NewConnector", "ParseURL"], argument = 0, keyword = ["Addr"] },
+]
+
+[[rule]]
+id = "go-gorm"
+languages = ["go"]
+category = "database"
+library = "GORM"
+modules = ["gorm.io/gorm", "gorm.io/driver/postgres", "gorm.io/driver/mysql", "gorm.io/driver/sqlserver", "github.com/jinzhu/gorm", "xorm.io/xorm", "entgo.io/ent/dialect/sql"]
+call = [
+  { names = ["Open", "NewEngine"], argument = 0, keyword = ["DSN"] },
+]
+
+[[rule]]
+id = "go-mongodb"
+languages = ["go"]
+category = "database"
+library = "MongoDB driver"
+modules = ["go.mongodb.org/mongo-driver/mongo", "go.mongodb.org/mongo-driver/mongo/options", "go.mongodb.org/mongo-driver/v2/mongo", "go.mongodb.org/mongo-driver/v2/mongo/options", "gopkg.in/mgo.v2"]
+call = [
+  { names = ["Client().ApplyURI", "Dial"], argument = 0 },
+  { names = ["Connect", "NewClient"] },
+]
+
+[[rule]]
+id = "go-redis"
+languages = ["go"]
+category = "database"
+library = "Redis client"
+modules = ["github.com/redis/go-redis/v9", "github.com/go-redis/redis", "github.com/go-redis/redis/v7", "github.com/go-redis/redis/v8", "github.com/gomodule/redigo/redis", "github.com/redis/rueidis"]
+call = [
+  { names = ["NewClient", "NewClusterClient", "NewFailoverClient", "NewUniversalClient", "Options", "ClusterOptions", "ClientOption"], keyword = ["Addr", "Addrs", "InitAddress"] },
+  { names = ["ParseURL", "DialURL"], argument = 0 },
+  { names = ["Dial"], argument = 1 },
+]
+
+[[rule]]
+id = "go-search-and-wide-column"
+languages = ["go"]
+category = "database"
+library = "Elasticsearch, Cassandra or other store"
+modules = ["github.com/elastic/go-elasticsearch*", "github.com/olivere/elastic*", "github.com/gocql/gocql", "github.com/neo4j/neo4j-go-driver*", "github.com/bradfitz/gomemcache/memcache", "go.etcd.io/etcd/client/v3", "github.com/hashicorp/consul/api", "github.com/influxdata/influxdb-client-go/v2"]
+call = [
+  { names = ["NewCluster", "New", "NewClient", "NewDriver", "NewDriverWithContext", "NewDefaultClient", "Config", "SetURL"], argument = 0, keyword = ["Addresses", "Endpoints", "Address"] },
+]
+
+[[rule]]
+id = "go-amqp"
+languages = ["go"]
+category = "queue"
+library = "AMQP client"
+modules = ["github.com/streadway/amqp", "github.com/rabbitmq/amqp091-go", "github.com/Azure/go-amqp"]
+call = [
+  { names = ["Dial", "DialTLS", "DialConfig"], argument = 0 },
+  { names = ["Dial"], argument = 1 },
+]
+
+[[rule]]
+id = "go-kafka"
+languages = ["go"]
+category = "queue"
+library = "Kafka client"
+modules = ["github.com/segmentio/kafka-go", "github.com/IBM/sarama", "github.com/Shopify/sarama", "github.com/confluentinc/confluent-kafka-go/kafka", "github.com/confluentinc/confluent-kafka-go/v2/kafka", "github.com/twmb/franz-go/pkg/kgo"]
+call = [
+  { names = ["Dial", "DialContext", "DialLeader"], argument = 1 },
+  { names = ["NewSyncProducer", "NewAsyncProducer", "NewConsumer", "NewConsumerGroup", "NewClient", "SeedBrokers", "TCP"], argument = 0 },
+  { names = ["Writer", "ReaderConfig", "WriterConfig", "NewReader", "NewWriter", "NewProducer"], keyword = ["Addr", "Brokers"] },
+]
+
+[[rule]]
+id = "go-queues"
+languages = ["go"]
+category = "queue"
+library = "NATS, MQTT or NSQ"
+modules = ["github.com/nats-io/nats.go", "github.com/eclipse/paho.mqtt.golang", "github.com/nsqio/go-nsq", "github.com/hibiken/asynq", "github.com/pebbe/zmq4", "github.com/apache/pulsar-client-go/pulsar"]
+call = [
+  { names = ["Connect", "NewClientOptions().AddBroker", "NewProducer", "RedisClientOpt", "NewClient", "ClientOptions"], argument = 0, keyword = ["Addr", "URL"] },
+]
+
+[[rule]]
+id = "go-grpc"
+languages = ["go"]
+category = "rpc"
+library = "gRPC"
+modules = ["google.golang.org/grpc"]
+call = [
+  { names = ["Dial", "NewClient"], argument = 0 },
+  { names = ["DialContext"], argument = 1 },
+]
+
+[[rule]]
+id = "go-rpc"
+languages = ["go"]
+category = "rpc"
+library = "net/rpc, Thrift or Connect"
+modules = ["net/rpc", "net/rpc/jsonrpc", "github.com/apache/thrift/lib/go/thrift", "connectrpc.com/connect", "github.com/twitchtv/twirp"]
+call = [
+  { names = ["Dial", "DialHTTP", "DialHTTPPath"], argument = 1 },
+  { names = ["NewTSocket", "NewTHttpClient", "NewClient"], argument = 0 },
+]
+
+[[rule]]
+id = "go-net"
+import_is_evidence = false
+languages = ["go"]
+category = "socket"
+library = "net"
+modules = ["net", "crypto/tls"]
+call = [
+  { names = ["Dial", "DialTimeout", "Dialer.Dial", "ResolveTCPAddr", "ResolveUDPAddr", "ResolveIPAddr"], argument = 1 },
+  { names = ["Dialer.DialContext"], argument = 2 },
+  { names = ["LookupHost", "LookupIP", "LookupAddr", "LookupCNAME"], argument = 0 },
+  { names = ["DialTCP", "DialUDP", "DialIP", "DialUnix"] },
+]
+
+[[rule]]
+id = "go-websocket"
+languages = ["go"]
+category = "socket"
+library = "WebSocket client"
+modules = ["github.com/gorilla/websocket", "nhooyr.io/websocket", "github.com/coder/websocket", "golang.org/x/net/websocket"]
+call = [
+  { names = ["DefaultDialer.Dial", "Dialer.Dial"], argument = 0 },
+  { names = ["DefaultDialer.DialContext", "Dialer.DialContext", "Dial"], argument = 1 },
+  { names = ["Dial"], argument = 0 },
+]
+
+[[rule]]
+id = "go-ssh-ftp"
+languages = ["go"]
+category = "file_transfer"
+library = "SSH, SFTP or FTP client"
+modules = ["golang.org/x/crypto/ssh", "github.com/pkg/sftp", "github.com/jlaffaye/ftp", "github.com/secsy/goftp", "github.com/bramvdbogaerde/go-scp", "github.com/hirochachacha/go-smb2", "github.com/go-git/go-git/v5"]
+call = [
+  { names = ["Dial"], argument = 1 },
+  { names = ["Dial", "DialTimeout", "DialConfig", "NewClient"], argument = 0 },
+  { names = ["PlainClone", "Clone", "CloneOptions"], keyword = ["URL"] },
+]
+
+[[rule]]
+id = "go-os-exec"
+languages = ["go"]
+category = "process"
+library = "os/exec"
+modules = ["os/exec"]
+call = [
+  { names = ["Command", "LookPath"], argument = 0 },
+  { names = ["CommandContext"], argument = 1 },
+]
+
+[[rule]]
+id = "go-os-process"
+import_is_evidence = false
+languages = ["go"]
+category = "process"
+library = "os"
+modules = ["os", "syscall", "golang.org/x/sys/unix"]
+call = [
+  { names = ["StartProcess", "Exec", "ForkExec"], argument = 0 },
+]
+
+[[rule]]
+id = "go-smtp"
+languages = ["go"]
+category = "mail"
+library = "net/smtp"
+modules = ["net/smtp", "gopkg.in/gomail.v2", "gopkg.in/mail.v2", "github.com/wneessen/go-mail", "github.com/jordan-wright/email", "github.com/emersion/go-smtp", "github.com/emersion/go-imap/client"]
+call = [
+  { names = ["SendMail", "Dial", "NewDialer", "NewClient", "DialTLS", "PlainAuth"], argument = 0 },
+]
+
+[[rule]]
+id = "go-aws"
+languages = ["go"]
+category = "cloud"
+library = "AWS SDK"
+modules = ["github.com/aws/aws-sdk-go*", "github.com/aws/smithy-go*"]
+
+[[rule]]
+id = "go-google-cloud"
+languages = ["go"]
+category = "cloud"
+library = "Google Cloud SDK"
+modules = ["cloud.google.com/go*", "google.golang.org/api*", "firebase.google.com/go*", "golang.org/x/oauth2*"]
+
+[[rule]]
+id = "go-azure"
+languages = ["go"]
+category = "cloud"
+library = "Azure SDK"
+modules = ["github.com/Azure/azure-sdk-for-go*", "github.com/Azure/azure-storage-blob-go*", "github.com/Azure/go-autorest*"]
+
+[[rule]]
+id = "go-saas"
+languages = ["go"]
+category = "cloud"
+library = "hosted service SDK"
+modules = ["github.com/sashabaranov/go-openai", "github.com/openai/openai-go*", "github.com/anthropics/anthropic-sdk-go*", "github.com/stripe/stripe-go*", "github.com/twilio/twilio-go*", "github.com/slack-go/slack*", "github.com/getsentry/sentry-go*", "github.com/google/go-github*", "k8s.io/client-go*", "github.com/docker/docker/client", "github.com/hashicorp/vault/api", "github.com/minio/minio-go*", "github.com/DataDog/datadog-go*"]

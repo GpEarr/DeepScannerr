@@ -1,0 +1,8 @@
+# The configuration of gitleaks for the search of secrets in the commits a
+# push adds (docs/spec-verification.md, S5.1): the rules of gitleaks
+# itself. The fake secrets of the fixtures are not allowed here but in
+# verify/accepted.toml, with their reason (S5.3).
+title = "DeepScannerr"
+
+[extend]
+useDefault = true

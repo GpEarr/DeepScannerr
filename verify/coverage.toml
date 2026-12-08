@@ -1,0 +1,29 @@
+# The line coverage of each crate of the workspace, in percent with two
+# decimals (docs/spec-verification.md, S10.3, S10.4). At the full level
+# `cargo xtask verify` measures it with cargo llvm-cov and fails when a
+# crate is more than one point below its value here; when it is above, the
+# verification prints the line to commit here. It never writes this file.
+#
+# Counted: the lines of every .rs file under src/ of each member of the
+# workspace (crates/core, crates/cli, xtask), the unit tests inside them
+# included. Not counted (the default filter of cargo-llvm-cov): files under
+# a tests/, examples/ or benches/ directory, files named tests.rs or
+# *_tests.rs, the target directory, and the crates of the registry. xtask
+# counts like the others. A value is covered lines * 100 / lines, rounded
+# to two decimals. `measured_with` is the cargo-llvm-cov of the values.
+#
+# Measured on 2026-12-08 with cargo-llvm-cov 0.9.4 and Rust
+# 1.100.1 (20ddd0171 2026-11-25), on a Linux arm64 sandbox with 18
+# cores and 31 GB, without Go and the JDK. Their precise-level tests
+# skipped, so a machine with every toolchain gets higher values and the
+# verification proposes them. Two runs on the same files gave the same
+# values for deepscannerr-cli and deepscannerr-core; xtask gave 76.55 and
+# 76.69, and the lower is kept. A variation that small stays well inside
+# the one-point tolerance.
+
+measured_with = "0.9.4"
+
+[lines]
+deepscannerr-cli = 48.27 # 2026-12-08
+deepscannerr-core = 85.12 # 2026-12-08
+xtask = 76.55 # 2026-12-08

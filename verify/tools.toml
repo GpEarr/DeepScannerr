@@ -1,0 +1,71 @@
+# The tools `cargo xtask verify` needs, by level, at the version expected
+# (docs/spec-verification.md, S1.4). The verification never installs
+# anything: a tool missing, or at another version, stops it with the
+# command below. `cargo xtask verify --doctor` lists what is there.
+#
+# A tool without `version` is only checked to be there.
+#
+# `use` declares what the licence of a tool allows: CodeQL runs only with
+# `use = "open-source"` and a licence approved by OSI in Cargo.toml (S6.5).
+# `packs` are the CodeQL query packs that must be on disk: the verification
+# never downloads them.
+#
+# `rustlib = true`: the program is one of the LLVM tools of the Rust toolchain, looked for in <sysroot>/lib/rustlib/<host>/bin and not in PATH.
+
+[tools.rustfmt]
+command = ["cargo", "fmt", "--version"]
+install = "rustup component add rustfmt"
+levels = ["quick", "full"]
+
+[tools.clippy]
+command = ["cargo", "clippy", "--version"]
+install = "rustup component add clippy"
+levels = ["quick", "full"]
+
+[tools.cargo-deny]
+version = "0.22.3"
+command = ["cargo-deny", "--version"]
+install = "cargo install --locked cargo-deny@0.22.3"
+levels = ["quick", "full"]
+
+[tools.gitleaks]
+version = "8.30.1"
+command = ["gitleaks", "version"]
+install = "brew install gitleaks (macOS), or the release 8.30.1 of https://github.com/gitleaks/gitleaks/releases"
+levels = ["quick", "full"]
+
+[tools.codeql]
+version = "2.27.6"
+command = ["codeql", "version", "--format=terse"]
+install = "the release 2.27.6 of https://github.com/github/codeql-cli-binaries/releases in PATH, then: codeql pack download codeql/rust-queries@0.1.48 codeql/python-queries@1.9.2 codeql/javascript-queries@2.5.2 codeql/java-queries@1.12.2 codeql/csharp-queries@1.11.2 && codeql pack install verify/codeql/rust"
+levels = ["full"]
+use = "open-source"
+packs = ["codeql/rust-queries@0.1.48", "codeql/python-queries@1.9.2", "codeql/javascript-queries@2.5.2", "codeql/java-queries@1.12.2", "codeql/csharp-queries@1.11.2"]
+
+# The Rust toolchain whose standard library the Rust extractor of CodeQL
+# 2.27.6 reads. When it is not there, the extractor installs it with rustup;
+# the verification gives it no network (S1.12), so the Rust database would
+# be made without the standard library and the analysis would find nothing.
+# Change it with the version of CodeQL: the tests of S6.3 and S6.7 fail when
+# it is wrong.
+[tools.codeql-rust]
+version = "1.99.0"
+command = ["rustc", "+1.99.0", "--version"]
+install = "rustup toolchain install 1.99.0 --profile minimal --component rust-src"
+levels = ["full"]
+
+# Line coverage at the full level (S10.3): the tests of S3 run under it.
+[tools.cargo-llvm-cov]
+version = "0.9.4"
+command = ["cargo-llvm-cov", "llvm-cov", "--version"]
+install = "cargo install --locked cargo-llvm-cov@0.9.4"
+levels = ["full"]
+
+# The LLVM tools of the Rust toolchain, which cargo-llvm-cov reads the
+# measure with. The verification gives them to it: without them it would
+# install them with rustup, over the network (S1.5, S1.12).
+[tools.llvm-tools]
+command = ["llvm-profdata", "--version"]
+install = "rustup component add llvm-tools-preview"
+levels = ["full"]
+rustlib = true

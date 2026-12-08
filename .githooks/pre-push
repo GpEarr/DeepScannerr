@@ -1,0 +1,6 @@
+#!/bin/sh
+# Verifies each commit git is pushing before it leaves this machine
+# (docs/spec-verification.md, S2). Installed with `cargo xtask
+# install-hooks`. `git push --no-verify` skips it, but the CI on GitHub
+# runs the same verification.
+exec cargo xtask verify --pre-push "$@"

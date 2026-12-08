@@ -1,0 +1,129 @@
+# ------------------------------------------------------------------ Bash
+#
+# A shell rule names commands. A name of two words, such as "git clone",
+# matches the command followed by that first argument. `options` lists the
+# options of the command that take a value, so that the value is not taken
+# for the destination.
+
+[[rule]]
+id = "shell-http"
+languages = ["bash"]
+category = "http"
+library = "curl, wget or HTTPie"
+call = [
+  { names = ["curl"], keyword = ["url"], find = "url", options = ["X", "request", "H", "header", "d", "data", "data-raw", "data-binary", "data-urlencode", "json", "F", "form", "o", "output", "u", "user", "A", "user-agent", "e", "referer", "b", "cookie", "c", "cookie-jar", "T", "upload-file", "m", "max-time", "connect-timeout", "retry", "retry-delay", "w", "write-out", "x", "proxy", "cacert", "cert", "key", "E", "K", "config", "resolve", "oauth2-bearer", "D", "dump-header", "interface", "limit-rate", "max-redirs", "proxy-user", "U", "y", "Y", "z", "C", "r", "range", "t"] },
+  { names = ["wget", "wget2"], find = "url", options = ["O", "output-document", "o", "output-file", "P", "directory-prefix", "t", "tries", "T", "timeout", "U", "user-agent", "header", "post-data", "post-file", "user", "password", "http-user", "http-password", "i", "input-file", "a", "append-output", "e", "execute", "w", "wait", "Q", "quota", "l", "level", "A", "accept", "R", "reject", "D", "domains", "ca-certificate", "certificate", "private-key", "limit-rate", "method", "body-data", "body-file", "referer", "load-cookies", "save-cookies"] },
+  { names = ["http", "https", "httpie", "xh", "aria2c", "fetch", "lynx", "links", "ab", "hey", "wrk", "siege", "k6 run"], find = "url" },
+]
+
+[[rule]]
+id = "shell-package-download"
+languages = ["bash"]
+category = "http"
+library = "package manager"
+call = [
+  { names = ["pip install", "pip3 install", "pip download", "pipx install", "uv add", "uv sync", "poetry install", "poetry add", "conda install", "npm install", "npm i", "npm ci", "npm publish", "npx", "yarn install", "yarn add", "pnpm install", "pnpm add", "apt-get install", "apt-get update", "apt install", "apt update", "yum install", "dnf install", "apk add", "apk update", "zypper install", "brew install", "gem install", "bundle install", "go get", "go install", "go mod download", "cargo install", "cargo fetch", "cargo publish", "dotnet restore", "dotnet add", "nuget restore", "nuget install", "mvn deploy", "composer install", "composer require", "snap install", "choco install", "add-apt-repository", "apt-key adv", "dpkg-reconfigure"] },
+]
+
+[[rule]]
+id = "shell-postgresql"
+languages = ["bash"]
+category = "database"
+library = "PostgreSQL client"
+call = [
+  { names = ["psql", "pg_dump", "pg_dumpall", "pg_restore", "pg_isready", "createdb", "dropdb", "pgbench", "pg_basebackup", "vacuumdb"], keyword = ["dbname", "d", "host", "h"], find = "url", options = ["U", "username", "p", "port", "c", "command", "f", "file", "o", "output", "F", "format", "t", "table", "n", "schema", "v", "set", "variable", "L", "log-file", "j", "jobs", "T", "exclude-table", "N", "exclude-schema", "E", "encoding", "P", "pset", "R", "S", "W"] },
+]
+
+[[rule]]
+id = "shell-mysql"
+languages = ["bash"]
+category = "database"
+library = "MySQL client"
+call = [
+  { names = ["mysql", "mysqldump", "mysqladmin", "mysqlimport", "mysqlcheck", "mariadb", "mariadb-dump", "mysqlsh", "mysqlpump"], keyword = ["host", "h", "socket", "S"] },
+]
+
+[[rule]]
+id = "shell-database-clients"
+languages = ["bash"]
+category = "database"
+library = "database client"
+call = [
+  { names = ["sqlcmd", "bcp", "osql", "isql", "tsql"], keyword = ["S", "server"] },
+  { names = ["sqlplus", "sqlldr", "expdp", "impdp", "exp", "imp", "rman", "tnsping", "sql"], find = "host", options = ["L", "S", "M", "R", "C"] },
+  { names = ["mongo", "mongosh", "mongodump", "mongorestore", "mongoexport", "mongoimport", "mongostat"], keyword = ["uri", "host", "h"], find = "url", options = ["u", "username", "p", "password", "port", "d", "db", "c", "collection", "o", "out", "eval", "authenticationDatabase", "q", "query", "f", "fields", "type", "file", "archive", "gzip"] },
+  { names = ["redis-cli", "redis-benchmark", "valkey-cli"], keyword = ["u", "h", "s"] },
+  { names = ["cqlsh", "clickhouse-client", "influx", "db2", "isql-fb", "snowsql", "bq", "duckdb", "etcdctl", "consul", "vault", "ldapsearch", "ldapmodify", "ldapadd"], keyword = ["host", "h", "H", "endpoints", "address", "accountname", "a"], find = "host", options = ["u", "username", "p", "password", "port", "k", "keyspace", "e", "execute", "f", "file", "D", "w", "b", "s", "d", "database", "query", "format", "user"] },
+  { names = ["sqlite3"], in_process = true },
+]
+
+[[rule]]
+id = "shell-queues"
+languages = ["bash"]
+category = "queue"
+library = "message broker tool"
+call = [
+  { names = ["kafka-console-producer", "kafka-console-producer.sh", "kafka-console-consumer", "kafka-console-consumer.sh", "kafka-topics", "kafka-topics.sh", "kafka-consumer-groups", "kafka-consumer-groups.sh", "kafka-configs.sh", "kafka-acls.sh", "kcat", "kafkacat", "rpk"], keyword = ["bootstrap-server", "broker-list", "b", "brokers", "zookeeper"] },
+  { names = ["rabbitmqadmin", "rabbitmqctl", "amqp-publish", "amqp-consume", "amqp-get", "mosquitto_pub", "mosquitto_sub", "nats", "nats-pub", "nats-sub", "pulsar-admin", "pulsar-client", "aws sqs", "aws sns", "az servicebus"], keyword = ["url", "u", "H", "host", "h", "s", "server", "n", "node", "service-url", "admin-url", "queue-url", "topic-arn"] },
+]
+
+[[rule]]
+id = "shell-rpc"
+languages = ["bash"]
+category = "rpc"
+library = "RPC tool"
+call = [
+  { names = ["grpcurl", "grpc_cli", "ghz", "evans", "buf curl", "rpcclient", "wsdl2java", "wsimport", "snmpget", "snmpwalk", "snmpset"], keyword = ["host", "authority"], find = "host", options = ["d", "H", "proto", "import-path", "cacert", "cert", "key", "max-time", "connect-timeout", "protoset", "c", "v", "u", "n", "call", "rps", "O", "format", "U", "W"] },
+]
+
+[[rule]]
+id = "shell-sockets"
+languages = ["bash"]
+category = "socket"
+library = "network tool"
+call = [
+  { names = ["nc", "ncat", "netcat", "telnet", "nmap", "ping", "ping6", "traceroute", "tracepath", "mtr", "dig", "nslookup", "host", "whois", "nping", "hping3", "arping", "fping", "masscan"], find = "host", options = ["p", "s", "w", "i", "x", "X", "q", "e", "c", "I", "W", "t", "m", "M", "S", "l", "T", "source-port", "g", "G", "O", "P", "oN", "oX", "oG", "oA", "iL", "D", "f", "n", "Q"] },
+  { names = ["socat", "websocat", "wscat", "stunnel", "iperf", "iperf3"], keyword = ["c", "connect", "client"], find = "url" },
+  { names = ["openssl s_client"], keyword = ["connect"] },
+]
+
+[[rule]]
+id = "shell-remote"
+languages = ["bash"]
+category = "file_transfer"
+library = "SSH, SCP, rsync or FTP"
+call = [
+  { names = ["ssh", "sshpass", "mosh", "autossh", "ssh-copy-id", "ssh-keyscan", "pssh", "plink"], find = "host", options = ["i", "p", "o", "l", "F", "J", "L", "R", "D", "b", "c", "e", "m", "w", "E", "S", "W", "Q", "B", "I", "O", "P", "M", "t", "T", "f", "h", "pw"] },
+  { names = ["scp", "sftp", "rsync", "pscp", "rcp", "rclone copy", "rclone sync", "rclone move", "rclone ls", "rclone lsd"], find = "remote", options = ["i", "P", "o", "l", "F", "J", "c", "S", "e", "rsh", "exclude", "include", "exclude-from", "include-from", "files-from", "bwlimit", "port", "password-file", "log-file", "chmod", "chown", "partial-dir", "link-dest", "compare-dest", "backup-dir", "suffix", "B", "b", "T", "temp-dir", "timeout", "max-size", "min-size", "D", "pw"] },
+  { names = ["ftp", "lftp", "ncftp", "ncftpput", "ncftpget", "tftp", "smbclient", "mount.cifs", "mount.nfs", "showmount", "curlftpfs", "sshfs"], find = "host", options = ["u", "p", "P", "e", "c", "U", "W", "A", "o", "m", "f", "n", "t", "d", "D", "I", "l", "s", "w"] },
+  { names = ["git clone", "git fetch", "git pull", "git push", "git ls-remote", "git submodule", "svn checkout", "svn co", "svn update", "svn commit", "hg clone", "hg pull", "hg push", "git remote"], find = "url", options = ["b", "branch", "depth", "o", "origin", "c", "config", "C", "j", "jobs", "u", "upstream", "reference", "shallow-since", "filter", "username", "password", "r", "revision", "m", "message"] },
+  { names = ["mount"], keyword = ["t"], find = "remote", options = ["o", "t", "O", "L", "U"] },
+]
+
+[[rule]]
+id = "shell-containers"
+languages = ["bash"]
+category = "file_transfer"
+library = "container registry"
+call = [
+  { names = ["docker pull", "docker push", "docker login", "docker run", "docker build", "podman pull", "podman push", "podman login", "podman run", "skopeo copy", "crane pull", "crane push", "helm pull", "helm push", "helm repo", "helm install", "helm upgrade", "ctr images", "nerdctl pull", "nerdctl push", "buildah pull", "buildah push", "docker-compose pull", "docker-compose up", "docker compose"] },
+]
+
+[[rule]]
+id = "shell-mail"
+languages = ["bash"]
+category = "mail"
+library = "mail tool"
+call = [
+  { names = ["mail", "mailx", "sendmail", "mutt", "msmtp", "ssmtp", "swaks", "sendEmail", "s-nail", "mpack", "fetchmail"], keyword = ["server", "s", "S", "host", "smtp"], find = "host", options = ["s", "a", "A", "c", "b", "r", "f", "F", "t", "to", "from", "header", "body", "attach", "S", "u", "m", "o", "xu", "xp", "e", "i", "q", "port", "auth", "au", "ap", "data", "tls"] },
+]
+
+[[rule]]
+id = "shell-cloud"
+languages = ["bash"]
+category = "cloud"
+library = "cloud command line"
+call = [
+  { names = ["aws", "awslocal", "eksctl", "sam", "cdk"], keyword = ["endpoint-url", "region"], argument = 0 },
+  { names = ["az", "azcopy", "func", "gcloud", "gsutil", "bq", "firebase", "oci", "doctl", "ibmcloud", "aliyun", "heroku", "flyctl", "fly", "vercel", "netlify", "wrangler", "terraform", "tofu", "pulumi", "ansible", "ansible-playbook", "kubectl", "oc", "helm", "k9s", "argocd", "istioctl", "gh", "glab", "s3cmd", "s5cmd", "mc", "sentry-cli", "datadog-ci", "snyk", "sonar-scanner", "twine upload", "jfrog", "jf"], keyword = ["server", "s", "context", "kubeconfig", "host", "url", "H", "repository-url", "account-name", "project"], argument = 0 },
+]

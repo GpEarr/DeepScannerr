@@ -1,0 +1,316 @@
+# ------------------------------------------------------------------ Java
+
+[[rule]]
+id = "java-net-url"
+languages = ["java"]
+category = "http"
+library = "java.net"
+modules = ["java.net"]
+values = ["URI", "URL"]
+call = [
+  { names = ["URL", "URI", "URI.create"], argument = 0, construction = true },
+  { names = ["URL.openConnection", "URL.openStream", "URL.getContent", "HttpURLConnection.connect", "URLConnection.connect", "HttpURLConnection.getInputStream"] },
+]
+
+[[rule]]
+id = "java-http-client"
+languages = ["java"]
+category = "http"
+library = "java.net.http"
+modules = ["java.net.http"]
+call = [
+  { names = ["HttpRequest.newBuilder"], argument = 0 },
+  { names = ["HttpClient.send", "HttpClient.sendAsync", "HttpClient.newHttpClient", "HttpClient.newBuilder"] },
+]
+
+[[rule]]
+id = "java-apache-httpclient"
+languages = ["java"]
+category = "http"
+library = "Apache HttpClient"
+modules = ["org.apache.http.client.methods", "org.apache.hc.client5.http.classic.methods", "org.apache.commons.httpclient.methods", "org.apache.http.impl.client", "org.apache.hc.client5.http.impl.classic", "org.apache.http.client.fluent", "org.apache.hc.client5.http.fluent"]
+call = [
+  { names = ["HttpGet", "HttpPost", "HttpPut", "HttpDelete", "HttpPatch", "HttpHead", "HttpOptions", "GetMethod", "PostMethod", "PutMethod", "DeleteMethod", "Request.Get", "Request.Post", "Request.Put", "Request.Delete", "Request.get", "Request.post", "Request.put", "Request.delete"], argument = 0 },
+  { names = ["HttpClients.createDefault", "HttpClients.custom", "HttpClientBuilder.create", "CloseableHttpClient.execute", "DefaultHttpClient"] },
+]
+
+[[rule]]
+id = "java-okhttp-retrofit"
+languages = ["java"]
+category = "http"
+library = "OkHttp or Retrofit"
+modules = ["okhttp3", "com.squareup.okhttp", "retrofit2", "feign"]
+call = [
+  { names = ["Request.Builder.url", "Retrofit.Builder.baseUrl", "HttpUrl.parse", "HttpUrl.get"], argument = 0 },
+  { names = ["Feign.Builder.target"], argument = 1 },
+  { names = ["OkHttpClient", "OkHttpClient.newCall", "Request.Builder", "Retrofit.Builder", "Feign.builder"] },
+]
+
+[[rule]]
+id = "java-spring-web-client"
+languages = ["java"]
+category = "http"
+library = "Spring RestTemplate, RestClient or WebClient"
+modules = ["org.springframework.web.client", "org.springframework.web.reactive.function.client", "org.springframework.boot.web.client"]
+call = [
+  { names = ["RestTemplate.getForObject", "RestTemplate.getForEntity", "RestTemplate.postForObject", "RestTemplate.postForEntity", "RestTemplate.postForLocation", "RestTemplate.put", "RestTemplate.delete", "RestTemplate.exchange", "RestTemplate.execute", "RestTemplate.patchForObject", "WebClient.create", "RestClient.create", "RestTemplateBuilder.rootUri"], argument = 0 },
+  { names = ["RestTemplate", "WebClient.builder", "RestClient.builder", "RestTemplateBuilder"] },
+]
+
+[[rule]]
+id = "java-jax-rs-client"
+languages = ["java"]
+category = "http"
+library = "JAX-RS client or other HTTP client"
+modules = ["javax.ws.rs.client", "jakarta.ws.rs.client", "kong.unirest", "com.mashape.unirest.http", "io.restassured", "org.asynchttpclient", "org.jsoup"]
+call = [
+  { names = ["Client.target", "Unirest.get", "Unirest.post", "Unirest.put", "Unirest.delete", "RestAssured.get", "RestAssured.post", "Jsoup.connect", "AsyncHttpClient.prepareGet", "AsyncHttpClient.preparePost"], argument = 0 },
+  { names = ["ClientBuilder.newClient", "ClientBuilder.newBuilder"] },
+]
+
+[[rule]]
+id = "java-jdbc"
+languages = ["java"]
+category = "database"
+library = "JDBC"
+modules = ["java.sql", "javax.sql"]
+call = [
+  { names = ["DriverManager.getConnection"], argument = 0 },
+  { names = ["DataSource.getConnection", "DriverManager.registerDriver"] },
+]
+
+[[rule]]
+id = "java-connection-pools"
+languages = ["java"]
+category = "database"
+library = "JDBC connection pool"
+modules = ["com.zaxxer.hikari", "org.apache.commons.dbcp2", "org.apache.commons.dbcp", "com.mchange.v2.c3p0", "org.apache.tomcat.jdbc.pool", "org.springframework.jdbc.datasource", "org.springframework.boot.jdbc", "oracle.jdbc.pool", "com.microsoft.sqlserver.jdbc", "org.postgresql.ds", "com.mysql.cj.jdbc"]
+call = [
+  { names = ["HikariConfig.setJdbcUrl", "HikariDataSource.setJdbcUrl", "BasicDataSource.setUrl", "ComboPooledDataSource.setJdbcUrl", "DataSource.setUrl", "DriverManagerDataSource.setUrl", "DriverManagerDataSource", "SingleConnectionDataSource", "DataSourceBuilder.url", "OracleDataSource.setURL", "SQLServerDataSource.setURL", "SQLServerDataSource.setServerName", "PGSimpleDataSource.setUrl", "PGSimpleDataSource.setServerNames", "MysqlDataSource.setUrl", "MysqlDataSource.setServerName"], argument = 0 },
+  { names = ["HikariDataSource", "HikariConfig", "BasicDataSource", "ComboPooledDataSource", "DataSourceBuilder.create"] },
+]
+
+[[rule]]
+id = "java-jpa-hibernate"
+languages = ["java"]
+category = "database"
+library = "JPA, Hibernate or MyBatis"
+modules = ["javax.persistence", "jakarta.persistence", "org.hibernate.cfg", "org.hibernate", "org.apache.ibatis.session", "org.jooq.impl", "org.jdbi.v3.core"]
+call = [
+  { names = ["Persistence.createEntityManagerFactory", "DSL.using", "Jdbi.create"], argument = 0 },
+  { names = ["Configuration.buildSessionFactory", "Configuration.configure", "SqlSessionFactoryBuilder.build"] },
+]
+
+[[rule]]
+id = "java-mongodb"
+languages = ["java"]
+category = "database"
+library = "MongoDB driver"
+modules = ["com.mongodb.client", "com.mongodb", "com.mongodb.reactivestreams.client"]
+call = [
+  { names = ["MongoClients.create", "MongoClient", "MongoClientURI", "ConnectionString", "ServerAddress"], argument = 0 },
+]
+
+[[rule]]
+id = "java-redis"
+languages = ["java"]
+category = "database"
+library = "Redis client"
+modules = ["redis.clients.jedis", "io.lettuce.core", "org.redisson", "org.redisson.config"]
+call = [
+  { names = ["Jedis", "JedisPool", "JedisPooled", "JedisCluster", "HostAndPort", "RedisClient.create", "RedisURI.create", "SingleServerConfig.setAddress"], argument = 0 },
+  { names = ["JedisPool"], argument = 1 },
+  { names = ["Redisson.create"] },
+]
+
+[[rule]]
+id = "java-search-and-wide-column"
+languages = ["java"]
+category = "database"
+library = "Elasticsearch, Cassandra or other store"
+modules = ["org.elasticsearch.client", "co.elastic.clients.elasticsearch", "org.apache.http", "com.datastax.driver.core", "com.datastax.oss.driver.api.core", "org.neo4j.driver", "com.couchbase.client.java", "org.apache.hadoop.hbase.client", "net.spy.memcached", "org.apache.zookeeper", "org.apache.curator.framework"]
+call = [
+  { names = ["HttpHost", "HttpHost.create", "Cluster.Builder.addContactPoint", "GraphDatabase.driver", "Cluster.connect", "ZooKeeper", "CuratorFrameworkFactory.newClient"], argument = 0 },
+  { names = ["InetSocketAddress"], argument = 0, min_arguments = 2, unless_wildcard = true },
+  { names = ["RestClient.builder", "CqlSession.builder", "Cluster.builder", "ConnectionFactory.createConnection", "MemcachedClient"] },
+]
+
+[[rule]]
+id = "java-jms-amqp"
+languages = ["java"]
+category = "queue"
+library = "JMS or AMQP client"
+modules = ["com.rabbitmq.client", "javax.jms", "jakarta.jms", "org.apache.activemq", "org.apache.activemq.artemis.jms.client", "org.springframework.jms.core", "org.springframework.amqp.rabbit.core", "org.springframework.amqp.rabbit.connection", "com.ibm.mq.jms", "com.ibm.mq", "org.apache.qpid.jms"]
+call = [
+  { names = ["ConnectionFactory.setHost", "ConnectionFactory.setUri", "ActiveMQConnectionFactory", "ActiveMQConnectionFactory.setBrokerURL", "CachingConnectionFactory", "CachingConnectionFactory.setHost", "CachingConnectionFactory.setAddresses", "JmsConnectionFactory", "MQConnectionFactory.setHostName", "MQQueueManager"], argument = 0 },
+  { names = ["ConnectionFactory", "ConnectionFactory.newConnection", "ConnectionFactory.createConnection", "ConnectionFactory.createContext", "JmsTemplate.convertAndSend", "JmsTemplate.send", "RabbitTemplate.convertAndSend", "RabbitTemplate.send", "MessageProducer.send"] },
+]
+
+[[rule]]
+id = "java-kafka"
+languages = ["java"]
+category = "queue"
+library = "Kafka client"
+modules = ["org.apache.kafka.clients.producer", "org.apache.kafka.clients.consumer", "org.apache.kafka.clients.admin", "org.apache.kafka.streams", "org.springframework.kafka.core", "org.apache.pulsar.client.api"]
+call = [
+  { names = ["PulsarClient.builder().serviceUrl"], argument = 0 },
+  { names = ["KafkaProducer", "KafkaConsumer", "AdminClient.create", "KafkaStreams", "KafkaTemplate.send", "KafkaProducer.send", "PulsarClient.builder"] },
+]
+
+[[rule]]
+id = "java-mqtt"
+languages = ["java"]
+category = "queue"
+library = "MQTT or NATS client"
+modules = ["org.eclipse.paho.client.mqttv3", "org.eclipse.paho.mqttv5.client", "io.nats.client", "com.hivemq.client.mqtt", "org.zeromq"]
+call = [
+  { names = ["MqttClient", "MqttAsyncClient", "Nats.connect", "ZMQ.Socket.connect"], argument = 0 },
+]
+
+[[rule]]
+id = "java-grpc"
+languages = ["java"]
+category = "rpc"
+library = "gRPC"
+modules = ["io.grpc", "io.grpc.netty", "io.grpc.netty.shaded.io.grpc.netty", "io.grpc.okhttp"]
+call = [
+  { names = ["ManagedChannelBuilder.forAddress", "ManagedChannelBuilder.forTarget", "NettyChannelBuilder.forAddress", "NettyChannelBuilder.forTarget", "OkHttpChannelBuilder.forAddress", "Grpc.newChannelBuilder", "Grpc.newChannelBuilderForAddress"], argument = 0 },
+]
+
+[[rule]]
+id = "java-rmi-jndi"
+languages = ["java"]
+category = "rpc"
+library = "RMI, JNDI or LDAP"
+modules = ["java.rmi", "java.rmi.registry", "javax.naming", "javax.naming.directory", "javax.naming.ldap", "javax.management.remote", "com.unboundid.ldap.sdk"]
+call = [
+  { names = ["Naming.lookup", "Naming.bind", "Naming.rebind", "LocateRegistry.getRegistry", "InitialContext.lookup", "Context.lookup", "InitialDirContext.lookup", "JMXServiceURL", "LDAPConnection"], argument = 0 },
+  { names = ["InitialContext", "InitialDirContext", "InitialLdapContext", "JMXConnectorFactory.connect"] },
+]
+
+[[rule]]
+id = "java-soap"
+languages = ["java"]
+category = "rpc"
+library = "JAX-WS, Axis or CXF"
+modules = ["javax.xml.ws", "jakarta.xml.ws", "org.apache.axis.client", "org.apache.axis2.client", "org.apache.cxf.jaxws", "org.apache.cxf.jaxrs.client", "org.springframework.ws.client.core", "javax.xml.soap", "jakarta.xml.soap", "org.apache.thrift.transport"]
+call = [
+  { names = ["Service.create", "Call.setTargetEndpointAddress", "EndpointReference", "JaxWsProxyFactoryBean.setAddress", "WebClient.create", "WebServiceTemplate.marshalSendAndReceive", "WebServiceTemplate.setDefaultUri", "TSocket", "THttpClient"], argument = 0 },
+  { names = ["SOAPConnection.call"], argument = 1 },
+  { names = ["Service", "WebServiceTemplate", "SOAPConnectionFactory.newInstance"] },
+]
+
+[[rule]]
+id = "java-socket"
+languages = ["java"]
+category = "socket"
+library = "java.net sockets"
+modules = ["java.net", "java.nio.channels", "javax.net.ssl", "javax.net"]
+values = ["InetAddress", "Inet4Address", "Inet6Address", "InetSocketAddress"]
+call = [
+  { names = ["InetSocketAddress"], argument = 0, construction = true, min_arguments = 2, unless_wildcard = true },
+  { names = ["InetAddress.getByName", "InetAddress.getAllByName"], argument = 0, construction_if_address = true, unless_wildcard = true },
+  { names = ["Socket", "SocketChannel.open", "AsynchronousSocketChannel.connect", "SocketChannel.connect", "Socket.connect", "SSLSocketFactory.createSocket", "SocketFactory.createSocket"], argument = 0 },
+  { names = ["DatagramSocket", "MulticastSocket", "DatagramChannel.open"] },
+]
+
+[[rule]]
+id = "java-websocket"
+languages = ["java"]
+category = "socket"
+library = "WebSocket client"
+modules = ["javax.websocket", "jakarta.websocket", "org.java_websocket.client", "org.springframework.web.socket.client", "org.springframework.web.socket.client.standard", "io.netty.bootstrap"]
+call = [
+  { names = ["WebSocketContainer.connectToServer"], argument = 1 },
+  { names = ["WebSocketClient", "StandardWebSocketClient.execute", "Bootstrap.connect", "WebSocket.Builder.buildAsync"], argument = 0 },
+  { names = ["ContainerProvider.getWebSocketContainer", "Bootstrap"] },
+]
+
+[[rule]]
+id = "java-ssh-ftp"
+languages = ["java"]
+category = "file_transfer"
+library = "SSH, SFTP, FTP or SMB client"
+modules = ["com.jcraft.jsch", "org.apache.commons.net.ftp", "net.schmizz.sshj", "org.apache.sshd.client", "org.apache.commons.net.telnet", "jcifs.smb", "com.hierynomus.smbj", "org.apache.commons.vfs2", "org.eclipse.jgit.api", "it.sauronsoftware.ftp4j"]
+call = [
+  { names = ["JSch.getSession"], argument = 1 },
+  { names = ["FTPClient.connect", "FTPSClient.connect", "SSHClient.connect", "TelnetClient.connect", "SmbFile", "SMBClient.connect", "FileSystemManager.resolveFile", "CloneCommand.setURI", "Git.cloneRepository().setURI"], argument = 0 },
+  { names = ["SshClient.connect"], argument = 1 },
+  { names = ["JSch", "FTPClient", "FTPSClient", "SSHClient", "SshClient.setUpDefaultClient", "Git.cloneRepository"] },
+]
+
+[[rule]]
+id = "java-process"
+import_is_evidence = false
+languages = ["java"]
+category = "process"
+library = "java.lang"
+modules = ["java.lang"]
+call = [
+  { names = ["Runtime.getRuntime().exec", "Runtime.exec", "ProcessBuilder", "ProcessBuilder.command"], argument = 0 },
+  { names = ["ProcessBuilder.start", "Runtime.load", "Runtime.loadLibrary", "System.load", "System.loadLibrary"], argument = 0 },
+]
+
+[[rule]]
+id = "java-process-wrappers"
+languages = ["java"]
+category = "process"
+library = "Apache Commons Exec"
+modules = ["org.apache.commons.exec", "org.zeroturnaround.exec"]
+call = [
+  { names = ["CommandLine.parse", "CommandLine", "ProcessExecutor.command"], argument = 0 },
+  { names = ["DefaultExecutor.execute", "ProcessExecutor"] },
+]
+
+[[rule]]
+id = "java-mail"
+languages = ["java"]
+category = "mail"
+library = "JavaMail"
+modules = ["javax.mail", "jakarta.mail", "org.springframework.mail.javamail", "org.springframework.mail", "org.apache.commons.mail", "com.sendgrid", "org.simplejavamail.mailer"]
+call = [
+  { names = ["JavaMailSenderImpl.setHost", "Email.setHostName", "SimpleEmail.setHostName", "HtmlEmail.setHostName", "Store.connect", "Transport.connect", "SendGrid"], argument = 0 },
+  { names = ["Transport.send", "Session.getInstance", "Session.getDefaultInstance", "JavaMailSender.send", "JavaMailSenderImpl.send", "JavaMailSenderImpl", "MailSender.send", "Email.send", "MailerBuilder.withSMTPServer"] },
+]
+
+[[rule]]
+id = "java-aws"
+languages = ["java"]
+category = "cloud"
+library = "AWS SDK"
+modules = ["software.amazon.awssdk.*", "com.amazonaws.*", "software.amazon.*"]
+
+[[rule]]
+id = "java-google-cloud"
+languages = ["java"]
+category = "cloud"
+library = "Google Cloud SDK"
+modules = ["com.google.cloud.*", "com.google.api.*", "com.google.firebase.*", "com.google.auth.*"]
+
+[[rule]]
+id = "java-azure"
+languages = ["java"]
+category = "cloud"
+library = "Azure SDK"
+modules = ["com.azure.*", "com.microsoft.azure.*", "com.microsoft.graph.*", "com.microsoft.aad.*"]
+
+[[rule]]
+id = "java-saas"
+languages = ["java"]
+category = "cloud"
+library = "hosted service SDK"
+modules = ["com.stripe.*", "com.twilio.*", "com.slack.api.*", "io.sentry.*", "com.openai.*", "com.anthropic.*", "io.kubernetes.client.*", "io.fabric8.kubernetes.*", "com.github.dockerjava.*", "io.minio.*", "com.datadoghq.*", "com.okta.*", "com.auth0.*", "com.salesforce.*"]
+
+# ------------------------------------------------------------------ Mockito
+
+# A call written among the arguments of a stubbing or a verification is never
+# run: `when(client.get(uri))`, `verify(client).get(uri)`.
+[[stub]]
+id = "java-mockito"
+languages = ["java"]
+modules = ["org.mockito"]
+names = [
+  "when", "given", "lenient().when", "verify()", "then().should()",
+  "doReturn().when()", "doThrow().when()", "doNothing().when()", "doAnswer().when()", "doCallRealMethod().when()",
+  "willReturn().given()", "willThrow().given()", "willDoNothing().given()", "willAnswer().given()", "willCallRealMethod().given()",
+]

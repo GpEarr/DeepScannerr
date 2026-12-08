@@ -1,0 +1,12 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LEDGER.
+       DATA DIVISION.
+       LINKAGE SECTION.
+           COPY EMPREC.
+       PROCEDURE DIVISION USING EMP-RECORD.
+       POST-ENTRY.
+           EXEC SQL
+               INSERT INTO LEDGER (EMP_ID, AMOUNT)
+               VALUES (:EMP-ID, :EMP-SALARY)
+           END-EXEC
+           GOBACK.

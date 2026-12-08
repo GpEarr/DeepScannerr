@@ -1,0 +1,158 @@
+# ------------------------------------------------------------ PowerShell
+#
+# Command, parameter and type names are compared without regard to case.
+# `New-Object T` and `[T]::new()` are both the call `t`; `[T]::Member()` is
+# `t.member`.
+
+[[rule]]
+id = "powershell-web"
+languages = ["powershell"]
+category = "http"
+library = "PowerShell web cmdlets"
+call = [
+  { names = ["invoke-webrequest", "invoke-restmethod", "iwr", "irm", "curl", "wget"], keyword = ["uri"], argument = 0 },
+  { names = ["start-bitstransfer"], keyword = ["source"], argument = 0 },
+  { names = ["new-webserviceproxy"], keyword = ["uri"], argument = 0 },
+  { names = ["curl.exe", "wget.exe"], find = "url", options = ["X", "H", "d", "o", "u", "A", "F", "T", "m", "x", "O", "P"] },
+]
+
+[[rule]]
+id = "powershell-dotnet-http"
+languages = ["powershell"]
+category = "http"
+library = ".NET web classes"
+call = [
+  { names = ["system.net.webclient.downloadstring", "system.net.webclient.downloadfile", "system.net.webclient.downloaddata", "system.net.webclient.uploadstring", "system.net.webclient.uploadfile", "net.webclient.downloadstring", "net.webclient.downloadfile", "net.webclient.downloaddata", "net.webclient.uploadstring", "net.webclient.uploadfile", "system.net.webrequest.create", "net.webrequest.create", "system.net.httpwebrequest.create", "net.httpwebrequest.create", "system.net.http.httpclient.getasync", "system.net.http.httpclient.getstringasync", "system.net.http.httpclient.postasync"], argument = 0 },
+  { names = ["system.uri", "uri"], argument = 0, construction = true },
+  { names = ["system.net.webclient", "net.webclient", "system.net.http.httpclient", "net.http.httpclient", "microsoft.powershell.commands.webrequestsession"] },
+]
+
+[[rule]]
+id = "powershell-package-download"
+languages = ["powershell"]
+category = "http"
+library = "package manager"
+call = [
+  { names = ["install-module", "install-package", "install-script", "find-module", "update-module", "save-module", "register-psrepository", "install-packageprovider", "choco", "winget", "scoop", "nuget", "nuget.exe", "install-windowsfeature", "add-windowscapability", "update-help", "pip", "npm", "dotnet restore"], keyword = ["name", "sourcelocation", "source", "repository"] },
+]
+
+[[rule]]
+id = "powershell-sql-modules"
+languages = ["powershell"]
+category = "database"
+library = "SQL Server cmdlets"
+modules = ["sqlserver", "sqlps", "dbatools", "simplysql"]
+
+[[rule]]
+id = "powershell-sql-commands"
+languages = ["powershell"]
+category = "database"
+library = "SQL Server cmdlets"
+call = [
+  { names = ["invoke-sqlcmd", "invoke-sqlcmd2", "invoke-dbaquery", "connect-dbainstance", "backup-sqldatabase", "restore-sqldatabase"], keyword = ["connectionstring", "serverinstance", "sqlinstance", "server"] },
+  { names = ["sqlcmd", "sqlcmd.exe", "bcp", "bcp.exe", "osql"], keyword = ["s"] },
+  { names = ["psql", "psql.exe", "mysql", "mysql.exe", "sqlplus", "sqlplus.exe", "mongosh", "redis-cli"], keyword = ["host", "h"], find = "host", options = ["U", "p", "c", "f", "d", "u"] },
+]
+
+[[rule]]
+id = "powershell-dotnet-data"
+languages = ["powershell"]
+category = "database"
+library = "ADO.NET"
+call = [
+  { names = ["system.data.sqlclient.sqlconnection", "data.sqlclient.sqlconnection", "microsoft.data.sqlclient.sqlconnection", "system.data.odbc.odbcconnection", "data.odbc.odbcconnection", "system.data.oledb.oledbconnection", "data.oledb.oledbconnection", "oracle.manageddataaccess.client.oracleconnection", "npgsql.npgsqlconnection", "mysql.data.mysqlclient.mysqlconnection", "microsoft.sqlserver.management.smo.server", "microsoft.sqlserver.management.common.serverconnection"], argument = 0 },
+  { names = ["system.data.sqlclient.sqlconnectionstringbuilder", "data.sqlclient.sqlconnectionstringbuilder", "microsoft.data.sqlclient.sqlconnectionstringbuilder"], argument = 0, construction = true },
+]
+
+[[rule]]
+id = "powershell-queues"
+languages = ["powershell"]
+category = "queue"
+library = "MSMQ or Service Bus"
+call = [
+  { names = ["system.messaging.messagequeue", "messaging.messagequeue", "send-msmqqueue", "new-msmqqueue", "get-msmqqueue", "send-azservicebusmessage", "new-azservicebusqueue", "send-azeventhubmessage"], keyword = ["name", "namespacename"], argument = 0 },
+]
+
+[[rule]]
+id = "powershell-remoting"
+languages = ["powershell"]
+category = "file_transfer"
+library = "PowerShell remoting"
+call = [
+  { names = ["invoke-command", "icm", "new-pssession", "nsn", "enter-pssession", "etsn", "new-cimsession", "connect-pssession", "connect-wsman", "copy-vmfile"], keyword = ["computername", "connectionuri", "hostname", "vmname"], argument = 0 },
+  { names = ["new-psdrive", "new-smbmapping"], keyword = ["root", "remotepath"], find = "remote", unless_local = true },
+  { names = ["net use", "net.exe use", "robocopy", "robocopy.exe", "xcopy", "new-smbshare"], keyword = ["root", "remotepath", "path"], find = "remote" },
+  { names = ["ssh", "ssh.exe", "plink", "plink.exe", "putty", "putty.exe", "mstsc", "mstsc.exe", "psexec", "psexec.exe", "winrs"], keyword = ["v", "r"], find = "host", options = ["i", "p", "o", "l", "pw", "P", "u", "ssh"] },
+  { names = ["scp", "scp.exe", "sftp", "sftp.exe", "pscp", "pscp.exe", "winscp.com", "winscp.exe", "ftp", "ftp.exe"], find = "remote", options = ["i", "P", "o", "pw", "s", "script", "log"] },
+  { names = ["git clone", "git fetch", "git pull", "git push"], find = "url", options = ["b", "branch", "depth", "o", "c"] },
+]
+
+[[rule]]
+id = "powershell-wmi-rpc"
+languages = ["powershell"]
+category = "rpc"
+library = "WMI, CIM or directory services"
+call = [
+  { names = ["get-wmiobject", "gwmi", "invoke-wmimethod", "get-ciminstance", "gcim", "invoke-cimmethod", "set-wmiinstance", "register-wmievent", "get-service", "get-process", "get-eventlog", "get-winevent", "get-hotfix", "get-counter"], keyword = ["computername", "cimsession"], require_keyword = true },
+  { names = ["restart-computer", "stop-computer"], keyword = ["computername"], argument = 0, require_keyword = true },
+  { names = ["rename-computer", "add-computer"], keyword = ["computername"], require_keyword = true },
+  { names = ["get-aduser", "get-adcomputer", "get-adgroup", "get-adgroupmember", "get-adobject", "get-addomain", "set-aduser", "new-aduser", "get-addomaincontroller", "system.directoryservices.directoryentry", "directoryservices.directoryentry", "adsi", "system.directoryservices.directorysearcher", "adsisearcher"], keyword = ["server"], argument = 0 },
+]
+
+[[rule]]
+id = "powershell-sockets"
+languages = ["powershell"]
+category = "socket"
+library = "network cmdlets and .NET sockets"
+call = [
+  { names = ["test-netconnection", "tnc", "test-connection", "resolve-dnsname", "test-wsman", "ping", "ping.exe", "nslookup", "nslookup.exe", "tracert", "tracert.exe", "telnet", "telnet.exe", "nc", "ncat"], keyword = ["computername", "targetname", "name"], find = "host", options = ["port", "count", "n", "w", "l", "type", "server", "buffersize", "delay", "p"] },
+  { names = ["system.net.sockets.tcpclient", "net.sockets.tcpclient", "system.net.sockets.udpclient", "net.sockets.udpclient", "system.net.sockets.tcpclient.connect", "net.sockets.tcpclient.connect", "system.net.dns.gethostentry", "net.dns.gethostentry", "system.net.dns.gethostaddresses", "net.dns.gethostaddresses", "system.net.dns.resolve", "system.net.websockets.clientwebsocket.connectasync", "system.net.networkinformation.ping.send"], argument = 0 },
+  { names = ["system.net.ipaddress.parse", "ipaddress.parse", "system.net.ipendpoint"], argument = 0, construction = true },
+  { names = ["system.net.sockets.socket", "net.sockets.socket", "system.net.websockets.clientwebsocket", "system.net.security.sslstream"] },
+]
+
+[[rule]]
+id = "powershell-process"
+languages = ["powershell"]
+category = "process"
+library = "process cmdlets"
+call = [
+  { names = ["start-process", "saps", "start", "invoke-item", "ii", "start-job", "cmd", "cmd.exe", "powershell", "powershell.exe", "pwsh", "pwsh.exe", "wscript", "wscript.exe", "cscript", "cscript.exe", "mshta", "mshta.exe", "rundll32", "rundll32.exe", "regsvr32", "regsvr32.exe", "msiexec", "msiexec.exe", "schtasks", "schtasks.exe", "wmic", "wmic.exe", "bash", "wsl", "wsl.exe"], keyword = ["filepath", "command", "path", "file", "scriptblock", "c", "encodedcommand"], argument = 0 },
+  { names = ["system.diagnostics.process.start", "diagnostics.process.start", "system.diagnostics.processstartinfo", "diagnostics.processstartinfo", "system.reflection.assembly.load", "reflection.assembly.load", "system.reflection.assembly.loadfrom", "reflection.assembly.loadfile"], argument = 0, keyword = ["path", "assemblyname"] },
+  { names = ["register-scheduledtask", "new-scheduledtaskaction", "new-service", "invoke-ssmcommand"], keyword = ["execute", "binarypathname", "taskname"] },
+]
+
+[[rule]]
+id = "powershell-mail"
+languages = ["powershell"]
+category = "mail"
+library = "mail cmdlets"
+call = [
+  { names = ["send-mailmessage", "send-mailkitmessage", "send-mgusermail", "send-emailmessage"], keyword = ["smtpserver", "server", "to"] },
+  { names = ["system.net.mail.smtpclient", "net.mail.smtpclient", "system.net.mail.mailmessage", "net.mail.mailmessage"], argument = 0 },
+  { names = ["microsoft.exchange.webservices.data.exchangeservice"] },
+]
+
+[[rule]]
+id = "powershell-cloud-modules"
+languages = ["powershell"]
+category = "cloud"
+library = "cloud modules and command lines"
+modules = ["az", "az.*", "azurerm", "azurerm.*", "azuread", "azureadpreview", "msonline", "microsoft.graph", "microsoft.graph.*", "exchangeonlinemanagement", "microsoftteams", "pnp.powershell", "awspowershell", "awspowershell.netcore", "aws.tools.*", "googlecloud", "vmware.powercli", "vmware.vimautomation.core", "microsoft.online.sharepoint.powershell"]
+
+[[rule]]
+id = "powershell-cloud-commands"
+languages = ["powershell"]
+category = "cloud"
+library = "cloud modules and command lines"
+call = [
+  { names = ["connect-azaccount", "login-azaccount", "connect-azurermaccount", "connect-azuread", "connect-msolservice", "connect-mggraph", "connect-exchangeonline", "connect-microsoftteams", "connect-pnponline", "connect-sposervice", "connect-ippssession", "set-awscredential", "initialize-awsdefaultconfiguration", "connect-viserver", "connect-cisserver", "set-azcontext", "get-azaccesstoken"], keyword = ["tenantid", "tenant", "url", "server", "connectionuri", "subscription", "environment", "organization", "profilename", "region"], argument = 0 },
+  { names = ["az", "az.cmd", "aws", "aws.exe", "gcloud", "gcloud.cmd", "gsutil", "azcopy", "azcopy.exe", "kubectl", "kubectl.exe", "helm", "helm.exe", "terraform", "terraform.exe", "docker", "docker.exe", "gh", "gh.exe"], argument = 0, except = ["gh auth", "gh.exe auth"] },
+]
+
+[[rule]]
+id = "powershell-directory-modules"
+languages = ["powershell"]
+category = "rpc"
+library = "WMI, CIM or directory services"
+modules = ["activedirectory", "grouppolicy", "dnsserver", "dnsclient"]

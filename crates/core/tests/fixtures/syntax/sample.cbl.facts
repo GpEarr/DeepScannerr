@@ -1,0 +1,37 @@
+2 program BILLING
+23 section FILE-ERROR
+25 paragraph LOG-ERROR
+28 section MAIN
+29 paragraph START-UP
+46 paragraph OPEN-ALL
+52 paragraph PROCESS-ONE
+68 paragraph PROCESS-END
+70 section LOAD-WORK
+71 paragraph LOAD-ONE
+73 section PRINT-WORK
+74 paragraph PRINT-ONE
+77 program HELPER
+79 paragraph HELP-ONE
+10 import CUSTREC
+11 import INVOICE
+12 import SQLCA
+30 call PERFORM OPEN-ALL()
+31 call PERFORM PROCESS-ONE()
+37 call CALL AUDIT(?)
+42 call PERFORM LOAD-WORK()
+43 call PERFORM PRINT-WORK()
+44 call PERFORM PROCESS-END()
+44 call PERFORM PROCESS-ONE()
+47 call EXEC SQL SELECT()
+51 call EXEC SQL CONNECT("BILLDB")
+53 call ~CALL RATES(?)
+58 call ~CALL PRINT01()
+58 call ~CALL PRINT02()
+59 call CALL A-VERY-LONG-PROGRAM-NAME-THAT-GOES-ON-TO-THE-NEXT-LINE-OF-THE-FILE()
+62 call CALL TAXES()
+62 call EXEC CICS LINK(program="TAXES", commarea=?, length=?)
+64 call EXEC CICS WEB OPEN(host=~"billing.example.com", portnumber="443")
+65 call EXEC CICS DELETE(file="INVMAST", ridfld=?)
+66 call EXEC CICS SEND MAP(map="INVMAP", mapset="INVSET")
+67 call EXEC DLI()
+80 call CALL MQGET(?)

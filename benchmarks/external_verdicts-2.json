@@ -1,0 +1,652 @@
+{
+ "1": {
+  "right": true
+ },
+ "2": {
+  "right": false,
+  "why": "link in the text of a release body, printed, not contacted"
+ },
+ "3": {
+  "right": true
+ },
+ "4": {
+  "right": true
+ },
+ "5": {
+  "right": true
+ },
+ "6": {
+  "right": true
+ },
+ "7": {
+  "right": true
+ },
+ "8": {
+  "right": true
+ },
+ "9": {
+  "right": true
+ },
+ "10": {
+  "right": true
+ },
+ "11": {
+  "right": true
+ },
+ "12": {
+  "right": true
+ },
+ "13": {
+  "right": true
+ },
+ "14": {
+  "right": false,
+  "why": "request served in-process with httptest.NewRecorder"
+ },
+ "15": {
+  "right": false,
+  "why": "client-go apply-configuration types: a package of types, no client"
+ },
+ "16": {
+  "right": false,
+  "why": "request served in-process with httptest.NewRecorder"
+ },
+ "17": {
+  "right": false,
+  "why": "Restart-Computer on localhost: local, not remoting"
+ },
+ "18": {
+  "right": true
+ },
+ "19": {
+  "right": false,
+  "why": "PowerShell.Create runs the engine in-process, no process is started"
+ },
+ "20": {
+  "right": false,
+  "why": "New-PSDrive on TestDrive: a local drive"
+ },
+ "21": {
+  "right": false,
+  "why": "new URI(...) passed to a Mockito stub"
+ },
+ "22": {
+  "right": true
+ },
+ "23": {
+  "right": true
+ },
+ "24": {
+  "right": true
+ },
+ "25": {
+  "right": true
+ },
+ "26": {
+  "right": true
+ },
+ "27": {
+  "right": true
+ },
+ "28": {
+  "right": false,
+  "why": "new URI(...) for a path of a nested jar"
+ },
+ "29": {
+  "right": true
+ },
+ "30": {
+  "right": true
+ },
+ "31": {
+  "right": false,
+  "why": "HttpClient of WebApplicationFactory: in-memory test server"
+ },
+ "32": {
+  "right": false,
+  "why": "SQLite: a file in the same process"
+ },
+ "33": {
+  "right": true
+ },
+ "34": {
+  "right": true
+ },
+ "35": {
+  "right": true
+ },
+ "36": {
+  "right": true
+ },
+ "37": {
+  "right": true
+ },
+ "38": {
+  "right": false,
+  "why": "VIRTUAL_HOST names this service for a proxy, not a destination"
+ },
+ "39": {
+  "right": true
+ },
+ "40": {
+  "right": false,
+  "why": "Restart-Computer of the local computer"
+ },
+ "41": {
+  "right": false,
+  "why": "static import of System.arraycopy counted as process execution"
+ },
+ "42": {
+  "right": true
+ },
+ "43": {
+  "right": true
+ },
+ "44": {
+  "right": false,
+  "why": "URL printed by echo in a script"
+ },
+ "45": {
+  "right": true
+ },
+ "46": {
+  "right": true
+ },
+ "47": {
+  "right": true
+ },
+ "48": {
+  "right": true
+ },
+ "49": {
+  "right": false,
+  "why": "stubbing a mock (Mockito given), no connection"
+ },
+ "50": {
+  "right": true
+ },
+ "51": {
+  "right": true
+ },
+ "52": {
+  "right": true
+ },
+ "53": {
+  "right": true
+ },
+ "54": {
+  "right": false,
+  "why": "loadSync reads a .proto file, no RPC"
+ },
+ "55": {
+  "right": false,
+  "why": "stubbing a mock (Mockito given), no connection"
+ },
+ "56": {
+  "right": true
+ },
+ "57": {
+  "right": true
+ },
+ "58": {
+  "right": true
+ },
+ "59": {
+  "right": true
+ },
+ "60": {
+  "right": true
+ },
+ "61": {
+  "right": true
+ },
+ "62": {
+  "right": true
+ },
+ "63": {
+  "right": false,
+  "why": "HttpClient of WebApplicationFactory: in-memory test server"
+ },
+ "64": {
+  "right": true
+ },
+ "65": {
+  "right": true
+ },
+ "66": {
+  "right": true
+ },
+ "67": {
+  "right": true
+ },
+ "68": {
+  "right": false,
+  "why": "URLConnection of a class-loader stream handler, local"
+ },
+ "69": {
+  "right": false,
+  "why": "request for an in-process test context"
+ },
+ "70": {
+  "right": true
+ },
+ "71": {
+  "right": false,
+  "why": "new URI(...) passed to a Mockito stub"
+ },
+ "72": {
+  "right": true
+ },
+ "73": {
+  "right": true
+ },
+ "74": {
+  "right": true
+ },
+ "75": {
+  "right": true
+ },
+ "76": {
+  "right": true
+ },
+ "77": {
+  "right": true
+ },
+ "78": {
+  "right": true
+ },
+ "79": {
+  "right": true
+ },
+ "80": {
+  "right": false,
+  "why": "request built only to read the headers set on it, never sent"
+ },
+ "81": {
+  "right": true
+ },
+ "82": {
+  "right": true
+ },
+ "83": {
+  "right": true
+ },
+ "84": {
+  "right": true
+ },
+ "85": {
+  "right": true
+ },
+ "86": {
+  "right": false,
+  "why": "Invoke-WebRequest that fails parameter binding in an error test, no request"
+ },
+ "87": {
+  "right": true
+ },
+ "88": {
+  "right": true
+ },
+ "89": {
+  "right": true
+ },
+ "90": {
+  "right": false,
+  "why": "HttpClient of WebApplicationFactory: in-memory test server"
+ },
+ "91": {
+  "right": true
+ },
+ "92": {
+  "right": true
+ },
+ "93": {
+  "right": true
+ },
+ "94": {
+  "right": false,
+  "why": "PowerShell.AddCommand runs in a runspace, not a process"
+ },
+ "95": {
+  "right": true
+ },
+ "96": {
+  "right": true
+ },
+ "97": {
+  "right": true
+ },
+ "98": {
+  "right": false,
+  "why": "static import of System.arraycopy counted as process execution"
+ },
+ "99": {
+  "right": false,
+  "why": "SQLite in a test: a file in the same process"
+ },
+ "100": {
+  "right": true
+ },
+ "101": {
+  "right": true
+ },
+ "102": {
+  "right": true
+ },
+ "103": {
+  "right": true
+ },
+ "104": {
+  "right": false,
+  "why": "in-memory HSQL database in the same process"
+ },
+ "105": {
+  "right": true
+ },
+ "106": {
+  "right": false,
+  "why": "new URL(file:///...) for a class path entry"
+ },
+ "107": {
+  "right": false,
+  "why": "HttpClient of WebApplicationFactory: in-memory test server"
+ },
+ "108": {
+  "right": true
+ },
+ "109": {
+  "right": false,
+  "why": "InetSocketAddress(0): the address a server listens on"
+ },
+ "110": {
+  "right": true
+ },
+ "111": {
+  "right": true
+ },
+ "112": {
+  "right": true
+ },
+ "113": {
+  "right": true
+ },
+ "114": {
+  "right": false,
+  "why": "http.Client with a mock RoundTripper"
+ },
+ "115": {
+  "right": true
+ },
+ "116": {
+  "right": true
+ },
+ "117": {
+  "right": true
+ },
+ "118": {
+  "right": false,
+  "why": "InetAddress.getByName of a literal address, no lookup"
+ },
+ "119": {
+  "right": false,
+  "why": "PowerShell.Create in the current runspace, no process"
+ },
+ "120": {
+  "right": true
+ },
+ "121": {
+  "right": true
+ },
+ "122": {
+  "right": false,
+  "why": "HttpClient of WebApplicationFactory: in-memory test server"
+ },
+ "123": {
+  "right": true
+ },
+ "124": {
+  "right": true
+ },
+ "125": {
+  "right": true
+ },
+ "126": {
+  "right": false,
+  "why": "new URI(...) as a value in a test"
+ },
+ "127": {
+  "right": true
+ },
+ "128": {
+  "right": false,
+  "why": "request served in-process with a request context"
+ },
+ "129": {
+  "right": true
+ },
+ "130": {
+  "right": true
+ },
+ "131": {
+  "right": true
+ },
+ "132": {
+  "right": true
+ },
+ "133": {
+  "right": true
+ },
+ "134": {
+  "right": true
+ },
+ "135": {
+  "right": true
+ },
+ "136": {
+  "right": true
+ },
+ "137": {
+  "right": true
+ },
+ "138": {
+  "right": true
+ },
+ "139": {
+  "right": true
+ },
+ "140": {
+  "right": true
+ },
+ "141": {
+  "right": true
+ },
+ "142": {
+  "right": true
+ },
+ "143": {
+  "right": true
+ },
+ "144": {
+  "right": false,
+  "why": "HttpClient of WebApplicationFactory: in-memory test server"
+ },
+ "145": {
+  "right": true
+ },
+ "146": {
+  "right": true
+ },
+ "147": {
+  "right": true
+ },
+ "148": {
+  "right": true
+ },
+ "149": {
+  "right": true
+ },
+ "150": {
+  "right": true
+ },
+ "151": {
+  "right": false,
+  "why": "request served in-process with a request context"
+ },
+ "152": {
+  "right": false,
+  "why": "request served in-process with a request context"
+ },
+ "153": {
+  "right": true
+ },
+ "154": {
+  "right": true
+ },
+ "155": {
+  "right": true
+ },
+ "156": {
+  "right": true
+ },
+ "157": {
+  "right": true
+ },
+ "158": {
+  "right": false,
+  "why": "applicationUrl is where the app listens, not a destination"
+ },
+ "159": {
+  "right": true
+ },
+ "160": {
+  "right": true
+ },
+ "161": {
+  "right": true
+ },
+ "162": {
+  "right": true
+ },
+ "163": {
+  "right": true
+ },
+ "164": {
+  "right": true
+ },
+ "165": {
+  "right": true
+ },
+ "166": {
+  "right": false,
+  "why": "request served in-process with a recorder"
+ },
+ "167": {
+  "right": true
+ },
+ "168": {
+  "right": false,
+  "why": "request served in-process with a request context"
+ },
+ "169": {
+  "right": false,
+  "why": "GF_SERVER_ROOT_URL is the public address of this server"
+ },
+ "170": {
+  "right": true
+ },
+ "171": {
+  "right": true
+ },
+ "172": {
+  "right": true
+ },
+ "173": {
+  "right": true
+ },
+ "174": {
+  "right": false,
+  "why": "type-only import of IncomingMessage"
+ },
+ "175": {
+  "right": true
+ },
+ "176": {
+  "right": true
+ },
+ "177": {
+  "right": true
+ },
+ "178": {
+  "right": true
+ },
+ "179": {
+  "right": true
+ },
+ "180": {
+  "right": true
+ },
+ "181": {
+  "right": false,
+  "why": "in-memory H2 database in the same process"
+ },
+ "182": {
+  "right": false,
+  "why": "stubbing a mock (Mockito given), no connection"
+ },
+ "183": {
+  "right": true
+ },
+ "184": {
+  "right": true
+ },
+ "185": {
+  "right": true
+ },
+ "186": {
+  "right": true
+ },
+ "187": {
+  "right": false,
+  "why": "in-memory H2 database in the same process"
+ },
+ "188": {
+  "right": true
+ },
+ "189": {
+  "right": true
+ },
+ "190": {
+  "right": true
+ },
+ "191": {
+  "right": true
+ },
+ "192": {
+  "right": true
+ },
+ "193": {
+  "right": true
+ },
+ "194": {
+  "right": true
+ },
+ "195": {
+  "right": false,
+  "why": "http.Client with a fake RoundTripper"
+ },
+ "196": {
+  "right": true
+ },
+ "197": {
+  "right": true
+ },
+ "198": {
+  "right": true
+ },
+ "199": {
+  "right": true
+ },
+ "200": {
+  "right": true
+ }
+}

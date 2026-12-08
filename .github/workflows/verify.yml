@@ -1,0 +1,192 @@
+# The verification of docs/spec-verification.md on GitHub: the same
+# `cargo xtask verify` the pre-push hook runs, so a push made with
+# `git push --no-verify` is stopped here (S9). Every action is pinned to a
+# commit (S9.3); the comment gives the release it is.
+#
+# It runs only towards `main` (DV8): the work on `develop` and on the other
+# branches is verified by the pre-push hook alone.
+#
+# Branch protection on `main` must require the job `full` (S9.4): it is a
+# setting of the repository, made by hand.
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  full:
+    name: full level, Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The search for secrets reads the commits the push adds.
+          fetch-depth: 0
+          persist-credentials: false
+
+      # rust-analyzer, with the sources of the standard library it reads,
+      # is the precise level of Rust: at the full level no test may skip
+      # itself (S3.5). The LLVM tools read the line coverage (S10.3).
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy,rust-analyzer,rust-src,llvm-tools-preview
+          rustup default stable
+
+      # The toolchains of the precise level: at the full level no test may
+      # skip itself (S3.5).
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26.x"
+          cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: TypeScript, mypy and the parsers of T-SQL and PowerShell
+        run: |
+          npm install --global --ignore-scripts typescript@6.0.3
+          python -m pip install --target "$RUNNER_TEMP/mypy" mypy==2.4.1
+          echo "DEEPSCANNERR_MYPY=$RUNNER_TEMP/mypy" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/nuget"
+          cat > "$RUNNER_TEMP/nuget/restore.csproj" <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+            <ItemGroup>
+              <PackageReference Include="Microsoft.SqlServer.TransactSql.ScriptDom" Version="180.140.0" />
+              <PackageReference Include="System.Management.Automation" Version="7.6.10" />
+              <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" />
+            </ItemGroup>
+          </Project>
+          EOF
+          dotnet restore "$RUNNER_TEMP/nuget/restore.csproj"
+
+      # The tools of verify/tools.toml, at the versions it gives.
+      - uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: cargo-deny@0.22.3,cargo-llvm-cov@0.9.4
+      - name: gitleaks
+        run: |
+          cd "$RUNNER_TEMP"
+          base=https://github.com/gitleaks/gitleaks/releases/download/v8.30.1
+          curl -sSfLO "$base/gitleaks_8.30.1_linux_x64.tar.gz"
+          curl -sSfLO "$base/gitleaks_8.30.1_checksums.txt"
+          sha256sum --ignore-missing --check gitleaks_8.30.1_checksums.txt
+          mkdir -p bin && tar -xzf gitleaks_8.30.1_linux_x64.tar.gz -C bin gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      # CodeQL and the query packs of verify/tools.toml, at the versions it
+      # gives: the verification never downloads them (S6.4), and analyses
+      # without uploading anything.
+      - name: CodeQL
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfLO https://github.com/github/codeql-cli-binaries/releases/download/v2.27.6/codeql-linux64.zip
+          echo "6c79af6d18c48f23a05fc11810f35061a70134b9e143dd40d8e563703af1525a  codeql-linux64.zip" | sha256sum --check
+          unzip -q codeql-linux64.zip
+          echo "$RUNNER_TEMP/codeql" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/codeql/codeql" pack download codeql/rust-queries@0.1.48 codeql/python-queries@1.9.2 codeql/javascript-queries@2.5.2 codeql/java-queries@1.12.2 codeql/csharp-queries@1.11.2
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/codeql/codeql" pack install verify/codeql/rust
+          # The toolchain whose standard library the Rust extractor reads
+          # (codeql-rust in verify/tools.toml): without the network it
+          # cannot install it itself.
+          rustup toolchain install 1.99.0 --profile minimal --component rust-src
+
+      - name: Crates
+        run: cargo fetch --locked
+
+      - name: cargo xtask verify --full
+        env:
+          # The commit the branch had before: the search for secrets covers
+          # the commits after it.
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        # Exit code 3 is "passed with accepted results" (S1.8): a pass.
+        run: |
+          cargo xtask verify --doctor
+          status=0
+          cargo xtask verify --full --commit "$GITHUB_SHA" --base "$BASE" || status=$?
+          test "$status" -eq 0 || test "$status" -eq 3
+
+      - name: Results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verify-${{ github.sha }}
+          path: |
+            target/verify/${{ github.sha }}/
+            !target/verify/${{ github.sha }}/report.json
+          if-no-files-found: ignore
+
+  s3:
+    # S10.7: formatting, Clippy and the tests, without the toolchains of the
+    # precise level: the tests that need one skip themselves and say so.
+    name: S3, ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked --no-fail-fast -- --show-output
+
+  codeql:
+    # S9.2: the analysis of CodeQL, uploaded to the code scanning of
+    # GitHub. `cargo xtask verify --full` runs the same analysis on the
+    # machine, with the queries of verify/codeql/ too, and uploads nothing
+    # (S6.4).
+    name: CodeQL, ${{ matrix.language }}
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [rust, csharp, java-kotlin, javascript-typescript, python]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}

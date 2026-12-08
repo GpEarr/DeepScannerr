@@ -1,0 +1,73 @@
+# ------------------------------------------------------------------- JCL
+#
+# A JCL rule names the program of a step, as `EXEC PGM=` followed by its
+# name, without regard to case. The arguments of a step are `parm`, its
+# PARM, and `host`, the host a file transfer step connects to: the first
+# word of its PARM or of the data written in the job for it. The rest of
+# that data is never read as an argument: it holds users and passwords.
+# `DSN` is the command that connects a TSO step to Db2: its argument is
+# the subsystem.
+
+[[rule]]
+id = "jcl-ftp"
+languages = ["jcl"]
+category = "file_transfer"
+library = "FTP"
+call = [
+  { names = ["EXEC PGM=FTP", "EXEC PGM=FTPS", "EXEC PGM=SFTP"], keyword = ["host"] },
+]
+
+[[rule]]
+id = "jcl-connect-direct"
+languages = ["jcl"]
+category = "file_transfer"
+library = "Connect:Direct"
+call = [
+  { names = ["EXEC PGM=DMBATCH", "EXEC PGM=DGADBATC"] },
+]
+
+[[rule]]
+id = "jcl-db2"
+languages = ["jcl"]
+category = "database"
+library = "Db2 from a job"
+call = [
+  { names = ["DSN"], argument = 0 },
+  { names = ["EXEC PGM=DSNUTILB", "EXEC PGM=DSNTEP2", "EXEC PGM=DSNTEP4", "EXEC PGM=DSNTIAUL", "EXEC PGM=DSNTIAD"] },
+]
+
+[[rule]]
+id = "jcl-ims"
+languages = ["jcl"]
+category = "database"
+library = "IMS from a job"
+call = [
+  { names = ["EXEC PGM=DFSRRC00"] },
+]
+
+[[rule]]
+id = "jcl-mq"
+languages = ["jcl"]
+category = "queue"
+library = "IBM MQ utility"
+call = [
+  { names = ["EXEC PGM=CSQUTIL"] },
+]
+
+[[rule]]
+id = "jcl-mail"
+languages = ["jcl"]
+category = "mail"
+library = "mail from a job"
+call = [
+  { names = ["EXEC PGM=XMITIP"] },
+]
+
+[[rule]]
+id = "jcl-process"
+languages = ["jcl"]
+category = "process"
+library = "UNIX command from a job"
+call = [
+  { names = ["EXEC PGM=BPXBATCH", "EXEC PGM=BPXBATSL", "EXEC PGM=AOPBATCH"], keyword = ["parm"] },
+]

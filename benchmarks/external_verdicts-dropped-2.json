@@ -1,0 +1,154 @@
+{
+ "1": {
+  "right": false
+ },
+ "2": {
+  "right": false
+ },
+ "3": {
+  "right": false
+ },
+ "4": {
+  "right": false
+ },
+ "5": {
+  "right": true,
+  "why": "foreign table on a postgres_fdw server: queries reach the remote server"
+ },
+ "6": {
+  "right": false
+ },
+ "7": {
+  "right": false
+ },
+ "8": {
+  "right": false
+ },
+ "9": {
+  "right": false
+ },
+ "10": {
+  "right": false
+ },
+ "11": {
+  "right": false
+ },
+ "12": {
+  "right": false
+ },
+ "13": {
+  "right": false
+ },
+ "14": {
+  "right": false
+ },
+ "15": {
+  "right": false
+ },
+ "16": {
+  "right": false
+ },
+ "17": {
+  "right": false
+ },
+ "18": {
+  "right": false
+ },
+ "19": {
+  "right": false
+ },
+ "20": {
+  "right": false
+ },
+ "21": {
+  "right": false
+ },
+ "22": {
+  "right": false
+ },
+ "23": {
+  "right": false
+ },
+ "24": {
+  "right": false
+ },
+ "25": {
+  "right": false
+ },
+ "26": {
+  "right": false
+ },
+ "27": {
+  "right": true,
+  "why": "IMPORT FOREIGN SCHEMA reads the remote server of postgres_fdw"
+ },
+ "28": {
+  "right": false
+ },
+ "29": {
+  "right": false
+ },
+ "30": {
+  "right": false
+ },
+ "31": {
+  "right": false
+ },
+ "32": {
+  "right": false
+ },
+ "33": {
+  "right": false
+ },
+ "34": {
+  "right": false
+ },
+ "35": {
+  "right": false
+ },
+ "36": {
+  "right": false
+ },
+ "37": {
+  "right": false
+ },
+ "38": {
+  "right": false
+ },
+ "39": {
+  "right": false
+ },
+ "40": {
+  "right": false
+ },
+ "41": {
+  "right": false
+ },
+ "42": {
+  "right": false
+ },
+ "43": {
+  "right": false
+ },
+ "44": {
+  "right": false
+ },
+ "45": {
+  "right": false
+ },
+ "46": {
+  "right": false
+ },
+ "47": {
+  "right": false
+ },
+ "48": {
+  "right": false
+ },
+ "49": {
+  "right": false
+ },
+ "50": {
+  "right": false
+ }
+}

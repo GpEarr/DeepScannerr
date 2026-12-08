@@ -1,0 +1,53 @@
+name: External call not found or wrong
+description: DeepScannerr missed a call to the outside world, or reported one that is not.
+labels: [external-calls]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is the most useful report you can send: each one becomes a rule of the [external call catalog](https://github.com/GpEarr/DeepScannerr/tree/develop/crates/core/rules) or a fix, with a test.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong
+      options:
+        - A call to the outside is missing
+        - A call is reported but does not leave the process
+        - The call is found, but its destination, category or library is wrong
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options: [Rust, Go, TypeScript or JavaScript, C#, Java, Python, SQL, Bash, PowerShell, COBOL or JCL, Configuration file, Other]
+    validations:
+      required: true
+  - type: input
+    id: library
+    attributes:
+      label: Library or API
+      description: The library, SDK or command that makes the call, with its version if you know it.
+      placeholder: aiohttp 3.10, ClientSession.get
+    validations:
+      required: true
+  - type: textarea
+    id: snippet
+    attributes:
+      label: Code that shows it
+      description: A few lines, with the import. Replace real hosts and secrets with examples.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What DeepScannerr should report
+      description: Category (http, database, queue, rpc, socket…), destination, file and line, or that nothing should be reported.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `deepscannerr --version`, or the commit you built.
