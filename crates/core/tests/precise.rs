@@ -631,6 +631,57 @@ fn a_call_into_another_module_of_the_folder_is_linked() {
     assert_eq!(before, after);
 }
 
+#[test]
+fn a_call_into_a_module_two_directories_down_is_linked() {
+    if !have_go() {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "go.mod",
+        "module example.com/a\n\ngo 1.20\n\nrequire example.com/b v0.0.0\n\nreplace example.com/b => ./libs/b\n",
+    );
+    write(
+        dir.path(),
+        "main.go",
+        "package main\n\nimport \"example.com/b\"\n\nfunc main() {\n\tb.Help()\n}\n",
+    );
+    write(
+        dir.path(),
+        "libs/b/go.mod",
+        "module example.com/b\n\ngo 1.20\n",
+    );
+    write(dir.path(), "libs/b/b.go", "package b\n\nfunc Help() {}\n");
+
+    let scan = scan_of(dir.path(), &precise());
+
+    let run = scan.precise.as_ref().unwrap();
+    let modules: Vec<_> = run
+        .modules
+        .iter()
+        .map(|module| {
+            (
+                module.directory.as_str(),
+                module.module.as_str(),
+                module.checked,
+            )
+        })
+        .collect();
+    assert_eq!(
+        modules,
+        [
+            ("", "example.com/a", true),
+            ("libs/b", "example.com/b", true)
+        ]
+    );
+    assert!(
+        edges(&scan).contains(&"main.go:6 main -> Help (libs/b/b.go:3) exact compiler".to_string()),
+        "{:?}",
+        edges(&scan)
+    );
+}
+
 fn rust_files(at: &Path, found: &mut Vec<PathBuf>) {
     for entry in fs::read_dir(at).unwrap() {
         let path = entry.unwrap().path();
@@ -700,6 +751,11 @@ fn a_file_left_out_by_a_build_constraint_keeps_its_link_read_from_the_syntax() {
         "init_darwin.go",
         "package main\n\nfunc platformInit() {}\n",
     );
+    write(
+        dir.path(),
+        "init_windows.go",
+        "package main\n\nfunc platformInit() {}\n",
+    );
 
     let scan = scan_of(dir.path(), &precise());
 
@@ -729,6 +785,10 @@ fn a_file_left_out_by_a_build_constraint_keeps_its_link_read_from_the_syntax() {
             format!(
                 "main.go:4 main -> platformInit (init_linux.go:3) {}",
                 kind("linux")
+            ),
+            format!(
+                "main.go:4 main -> platformInit (init_windows.go:3) {}",
+                kind("windows")
             ),
         ],
         "{:?}",

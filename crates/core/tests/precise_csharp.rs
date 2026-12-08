@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use deepscannerr_core::calls::Resolution;
 use deepscannerr_core::external::Catalog;
 use deepscannerr_core::licenses::Caches;
-use deepscannerr_core::precise::{PreciseModule, dotnet_installation};
+use deepscannerr_core::precise::{PreciseModule, dotnet_installation, java_program};
 use deepscannerr_core::{CallLevel, Scan, doctor, flows, report, scan_at_level};
 
 fn copy(from: &Path, to: &Path) {
@@ -1629,14 +1629,19 @@ fn have_go_and_jdk() -> bool {
     let go = doctor::program_directories()
         .iter()
         .any(|directory| runs(directory, "go", "version"));
-    let mut directories: Vec<PathBuf> = doctor::java_home()
-        .map(|home| home.join("bin"))
-        .into_iter()
-        .collect();
-    directories.extend(doctor::program_directories());
-    let java = directories
-        .iter()
-        .any(|directory| directory.is_absolute() && runs(directory, "java", "-version"));
+    let java = java_program(
+        &doctor::program_directories(),
+        doctor::java_home().as_deref(),
+    )
+    .is_some_and(|java| {
+        std::process::Command::new(java)
+            .arg("-version")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    });
     if !go || !java {
         eprintln!("skipped: needs `go` and a JDK");
     }

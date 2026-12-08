@@ -1,7 +1,7 @@
 //! The precise level of the call graph for Java: the calls linked by the
-//! Java compiler of a JDK. Tests that need a JDK skip themselves when no
-//! `java` really runs (the `java` of macOS, that only asks to install
-//! one, does not count).
+//! Java compiler of a JDK. Tests that need a JDK skip themselves when the
+//! precise level finds none whose `java` runs (the `java` of macOS, that
+//! only looks for a JDK, does not count).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -10,7 +10,7 @@ use std::process::{Command, Stdio};
 use deepscannerr_core::calls::Resolution;
 use deepscannerr_core::external::Catalog;
 use deepscannerr_core::licenses::Caches;
-use deepscannerr_core::precise::PreciseModule;
+use deepscannerr_core::precise::{PreciseModule, java_program};
 use deepscannerr_core::{CallLevel, Scan, doctor, flows, report, scan_at_level};
 
 fn copy(from: &Path, to: &Path) {
@@ -83,11 +83,16 @@ fn warnings(scan: &Scan) -> Vec<&str> {
         .collect()
 }
 
-/// Whether the program `name` of `directory` runs: a file with the name is
-/// not enough.
-fn runs(directory: &Path, name: &str) -> bool {
-    doctor::find_program(name, &[directory.to_path_buf()]).is_some_and(|program| {
-        Command::new(program)
+/// The `java` the precise level would start, when it runs: found by the
+/// rule of the scan ([`java_program`]), and started here with `-version`,
+/// since a JDK that does not start is known only by running it.
+fn working_java() -> Option<PathBuf> {
+    java_program(
+        &doctor::program_directories(),
+        doctor::java_home().as_deref(),
+    )
+    .filter(|java| {
+        Command::new(java)
             .arg("-version")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -97,18 +102,9 @@ fn runs(directory: &Path, name: &str) -> bool {
     })
 }
 
-/// The directory of the JDK that runs, `JAVA_HOME` first, then `PATH`.
+/// The directory of the JDK of [`working_java`].
 fn jdk_home() -> Option<PathBuf> {
-    let mut directories: Vec<PathBuf> = doctor::java_home()
-        .map(|home| home.join("bin"))
-        .into_iter()
-        .collect();
-    directories.extend(doctor::program_directories());
-    directories
-        .into_iter()
-        .filter(|directory| directory.is_absolute())
-        .find(|directory| runs(directory, "java"))
-        .and_then(|directory| directory.parent().map(Path::to_path_buf))
+    working_java().and_then(|java| java.parent()?.parent().map(Path::to_path_buf))
 }
 
 fn have_jdk() -> bool {
@@ -1136,10 +1132,18 @@ fn an_awkward_path_works() {
         return;
     }
     let dir = tempfile::tempdir().unwrap();
+    // Windows refuses `?` in a name: there the folder holds `&`, `;`, `$`
+    // and a quote instead.
+    let folder = if cfg!(windows) {
+        "my src/a#b%c&;$'\u{e9}"
+    } else {
+        "my src/a#b%c?\u{e9}"
+    };
+    let file = format!("{folder}/A.java");
     project(
         dir.path(),
         &[(
-            "my src/a#b%c?\u{e9}/A.java",
+            file.as_str(),
             "package x;\npublic class A {\n    void a() { b(); }\n    void b() {}\n}\n",
         )],
     );
@@ -1148,7 +1152,7 @@ fn an_awkward_path_works() {
 
     assert_eq!(
         edges(&scan),
-        ["my src/a#b%c?\u{e9}/A.java:3 A.a -> A.b (my src/a#b%c?\u{e9}/A.java:4) exact compiler"],
+        [format!("{file}:3 A.a -> A.b ({file}:4) exact compiler")],
         "{:?}",
         warnings(&scan)
     );

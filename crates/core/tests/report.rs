@@ -253,10 +253,27 @@ fn no_form_of_the_report_shows_a_secret() {
     }
 }
 
+/// A file name HTML or Markdown would read as markup, the text of it the
+/// HTML report shows, and a text the report must never show. Windows
+/// refuses `<`, `>`, `|` and `/` in a name: there the name holds an HTML
+/// entity, an ampersand and quotes, which must stay text too.
+#[cfg(not(windows))]
+const HOSTILE: [&str; 3] = [
+    "<script>alert(1)</script> | `x` .py",
+    "&lt;script&gt;alert(1)&lt;/script&gt;",
+    "<script",
+];
+#[cfg(windows)]
+const HOSTILE: [&str; 3] = [
+    "&lt;i&gt; & 'q' `x` .py",
+    "&amp;lt;i&amp;gt; &amp; &#39;q&#39;",
+    "&lt;i&gt;",
+];
+
 #[test]
 fn hostile_names_stay_text() {
     let dir = tempfile::tempdir().unwrap();
-    let name = "<script>alert(1)</script> | `x` .py";
+    let [name, shown, never] = HOSTILE;
     write(
         dir.path(),
         name,
@@ -268,9 +285,9 @@ fn hostile_names_stay_text() {
     let page = report::html(&scan);
     let text = report::markdown(&scan);
 
-    assert!(!page.contains("<script"));
+    assert!(!page.contains(never));
     assert!(!page.contains("<b>"));
-    assert!(page.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
+    assert!(page.contains(shown), "{page}");
     // Every row of every table keeps its number of columns.
     for line in text.lines().filter(|line| line.contains("a.example")) {
         let cells = line.replace("\\|", "").matches('|').count();
@@ -595,25 +612,22 @@ fn precise_java_scan() -> Scan {
     .0
 }
 
-/// Whether a `java` really runs, in `JAVA_HOME` or `PATH`: a file with the
-/// name is not enough (the `java` of macOS only asks to install one).
+/// Whether the precise level finds a JDK whose `java` runs: found by the
+/// rule of the scan (`precise::java_program`), so that a launcher that only
+/// looks for a JDK, like the `java` of macOS, or a JDK 8 does not count.
 fn jdk_is_there() -> bool {
-    let mut directories: Vec<std::path::PathBuf> = deepscannerr_core::doctor::java_home()
-        .map(|home| home.join("bin"))
-        .into_iter()
-        .collect();
-    directories.extend(deepscannerr_core::doctor::program_directories());
-    let found = directories.iter().any(|directory| {
-        deepscannerr_core::doctor::find_program("java", std::slice::from_ref(directory))
-            .is_some_and(|java| {
-                std::process::Command::new(java)
-                    .arg("-version")
-                    .stdin(std::process::Stdio::null())
-                    .stdout(std::process::Stdio::null())
-                    .stderr(std::process::Stdio::null())
-                    .status()
-                    .is_ok_and(|status| status.success())
-            })
+    let found = deepscannerr_core::precise::java_program(
+        &deepscannerr_core::doctor::program_directories(),
+        deepscannerr_core::doctor::java_home().as_deref(),
+    )
+    .is_some_and(|java| {
+        std::process::Command::new(java)
+            .arg("-version")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
     });
     if !found {
         eprintln!("skipped: no working JDK");

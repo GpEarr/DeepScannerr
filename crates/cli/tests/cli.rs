@@ -19,8 +19,11 @@ fn run_with_home(args: &[&str], home: &Path) -> Output {
     ] {
         command.env_remove(variable);
     }
+    // Windows tools, and the executable after them, find the home of the
+    // user in USERPROFILE, not in HOME.
     command
         .env("HOME", home)
+        .env("USERPROFILE", home)
         .env("DEEPSCANNERR_CACHE_DIR", home.join("deepscannerr-cache"))
         .args(args)
         .output()
@@ -163,7 +166,7 @@ fn scan_summary_counts_files_and_dependencies() {
 
     let output = run(&["scan", dir.path().to_str().unwrap()]);
 
-    let graph = dir.path().join(".deepscannerr/graph.db");
+    let graph = dir.path().join(".deepscannerr").join("graph.db");
     assert_eq!(output.status.code(), Some(0));
     assert!(graph.is_file());
     assert_eq!(
@@ -358,7 +361,7 @@ fn doctor_tells_what_is_missing_and_the_command_to_run() {
     let home = tempfile::tempdir().unwrap();
     write_cargo_project(dir.path());
     store_crate(home.path(), "left", "1.0.0", "MIT");
-    let registry = home.path().join(".cargo/registry/src");
+    let registry = home.path().join(".cargo").join("registry").join("src");
 
     let output = run_with_home(&["doctor", dir.path().to_str().unwrap()], home.path());
 
@@ -1437,6 +1440,7 @@ fn precise_java_copy() -> tempfile::TempDir {
 /// The program `name` of a JDK that really runs, looked for in `JAVA_HOME`
 /// and then `PATH`: a file with the name is not enough, the `java` and
 /// `javac` of macOS only ask to install a JDK.
+#[cfg(unix)]
 fn working_jdk_program(name: &str) -> Option<std::path::PathBuf> {
     let mut directories: Vec<std::path::PathBuf> = std::env::var_os("JAVA_HOME")
         .map(|home| Path::new(&home).join("bin"))
@@ -1460,8 +1464,23 @@ fn working_jdk_program(name: &str) -> Option<std::path::PathBuf> {
         })
 }
 
+/// Whether the precise level finds a JDK whose `java` runs: the rule of
+/// the scan (`precise::java_program`), so that the `java` of macOS and a
+/// JDK 8 do not count and `java.exe` on Windows does.
 fn jdk_is_there() -> bool {
-    let found = working_jdk_program("java").is_some();
+    let found = deepscannerr_core::precise::java_program(
+        &deepscannerr_core::doctor::program_directories(),
+        deepscannerr_core::doctor::java_home().as_deref(),
+    )
+    .is_some_and(|java| {
+        Command::new(java)
+            .arg("-version")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    });
     if !found {
         eprintln!("skipped: no working JDK");
     }

@@ -808,12 +808,14 @@ fn a_lockfile_name_cannot_lead_out_of_a_cache() {
         "../../{}/zz",
         outside.path().display().to_string().trim_start_matches('/')
     );
+    // Written as a JSON string: a Windows path has backslashes to escape.
+    let key = serde_json::to_string(&escape).unwrap();
     write(
         dir.path(),
         "packages.lock.json",
         &format!(
             r#"{{"version": 1, "dependencies": {{"net8.0": {{
-                "{escape}": {{"type": "Direct", "requested": "[1.0.0, )", "resolved": "1.0.0"}}
+                {key}: {{"type": "Direct", "requested": "[1.0.0, )", "resolved": "1.0.0"}}
             }}}}}}"#
         ),
     );
