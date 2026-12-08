@@ -2,7 +2,7 @@
 
 Every release of DeepScannerr, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/): before 1.0, a minor version may change the command line, the JSON schema or the MCP tools.
 
-## [0.1.0] — unreleased
+## [0.1.0] — 2026-12-08
 
 The first public version: a pre-release, built from source. It does everything below, but it has not yet met many repositories other than the ones it was measured on: [report what it gets wrong](https://github.com/GpEarr/DeepScannerr/issues/new/choose).
 
