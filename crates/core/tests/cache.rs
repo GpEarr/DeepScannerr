@@ -287,7 +287,10 @@ fn the_cache_holds_no_secret_and_no_content_of_configuration_files() {
 
     assert!(text.contains("postgres://app:***@db.internal/orders"));
     for secret in ["hunter2-pw", "s3cr3t-value", "TOKEN="] {
-        assert!(!text.contains(secret), "{secret}");
+        assert!(
+            !text.contains(secret),
+            "the cache keeps a secret of the fixture unmasked"
+        );
     }
     let connection = rusqlite::Connection::open(fixture.cache_file()).unwrap();
     let mut paths = connection

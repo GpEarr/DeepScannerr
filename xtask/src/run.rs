@@ -21,6 +21,43 @@ const GIT_VARIABLES: [&str; 7] = [
     "GIT_PREFIX",
 ];
 
+/// A port of this machine where nothing listens.
+const NOWHERE: &str = "http://127.0.0.1:9";
+
+/// Keeps `command`, and the programs it starts, off the network (S1.12):
+/// every proxy is a port where nothing listens and none is bypassed, and the
+/// .NET SDK sends no telemetry. The Java extractor ignores `HTTP(S)_PROXY` and
+/// the JVM proxy properties but honours `CODEQL_PROXY_HOST` and
+/// `CODEQL_PROXY_PORT`, so those point nowhere too.
+pub fn offline(command: &mut Command) -> &mut Command {
+    for name in [
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "all_proxy",
+    ] {
+        command.env(name, NOWHERE);
+    }
+    for name in [
+        "NO_PROXY",
+        "no_proxy",
+        "CODEQL_PROXY_URLS",
+        "CODEQL_PROXY_USER",
+        "CODEQL_PROXY_PASSWORD",
+        "CODEQL_PROXY_CA_CERTIFICATE",
+    ] {
+        command.env_remove(name);
+    }
+    command
+        .env("CODEQL_PROXY_HOST", "127.0.0.1")
+        .env("CODEQL_PROXY_PORT", "9")
+        .env("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
+        .env("DOTNET_NOLOGO", "1")
+        .env("DOTNET_SKIP_FIRST_TIME_EXPERIENCE", "1")
+}
+
 pub struct Env {
     /// The `PATH` programs are found in.
     pub path: OsString,
@@ -102,4 +139,42 @@ pub fn logged(command: &mut Command, log: &Path) -> Result<ExitStatus, String> {
         .stderr(errors)
         .status()
         .map_err(|error| format!("cannot run {:?}: {error}", command.get_program()))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+    use std::ffi::OsString;
+    use std::process::Command;
+
+    use super::offline;
+
+    #[test]
+    fn offline_points_every_proxy_nowhere_and_drops_the_bypass() {
+        let mut command = Command::new("x");
+        offline(&mut command);
+        let envs: HashMap<OsString, Option<OsString>> = command
+            .get_envs()
+            .map(|(name, value)| (name.to_os_string(), value.map(|v| v.to_os_string())))
+            .collect();
+        let value = |name: &str| envs.get(&OsString::from(name)).cloned();
+        for name in ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "ALL_PROXY"] {
+            assert_eq!(
+                value(name),
+                Some(Some(OsString::from("http://127.0.0.1:9")))
+            );
+        }
+        for name in ["NO_PROXY", "no_proxy"] {
+            assert_eq!(value(name), Some(None), "{name} must be removed");
+        }
+        assert_eq!(
+            value("CODEQL_PROXY_HOST"),
+            Some(Some(OsString::from("127.0.0.1")))
+        );
+        assert_eq!(value("CODEQL_PROXY_PORT"), Some(Some(OsString::from("9"))));
+        assert_eq!(
+            value("DOTNET_CLI_TELEMETRY_OPTOUT"),
+            Some(Some(OsString::from("1")))
+        );
+    }
 }

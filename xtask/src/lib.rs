@@ -3,7 +3,7 @@
 //! distributed.
 //!
 //! ```text
-//! cargo xtask verify [--quick | --full] [--commit SHA] [--base SHA]
+//! cargo xtask verify [--quick | --full] [--commit SHA] [--base SHA] [--only CHECK,...]
 //! cargo xtask verify --doctor
 //! cargo xtask verify --pre-push [REMOTE [URL]]   (the hook, reading git's lines)
 //! cargo xtask install-hooks
@@ -11,6 +11,7 @@
 
 pub mod accepted;
 pub mod checks;
+pub mod codeql;
 pub mod date;
 pub mod prepush;
 pub mod run;
@@ -27,11 +28,13 @@ use verify::{Base, Options, Outcome};
 
 const USAGE: &str = "\
 usage:
-  cargo xtask verify [--quick | --full] [--commit SHA] [--base SHA]
+  cargo xtask verify [--quick | --full] [--commit SHA] [--base SHA] [--only CHECK,...]
       Runs the checks of a level (quick by default). With --commit, on that
       commit in a work tree of its own under target/verify/; without, on the
       files as they are. --base names the commit the remote already has: the
-      search for secrets covers only the commits after it.
+      search for secrets covers only the commits after it. --only runs only
+      those checks (fmt, clippy, test, deny, licences, licence-compare, diff,
+      secrets, codeql, which needs --full); such a result is never reused for a push.
   cargo xtask verify --doctor
       Lists the tools each level needs, those missing and how to get them.
   cargo xtask verify --pre-push [REMOTE [URL]]
@@ -104,11 +107,38 @@ fn verify_command(
                     options.base = Base::Commit(base.clone());
                 }
             }
+            "--only" => {
+                let names = rest.next().ok_or("--only needs the names of checks")?;
+                let names: Vec<String> = names.split(',').map(str::to_string).collect();
+                if let Some(unknown) = names
+                    .iter()
+                    .find(|name| !checks::CHECKS.iter().any(|(check, _)| check == name))
+                {
+                    return Err(format!(
+                        "there is no check named {unknown}; they are: {}",
+                        checks::CHECKS.map(|(check, _)| check).join(", ")
+                    ));
+                }
+                options.only = Some(names);
+            }
             "--pre-push" => {
                 pre_push = Some(rest.by_ref().cloned().collect());
             }
             other => return Err(format!("unknown argument {other}\n{USAGE}")),
         }
+    }
+    if options.only.is_some() && (doctor || pre_push.is_some()) {
+        return Err(
+            "--only is for a verification run by hand, not with --doctor or --pre-push".to_string(),
+        );
+    }
+    if options.level == Level::Quick
+        && let Some(only) = &options.only
+        && let Some(name) = only
+            .iter()
+            .find(|name| checks::FULL_ONLY.contains(&name.as_str()))
+    {
+        return Err(format!("{name} runs only at the full level: add --full"));
     }
     if doctor {
         return verify::doctor(root, path, out).map(|complete| {

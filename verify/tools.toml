@@ -4,6 +4,11 @@
 # command below. `cargo xtask verify --doctor` lists what is there.
 #
 # A tool without `version` is only checked to be there.
+#
+# `use` declares what the licence of a tool allows: CodeQL runs only with
+# `use = "open-source"` and a licence approved by OSI in Cargo.toml (S6.5).
+# `packs` are the CodeQL query packs that must be on disk: the verification
+# never downloads them.
 
 [tools.rustfmt]
 command = ["cargo", "fmt", "--version"]
@@ -26,3 +31,11 @@ version = "8.30.1"
 command = ["gitleaks", "version"]
 install = "brew install gitleaks (macOS), or the release 8.30.1 of https://github.com/gitleaks/gitleaks/releases"
 levels = ["quick", "full"]
+
+[tools.codeql]
+version = "2.27.6"
+command = ["codeql", "version", "--format=terse"]
+install = "the release 2.27.6 of https://github.com/github/codeql-cli-binaries/releases in PATH, then: codeql pack download codeql/rust-queries@0.1.48 codeql/python-queries@1.9.2 codeql/javascript-queries@2.5.2 codeql/java-queries@1.12.2 codeql/csharp-queries@1.11.2 && codeql pack install verify/codeql/rust"
+levels = ["full"]
+use = "open-source"
+packs = ["codeql/rust-queries@0.1.48", "codeql/python-queries@1.9.2", "codeql/javascript-queries@2.5.2", "codeql/java-queries@1.12.2", "codeql/csharp-queries@1.11.2"]

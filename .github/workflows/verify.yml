@@ -95,6 +95,20 @@ jobs:
           mkdir -p bin && tar -xzf gitleaks_8.30.1_linux_x64.tar.gz -C bin gitleaks
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
+      # CodeQL and the query packs of verify/tools.toml, at the versions it
+      # gives: the verification never downloads them (S6.4), and analyses
+      # without uploading anything.
+      - name: CodeQL
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfLO https://github.com/github/codeql-cli-binaries/releases/download/v2.27.6/codeql-linux64.zip
+          echo "6c79af6d18c48f23a05fc11810f35061a70134b9e143dd40d8e563703af1525a  codeql-linux64.zip" | sha256sum --check
+          unzip -q codeql-linux64.zip
+          echo "$RUNNER_TEMP/codeql" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/codeql/codeql" pack download codeql/rust-queries@0.1.48 codeql/python-queries@1.9.2 codeql/javascript-queries@2.5.2 codeql/java-queries@1.12.2 codeql/csharp-queries@1.11.2
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/codeql/codeql" pack install verify/codeql/rust
+
       - name: Crates
         run: cargo fetch --locked
 
@@ -139,7 +153,9 @@ jobs:
 
   codeql:
     # S9.2: the analysis of CodeQL, uploaded to the code scanning of
-    # GitHub. The verification itself does not run CodeQL yet (S6).
+    # GitHub. `cargo xtask verify --full` runs the same analysis on the
+    # machine, with the queries of verify/codeql/ too, and uploads nothing
+    # (S6.4).
     name: CodeQL, ${{ matrix.language }}
     strategy:
       fail-fast: false

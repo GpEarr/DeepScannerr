@@ -1,0 +1,7 @@
+name: deepscannerr/rust-queries
+version: 0.1.0
+license: Apache-2.0
+library: false
+extractor: rust
+dependencies:
+  codeql/rust-all: 0.2.27

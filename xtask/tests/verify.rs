@@ -496,3 +496,314 @@ fn s5_2_a_secret_is_searched_only_in_the_commits_the_push_adds() {
     assert_eq!(verified.outcome, Outcome::Passed, "{out}");
     assert!(out.contains("secrets         passed (0 found)"), "{out}");
 }
+
+const CODEQL_TOOL: &str = "\n[tools.codeql]\nversion = \"2.27.6\"\ncommand = [\"codeql\", \"version\", \"--format=terse\"]\ninstall = \"get codeql 2.27.6 and its packs\"\nlevels = [\"full\"]\nuse = \"open-source\"\npacks = [\"codeql/rust-queries@0.1.48\"]\n";
+
+const SARIF_FIXTURE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/codeql/analysis.sarif"
+);
+
+const FAKE_INJECTION: &str = "src/lib.rs:2 rust/fake-injection (high 7.5): Path from a user-provided value. [codeql:rust/fake-injection:src/lib.rs:0123456789abcdef:1]";
+
+fn manifest(license: &str) -> String {
+    format!(
+        "[package]\nname = \"probe\"\nversion = \"0.1.0\"\nedition = \"2024\"\nlicense = \"{license}\"\n\n[workspace]\n"
+    )
+}
+
+impl Repository {
+    /// A fake `codeql` that records each call with its proxy, copies the
+    /// SARIF fixture as the analysis, and answers `resolve` with `resolve`.
+    fn fake_codeql(&self, resolve: u8) {
+        self.fake(
+            "codeql",
+            &format!(
+                "echo \"$* | HTTPS_PROXY=$HTTPS_PROXY\" >> \"$(dirname \"$0\")/codeql.calls\"\n\
+                 case \"$1 $2\" in\n\
+                 version*) echo 2.27.6 ;;\n\
+                 resolve*) exit {resolve} ;;\n\
+                 'database create') mkdir -p \"$3\" ;;\n\
+                 'database analyze')\n\
+                 for argument in \"$@\"; do case \"$argument\" in --output=*) cp '{SARIF_FIXTURE}' \"${{argument#--output=}}\" ;; esac; done ;;\n\
+                 *) exit 1 ;;\n\
+                 esac"
+            ),
+        );
+    }
+
+    fn codeql_calls(&self) -> String {
+        fs::read_to_string(self.fakes.join("codeql.calls")).unwrap_or_default()
+    }
+
+    /// A repository whose workspace is licensed `license` and lists codeql.
+    fn with_codeql(license: &str, tool: &str) -> Repository {
+        let repository = Repository::new(LIB_OK);
+        repository.write("Cargo.toml", &manifest(license));
+        repository.write("verify/tools.toml", &format!("{TOOLS}{tool}"));
+        repository.commit("CodeQL");
+        repository
+    }
+}
+
+#[test]
+fn s6_3_a_codeql_result_of_medium_severity_fails_and_can_be_accepted() {
+    if !unix() {
+        return;
+    }
+    let repository = Repository::with_codeql("Apache-2.0", CODEQL_TOOL);
+    repository.fake_codeql(0);
+    let commit = git(&repository.root(), &["rev-parse", "HEAD"]);
+    let (verified, out) =
+        repository.verify(&repository.options(Level::Full, Some(&commit), &["codeql"]));
+    assert_eq!(verified.outcome, Outcome::Failed, "{out}");
+    assert!(out.contains(&format!("error: {FAKE_INJECTION}")), "{out}");
+    assert!(
+        out.contains("note: src/lib.rs:1 rust/fake-note (low 3.1): A note."),
+        "{out}"
+    );
+    assert!(
+        out.contains("python: no .py file in crates/core/src/precise, nothing to analyse"),
+        "{out}"
+    );
+    assert!(verified.results.join("codeql-rust.sarif").is_file());
+
+    let calls = repository.codeql_calls();
+    assert!(calls.contains("--build-mode=none"), "{calls}");
+    assert!(
+        calls.contains("codeql/rust-queries@0.1.48:codeql-suites/rust-security-extended.qls"),
+        "{calls}"
+    );
+    assert!(calls.lines().count() >= 3, "{calls}");
+    for line in calls.lines() {
+        assert!(line.ends_with("| HTTPS_PROXY=http://127.0.0.1:9"), "{line}");
+    }
+    for forbidden in [
+        "upload-results",
+        "github",
+        "--download",
+        "--codescanning-config",
+    ] {
+        assert!(!calls.contains(forbidden), "{forbidden}: {calls}");
+    }
+
+    // The quick level does not run it.
+    let (verified, out) =
+        repository.verify(&repository.options(Level::Quick, Some(&commit), &["codeql"]));
+    assert!(summary(&verified.results).checks.is_empty(), "{out}");
+
+    repository.write(
+        "verify/accepted.toml",
+        "[[accepted]]\nfingerprint = \"codeql:rust/fake-injection:src/lib.rs:0123456789abcdef:1\"\nreason = \"A fake result of the test\"\nexpires = \"2027-01-31\"\n",
+    );
+    let commit = repository.commit("accept it");
+    let (verified, out) =
+        repository.verify(&repository.options(Level::Full, Some(&commit), &["codeql"]));
+    assert_eq!(verified.outcome, Outcome::PassedWithAccepted, "{out}");
+}
+
+#[test]
+fn s6_4_a_missing_query_pack_stops_the_verification_like_a_missing_tool() {
+    if !unix() {
+        return;
+    }
+    let repository = Repository::with_codeql("Apache-2.0", CODEQL_TOOL);
+    repository.fake_codeql(1);
+    let commit = git(&repository.root(), &["rev-parse", "HEAD"]);
+    let (verified, out) =
+        repository.verify(&repository.options(Level::Full, Some(&commit), &["codeql"]));
+    assert_eq!(verified.outcome, Outcome::MissingTool, "{out}");
+    assert_eq!(verified.outcome.code(), 2);
+    assert!(
+        out.contains(
+            "missing tool: codeql is missing the pack codeql/rust-queries@0.1.48: get codeql 2.27.6 and its packs"
+        ),
+        "{out}"
+    );
+    assert!(summary(&verified.results).checks.is_empty());
+    assert!(!repository.codeql_calls().contains("database"));
+
+    let mut doctor = Vec::new();
+    let complete = verify::doctor(&repository.root(), &repository.path(), &mut doctor).unwrap();
+    let doctor = String::from_utf8(doctor).unwrap();
+    assert!(!complete, "{doctor}");
+    assert!(
+        doctor.contains("but MISSING codeql/rust-queries@0.1.48"),
+        "{doctor}"
+    );
+}
+
+#[test]
+fn s6_5_without_an_osi_licence_codeql_is_skipped_with_the_reason() {
+    if !unix() {
+        return;
+    }
+    let repository = Repository::with_codeql("LicenseRef-Proprietary", CODEQL_TOOL);
+    let commit = git(&repository.root(), &["rev-parse", "HEAD"]);
+    let (verified, out) =
+        repository.verify(&repository.options(Level::Full, Some(&commit), &["codeql"]));
+    assert_eq!(verified.outcome, Outcome::Passed, "{out}");
+    assert!(out.contains("codeql          skipped"), "{out}");
+    assert!(
+        out.contains(
+            "not run: the licence of the workspace, LicenseRef-Proprietary, is not approved by OSI"
+        ),
+        "{out}"
+    );
+    let mut doctor = Vec::new();
+    let complete = verify::doctor(&repository.root(), &repository.path(), &mut doctor).unwrap();
+    let doctor = String::from_utf8(doctor).unwrap();
+    assert!(complete, "{doctor}");
+    assert!(
+        doctor.contains(
+            "codeql         not required: the licence of the workspace, LicenseRef-Proprietary"
+        ),
+        "{doctor}"
+    );
+
+    let without_use = CODEQL_TOOL.replace("use = \"open-source\"\n", "");
+    let repository = Repository::with_codeql("Apache-2.0", &without_use);
+    let commit = git(&repository.root(), &["rev-parse", "HEAD"]);
+    let (verified, out) =
+        repository.verify(&repository.options(Level::Full, Some(&commit), &["codeql"]));
+    assert_eq!(verified.outcome, Outcome::Passed, "{out}");
+    assert!(
+        out.contains("does not declare codeql.use = \"open-source\""),
+        "{out}"
+    );
+}
+
+/// The workspace of this repository and the `PATH` with its real CodeQL,
+/// when it is there with its query packs.
+fn real_codeql() -> Option<(PathBuf, OsString)> {
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let text = fs::read_to_string(workspace.join("verify/tools.toml")).ok()?;
+    let tools = tools::Tools::read(&text).ok()?;
+    let tool = tools.tools.get("codeql")?;
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let present = matches!(
+        tools::find(tool, &path, &workspace),
+        tools::Found::Present(_)
+    );
+    if !present || !xtask::codeql::missing_packs(tool, &path, &workspace).is_empty() {
+        eprintln!("skipped: no CodeQL with its packs in PATH");
+        return None;
+    }
+    Some((workspace, path))
+}
+
+#[test]
+fn s6_3_real_codeql_fails_on_a_vulnerable_example_outside_the_product() {
+    if !unix() {
+        return;
+    }
+    let Some((workspace, path)) = real_codeql() else {
+        return;
+    };
+    let text = fs::read_to_string(workspace.join("verify/tools.toml")).unwrap();
+    let start = text.find("[tools.codeql]").unwrap();
+    let section = match text[start..].find("\n[") {
+        Some(end) => &text[start..start + end + 1],
+        None => &text[start..],
+    };
+    let repository = Repository::new(LIB_OK);
+    repository.write("Cargo.toml", &manifest("Apache-2.0"));
+    repository.write("verify/tools.toml", &format!("{TOOLS}\n{section}"));
+    repository.write(
+        "tests/planted.rs",
+        "#[test]\nfn prints_a_password() {\n    let password = std::env::var(\"PROBE_PASSWORD\").unwrap_or_default();\n    println!(\"{password}\");\n}\n",
+    );
+    let commit = repository.commit("a planted test");
+    let mut options = repository.options(Level::Full, Some(&commit), &["codeql"]);
+    let codeql = tools::program("codeql", &path).unwrap();
+    let mut joined = std::env::split_paths(&options.path).collect::<Vec<_>>();
+    joined.push(codeql.parent().unwrap().to_path_buf());
+    options.path = std::env::join_paths(joined).unwrap();
+    let (verified, out) = repository.verify(&options);
+    assert_eq!(verified.outcome, Outcome::Failed, "{out}");
+    assert!(
+        out.contains("[codeql:rust/cleartext-logging:tests/planted.rs:"),
+        "{out}"
+    );
+    assert!(verified.results.join("codeql-rust.sarif").is_file());
+}
+
+fn copy_codeql(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let name = entry.file_name().to_string_lossy().to_string();
+        if matches!(
+            name.as_str(),
+            "target" | "Cargo.toml" | "Cargo.lock" | "lib.rs"
+        ) || name.ends_with(".testproj")
+            || name.ends_with(".actual")
+        {
+            continue;
+        }
+        let target = to.join(&name);
+        if entry.file_type().unwrap().is_dir() {
+            copy_codeql(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), target).unwrap();
+        }
+    }
+}
+
+#[test]
+fn s6_7_each_query_of_verify_codeql_has_tests_that_pass() {
+    if !unix() {
+        return;
+    }
+    let Some((workspace, _)) = real_codeql() else {
+        return;
+    };
+    let pack = workspace.join("verify/codeql/rust");
+    let mut queries: Vec<String> = fs::read_dir(pack.join("queries"))
+        .unwrap()
+        .filter_map(|entry| {
+            let name = entry.unwrap().file_name().to_string_lossy().to_string();
+            name.strip_suffix(".ql").map(str::to_string)
+        })
+        .collect();
+    queries.sort();
+    assert!(!queries.is_empty());
+    for query in &queries {
+        let test = pack.join("test").join(query);
+        assert_eq!(
+            fs::read_to_string(test.join(format!("{query}.qlref")))
+                .unwrap_or_else(|_| panic!("{query} has no .qlref"))
+                .trim(),
+            format!("queries/{query}.ql")
+        );
+        assert!(
+            !fs::read_to_string(test.join(format!("{query}.expected")))
+                .unwrap_or_else(|_| panic!("{query} has no .expected"))
+                .trim()
+                .is_empty(),
+            "{query} expects nothing"
+        );
+    }
+    let copy = tempfile::tempdir().unwrap();
+    copy_codeql(
+        &workspace.join("verify/codeql"),
+        &copy.path().join("codeql"),
+    );
+    let mut command = Command::new("codeql");
+    command
+        .args(["test", "run", "--threads=0"])
+        .arg(copy.path().join("codeql/rust/test"))
+        .env("CARGO_NET_OFFLINE", "true");
+    xtask::run::offline(&mut command);
+    let output = command.output().unwrap();
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(output.status.success(), "{text}");
+    assert!(
+        text.contains(&format!("All {} tests passed.", queries.len())),
+        "{text}"
+    );
+}

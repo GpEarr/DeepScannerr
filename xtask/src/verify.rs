@@ -13,6 +13,7 @@ use sha2::{Digest, Sha256};
 
 use crate::accepted::Accepted;
 use crate::checks::{self, CHECKS, Context, Finding};
+use crate::codeql;
 use crate::date::Date;
 use crate::run::Env;
 use crate::tools::{self, Found, Level, Tools};
@@ -165,11 +166,7 @@ pub struct Verified {
 fn not_yet(level: Level) -> Vec<String> {
     let mut not_yet = vec!["traceability of requirements to tests (S10.2)".to_string()];
     if level == Level::Full {
-        not_yet.extend([
-            "CodeQL (S6)".to_string(),
-            "fuzzing (S7)".to_string(),
-            "coverage (S10.3)".to_string(),
-        ]);
+        not_yet.extend(["fuzzing (S7)".to_string(), "coverage (S10.3)".to_string()]);
     }
     not_yet
 }
@@ -228,15 +225,18 @@ fn lock(directory: &Path, out: &mut dyn Write) -> Result<File, String> {
     Ok(file)
 }
 
+/// Reads `path`, from the root of the tree, from the commit, or from the files when there is no commit.
+fn read_file(env: &Env, root: &Path, commit: Option<&str>, path: &str) -> Option<String> {
+    match commit {
+        Some(sha) => env.git(root, &["show", &format!("{sha}:{path}")]).ok(),
+        None => fs::read_to_string(root.join(path)).ok(),
+    }
+}
+
 /// Reads `verify/<name>` from the commit, or from the files when there is
 /// no commit.
 fn read_verify_file(env: &Env, root: &Path, commit: Option<&str>, name: &str) -> Option<String> {
-    match commit {
-        Some(sha) => env
-            .git(root, &["show", &format!("{sha}:verify/{name}")])
-            .ok(),
-        None => fs::read_to_string(root.join("verify").join(name)).ok(),
-    }
+    read_file(env, root, commit, &format!("verify/{name}"))
 }
 
 /// What is found of the tools `level` needs: the hash of what was found,
@@ -247,13 +247,27 @@ fn tools_found(
     level: Level,
     path: &OsString,
     root: &Path,
+    skip: &[&str],
 ) -> (String, Vec<String>) {
     let mut hash = Sha256::new();
     hash.update(text.as_bytes());
     let mut missing = Vec::new();
     for (name, tool) in tools.needed(level) {
+        if skip.contains(&name.as_str()) {
+            continue;
+        }
         match tools::find(tool, path, root) {
-            Found::Present(line) => hash.update(format!("\n{name}: {line}").as_bytes()),
+            Found::Present(line) => {
+                hash.update(format!("\n{name}: {line}").as_bytes());
+                if !tool.packs.is_empty() {
+                    for pack in codeql::missing_packs(tool, path, root) {
+                        missing.push(format!(
+                            "{name} is missing the pack {pack}: {}",
+                            tool.install
+                        ));
+                    }
+                }
+            }
             Found::Missing => missing.push(format!("{name} is missing: {}", tool.install)),
             Found::OtherVersion(line) => missing.push(format!(
                 "{name} is at another version ({line}), {} is expected: {}",
@@ -311,12 +325,17 @@ pub fn verify(options: &Options, out: &mut dyn Write) -> Result<Verified, String
     let tools_text = read_verify_file(&env, &options.root, sha.as_deref(), "tools.toml")
         .ok_or("verify/tools.toml is not there")?;
     let tools = Tools::read(&tools_text)?;
+    let manifest = read_file(&env, &options.root, sha.as_deref(), "Cargo.toml");
+    let codeql = codeql::permitted(&tools, manifest.as_deref());
+    // S6.5: a project that may not use CodeQL does not need it.
+    let skip: &[&str] = if codeql.is_err() { &["codeql"] } else { &[] };
     let (tools_hash, missing) = tools_found(
         &tools,
         &tools_text,
         options.level,
         &options.path,
         &options.root,
+        skip,
     );
 
     if let Some(sha) = sha.as_deref()
@@ -401,6 +420,7 @@ pub fn verify(options: &Options, out: &mut dyn Write) -> Result<Verified, String
         options.today,
     );
     summary.problems = accepted.problems.clone();
+    let databases = verify_dir.join("codeql");
     let context = Context {
         env: &env,
         root: &options.root,
@@ -409,10 +429,15 @@ pub fn verify(options: &Options, out: &mut dyn Write) -> Result<Verified, String
         level: options.level,
         range,
         base_tree: base_tree.as_deref(),
+        codeql,
+        databases: &databases,
     };
     let mut accepted_until: Option<Date> = None;
     for (name, requirements) in CHECKS {
         if !wanted(name) {
+            continue;
+        }
+        if options.level == Level::Quick && checks::FULL_ONLY.contains(&name) {
             continue;
         }
         let _ = write!(out, "  {name:<16}");
@@ -485,7 +510,15 @@ pub fn verify(options: &Options, out: &mut dyn Write) -> Result<Verified, String
         summary.checks.push(check);
     }
     if options.only.is_none() {
+        let codeql_ran = summary
+            .checks
+            .iter()
+            .any(|check| check.name == "codeql" && check.skipped.is_none());
         for entry in accepted.unused() {
+            // A result of CodeQL is looked for only where CodeQL ran.
+            if entry.fingerprint.starts_with("codeql") && !codeql_ran {
+                continue;
+            }
             summary.notes.push(format!(
                 "verify/accepted.toml: {} matched nothing in these commits",
                 entry.fingerprint
@@ -626,12 +659,36 @@ pub fn doctor(root: &Path, path: &OsString, out: &mut dyn Write) -> Result<bool,
     let text = fs::read_to_string(root.join("verify").join("tools.toml"))
         .map_err(|error| format!("cannot read verify/tools.toml: {error}"))?;
     let tools = Tools::read(&text)?;
+    let manifest = fs::read_to_string(root.join("Cargo.toml")).ok();
+    let codeql = codeql::permitted(&tools, manifest.as_deref());
     let mut complete = true;
     for level in [Level::Quick, Level::Full] {
         let _ = writeln!(out, "{level} level:");
         for (name, tool) in tools.needed(level) {
+            if name == "codeql"
+                && let Err(why) = &codeql
+            {
+                let _ = writeln!(out, "  {name:<14} not required: {why}");
+                continue;
+            }
             let line = match tools::find(tool, path, root) {
-                Found::Present(line) => format!("  {name:<14} present: {line}"),
+                Found::Present(line) => {
+                    let missing = if tool.packs.is_empty() {
+                        Vec::new()
+                    } else {
+                        codeql::missing_packs(tool, path, root)
+                    };
+                    if missing.is_empty() {
+                        format!("  {name:<14} present: {line}")
+                    } else {
+                        complete = false;
+                        format!(
+                            "  {name:<14} present: {line}, but MISSING {}, to install: {}",
+                            missing.join(", "),
+                            tool.install
+                        )
+                    }
+                }
                 Found::Missing => {
                     complete = false;
                     format!("  {name:<14} MISSING, to install: {}", tool.install)
