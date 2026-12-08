@@ -24,3 +24,18 @@ expires = "2027-03-01"
 fingerprint = "codeql:rust/log-injection:crates/cli/tests/serve.rs:e1eddb95c7754bb1:1"
 reason = "rust/log-injection: a test of the HTTP server prints the answer it got when it fails; the product logs nothing of it"
 expires = "2027-03-01"
+
+[[accepted]]
+fingerprint = "gitleaks:curl-auth-header:crates/cli/tests/cli.rs:a448e1314efd"
+reason = "A fake credential (PLANTEDPW3) the test of redaction plants on purpose, to check that the outputs mask it"
+expires = "2027-03-01"
+
+[[accepted]]
+fingerprint = "gitleaks:curl-auth-user:crates/cli/tests/cli.rs:7f8d55ef9364"
+reason = "A fake credential (PLANTEDPW3) the test of redaction plants on purpose, to check that the outputs mask it"
+expires = "2027-03-01"
+
+[[accepted]]
+fingerprint = "gitleaks:curl-auth-user:crates/core/src/external/redact.rs:0bc743de3a4a"
+reason = "A fake credential (S3cret) in a unit test of redact, which checks that it is masked"
+expires = "2027-03-01"

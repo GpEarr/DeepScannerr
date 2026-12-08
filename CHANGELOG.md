@@ -1,0 +1,39 @@
+# Changelog
+
+Every release of DeepScannerr, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/): before 1.0, a minor version may change the command line, the JSON schema or the MCP tools.
+
+## [0.1.0] — 2026-12-08
+
+The first public version: a pre-release, built from source. It does everything below, but it has not yet met many repositories other than the ones it was measured on: [report what it gets wrong](https://github.com/GpEarr/DeepScannerr/issues/new/choose).
+
+### Added
+
+- **One executable, offline.** The tree-sitter grammars, the SPDX licence list, the catalog of external-call rules and the SQLite engine are compiled in. The executable contains no network client: the only networking code is the listener of `serve --http`. The same input gives the same output, byte for byte; no language model anywhere.
+- **Languages**: Rust, Go, TypeScript and JavaScript, C# (.NET and .NET Framework), Java, Python, SQL (several dialects), Bash, PowerShell, COBOL, JCL and CICS.
+- **Dependencies and licences** from the manifests and lockfiles of Cargo, Go modules, npm, Yarn and pnpm, NuGet, Maven and Gradle, and pip, Poetry, uv and Pipenv, with each licence read from the local package caches, never downloaded. `check` tests them against a licence policy.
+- **External calls**: HTTP, databases, queues, sockets, processes, files and cloud SDKs, from a catalog of rules you can extend with `--rules`, each with its destination when it can be read and its evidence (`call`, `construction`, `import`, `configuration`). Credentials in destinations and versions are masked in every output.
+- **Call graph**: symbols, imports, calls and entrypoints (main functions, scripts, HTTP routes, commands, queue consumers, scheduled jobs, stored procedures and triggers, COBOL programs, CICS transactions and batch jobs), each link with how sure it is. `flow` shows what an entrypoint does, in order; `impact` what a change reaches; `diff` what changed between two scans; `docplan` the order to document the code in.
+- **Precise call graph** (`--precise`, never on by default): the calls are also linked by the language's own compiler (the Go type checker, `javac`, Roslyn, the TypeScript compiler, mypy, rust-analyzer; ScriptDom for T-SQL), with the toolchain you installed, without the network and without building or running anything of the project.
+- **Data use**: who reads and who writes each table, file and dataset (a CRUD matrix), and the decisions of a function or of a COBOL paragraph.
+- **Outputs**: a SQLite graph, JSON under a versioned schema, CycloneDX 1.6 and SPDX 2.3, and a report in Markdown and as one HTML page that loads nothing from anywhere.
+- **MCP server** (`serve`, on standard input and output or over HTTP with a token): 23 tools for AI agents, every answer capped at about 2,000 tokens; with `--annotations`, agents record what they learn about the code, and `annotations` reviews it.
+- **Incremental scans**: a second scan analyses only the files whose content changed, with the same result as a full one.
+- `doctor` says what the machine is missing for a complete analysis, and runs nothing.
+- **Documentation** in English, Italian, Spanish and French: <https://gpearr.github.io/DeepScannerr/>.
+
+### Security
+
+- A [security review](https://gpearr.github.io/DeepScannerr/security.html) of DeepScannerr itself found 15 issues: the High one, the three Medium ones and one Low are fixed.
+- Every push is verified before it leaves the machine (formatting, Clippy, the tests, cargo-deny, DeepScannerr on itself, the secrets in the commits), and the CI adds CodeQL with queries written for the two promises: no outgoing connection, and the scanned code never runs.
+
+### Known limitations
+
+- **No prebuilt binaries** and no package on crates.io yet: build with `cargo build --release --locked` (see the [manual](https://gpearr.github.io/DeepScannerr/manual.html#installing)).
+- **Licences are the declared ones.** A package's licence is what its manifest or licence file declares. Code under another licence bundled inside a package (Unicode tables, a vendored C library) is not reported.
+- **Maven transitive dependencies** are not listed: Maven knows them only after resolving the build, which DeepScannerr never runs.
+- **The precise call graph needs the toolchains** of each language installed by you; without them the calls are linked from the syntax, and a warning says so.
+- **Ten Low and Info findings of the security review are open**, among them: the HTTP server can be held busy before authentication; manifests and lockfiles are read with no size cap; `--precise` has no overall time budget; temporary copies are left behind after Ctrl-C. The [security page](https://gpearr.github.io/DeepScannerr/security.html#findings) lists them all.
+- **Not yet in the verification**: fuzzing of the scanners and dynamic tests of the MCP server.
+- Tested on Linux (x86-64 and arm64); the tests also run on Windows and macOS.
+
+[0.1.0]: https://github.com/GpEarr/DeepScannerr/releases/tag/v0.1.0
