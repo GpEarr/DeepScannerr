@@ -790,8 +790,11 @@ fn s6_7_each_query_of_verify_codeql_has_tests_that_pass() {
         &copy.path().join("codeql"),
     );
     let mut command = Command::new("codeql");
+    // One test at a time: extracting the Rust tests in parallel breaks the
+    // run on an 18-core arm64 machine ("3 tests neither passed nor failed",
+    // or the JVM crashes).
     command
-        .args(["test", "run", "--threads=0"])
+        .args(["test", "run", "--threads=1"])
         .arg(copy.path().join("codeql/rust/test"))
         .env("CARGO_NET_OFFLINE", "true");
     xtask::run::offline(&mut command);
