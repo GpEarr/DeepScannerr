@@ -3,15 +3,18 @@
 # `git push --no-verify` is stopped here (S9). Every action is pinned to a
 # commit (S9.3); the comment gives the release it is.
 #
+# It runs only towards `main` (DV8): the work on `develop` and on the other
+# branches is verified by the pre-push hook alone.
+#
 # Branch protection on `main` must require the job `full` (S9.4): it is a
 # setting of the repository, made by hand.
 name: Verify
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
-    branches: [main, develop]
+    branches: [main]
 
 permissions:
   contents: read
@@ -121,7 +124,12 @@ jobs:
           # The commit the branch had before: the search for secrets covers
           # the commits after it.
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: cargo xtask verify --doctor && cargo xtask verify --full --commit "$GITHUB_SHA" --base "$BASE"
+        # Exit code 3 is "passed with accepted results" (S1.8): a pass.
+        run: |
+          cargo xtask verify --doctor
+          status=0
+          cargo xtask verify --full --commit "$GITHUB_SHA" --base "$BASE" || status=$?
+          test "$status" -eq 0 || test "$status" -eq 3
 
       - name: Results
         if: always()
