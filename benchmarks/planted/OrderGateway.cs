@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Diagnostics;
+using System.Management.Automation;
+using System.Management.Automation.Runspaces;
 using System.Net.Http;
 using System.Net.Mail;
 using System.Net.Sockets;
@@ -118,7 +120,17 @@ namespace Example.Orders
             return new BlobServiceClient(connectionString); // EXPECT cloud
         }
 
+        public WSManConnectionInfo Remote()
+        {
+            return new WSManConnectionInfo(new Uri("http://ops.example.com:5985/wsman")); // EXPECT rpc
+        }
+
         // Nothing below talks to anything outside the program.
+        public void Local()
+        {
+            PowerShell.Create().AddCommand("Get-Date").Invoke();
+        }
+
         public string NotExternal(Dictionary<string, string> settings)
         {
             return settings.TryGetValue("name", out var name) ? name.Trim() : string.Empty;

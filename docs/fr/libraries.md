@@ -160,7 +160,7 @@ cargo tree -p deepscannerr-cli -e normal,no-proc-macro --prefix none
 | SQLite (l'amalgamation, compilée via `libsqlite3-sys` avec la feature `bundled`) | `libsqlite3-sys` | Domaine public |
 | Les analyseurs syntaxiques C des grammaires tree-sitter | les crates `tree-sitter-*` | MIT |
 | La liste des licences SPDX (identifiants, noms, exceptions) et 45 textes de licence de référence, version de la liste `4103e93` du 2026-11-25 | `crates/core/data/spdx/` | Données issues de [spdx/license-list-data](https://github.com/spdx/license-list-data) ; chaque texte de référence est le texte de la licence concernée, reproduit à titre de référence |
-| Le catalogue des règles d'appels externes (206 règles) | `crates/core/rules/` | Apache-2.0, fait partie de DeepScannerr |
+| Le catalogue des règles d'appels externes (207 règles) | `crates/core/rules/` | Apache-2.0, fait partie de DeepScannerr |
 | Les cinq programmes auxiliaires du niveau précis (`helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`) | `crates/core/src/precise/` | Apache-2.0, fait partie de DeepScannerr |
 
 ## Chaînes d'outils du niveau précis {#toolchains-of-the-precise-level}

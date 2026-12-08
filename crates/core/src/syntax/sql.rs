@@ -891,6 +891,7 @@ pub(super) fn analyse(source: &str, patterns: &[String]) -> Facts {
                         line: tokens[position].line,
                         callee,
                         inferred: false,
+                        enclosed_by: Vec::new(),
                         arguments: Vec::new(),
                     });
                 }
@@ -910,6 +911,7 @@ pub(super) fn analyse(source: &str, patterns: &[String]) -> Facts {
                         line: tokens[position].line,
                         callee,
                         inferred: false,
+                        enclosed_by: Vec::new(),
                         arguments: Vec::new(),
                     });
                 }
@@ -961,6 +963,7 @@ pub(super) fn analyse(source: &str, patterns: &[String]) -> Facts {
                 line: tokens[position].line,
                 callee: (*pattern).clone(),
                 inferred: false,
+                enclosed_by: Vec::new(),
                 arguments,
             });
         }

@@ -30,6 +30,8 @@ Send-MailMessage -SmtpServer 'smtp.example.com' -From 'orders@example.com' -To '
 Install-Module -Name SqlServer -Repository PSGallery -Force # EXPECT http
 Write-S3Object -BucketName 'example-backups' -File "$env:TEMP\export.csv" # EXPECT cloud
 az storage blob upload --account-name examplebackups --container-name orders --file "$env:TEMP\export.csv" # EXPECT cloud
+Restart-Computer -ComputerName 'app02.example.com' -Force # EXPECT rpc
+New-PSDrive -Name Files -PSProvider FileSystem -Root '\\files.example.com\exports' # EXPECT file_transfer
 
 # Nothing below talks to anything outside the program.
 Write-Host "Use Invoke-WebRequest to fetch the report by hand"
@@ -39,3 +41,7 @@ Get-Service -Name Spooler | Out-Null
 Invoke-Expression 'Get-Date'
 Add-Type -AssemblyName System.Web
 $token = gh auth token
+Restart-Computer -Force
+Stop-Computer -ComputerName localhost
+New-PSDrive -Name Local -PSProvider FileSystem -Root 'C:\Orders'
+New-PSDrive -Name Hive -PSProvider Registry -Root HKLM:\Software\Orders

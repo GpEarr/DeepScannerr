@@ -22,6 +22,7 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 	"golang.org/x/crypto/ssh"
 	"google.golang.org/grpc"
+	corev1 "k8s.io/client-go/applyconfigurations/core/v1"
 	"k8s.io/client-go/kubernetes/fake"
 )
 
@@ -40,7 +41,7 @@ func withClient(ctx context.Context) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	client := &http.Client{} // ALLOW @client
+	client := &http.Client{}  // ALLOW @client
 	return client.Do(request) // EXPECT http @client
 }
 
@@ -66,7 +67,7 @@ func cache() *redis.Client {
 
 func publish(ctx context.Context, body []byte) error {
 	writer := &kafka.Writer{Addr: kafka.TCP("kafka.example.com:9092"), Topic: "orders"} // EXPECT queue @kafka
-	return writer.WriteMessages(ctx, kafka.Message{Value: body}) // ALLOW @kafka
+	return writer.WriteMessages(ctx, kafka.Message{Value: body})                        // ALLOW @kafka
 }
 
 func bus() (*nats.Conn, error) {
@@ -112,4 +113,8 @@ func notExternal(r *registry) string {
 
 func testClient() *fake.Clientset {
 	return fake.NewSimpleClientset()
+}
+
+func podBody() *corev1.PodApplyConfiguration {
+	return corev1.Pod("orders", "default")
 }

@@ -30,9 +30,11 @@ languages = ["rust"]
 category = "database"
 library = "sqlx"
 modules = ["sqlx", "sqlx::postgres", "sqlx::mysql", "sqlx::sqlite", "sqlx::any", "sqlx::pool"]
+values = ["sqlite"]
 call = [
-  { names = ["PgPool::connect", "MySqlPool::connect", "SqlitePool::connect", "AnyPool::connect", "Pool::connect", "PgPool::connect_lazy", "MySqlPool::connect_lazy", "SqlitePool::connect_lazy", "PgConnection::connect", "MySqlConnection::connect", "SqliteConnection::connect", "AnyConnection::connect", "PgConnectOptions::from_str", "MySqlConnectOptions::from_str", "SqliteConnectOptions::from_str"], argument = 0 },
-  { names = ["PgPoolOptions::new", "MySqlPoolOptions::new", "SqlitePoolOptions::new", "PoolOptions::new", "PgConnectOptions::new", "MySqlConnectOptions::new", "SqliteConnectOptions::new"] },
+  { names = ["PgPool::connect", "MySqlPool::connect", "AnyPool::connect", "Pool::connect", "PgPool::connect_lazy", "MySqlPool::connect_lazy", "PgConnection::connect", "MySqlConnection::connect", "AnyConnection::connect", "PgConnectOptions::from_str", "MySqlConnectOptions::from_str"], argument = 0 },
+  { names = ["PgPoolOptions::new", "MySqlPoolOptions::new", "PoolOptions::new", "PgConnectOptions::new", "MySqlConnectOptions::new"] },
+  { names = ["SqlitePool::connect", "SqlitePool::connect_lazy", "SqliteConnection::connect", "SqliteConnectOptions::from_str", "SqlitePoolOptions::new", "SqliteConnectOptions::new"], in_process = true },
 ]
 
 [[rule]]
@@ -40,10 +42,12 @@ id = "rust-sql-drivers"
 languages = ["rust"]
 category = "database"
 library = "SQL driver"
-modules = ["tokio_postgres", "postgres", "rusqlite", "mysql", "mysql_async", "diesel", "diesel::pg", "diesel::mysql", "diesel::sqlite", "diesel::prelude", "diesel::r2d2", "diesel_async", "sea_orm", "tiberius", "oracle", "odbc_api", "duckdb", "deadpool_postgres", "libsql", "clickhouse"]
+modules = ["tokio_postgres", "postgres", "mysql", "mysql_async", "diesel", "diesel::pg", "diesel::mysql", "diesel::sqlite", "diesel::prelude", "diesel::r2d2", "diesel_async", "sea_orm", "tiberius", "oracle", "odbc_api", "duckdb", "deadpool_postgres", "libsql", "clickhouse"]
+values = ["sqlite"]
 call = [
-  { names = ["connect", "Client::connect", "Connection::open", "Connection::open_with_flags", "Pool::new", "Opts::from_url", "Conn::new", "PgConnection::establish", "MysqlConnection::establish", "SqliteConnection::establish", "AsyncPgConnection::establish", "ConnectionManager::new", "Database::connect", "Config::from_ado_string", "Config::from_jdbc_string", "Connection::connect", "Client::default().with_url"], argument = 0 },
-  { names = ["Connection::open_in_memory", "Config::new", "Client::default"] },
+  { names = ["connect", "Client::connect", "Connection::open", "Connection::open_with_flags", "Pool::new", "Opts::from_url", "Conn::new", "PgConnection::establish", "MysqlConnection::establish", "AsyncPgConnection::establish", "ConnectionManager::new", "Database::connect", "Config::from_ado_string", "Config::from_jdbc_string", "Connection::connect", "Client::default().with_url"], argument = 0 },
+  { names = ["Config::new", "Client::default"] },
+  { names = ["SqliteConnection::establish", "Connection::open_in_memory"], in_process = true },
 ]
 
 [[rule]]

@@ -318,7 +318,15 @@ fn source(
     let mut matched = Vec::new();
     for call in &facts.calls {
         let mut sql_read = false;
-        for found in catalog.matches(format, call, &facts.wildcards, &facts.imports) {
+        let matches = catalog.matches(format, call, &facts.wildcards, &facts.imports);
+        // A call written among the arguments of a stub or a verification
+        // never runs: not reported, and it gives no data access, but its
+        // rules are matched, so the import is not reported in its place.
+        if !matches.is_empty() && catalog.stubbed(format, call, &facts.imports) {
+            matched.extend(matches.iter().map(|found| found.rule));
+            continue;
+        }
+        for found in matches {
             let rule = &catalog.rules()[found.rule];
             let call_rule = &rule.calls[found.call];
             // `git clone`: the first word belongs to the name.
@@ -338,9 +346,28 @@ fn source(
             if except {
                 continue;
             }
+            // A test server inside the process: not reported, but the rule
+            // is matched, so the import is not reported in its place.
+            if call_rule.silenced_by(format, &facts.imports) {
+                matched.push(found.rule);
+                continue;
+            }
             if rule.category == Category::Database && !sql_read {
                 sql_read = true;
                 result.accesses.extend(data::sql_in_call(call));
+            }
+            // An engine inside the process: its SQL is read, it is not
+            // reported, and the import is not reported in its place.
+            if call_rule.in_process {
+                matched.push(found.rule);
+                continue;
+            }
+            if call_rule
+                .min_arguments
+                .is_some_and(|least| call.arguments.len() < least)
+            {
+                matched.push(found.rule);
+                continue;
             }
             let skip_first = first.is_some_and(|first| {
                 let spelled = catalog::fold(format, &format!("{} {first}", call.callee));
@@ -354,6 +381,34 @@ fn source(
                 continue;
             };
             matched.push(found.rule);
+            // A database that the destination puts inside the process.
+            if rule.category == Category::Database
+                && destination
+                    .text
+                    .as_deref()
+                    .is_some_and(destination::embedded)
+            {
+                continue;
+            }
+            let construction = call_rule.construction
+                || (call_rule.construction_if_address && destination::is_address(&destination));
+            // A listening address is not a peer.
+            if call_rule.unless_wildcard && destination::is_wildcard(&destination) {
+                continue;
+            }
+            // An address written on this machine: a local scheme or a path.
+            if construction
+                && destination.state == DestinationState::Resolved
+                && destination.text.as_deref().is_some_and(|text| {
+                    config::stays_on_machine(text) || destination::bare_path(text)
+                })
+            {
+                continue;
+            }
+            // A mapped drive on a path written on this machine.
+            if call_rule.unless_local && destination::is_local_root(&destination) {
+                continue;
+            }
             let inferred = found.inferred || call.inferred || destination.inferred;
             result.pending.push(Pending {
                 call: ExternalCall {
@@ -362,7 +417,7 @@ fn source(
                     category: rule.category,
                     library: rule.library.clone(),
                     rule: rule.id.clone(),
-                    evidence: if call_rule.construction {
+                    evidence: if construction {
                         Evidence::Construction
                     } else {
                         Evidence::Call

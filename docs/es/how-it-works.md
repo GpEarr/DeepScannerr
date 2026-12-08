@@ -59,7 +59,7 @@ La licencia de cada paquete se busca en tres fuentes locales, en este orden: los
 
 ### 5. Llamadas externas
 
-Un catálogo de 206 reglas (`deepscannerr rules`) describe, por lenguaje y biblioteca, cómo se comunica un programa con el exterior: clientes HTTP, drivers de bases de datos, colas de mensajes, RPC, sockets directos, transferencia de archivos y shells remotos, ejecución de procesos, correo y SDK de nube. Una regla nombra los módulos con los que se importa la biblioteca, las llamadas que hay que informar y qué argumento contiene el destino.
+Un catálogo de 207 reglas (`deepscannerr rules`) describe, por lenguaje y biblioteca, cómo se comunica un programa con el exterior: clientes HTTP, drivers de bases de datos, colas de mensajes, RPC, sockets directos, transferencia de archivos y shells remotos, ejecución de procesos, correo y SDK de nube. Una regla nombra los módulos con los que se importa la biblioteca, las llamadas que hay que informar y qué argumento contiene el destino.
 
 Para cada llamada encontrada, la herramienta registra archivo, línea, categoría, biblioteca y destino. El destino se sigue cuando el código lo escribe —un literal, una constante, una cadena construida a partir de literales, una clave de un archivo de configuración del proyecto— y, si no, se marca como *partial* o *unresolved*. Las credenciales en URL, cadenas de conexión, cabeceras y líneas de comandos, y los tokens reconocibles por su forma, se enmascaran (`***`) antes de almacenar nada; las versiones y los rangos de las dependencias se limpian del mismo modo. Una biblioteca importada sin ninguna llamada reconocida se informa una vez por archivo como *import*, para que nada de lo que el código podría alcanzar quede sin mencionar.
 

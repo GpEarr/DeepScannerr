@@ -53,7 +53,8 @@ call = [
   { names = ["sqlplus", "sqlldr", "expdp", "impdp", "exp", "imp", "rman", "tnsping", "sql"], find = "host", options = ["L", "S", "M", "R", "C"] },
   { names = ["mongo", "mongosh", "mongodump", "mongorestore", "mongoexport", "mongoimport", "mongostat"], keyword = ["uri", "host", "h"], find = "url", options = ["u", "username", "p", "password", "port", "d", "db", "c", "collection", "o", "out", "eval", "authenticationDatabase", "q", "query", "f", "fields", "type", "file", "archive", "gzip"] },
   { names = ["redis-cli", "redis-benchmark", "valkey-cli"], keyword = ["u", "h", "s"] },
-  { names = ["cqlsh", "clickhouse-client", "influx", "db2", "isql-fb", "snowsql", "bq", "sqlite3", "duckdb", "etcdctl", "consul", "vault", "ldapsearch", "ldapmodify", "ldapadd"], keyword = ["host", "h", "H", "endpoints", "address", "accountname", "a"], find = "host", options = ["u", "username", "p", "password", "port", "k", "keyspace", "e", "execute", "f", "file", "D", "w", "b", "s", "d", "database", "query", "format", "user"] },
+  { names = ["cqlsh", "clickhouse-client", "influx", "db2", "isql-fb", "snowsql", "bq", "duckdb", "etcdctl", "consul", "vault", "ldapsearch", "ldapmodify", "ldapadd"], keyword = ["host", "h", "H", "endpoints", "address", "accountname", "a"], find = "host", options = ["u", "username", "p", "password", "port", "k", "keyspace", "e", "execute", "f", "file", "D", "w", "b", "s", "d", "database", "query", "format", "user"] },
+  { names = ["sqlite3"], in_process = true },
 ]
 
 [[rule]]

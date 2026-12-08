@@ -59,7 +59,7 @@ La licenza di ogni pacchetto è cercata in tre fonti locali, in ordine: i metada
 
 ### 5. Chiamate esterne
 
-Un catalogo di 206 regole (`deepscannerr rules`) descrive, per linguaggio e libreria, come un programma parla con l'esterno: client HTTP, driver di database, code di messaggi, RPC, socket diretti, trasferimento file e shell remote, esecuzione di processi, posta e SDK cloud. Una regola nomina i moduli con cui la libreria è importata, le chiamate da riportare e quale argomento contiene la destinazione.
+Un catalogo di 207 regole (`deepscannerr rules`) descrive, per linguaggio e libreria, come un programma parla con l'esterno: client HTTP, driver di database, code di messaggi, RPC, socket diretti, trasferimento file e shell remote, esecuzione di processi, posta e SDK cloud. Una regola nomina i moduli con cui la libreria è importata, le chiamate da riportare e quale argomento contiene la destinazione.
 
 Per ogni chiamata trovata, lo strumento registra file, riga, categoria, libreria e destinazione. La destinazione è seguita quando il codice la scrive (un letterale, una costante, una stringa composta da letterali, una chiave di un file di configurazione del progetto) e altrimenti è marcata *partial* o *unresolved*. Le credenziali in URL, stringhe di connessione, header e righe di comando, e i token riconoscibili dalla forma, sono oscurati (`***`) prima che qualcosa sia salvato; versioni e intervalli delle dipendenze sono ripuliti allo stesso modo. Una libreria importata senza alcuna chiamata riconosciuta è riportata una volta per file come *import*, così che nulla di ciò che il codice potrebbe raggiungere resti non menzionato.
 

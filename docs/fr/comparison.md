@@ -22,7 +22,7 @@ DeepScannerr a été exécuté en parallèle avec les deux outils les plus popul
 | Analyse syntaxique | tree-sitter, plus des analyseurs propres pour SQL, COBOL, JCL | tree-sitter | tree-sitter |
 | Graphe du code | Symboles, imports, appels avec degré de certitude, points d'entrée, flux, impact | Nœuds et arêtes (appels, imports, contenance, références…), communautés | Nœuds et arêtes (appels, contenance, références, imports…) dans SQLite |
 | Dépendances, licences, SBOM | Oui : six écosystèmes, licences lues dans les caches locaux, CycloneDX et SPDX | Non | Non |
-| Inventaire des appels externes | Oui : 206 règles, dix catégories, destinations avec secrets masqués | Non | Non |
+| Inventaire des appels externes | Oui : 207 règles, dix catégories, destinations avec secrets masqués | Non | Non |
 | Graphe d'appels vérifié par un compilateur | Oui, avec `--precise` (Go, Java, C#, JS/TS, Python) | Non | Non |
 | Documents et images | Non | Oui, via un modèle de langage (nécessite une clé d'API ; lui envoie leur contenu) | Non |
 | Lit les fichiers exclus par `.gitignore` | Oui, à dessein : un audit doit tout voir | Non | Non |

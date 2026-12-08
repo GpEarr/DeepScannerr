@@ -114,6 +114,7 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
         facts.imports.push(Imported {
             line: line(node),
             module: written.to_string(),
+            type_only: false,
         });
         return;
     }
@@ -127,6 +128,9 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
     // `$PSScriptRoot`.
     let mut written_arguments: Vec<(Option<String>, &str)> = Vec::new();
     let mut parameter: Option<String> = None;
+    // The end and the parameter of the previous value, for a list written
+    // with commas: `-ComputerName a, b` gives both to the parameter.
+    let mut previous: Option<(usize, Option<String>)> = None;
     let elements = parts
         .iter()
         .find(|part| part.kind() == "command_elements")
@@ -146,10 +150,22 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
                     }),
                     _ => parameter = Some(written.trim_end_matches(':').to_lowercase()),
                 }
+                previous = None;
             }
             _ => {
+                if parameter.is_none() {
+                    parameter = previous
+                        .as_ref()
+                        .filter(|(end, _)| {
+                            source
+                                .get(*end..element.start_byte())
+                                .is_some_and(|between| between.trim_start().starts_with(','))
+                        })
+                        .and_then(|(_, name)| name.clone());
+                }
                 written_arguments.push((parameter.clone(), text(element, source).trim()));
                 let (value, inferred) = value(element, source, constants);
+                previous = Some((element.end_byte(), parameter.clone()));
                 arguments.push(Argument {
                     name: parameter.take(),
                     value,
@@ -189,6 +205,7 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
                 facts.imports.push(Imported {
                     line: line(node),
                     module,
+                    type_only: false,
                 });
             }
             return;
@@ -210,6 +227,7 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
                     line: line(node),
                     callee: kind.to_lowercase(),
                     inferred: false,
+                    enclosed_by: Vec::new(),
                     arguments: rest,
                 });
             }
@@ -220,6 +238,7 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
         line: line(node),
         callee,
         inferred: false,
+        enclosed_by: Vec::new(),
         arguments,
     });
 }
@@ -265,6 +284,7 @@ fn static_call(node: Node, source: &str, constants: &Constants) -> Option<Call> 
         line: line(node),
         callee,
         inferred: false,
+        enclosed_by: Vec::new(),
         arguments,
     })
 }
@@ -276,7 +296,7 @@ fn value(node: Node, source: &str, constants: &Constants) -> (Value, bool) {
     loop {
         match current.kind() {
             "generic_token" => return (Value::Text(text(current, source).to_string()), false),
-            "verbatim_string_literal" => {
+            "verbatim_string_characters" => {
                 let written = text(current, source);
                 let inner = written
                     .strip_prefix('\'')
@@ -314,6 +334,11 @@ fn value(node: Node, source: &str, constants: &Constants) -> (Value, bool) {
 /// `env:name` names an environment variable; any other variable not set in
 /// the script is reported under its own name.
 fn environment_name(variable: &str) -> String {
+    // `$env:COMPUTERNAME` is this machine, while a script parameter
+    // `$ComputerName` is whatever the caller passes: they must not meet.
+    if variable == "env:computername" {
+        return "COMPUTERNAME".to_string();
+    }
     variable
         .strip_prefix("env:")
         .unwrap_or(variable)
@@ -350,7 +375,12 @@ fn expand(written: &str, constants: &Constants) -> (Value, bool) {
                 inferred = true;
             }
             None if built.is_empty() && !name.is_empty() => {
-                return (Value::Environment(environment_name(&name)), false);
+                let key = if remaining.is_empty() {
+                    environment_name(&name)
+                } else {
+                    name.strip_prefix("env:").unwrap_or(&name).to_string()
+                };
+                return (Value::Environment(key), false);
             }
             None => return (Value::Prefix(built), inferred),
         }

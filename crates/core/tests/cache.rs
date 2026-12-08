@@ -238,6 +238,23 @@ fn another_catalog_or_another_build_starts_afresh() {
 }
 
 #[test]
+fn a_stub_of_the_user_starts_afresh() {
+    let mut fixture = Fixture::new();
+    fixture.incremental();
+    let (_, same) = fixture.incremental_as(b"build-1");
+    assert_eq!(counts(&same), (0, 4));
+
+    // Only a stub is added: what it silences is not in what was kept.
+    fixture.catalog = Catalog::builtin()
+        .extended_with(
+            "[[stub]]\nid = \"acme-testing\"\nlanguages = [\"python\"]\nmodules = [\"acme.testing\"]\nnames = [\"stubbed\"]\n",
+        )
+        .unwrap();
+    let (_, reuse) = fixture.incremental_as(b"build-1");
+    assert_eq!(counts(&reuse), (4, 0));
+}
+
+#[test]
 fn a_cache_that_is_not_one_is_replaced() {
     let fixture = Fixture::new();
     fs::write(fixture.cache_file(), "this is not a database").unwrap();

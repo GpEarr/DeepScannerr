@@ -672,3 +672,606 @@ fn bug3_d_sql_that_declares_or_reads_locally_is_not_a_call() {
         ]
     );
 }
+
+#[test]
+fn bug4_a_go_requests_of_a_test_with_httptest_stay_in_the_process() {
+    let scan = scanned(&[
+        (
+            "handler_test.go",
+            "package main\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n)\n\nfunc check(ctx context.Context) {\n\treq, _ := http.NewRequest(\"GET\", \"/orders\", nil)\n\treq2, _ := http.NewRequestWithContext(ctx, \"GET\", \"/orders\", nil)\n\treq3 := httptest.NewRequest(\"GET\", \"/orders\", nil)\n\tclient := &http.Client{Transport: fake{}}\n\thttp.Get(\"https://api.example.com/health\")\n}\n",
+        ),
+        (
+            "main.go",
+            "package main\n\nimport \"net/http\"\n\nfunc main() {\n\treq, _ := http.NewRequest(\"GET\", \"https://api.example.com/v1\", nil)\n}\n",
+        ),
+    ]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "handler_test.go:13 http call extracted net/http.Get -> https://api.example.com/health [resolved]",
+            "main.go:6 http construction extracted net/http.NewRequest -> https://api.example.com/v1 [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_b_csharp_clients_of_a_test_host_stay_in_the_process() {
+    let scan = scanned(&[
+        (
+            "OrdersTests.cs",
+            "using Xunit;\nusing System.Net.Http;\nusing Microsoft.AspNetCore.Mvc.Testing;\n\nclass OrdersTests {\n    WebApplicationFactory<Program> factory;\n    async void Run() {\n        var client = factory.CreateClient();\n        await client.GetAsync(\"/orders\");\n        var request = new HttpRequestMessage(HttpMethod.Get, \"/orders\");\n        var other = new HttpClient();\n    }\n}\n",
+        ),
+        (
+            "ServerTests.cs",
+            "using System.Net.Http;\nusing Microsoft.AspNetCore.TestHost;\n\nclass ServerTests {\n    async void Run(TestServer server) {\n        await server.CreateClient().GetAsync(\"/orders\");\n    }\n}\n",
+        ),
+        (
+            "Gateway.cs",
+            "using System.Net.Http;\n\nclass Gateway {\n    async void Run() {\n        await new HttpClient().GetAsync(\"https://api.example.com/x\");\n    }\n}\n",
+        ),
+    ]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "Gateway.cs:5 http call inferred HttpClient -> ? [unresolved]",
+            "Gateway.cs:5 http call inferred HttpClient.GetAsync -> https://api.example.com/x [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_c_a_rule_of_the_user_can_name_modules_that_silence_an_entry() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "a.py",
+        "from acme import bus\nbus.publish(\"x\", topic=\"orders.eu\")\n",
+    );
+    write(
+        dir.path(),
+        "b.py",
+        "from acme import bus\nimport acme.testing\nbus.publish(\"x\", topic=\"orders.us\")\n",
+    );
+    let catalog = Catalog::builtin()
+        .extended_with(
+            "[[rule]]\nid = \"acme-bus\"\nlanguages = [\"python\"]\ncategory = \"queue\"\nlibrary = \"Acme bus\"\nmodules = [\"acme.bus\"]\ncall = [{ names = [\"publish\"], keyword = [\"topic\"], unless_imports = [\"acme.testing\"] }]\n",
+        )
+        .unwrap();
+
+    let scan = scan_using(dir.path(), &Caches::none(), &catalog).unwrap();
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        ["a.py:2 queue call extracted acme.bus.publish -> orders.eu [resolved]"]
+    );
+}
+
+const MOCKITO_IMPORTS: &str = "import static org.mockito.BDDMockito.given;\nimport static org.mockito.Mockito.*;\nimport java.net.URI;\nimport org.springframework.web.client.RestTemplate;\n";
+
+fn java_class(imports: &str, body: &str) -> String {
+    format!(
+        "{imports}\nclass Gateway {{\n    RestTemplate rest;\n    void f() throws Exception {{\n{body}\n    }}\n}}\n"
+    )
+}
+
+#[test]
+fn bug4_d_calls_written_inside_a_mockito_stub_are_not_reported() {
+    let stubbed = [
+        "        given(rest.getForObject(new URI(\"https://stub.example.com/a\"), String.class));",
+        "        when(rest.getForObject(eq(new URI(\"https://when.example.com\")), eq(String.class)));",
+        "        verify(rest).getForObject(new URI(\"https://verify.example.com\"), String.class);",
+        "        doReturn(\"x\").when(rest).getForObject(new URI(\"https://doreturn.example.com\"), String.class);",
+    ]
+    .join("\n");
+    let plain = "        rest.getForObject(\"https://api.example.com/x\", String.class);";
+    let scan = scanned(&[
+        (
+            "Mixed.java",
+            &java_class(MOCKITO_IMPORTS, &format!("{stubbed}\n{plain}")),
+        ),
+        ("Stubs.java", &java_class(MOCKITO_IMPORTS, &stubbed)),
+        (
+            "Own.java",
+            &java_class(
+                "import org.springframework.web.client.RestTemplate;\n",
+                "        when(rest.getForObject(\"https://api.example.com/y\", String.class));",
+            ),
+        ),
+        (
+            "Assert.java",
+            &java_class(
+                MOCKITO_IMPORTS,
+                "        then(x).isEqualTo(rest.getForObject(\"https://api.example.com/z\", String.class));",
+            ),
+        ),
+    ]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "Assert.java:9 http call inferred org.springframework.web.client.RestTemplate.getForObject -> https://api.example.com/z [resolved]",
+            "Mixed.java:13 http call inferred org.springframework.web.client.RestTemplate.getForObject -> https://api.example.com/x [resolved]",
+            "Own.java:6 http call inferred org.springframework.web.client.RestTemplate.getForObject -> https://api.example.com/y [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_e_databases_inside_the_process_are_not_reported_but_servers_are() {
+    let jdbc = |name: &str, url: &str| {
+        (
+            format!("{name}.java"),
+            format!(
+                "import java.sql.DriverManager;\n\nclass {name} {{\n    void f() throws Exception {{\n        DriverManager.getConnection(\"{url}\");\n    }}\n}}\n"
+            ),
+        )
+    };
+    let embedded = [
+        ("H2Mem", "jdbc:h2:mem:test"),
+        ("H2File", "jdbc:h2:file:./db"),
+        ("HsqlMem", "jdbc:hsqldb:mem:x"),
+        ("DerbyMem", "jdbc:derby:memory:db;create=true"),
+        ("Sqlite", "jdbc:sqlite:app.db"),
+    ]
+    .map(|(name, url)| jdbc(name, url));
+    let remote = [
+        ("Postgres", "jdbc:postgresql://pg.example.com/app"),
+        ("DerbyServer", "jdbc:derby://db.example.com:1527/app"),
+    ]
+    .map(|(name, url)| jdbc(name, url));
+    let mut files = Vec::new();
+    for (path, text) in embedded.iter().chain(&remote) {
+        files.push((path.as_str(), text.as_str()));
+    }
+    files.push((
+        "application-test.properties",
+        "spring.datasource.url=jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1\n",
+    ));
+    files.push((
+        "application.properties",
+        "spring.datasource.url=jdbc:postgresql://db.example.com/app\n",
+    ));
+    let scan = scanned(&files);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "DerbyServer.java:5 database call extracted java.sql.DriverManager.getConnection -> jdbc:derby://db.example.com:1527/app [resolved]",
+            "Postgres.java:5 database call extracted java.sql.DriverManager.getConnection -> jdbc:postgresql://pg.example.com/app [resolved]",
+            "application.properties:1 database configuration extracted spring.datasource.url -> jdbc:postgresql://db.example.com/app [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_f_sqlite_is_not_reported_in_any_language_and_remote_engines_are() {
+    let scan = scanned(&[
+        (
+            "files.py",
+            "import sqlite3\n\nsqlite3.connect(\"orders.db\")\nsqlite3.connect(\":memory:\")\n",
+        ),
+        (
+            "engines.py",
+            "from sqlalchemy import create_engine\n\ncreate_engine(\"sqlite:///app.db\")\ncreate_engine(\"postgresql://db.example.com/app\")\n",
+        ),
+        (
+            "Context.cs",
+            "using Microsoft.EntityFrameworkCore;\nusing Microsoft.Data.Sqlite;\n\nclass Context {\n    void F(DbContextOptionsBuilder options) {\n        options.UseSqlite(\"Data Source=app.db\");\n        options.UseInMemoryDatabase(\"t\");\n        var c = new SqliteConnection(\"Data Source=:memory:\");\n    }\n}\n",
+        ),
+        (
+            "Remote.cs",
+            "using Microsoft.EntityFrameworkCore;\n\nclass Remote {\n    void F(DbContextOptionsBuilder options) {\n        options.UseNpgsql(\"Host=db.example.com\");\n    }\n}\n",
+        ),
+        (
+            "local.js",
+            "const Database = require('better-sqlite3');\nconst db = new Database(\"app.db\");\n",
+        ),
+        (
+            "pool.rs",
+            "use sqlx::SqlitePool;\n\nfn count(pool: &SqlitePool) {}\n",
+        ),
+        (
+            "diesel.rs",
+            "use diesel::prelude::*;\n\nfn open() {\n    let c = SqliteConnection::establish(\"app.db\");\n}\n",
+        ),
+        (
+            "diesel_sqlite.rs",
+            "use diesel::prelude::*;\nuse diesel::sqlite::SqliteConnection;\n\nfn open() {\n    let c = SqliteConnection::establish(\"app.db\");\n}\n",
+        ),
+        (
+            "cache.rs",
+            "use rusqlite::Connection;\n\nfn open() {\n    let c = Connection::open(\"cache.db\");\n}\n",
+        ),
+        (
+            "duck.rs",
+            "use duckdb::Connection;\n\nfn open() {\n    let c = Connection::open(\"x.duckdb\");\n}\n",
+        ),
+        (
+            "main.go",
+            "package main\n\nimport (\n\t\"database/sql\"\n\t_ \"github.com/mattn/go-sqlite3\"\n)\n\nfunc open() {\n\tsql.Open(\"sqlite3\", \":memory:\")\n}\n",
+        ),
+        (
+            "remote.go",
+            "package main\n\nimport \"database/sql\"\n\nfunc open() {\n\tsql.Open(\"postgres\", \"postgres://db.example.com/app\")\n}\n",
+        ),
+        (
+            "whole.rs",
+            "use sqlx::sqlite;\n\nfn f(p: &sqlite::SqlitePool) {}\n",
+        ),
+        ("glob.rs", "use diesel::sqlite::*;\n\nfn f() {}\n"),
+        (
+            "PgPool.rs",
+            "use sqlx::PgPool;\n\nfn count(pool: &PgPool) {}\n",
+        ),
+        (
+            "Only.cs",
+            "using Microsoft.EntityFrameworkCore;\n\nclass Only {}\n",
+        ),
+    ]);
+
+    // Only the remote engines, and the imports of drivers with no call.
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "Only.cs:1 database import extracted Microsoft.EntityFrameworkCore -> ? [unresolved]",
+            "PgPool.rs:1 database import extracted sqlx::PgPool -> ? [unresolved]",
+            "Remote.cs:5 database call inferred DbContextOptionsBuilder.UseNpgsql -> Host=db.example.com [resolved]",
+            "duck.rs:4 database call extracted duckdb::Connection::open -> x.duckdb [resolved]",
+            "engines.py:4 database call extracted sqlalchemy.create_engine -> postgresql://db.example.com/app [resolved]",
+            "remote.go:6 database call extracted database/sql.Open -> postgres://db.example.com/app [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_g_a_computer_cmdlet_needs_another_computer() {
+    let scan = scanned(&[
+        (
+            "tasks.ps1",
+            "Restart-Computer -Force\n\
+             Restart-Computer -ComputerName localhost\n\
+             Restart-Computer 'LOCALHOST'\n\
+             Stop-Computer -ComputerName .\n\
+             Get-Process -ComputerName 127.0.0.1\n\
+             Get-Service -ComputerName '::1'\n\
+             Rename-Computer -NewName web02\n\
+             Add-Computer -DomainName corp.example.com -ComputerName $env:COMPUTERNAME\n\
+             Get-WmiObject Win32_Service -ComputerName \"$env:COMPUTERNAME\"\n\
+             Get-Process -ComputerName:localhost\n\
+             Restart-Computer -ComputerName srv01\n\
+             Restart-Computer srv02\n\
+             Restart-Computer -ComputerName 'srv04.example.com'\n\
+             Stop-Computer -ComputerName $ComputerName\n\
+             Get-Service -ComputerName localhost, srv05\n\
+             Rename-Computer -ComputerName srv06 -NewName web02\n\
+             Restart-Computer -ComputerName \"$env:COMPUTERNAME-standby\"\n",
+        ),
+        (
+            "setup.sql",
+            "CREATE SERVER local_fdw FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', port '5433');\n\
+             CREATE SERVER app_fdw FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', dbname 'app');\n",
+        ),
+        (
+            "secrets.ps1",
+            "Invoke-Sqlcmd -ConnectionString 'Server=db.internal;Password=hunter2'\n",
+        ),
+    ]);
+
+    let reported = lines(&scan.external_calls);
+    assert_eq!(
+        reported,
+        [
+            "secrets.ps1:1 database call extracted invoke-sqlcmd -> Server=db.internal;Password=*** [resolved]",
+            "setup.sql:2 database call extracted CREATE SERVER -> app [resolved]",
+            "tasks.ps1:11 rpc call extracted restart-computer -> srv01 [resolved]",
+            "tasks.ps1:12 rpc call extracted restart-computer -> srv02 [resolved]",
+            "tasks.ps1:13 rpc call extracted restart-computer -> srv04.example.com [resolved]",
+            "tasks.ps1:14 rpc call extracted stop-computer -> ? [unresolved]",
+            "tasks.ps1:15 rpc call extracted get-service -> srv05 [resolved]",
+            "tasks.ps1:16 rpc call extracted rename-computer -> srv06 [resolved]",
+            "tasks.ps1:17 rpc call extracted restart-computer -> ? [unresolved]",
+        ]
+    );
+    // A script parameter is not this machine: the name it is read from.
+    let parameter = scan
+        .external_calls
+        .iter()
+        .find(|call| call.file == "tasks.ps1" && call.line == 14)
+        .unwrap();
+    assert!(
+        parameter
+            .detail
+            .as_deref()
+            .is_some_and(|detail| detail.contains("computername")),
+        "{:?}",
+        parameter.detail
+    );
+    assert!(!reported.iter().any(|line| line.contains("hunter2")));
+    assert!(!format!("{:?}", scan.external_calls).contains("hunter2"));
+}
+
+#[test]
+fn bug4_h_a_drive_on_a_local_root_is_not_a_remote_share() {
+    let scan = scanned(&[(
+        "drives.ps1",
+        "New-PSDrive -Name T -PSProvider FileSystem -Root TestDrive:\\\n\
+         New-PSDrive -Name T2 -PSProvider FileSystem -Root 'TestDrive:\\data'\n\
+         New-PSDrive -Name L -PSProvider FileSystem -Root 'C:\\Orders'\n\
+         New-PSDrive -Name H -PSProvider Registry -Root HKLM:\\Software\\App\n\
+         New-PSDrive -Name E -PSProvider Environment -Root Env:\n\
+         New-PSDrive -Name R -PSProvider FileSystem -Root 'data\\archive'\n\
+         New-PSDrive -Name U -PSProvider Registry -Root Registry::HKEY_USERS\n\
+         New-PSDrive T3 FileSystem 'TestDrive:\\x'\n\
+         New-PSDrive -Name S -PSProvider FileSystem -Root \\\\srv\\share\n\
+         New-PSDrive -Name F -PSProvider FileSystem -Root 'FileSystem::\\\\files.internal\\data'\n\
+         New-PSDrive -Name V -PSProvider FileSystem -Root $share\n\
+         New-PSDrive -Name P -PSProvider FileSystem -Root \"\\\\$server\\data\"\n\
+         New-PSDrive S2 FileSystem \\\\srv2\\share\n\
+         New-SmbMapping -LocalPath X: -RemotePath \\\\files.internal\\public\n\
+         New-SmbMapping -LocalPath Y: -RemotePath 'D:\\local'\n",
+    )]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "drives.ps1:9 file_transfer call extracted new-psdrive -> \\\\srv\\share [resolved]",
+            "drives.ps1:10 file_transfer call extracted new-psdrive -> FileSystem::\\\\files.internal\\data [resolved]",
+            "drives.ps1:11 file_transfer call extracted new-psdrive -> ? [unresolved]",
+            "drives.ps1:12 file_transfer call extracted new-psdrive -> \\\\ [partial]",
+            "drives.ps1:13 file_transfer call extracted new-psdrive -> \\\\srv2\\share [resolved]",
+            "drives.ps1:14 file_transfer call extracted new-smbmapping -> \\\\files.internal\\public [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_i_a_powershell_host_in_csharp_is_not_a_process() {
+    let scan = scanned(&[(
+        "Engine.cs",
+        "using System.Management.Automation;\n\
+             using System.Management.Automation.Runspaces;\n\
+             using CliWrap;\n\
+             \n\
+             class Engine {\n\
+                 void Local(string script) {\n\
+                     PowerShell.Create().AddCommand(\"Get-Date\").Invoke();\n\
+                     PowerShell.Create().AddScript(script);\n\
+                     var space = RunspaceFactory.CreateRunspace();\n\
+                 }\n\
+                 void Remote(string keyPath) {\n\
+                     var web = new WSManConnectionInfo(new Uri(\"http://ops.example.com:5985/wsman\"));\n\
+                     var ssh = new SSHConnectionInfo(\"admin\", \"srv03\", keyPath);\n\
+                     Cli.Wrap(\"git\");\n\
+                 }\n\
+             }\n",
+    )]);
+
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "Engine.cs:12 rpc construction inferred WSManConnectionInfo -> ? [unresolved]",
+            "Engine.cs:13 rpc construction inferred SSHConnectionInfo -> srv03 [resolved]",
+            "Engine.cs:14 process call inferred Cli.Wrap -> git [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_j_a_construction_on_this_machine_is_not_reported() {
+    let body = [
+        "        new URL(\"file:///tmp/a.jar\");",
+        "        URI.create(\"/nested/path\");",
+        "        URI.create(\"https://api.x\");",
+        "        new InetSocketAddress(0);",
+        "        new InetSocketAddress(port);",
+        "        new InetSocketAddress(\"0.0.0.0\", 8080);",
+        "        new InetSocketAddress(\"::\", 8080);",
+        "        new InetSocketAddress(\"db.internal\", 5432);",
+        "        InetAddress.getByName(\"10.0.0.5\");",
+        "        InetAddress.getByName(\"0.0.0.0\");",
+        "        InetAddress.getByName(\"db.internal\");",
+        "        InetAddress.getByName(host);",
+        "        URI.create(\"file:\" + name);",
+        "        URI.create(path);",
+    ]
+    .join("\n");
+    let imports = "import java.net.URI;\nimport java.net.URL;\nimport java.net.InetAddress;\nimport java.net.InetSocketAddress;";
+    let java = java_class(imports, &body);
+    let scan = scanned(&[("Gateway.java", &java)]);
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "Gateway.java:10 http construction extracted java.net.URI.create -> https://api.x [resolved]",
+            "Gateway.java:15 socket construction extracted java.net.InetSocketAddress -> db.internal [resolved]",
+            "Gateway.java:16 socket construction extracted java.net.InetAddress.getByName -> 10.0.0.5 [resolved]",
+            "Gateway.java:18 socket call extracted java.net.InetAddress.getByName -> db.internal [resolved]",
+            "Gateway.java:19 socket call extracted java.net.InetAddress.getByName -> ? [unresolved]",
+            "Gateway.java:20 http construction extracted java.net.URI.create -> file: [partial]",
+            "Gateway.java:21 http construction extracted java.net.URI.create -> ? [unresolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_j_the_local_drop_is_generic() {
+    let scan = scanned(&[(
+        "main.go",
+        "package main\n\nimport \"net/http\"\n\nfunc f() {\n\thttp.NewRequest(\"GET\", \"/orders\", nil)\n\thttp.NewRequest(\"GET\", \"https://api.x/orders\", nil)\n}\n",
+    )]);
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "main.go:7 http construction extracted net/http.NewRequest -> https://api.x/orders [resolved]"
+        ]
+    );
+}
+
+#[test]
+fn bug4_k_the_address_where_the_service_answers_is_not_reported() {
+    let scan = scanned(&[
+        (
+            "docker-compose.yml",
+            "services:\n  web:\n    environment:\n      - VIRTUAL_HOST=shop.example.com\n      - LETSENCRYPT_HOST=shop.example.com\n      - GF_SERVER_ROOT_URL=https://grafana.example.com/\n      - ASPNETCORE_URLS=http://+:8080\n      - UPSTREAM_URL=https://api.example.com/v1\n",
+        ),
+        (
+            "Properties/launchSettings.json",
+            "{\n  \"profiles\": {\n    \"web\": {\n      \"applicationUrl\": \"https://dev.example.com:5001;http://localhost:5000\"\n    }\n  }\n}\n",
+        ),
+        (
+            ".env",
+            "SITE_URL=https://www.example.com\nAPI_URL=https://api2.example.com\n",
+        ),
+        ("mkdocs.yml", "site_url: https://docs.example.com/\n"),
+    ]);
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            ".env:2 http configuration extracted API_URL -> https://api2.example.com [resolved]",
+            "docker-compose.yml:8 http configuration extracted services.web.environment.UPSTREAM_URL -> https://api.example.com/v1 [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_l_a_url_that_echo_prints_is_not_reported() {
+    let scan = scanned(&[(
+        ".github/workflows/ci.yml",
+        "jobs:\n  build:\n    steps:\n      - run: echo https://x.example.com/printed\n      - run: curl https://y.example.com/reached\n      - pwsh: Write-Host \"See https://w.example.com\"\n      - run: echo postgres://db.example.com/app\n      - run: |\n          echo \"Deployed to https://z.example.com\"\n          curl -fsS https://v.example.com/health\n          echo https://u.example.com | xargs curl\n          echo \"registry=https://npm.example.com/\" >> .npmrc\n",
+    )]);
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            ".github/workflows/ci.yml:5 http configuration extracted jobs.build.steps.run -> https://y.example.com/reached [resolved]",
+            ".github/workflows/ci.yml:7 database configuration extracted jobs.build.steps.run -> postgres://db.example.com/app [resolved]",
+            ".github/workflows/ci.yml:10 http configuration extracted  -> https://v.example.com/health [resolved]",
+            ".github/workflows/ci.yml:11 http configuration extracted  -> https://u.example.com [resolved]",
+            ".github/workflows/ci.yml:12 http configuration extracted  -> https://npm.example.com/ [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_m_release_text_is_for_people_but_other_blocks_are_not() {
+    let scan = scanned(&[
+        (
+            ".github/workflows/release.yml",
+            "jobs:\n  release:\n    steps:\n      - uses: softprops/action-gh-release@v2\n        with:\n          body: |\n            Full changelog: https://github.com/o/r/compare/v1...v2\n\n            Download from https://dl.example.com/v2\n        url: https://deploy.example.com/hook\n",
+        ),
+        (
+            "config.yml",
+            "release_notes: https://example.com/notes\nchangelog: https://example.com/changes\n",
+        ),
+        (
+            "k8s/map.yml",
+            "data:\n  nginx.conf: |\n    proxy_pass http://backend.internal:8080;\n",
+        ),
+    ]);
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            ".github/workflows/release.yml:10 http configuration extracted jobs.release.steps.url -> https://deploy.example.com/hook [resolved]",
+            "k8s/map.yml:3 http configuration extracted  -> http://backend.internal:8080 [resolved]",
+        ]
+    );
+}
+
+#[test]
+fn bug4_n_an_import_of_java_lang_is_not_evidence() {
+    let scan = scanned(&[(
+        "A.java",
+        "import static java.lang.System.arraycopy;\nclass A { void f(int[] a, int[] b) { arraycopy(a, 0, b, 0, 1); System.arraycopy(a, 0, b, 0, 1); } }\n",
+    )]);
+    assert_eq!(lines(&scan.external_calls), Vec::<String>::new());
+    let scan = scanned(&[(
+        "B.java",
+        "class B { void f() throws Exception { new ProcessBuilder(\"ls\").start(); } }\n",
+    )]);
+    let found = lines(&scan.external_calls);
+    assert!(!found.is_empty(), "{found:?}");
+    assert!(
+        found.iter().all(|line| line.contains(" process ")),
+        "{found:?}"
+    );
+    let scan = scanned(&[(
+        "C.java",
+        "import java.lang.ProcessBuilder;\nclass C { void f() throws Exception { new ProcessBuilder(\"ls\").start(); } }\n",
+    )]);
+    let found = lines(&scan.external_calls);
+    assert!(!found.is_empty(), "{found:?}");
+    assert!(
+        found.iter().all(|line| !line.starts_with("C.java:1 ")),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn bug4_o_client_go_apply_configurations_reach_nothing() {
+    let scan = scanned(&[(
+        "main.go",
+        "package main\nimport corev1 \"k8s.io/client-go/applyconfigurations/core/v1\"\nfunc main() { _ = corev1.Pod(\"a\", \"b\") }\n",
+    )]);
+    assert_eq!(lines(&scan.external_calls), Vec::<String>::new());
+    let scan = scanned(&[(
+        "main.go",
+        "package main\nimport \"k8s.io/client-go/kubernetes\"\nfunc main() { _ = kubernetes.Foo }\n",
+    )]);
+    let found = lines(&scan.external_calls);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].starts_with("main.go:2 "), "{found:?}");
+}
+
+#[test]
+fn bug4_p_a_type_only_import_is_not_evidence() {
+    for source in [
+        "import type { AxiosInstance } from 'axios';\n",
+        "import { type AxiosInstance } from 'axios';\n",
+    ] {
+        let scan = scanned(&[("a.ts", source)]);
+        assert_eq!(
+            lines(&scan.external_calls),
+            Vec::<String>::new(),
+            "{source}"
+        );
+    }
+    let scan = scanned(&[("a.ts", "import axios from 'axios';\n")]);
+    assert_eq!(lines(&scan.external_calls).len(), 1);
+    // An earlier type import does not hide a later value import.
+    let scan = scanned(&[(
+        "a.ts",
+        "import type { X } from 'axios';\nimport axios from 'axios';\n",
+    )]);
+    let found = lines(&scan.external_calls);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].starts_with("a.ts:2 "), "{found:?}");
+}
+
+#[test]
+fn bug4_q_grpc_loaders_read_proto_files_only() {
+    let scan = scanned(&[(
+        "a.js",
+        "const protoLoader = require('@grpc/proto-loader');\nprotoLoader.loadSync('a.proto');\n",
+    )]);
+    assert_eq!(lines(&scan.external_calls), Vec::<String>::new());
+    let scan = scanned(&[(
+        "b.js",
+        "const grpc = require('@grpc/grpc-js');\nconst protoLoader = require('@grpc/proto-loader');\nconst def = protoLoader.loadSync('a.proto');\ngrpc.loadPackageDefinition(def);\n",
+    )]);
+    let found = lines(&scan.external_calls);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].starts_with("b.js:1 ") && found[0].contains(" rpc "),
+        "{found:?}"
+    );
+    let scan = scanned(&[(
+        "c.js",
+        "const grpc = require('@grpc/grpc-js');\nconst c = new grpc.Client('orders.example.com:50051', creds);\n",
+    )]);
+    let found = lines(&scan.external_calls);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].contains(" rpc ") && found[0].contains("orders.example.com"),
+        "{found:?}"
+    );
+}

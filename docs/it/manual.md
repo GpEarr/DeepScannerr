@@ -240,7 +240,7 @@ Nessuno strumento del server MCP può cambiare la scelta, e una risposta che osc
 
 ### `rules`
 
-Stampa il catalogo predefinito delle regole per le chiamate esterne (206 regole, una per libreria e linguaggio). Usalo come punto di partenza del tuo file per `--rules`. Ogni regola indica i linguaggi, la categoria (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), i moduli con cui la libreria è importata e le chiamate da riportare, con l'argomento che contiene la destinazione:
+Stampa il catalogo predefinito delle regole per le chiamate esterne (207 regole, una per libreria e linguaggio). Usalo come punto di partenza del tuo file per `--rules`. Ogni regola indica i linguaggi, la categoria (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), i moduli con cui la libreria è importata e le chiamate da riportare, con l'argomento che contiene la destinazione:
 
 ```toml
 [[rule]]

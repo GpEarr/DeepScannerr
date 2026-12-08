@@ -1,5 +1,6 @@
 # -------------------------------------------------------------------- C#
 
+# A test host (Mvc.Testing, TestHost) serves the requests inside the process.
 [[rule]]
 id = "csharp-httpclient"
 languages = ["csharp"]
@@ -7,9 +8,9 @@ category = "http"
 library = "System.Net.Http"
 modules = ["System.Net.Http"]
 call = [
-  { names = ["HttpClient.GetAsync", "HttpClient.GetStringAsync", "HttpClient.GetStreamAsync", "HttpClient.GetByteArrayAsync", "HttpClient.PostAsync", "HttpClient.PutAsync", "HttpClient.DeleteAsync", "HttpClient.PatchAsync", "HttpClient.GetFromJsonAsync", "HttpClient.PostAsJsonAsync", "HttpClient.PutAsJsonAsync"], argument = 0, keyword = ["requestUri"] },
-  { names = ["HttpRequestMessage"], argument = 1, keyword = ["requestUri"] },
-  { names = ["HttpClient", "HttpClient.SendAsync", "HttpClient.Send", "HttpClientHandler", "SocketsHttpHandler"] },
+  { names = ["HttpClient.GetAsync", "HttpClient.GetStringAsync", "HttpClient.GetStreamAsync", "HttpClient.GetByteArrayAsync", "HttpClient.PostAsync", "HttpClient.PutAsync", "HttpClient.DeleteAsync", "HttpClient.PatchAsync", "HttpClient.GetFromJsonAsync", "HttpClient.PostAsJsonAsync", "HttpClient.PutAsJsonAsync"], argument = 0, keyword = ["requestUri"], unless_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
+  { names = ["HttpRequestMessage"], argument = 1, keyword = ["requestUri"], unless_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
+  { names = ["HttpClient", "HttpClient.SendAsync", "HttpClient.Send", "HttpClientHandler", "SocketsHttpHandler"], unless_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
 ]
 
 [[rule]]
@@ -20,7 +21,7 @@ category = "http"
 library = "System.Net.Http"
 modules = ["System.Net.Http", "System.Net.Http.Json"]
 call = [
-  { names = ["GetAsync", "GetStringAsync", "GetStreamAsync", "GetByteArrayAsync", "PostAsync", "PutAsync", "DeleteAsync", "PatchAsync", "GetFromJsonAsync", "PostAsJsonAsync", "PutAsJsonAsync"], argument = 0, keyword = ["requestUri"], any_receiver = true },
+  { names = ["GetAsync", "GetStringAsync", "GetStreamAsync", "GetByteArrayAsync", "PostAsync", "PutAsync", "DeleteAsync", "PatchAsync", "GetFromJsonAsync", "PostAsJsonAsync", "PutAsJsonAsync"], argument = 0, keyword = ["requestUri"], any_receiver = true, unless_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
 ]
 
 [[rule]]
@@ -64,10 +65,10 @@ id = "csharp-sql-drivers"
 languages = ["csharp"]
 category = "database"
 library = "ADO.NET driver"
-modules = ["Npgsql", "MySql.Data.MySqlClient", "MySqlConnector", "Oracle.ManagedDataAccess.Client", "Oracle.DataAccess.Client", "System.Data.OracleClient", "System.Data.Odbc", "System.Data.OleDb", "Microsoft.Data.Sqlite", "System.Data.SQLite", "IBM.Data.DB2", "IBM.Data.DB2.Core", "FirebirdSql.Data.FirebirdClient", "Snowflake.Data.Client", "Teradata.Client.Provider"]
+modules = ["Npgsql", "MySql.Data.MySqlClient", "MySqlConnector", "Oracle.ManagedDataAccess.Client", "Oracle.DataAccess.Client", "System.Data.OracleClient", "System.Data.Odbc", "System.Data.OleDb", "IBM.Data.DB2", "IBM.Data.DB2.Core", "FirebirdSql.Data.FirebirdClient", "Snowflake.Data.Client", "Teradata.Client.Provider"]
 call = [
   { names = ["NpgsqlConnectionStringBuilder", "MySqlConnectionStringBuilder"], argument = 0, keyword = ["connectionString"], construction = true },
-  { names = ["NpgsqlConnection", "NpgsqlDataSource.Create", "NpgsqlDataSourceBuilder", "MySqlConnection", "OracleConnection", "OdbcConnection", "OleDbConnection", "SqliteConnection", "SQLiteConnection", "DB2Connection", "FbConnection", "SnowflakeDbConnection", "TdConnection"], argument = 0, keyword = ["connectionString"] },
+  { names = ["NpgsqlConnection", "NpgsqlDataSource.Create", "NpgsqlDataSourceBuilder", "MySqlConnection", "OracleConnection", "OdbcConnection", "OleDbConnection", "DB2Connection", "FbConnection", "SnowflakeDbConnection", "TdConnection"], argument = 0, keyword = ["connectionString"] },
 ]
 
 [[rule]]
@@ -77,7 +78,8 @@ category = "database"
 library = "Entity Framework"
 modules = ["Microsoft.EntityFrameworkCore", "System.Data.Entity", "Dapper", "NHibernate.Cfg", "LinqToDB"]
 call = [
-  { names = ["UseSqlServer", "UseNpgsql", "UseMySql", "UseMySQL", "UseSqlite", "UseOracle", "UseCosmos", "UseInMemoryDatabase", "UseAzureSql"], argument = 0, keyword = ["connectionString"], any_receiver = true },
+  { names = ["UseSqlServer", "UseNpgsql", "UseMySql", "UseMySQL", "UseOracle", "UseCosmos", "UseAzureSql"], argument = 0, keyword = ["connectionString"], any_receiver = true },
+  { names = ["UseSqlite", "UseInMemoryDatabase"], any_receiver = true, in_process = true },
 ]
 
 [[rule]]
@@ -169,11 +171,22 @@ id = "csharp-powershell-host"
 import_is_evidence = false
 languages = ["csharp"]
 category = "process"
-library = "System.Management.Automation"
-modules = ["System.Management.Automation", "System.Management.Automation.Runspaces", "CliWrap"]
+library = "CliWrap"
+modules = ["CliWrap"]
 call = [
-  { names = ["PowerShell.Create().AddScript", "PowerShell.AddScript", "PowerShell.AddCommand", "Cli.Wrap"], argument = 0 },
-  { names = ["PowerShell.Create", "RunspaceFactory.CreateRunspace"] },
+  { names = ["Cli.Wrap"], argument = 0 },
+]
+
+[[rule]]
+id = "csharp-powershell-remoting"
+import_is_evidence = false
+languages = ["csharp"]
+category = "rpc"
+library = "System.Management.Automation"
+modules = ["System.Management.Automation.Runspaces"]
+call = [
+  { names = ["WSManConnectionInfo"], keyword = ["uri", "computerName"], construction = true },
+  { names = ["SSHConnectionInfo"], argument = 1, keyword = ["computerName"], construction = true },
 ]
 
 [[rule]]
