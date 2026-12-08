@@ -18,7 +18,7 @@ Il comando contiene:
 - fuzzing breve degli scanner;
 - test dinamici del server MCP su HTTP.
 
-Lo stesso comando è eseguito da un hook `pre-push` di git e dalla CI su GitHub, così chi salta l'hook con `git push --no-verify` viene comunque fermato dalla CI.
+Lo stesso comando è eseguito da un hook `pre-push` di git e, per ciò che va su `main`, dalla CI su GitHub, così chi salta l'hook con `git push --no-verify` viene comunque fermato prima di `main` (DV8).
 
 ## 2. Perché
 
@@ -49,7 +49,7 @@ Il formato EARS è quello di [spec-knowledge-base.md](spec-knowledge-base.md), s
 
 ## 6. Livelli
 
-| Controllo | Rapido | Completo | CI su `develop` e PR | CI settimanale |
+| Controllo | Rapido | Completo | CI verso `main` (push e PR) | CI settimanale |
 |---|:---:|:---:|:---:|:---:|
 | S3 Formattazione, lint, test | sì | sì, senza test saltati | sì | |
 | S4 Catena di fornitura e licenze | sì | sì | sì | |
@@ -64,7 +64,7 @@ Il formato EARS è quello di [spec-knowledge-base.md](spec-knowledge-base.md), s
 | S10.7 Windows e macOS | | | S3 | livello completo |
 | S10.8 Benchmark di rilascio | | | | no: solo con `--release` |
 
-Il livello completo vale per i push verso `main` e verso i tag. Il livello rapido vale per tutti gli altri rami, compreso `develop` (vedi DV1).
+Il livello completo vale per i push verso `main` e verso i tag. Il livello rapido vale per tutti gli altri rami, compreso `develop` (vedi DV1). La CI su GitHub gira solo verso `main` (DV8).
 
 ## 7. Attività
 
@@ -151,7 +151,7 @@ Il livello completo vale per i push verso `main` e verso i tag. Il livello rapid
 
 ### S9. CI su GitHub (P0)
 
-- **S9.1** Il repository deve avere il workflow `.github/workflows/verify.yml`, che a ogni push e pull request verso `main` e `develop` esegue `cargo xtask verify --full --commit $GITHUB_SHA`.
+- **S9.1** Il repository deve avere il workflow `.github/workflows/verify.yml`, che a ogni push e pull request verso `main` esegue `cargo xtask verify --full --commit $GITHUB_SHA`.
 - **S9.2** Il workflow deve caricare i risultati di CodeQL nel code scanning di GitHub con `github/codeql-action`.
 - **S9.3** Il workflow deve fissare ogni action a un commit (SHA), non a un'etichetta.
 - **S9.4** Il ramo `main` deve richiedere il successo di `verify.yml` per accettare un push o una pull request. È un'impostazione di protezione del ramo, da applicare a mano.
@@ -172,7 +172,7 @@ Requisiti che rendono applicabile il piano di test della sezione 9.
   - nessun percorso letto esce dalla cartella data (R1);
   - un file non analizzabile non interrompe la scansione;
   - con la V4, l'ordine del piano di documentazione (K3.3).
-- **S10.7** La CI deve eseguire il livello completo su Linux x86-64 a ogni push, e S3 senza le toolchain del livello preciso su Windows x86-64 e macOS ARM (i sistemi della domanda D2 di spec.md). La CI settimanale deve eseguire il livello completo su tutti e tre.
+- **S10.7** La CI deve eseguire il livello completo su Linux x86-64 a ogni push e pull request verso `main`, e S3 senza le toolchain del livello preciso su Windows x86-64 e macOS ARM (i sistemi della domanda D2 di spec.md). La CI settimanale deve eseguire il livello completo su tutti e tre.
 - **S10.8** Quando si prepara un rilascio, la verifica `cargo xtask verify --release` deve eseguire, oltre al livello completo:
   - le misure di `benchmarks/measure.py`;
   - il confronto con il compilatore di `benchmarks/compare.py`;
@@ -265,8 +265,8 @@ Fuori dall'ambito: le toolchain e le librerie di terzi in sé. Si prova come Dee
 | Ambiente | Sistema | Toolchain del livello preciso | Che cosa esegue |
 |---|---|---|---|
 | Macchina di sviluppo | macOS ARM (oggi) | Quelle installate | Hook: rapido o completo (S2) |
-| CI per push e PR | Linux x86-64 | Tutte, alle versioni di `verify/tools.toml` | Livello completo |
-| CI per push e PR | Windows x86-64, macOS ARM | Nessuna | S3 (formattazione, Clippy, test con i test del livello preciso saltati e dichiarati) |
+| CI per push e PR verso `main` | Linux x86-64 | Tutte, alle versioni di `verify/tools.toml` | Livello completo |
+| CI per push e PR verso `main` | Windows x86-64, macOS ARM | Nessuna | S3 (formattazione, Clippy, test con i test del livello preciso saltati e dichiarati) |
 | CI settimanale | Linux, Windows, macOS | Tutte | Livello completo, fuzzing lungo, mutanti, ZAP se attivo |
 | Rilascio | macOS ARM | Tutte, più Graphify e CodeGraph alle versioni del confronto | Benchmark di S10.8. Gli script usano `sandbox-exec`, quindi oggi girano solo su macOS |
 
@@ -288,7 +288,7 @@ Per le toolchain del livello preciso si prova la versione minima dichiarata nel 
 | Fase | Si entra quando | Si esce quando |
 |---|---|---|
 | Push su un ramo di lavoro | Il commit compila | Livello rapido superato |
-| Push su `main` o tag | `develop` ha superato il livello completo nella CI | Livello completo superato nell'hook e nella CI, nessun test saltato, nessun risultato accettato scaduto |
+| Push su `main` o tag | `develop` ha superato il livello rapido nell'hook | Livello completo superato nell'hook e nella CI, nessun test saltato, nessun risultato accettato scaduto |
 | Rilascio | `main` verde e la CI settimanale dell'ultima settimana verde | Verifica di rilascio superata (S10.8, S10.9), metriche della sezione 9 di spec.md aggiornate in `docs/benchmark.md` |
 
 ### 9.6 Test della pipeline stessa
@@ -321,7 +321,7 @@ Ogni requisito con identificativo ha almeno un test (S10.1). Le voci della roadm
 
 ### 9.8 Gestione dei difetti
 
-- Un test che fallisce nella CI di `develop` o `main` apre una issue con il commit, il livello e il riepilogo di `target/verify/`.
+- Un test che fallisce nella CI verso `main` apre una issue con il commit, il livello e il riepilogo di `target/verify/`.
 - Ogni difetto corretto aggiunge un test che lo riproduce. Se il difetto viene dal fuzzing, l'input entra anche nel corpus.
 - Un test instabile è un difetto e non si ripete da solo (S10.10).
 - Un risultato di uno strumento giudicato falso positivo va in `verify/accepted.toml` con il motivo. Se è un falso positivo di DeepScannerr su sé stesso (S4.4), è un difetto del prodotto.
@@ -331,7 +331,7 @@ Ogni requisito con identificativo ha almeno un test (S10.1). Le voci della roadm
 | Quando | Chi o che cosa | Che cosa |
 |---|---|---|
 | Ogni push | Hook | Livello rapido, o completo verso `main` e tag |
-| Ogni push e PR verso `develop` e `main` | CI | Livello completo su Linux, S3 su Windows e macOS |
+| Ogni push e PR verso `main` | CI | Livello completo su Linux, S3 su Windows e macOS |
 | Ogni settimana | CI | Livello completo sui tre sistemi, fuzzing per un'ora, mutanti, ZAP se attivo |
 | Ogni rilascio | Chi rilascia | `cargo xtask verify --release` e aggiornamento di `docs/benchmark.md` |
 | Ogni tre mesi | Chi mantiene la pipeline | Revisione di `verify/tools.toml`, dei risultati accettati e delle domande DV ancora aperte |
@@ -354,13 +354,14 @@ Ogni requisito con identificativo ha almeno un test (S10.1). Le voci della roadm
 
 | # | Domanda | Proposta | Blocca? |
 |---|---|---|---|
-| DV1 | `develop` riceve molti push. Livello completo anche lì, o rapido nell'hook e completo nella CI? | Rapido nell'hook, completo nella CI di `develop` | S2 |
+| DV1 | `develop` riceve molti push. Livello completo anche lì, o rapido nell'hook e completo nella CI? | Rapido nell'hook. Il completo gira nell'hook e nella CI verso `main` (DV8) | S2 |
 | DV2 | Quanto dura davvero CodeQL su circa 56.000 righe di Rust? Se supera i 10 minuti il livello completo diventa scomodo nell'hook. | Misurarlo con S6. Misurato con S6: vedi la sezione 12. Se è troppo, spostare CodeQL solo in CI anche per `main` | S2, S6 |
 | DV3 | Analizzare anche l'helper Go con CodeQL, compilandolo (usa solo la libreria standard e gira senza rete)? | No per ora: è piccolo e lo coprono i test di S8 | No |
 | DV4 | Chi può aggiungere voci a `verify/accepted.toml`? | Chiunque, ma con motivo e scadenza di al più 90 giorni, e la voce si vede nella revisione del commit | No |
 | DV5 | Passare da gitleaks a Betterleaks? | Restare su gitleaks a versione fissata. Rivalutare alla revisione trimestrale, provandolo sulle stesse fixture e confrontando falsi positivi e mancati | No |
 | DV6 | Da quando un requisito senza test blocca il livello completo? | Tre mesi dopo la prima stesura di `verify/traceability.toml` | S10 |
 | DV7 | Assegnare un identificativo alle voci della roadmap V2 e V3 anche dentro spec.md? | Sì, alla prima stesura della tracciabilità, senza cambiarne il testo | No |
+| DV8 | Su quali rami gira la CI di GitHub? | Deciso l'8 dicembre 2026: solo sulle push e le pull request verso `main`. Il lavoro su `develop` e sugli altri rami è verificato solo dall'hook `pre-push` (livello rapido), così la CI non si ripete a ogni push di lavoro. Chi salta l'hook verso `develop` non è fermato: lo ferma la CI quando il ramo va su `main` | No |
 
 ## 12. Stato dell'implementazione
 
@@ -376,7 +377,7 @@ Al 7 dicembre 2026.
 - S3: `cargo test` gira con `--show-output`, così ogni riga `skipped:` è attribuita al test che l'ha stampata.
 - S4: `deny.toml` (avvisi, crate ritirati, licenze, crate vietati o duplicati, solo crates.io) e `verify/license-policy.toml`. S4.4 confronta le licenze dei crate di `Cargo.lock` date da `cargo deny list` e da `deepscannerr report`: oggi 93 crate, nessuna differenza. S4.5 esegue `deepscannerr diff` fra il commit remoto e quello pushato, in una seconda cartella di lavoro (`target/verify/base`).
 - S5: gitleaks sui commit dal commit remoto a quello pushato. Per un ramo nuovo, sui commit che nessun riferimento remoto contiene. Il valore trovato resta in memoria: il SARIF su disco è oscurato. I segreti finti già presenti nelle fixture sono in commit già sul remoto, quindi fuori da ogni push: `verify/accepted.toml` per ora non ha voci.
-- S9: `.github/workflows/verify.yml`, con ogni action fissata a un commit. Il job `full` installa le toolchain del livello preciso, cargo-deny e gitleaks (con il controllo del checksum) ed esegue `cargo xtask verify --full --commit $GITHUB_SHA --base <commit precedente>`. `--base` è un'aggiunta a S1.1: nella CI ogni commit è già su un riferimento remoto, quindi senza il commit precedente la ricerca dei segreti non avrebbe nulla da leggere. Il job `full` installa anche la CLI di CodeQL 2.27.6 (checksum fissato nel workflow) e i pacchetti di query, ed esegue `codeql pack install verify/codeql/rust`. Il job `s3` esegue formattazione, Clippy e test su Windows e macOS. Il job `codeql` (che carica ancora su GitHub) analizza Rust, C#, Java, JavaScript e TypeScript e Python senza compilazione e carica i risultati su GitHub (S9.2).
+- S9: `.github/workflows/verify.yml`, con ogni action fissata a un commit. Il job `full` installa le toolchain del livello preciso, cargo-deny e gitleaks (con il controllo del checksum) ed esegue `cargo xtask verify --full --commit $GITHUB_SHA --base <commit precedente>`. `--base` è un'aggiunta a S1.1: nella CI ogni commit è già su un riferimento remoto, quindi senza il commit precedente la ricerca dei segreti non avrebbe nulla da leggere. Il job `full` installa anche la CLI di CodeQL 2.27.6 (checksum fissato nel workflow) e i pacchetti di query, ed esegue `codeql pack install verify/codeql/rust`. Il job `s3` esegue formattazione, Clippy e test su Windows e macOS. Il job `codeql` (che carica ancora su GitHub) analizza Rust, C#, Java, JavaScript e TypeScript e Python senza compilazione e carica i risultati su GitHub (S9.2). Dall'8 dicembre 2026 il workflow gira solo verso `main` (DV8).
 - S6: CodeQL, solo nel livello completo. Il database di Rust copre tutto l'albero meno `verify/codeql`, `target` e `.deepscannerr`, esclusi con `LGTM_INDEX_FILTERS` perché un `--codescanning-config` fa contattare il registro a CodeQL. Per gli helper di `crates/core/src/precise` c'è un database per linguaggio (Python, JavaScript, Java, C#); Go è escluso (DV3) e C# richiede `dotnet` in PATH, altrimenti fallisce `[codeql:csharp]` come farebbe S3.5. Gira la suite security-extended più le query di `verify/codeql/rust`. Un risultato con security-severity >= 4.0 fa fallire se non è accettato; quelli sotto sono note. S6.4: solo la CLI, nessun caricamento e nessuno scaricamento. S6.5: serve `use = "open-source"` più una licenza approvata da OSI nel `Cargo.toml` della radice; altrimenti la fase è saltata con il motivo e CodeQL non è richiesto.
   - S6.6, le query e il loro ambito esatto e stretto. (1) `unchecked-path-read`: sorgenti sono i parametri `arguments` di `crates/cli/src/serve` e `std::env::args` (gli argomenti letti da clap non sono seguiti); passaggi `serde_json::from_value`, i metodi delle librerie (dal ricevente al risultato), `?` e `push` in un percorso; barriera `query::readable` e `claims::on_disk`. (2) `unbounded-size-from-content`: sorgenti `FileSource` e i numeri che il prodotto legge con `parse` e `from_str_radix`, perché il contenuto di un file non è seguito nei lexer degli scanner; pozzi `with_capacity`, `reserve`, `repeat`, `resize`, `from_elem`, le allocazioni note e l'estremo di un intervallo di `for`; barriere i controlli di limite superiore e `min`/`clamp`. `vec!` si vede solo dove le macro sono espanse. (3) `process-outside-precise`: `Command::new` fuori da `crates/core/src/precise`. Tutte e tre cercano per nome e per percorso: rinominare `arguments`, `readable`, `on_disk`, `from_value` o le cartelle le disattiva senza avvisi. Sono state verificate su una copia dell'albero con tre regressioni inserite apposta (`Vec::with_capacity` di un livello COBOL letto da testo, `query::source` che legge senza `readable`, `Command::new` in `query.rs`): ognuna trova la sua, e sull'albero di oggi non trovano nulla.
   - S6.7: i test sono in `verify/codeql/rust/test`, con `codeql test run verify/codeql/rust/test` e con i test di `xtask`. `codeql test run verify/codeql` prenderebbe per test anche le query. I moduli di ogni test sono in `modules.rs` perché qltest riscrive `lib.rs`. Prima esecuzione: 4 risultati della suite nei test, uno corretto (`cache.rs` stampava un segreto finto) e tre accettati in `verify/accepted.toml`.
@@ -385,7 +386,7 @@ Al 7 dicembre 2026.
 
 **Misure (S2.7, DV2).** Su un MacBook ARM, con le toolchain del livello preciso: livello rapido con la cartella di compilazione vuota 95 s; livello completo a cache calda 70 s, di cui 65 s di test (665). Un push di un commit già verificato riusa il risultato senza ripetere nulla. Entrambi i livelli stanno quindi nei tempi di S2.7. Senza fuzzing e copertura, che non ci sono ancora.
 
-Fase CodeQL su Linux arm64 (sandbox, 18 core, 31 GB), con C# (`dotnet` presente): 123 s alla prima esecuzione, di cui Rust 37 s (database) + 50 s (analisi); 115 s a cache calda, di cui Rust 30 s + 44 s. Gli helper (Python, JavaScript, Java, C#) richiedono 2-8 s ciascuno per database e per analisi. Una cache davvero fredda, con le cache di CodeQL e di cargo svuotate, non è stata misurata. La soglia di 10 minuti di DV2 è rispettata con ampio margine su questa macchina; sul runner di CI da 4 core i tempi saranno maggiori e vanno letti alla prima esecuzione completa.
+Fase CodeQL su Linux arm64 (sandbox, 18 core, 31 GB), con C# (`dotnet` presente): 123 s alla prima esecuzione, di cui Rust 37 s (database) + 50 s (analisi); 115 s a cache calda, di cui Rust 30 s + 44 s. Gli helper (Python, JavaScript, Java, C#) richiedono 2-8 s ciascuno per database e per analisi. Una cache davvero fredda, con le cache di CodeQL e di cargo svuotate, non è stata misurata. La soglia di 10 minuti di DV2 è rispettata con ampio margine su questa macchina; sul runner di CI da 4 core i tempi sono maggiori. Prima esecuzione completa nella CI (Linux x86-64, 4 core, 8 dicembre 2026): 1698 s in tutto, oltre i 20 minuti di S2.7; test 1035 s, CodeQL 590 s, di cui Rust 93 s per il database e 356 s per l'analisi. Nell'hook verso `main` il livello completo resta quindi lungo: DV2 resta aperta.
 
 **Non ancora fatto.**
 
