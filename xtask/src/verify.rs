@@ -328,7 +328,11 @@ pub fn verify(options: &Options, out: &mut dyn Write) -> Result<Verified, String
     let manifest = read_file(&env, &options.root, sha.as_deref(), "Cargo.toml");
     let codeql = codeql::permitted(&tools, manifest.as_deref());
     // S6.5: a project that may not use CodeQL does not need it.
-    let skip: &[&str] = if codeql.is_err() { &["codeql"] } else { &[] };
+    let skip: &[&str] = if codeql.is_err() {
+        &["codeql", "codeql-rust"]
+    } else {
+        &[]
+    };
     let (tools_hash, missing) = tools_found(
         &tools,
         &tools_text,
@@ -665,7 +669,7 @@ pub fn doctor(root: &Path, path: &OsString, out: &mut dyn Write) -> Result<bool,
     for level in [Level::Quick, Level::Full] {
         let _ = writeln!(out, "{level} level:");
         for (name, tool) in tools.needed(level) {
-            if name == "codeql"
+            if (name == "codeql" || name == "codeql-rust")
                 && let Err(why) = &codeql
             {
                 let _ = writeln!(out, "  {name:<14} not required: {why}");

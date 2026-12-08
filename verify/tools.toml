@@ -39,3 +39,15 @@ install = "the release 2.27.6 of https://github.com/github/codeql-cli-binaries/r
 levels = ["full"]
 use = "open-source"
 packs = ["codeql/rust-queries@0.1.48", "codeql/python-queries@1.9.2", "codeql/javascript-queries@2.5.2", "codeql/java-queries@1.12.2", "codeql/csharp-queries@1.11.2"]
+
+# The Rust toolchain whose standard library the Rust extractor of CodeQL
+# 2.27.6 reads. When it is not there, the extractor installs it with rustup;
+# the verification gives it no network (S1.12), so the Rust database would
+# be made without the standard library and the analysis would find nothing.
+# Change it with the version of CodeQL: the tests of S6.3 and S6.7 fail when
+# it is wrong.
+[tools.codeql-rust]
+version = "1.99.0"
+command = ["rustc", "+1.99.0", "--version"]
+install = "rustup toolchain install 1.99.0 --profile minimal --component rust-src"
+levels = ["full"]

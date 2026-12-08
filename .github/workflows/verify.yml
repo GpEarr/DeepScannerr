@@ -108,6 +108,10 @@ jobs:
           "$RUNNER_TEMP/codeql/codeql" pack download codeql/rust-queries@0.1.48 codeql/python-queries@1.9.2 codeql/javascript-queries@2.5.2 codeql/java-queries@1.12.2 codeql/csharp-queries@1.11.2
           cd "$GITHUB_WORKSPACE"
           "$RUNNER_TEMP/codeql/codeql" pack install verify/codeql/rust
+          # The toolchain whose standard library the Rust extractor reads
+          # (codeql-rust in verify/tools.toml): without the network it
+          # cannot install it itself.
+          rustup toolchain install 1.99.0 --profile minimal --component rust-src
 
       - name: Crates
         run: cargo fetch --locked

@@ -153,11 +153,18 @@ mod tests {
     fn offline_points_every_proxy_nowhere_and_drops_the_bypass() {
         let mut command = Command::new("x");
         offline(&mut command);
-        let envs: HashMap<OsString, Option<OsString>> = command
+        // Windows has one variable for HTTPS_PROXY and https_proxy: the
+        // names are compared without their case, as Windows does.
+        let envs: HashMap<String, Option<OsString>> = command
             .get_envs()
-            .map(|(name, value)| (name.to_os_string(), value.map(|v| v.to_os_string())))
+            .map(|(name, value)| {
+                (
+                    name.to_string_lossy().to_lowercase(),
+                    value.map(|v| v.to_os_string()),
+                )
+            })
             .collect();
-        let value = |name: &str| envs.get(&OsString::from(name)).cloned();
+        let value = |name: &str| envs.get(&name.to_lowercase()).cloned();
         for name in ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "ALL_PROXY"] {
             assert_eq!(
                 value(name),
