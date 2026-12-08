@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "CodeQL",
+          "semanticVersion": "2.27.6",
+          "rules": []
+        },
+        "extensions": [
+          {
+            "name": "codeql/rust-queries",
+            "rules": [
+              { "id": "rust/fake-injection", "properties": { "security-severity": "7.5" } },
+              { "id": "rust/fake-note", "properties": { "security-severity": "3.1" } }
+            ]
+          }
+        ]
+      },
+      "results": [
+        {
+          "ruleId": "rust/fake-injection",
+          "rule": { "id": "rust/fake-injection", "index": 0, "toolComponent": { "index": 0 } },
+          "message": { "text": "Path from [a user-provided value](1)." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/lib.rs", "uriBaseId": "%SRCROOT%" },
+                "region": { "startLine": 2, "startColumn": 5 }
+              }
+            }
+          ],
+          "partialFingerprints": { "primaryLocationLineHash": "0123456789abcdef:1" }
+        },
+        {
+          "ruleId": "rust/fake-injection",
+          "rule": { "id": "rust/fake-injection", "index": 0, "toolComponent": { "index": 0 } },
+          "message": { "text": "Path from [a user-provided value](1)." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/lib.rs", "uriBaseId": "%SRCROOT%" },
+                "region": { "startLine": 2, "startColumn": 5 }
+              }
+            }
+          ],
+          "partialFingerprints": { "primaryLocationLineHash": "0123456789abcdef:1" }
+        },
+        {
+          "ruleId": "rust/fake-note",
+          "message": { "text": "A note." },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": { "uri": "src/lib.rs" },
+                "region": { "startLine": 1 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

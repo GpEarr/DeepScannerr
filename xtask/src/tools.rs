@@ -9,6 +9,14 @@
 //! command = ["gitleaks", "version"]
 //! install = "brew install gitleaks"
 //! levels = ["quick", "full"]
+//!
+//! [tools.codeql]
+//! version = "2.27.6"
+//! command = ["codeql", "version", "--format=terse"]
+//! install = "..."
+//! levels = ["full"]
+//! use = "open-source"
+//! packs = ["codeql/rust-queries@0.1.48"]
 //! ```
 
 use std::collections::BTreeMap;
@@ -61,6 +69,14 @@ pub struct Tool {
     pub install: String,
     /// The levels that need it.
     pub levels: Vec<Level>,
+    /// What the licence of the tool allows it for: CodeQL analyses only
+    /// open-source code (docs/spec-verification.md, S6.5).
+    #[serde(rename = "use", default)]
+    pub usage: Option<String>,
+    /// The CodeQL query packs it needs on disk, as `name@version`: none is
+    /// ever downloaded (S6.4).
+    #[serde(default)]
+    pub packs: Vec<String>,
 }
 
 /// What is found of a tool on this machine.
@@ -104,12 +120,15 @@ pub fn find(tool: &Tool, path: &OsStr, directory: &Path) -> Found {
     let Some(program) = program(&tool.command[0], path) else {
         return Found::Missing;
     };
-    let output = Command::new(program)
-        .args(&tool.command[1..])
-        .current_dir(directory)
-        .env("PATH", path)
-        .stdin(Stdio::null())
-        .output();
+    // Printing a version never needs the network.
+    let output = crate::run::offline(
+        Command::new(program)
+            .args(&tool.command[1..])
+            .current_dir(directory)
+            .env("PATH", path)
+            .stdin(Stdio::null()),
+    )
+    .output();
     let Ok(output) = output else {
         return Found::Missing;
     };
@@ -187,5 +206,19 @@ mod tests {
         assert_eq!(names(Level::Full), ["a", "b"]);
         assert!(Tools::read("[tools.c]\ncommand = []\ninstall = \"x\"\nlevels = []\n").is_err());
         assert!(Tools::read("[tools.c]\ncomand = [\"c\"]\n").is_err());
+    }
+
+    #[test]
+    fn the_use_and_the_packs_of_a_tool_are_read() {
+        let tools = Tools::read(
+            "[tools.c]\ncommand = [\"c\"]\ninstall = \"x\"\nlevels = [\"full\"]\n\
+             use = \"open-source\"\npacks = [\"codeql/rust-queries@0.1.48\"]\n\
+             [tools.d]\ncommand = [\"d\"]\ninstall = \"x\"\nlevels = [\"full\"]\n",
+        )
+        .unwrap();
+        assert_eq!(tools.tools["c"].usage.as_deref(), Some("open-source"));
+        assert_eq!(tools.tools["c"].packs, ["codeql/rust-queries@0.1.48"]);
+        assert_eq!(tools.tools["d"].usage, None);
+        assert!(tools.tools["d"].packs.is_empty());
     }
 }

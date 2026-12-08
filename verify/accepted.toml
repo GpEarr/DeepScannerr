@@ -9,3 +9,18 @@
 # fingerprint = "gitleaks:curl-auth-user:crates/cli/tests/cli.rs:3f2a9c0d81b4"
 # reason = "A fake credential the test of redaction plants on purpose"
 # expires = "2027-03-01"
+
+[[accepted]]
+fingerprint = "codeql:rust/cleartext-logging:crates/core/tests/sbom.rs:fc581830c63237d8:1"
+reason = "rust/cleartext-logging takes the UUID of the SBOM namespace, printed when the test fails, for a secret: it is generated, not a secret"
+expires = "2027-03-01"
+
+[[accepted]]
+fingerprint = "codeql:rust/log-injection:crates/cli/tests/serve.rs:43da8cc6fe5b36e1:1"
+reason = "rust/log-injection: a test of the HTTP server prints the answer it got when it fails; the product logs nothing of it"
+expires = "2027-03-01"
+
+[[accepted]]
+fingerprint = "codeql:rust/log-injection:crates/cli/tests/serve.rs:e1eddb95c7754bb1:1"
+reason = "rust/log-injection: a test of the HTTP server prints the answer it got when it fails; the product logs nothing of it"
+expires = "2027-03-01"

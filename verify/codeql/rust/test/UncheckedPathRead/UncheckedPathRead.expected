@@ -1,0 +1,116 @@
+edges
+| crates/cli/src/main.rs:5:9:5:12 | file | crates/cli/src/main.rs:6:29:6:32 | file | provenance | Sink:MaD:607 |
+| crates/cli/src/main.rs:5:16:5:31 | ...::args(...) | crates/cli/src/main.rs:5:16:5:31 | ...::args(...) [element] | provenance | Src:MaD:565  |
+| crates/cli/src/main.rs:5:16:5:31 | ...::args(...) [element] | crates/cli/src/main.rs:5:16:5:38 | ... .nth(...) | provenance | Config |
+| crates/cli/src/main.rs:5:16:5:31 | ...::args(...) [element] | crates/cli/src/main.rs:5:16:5:38 | ... .nth(...) [Some] | provenance | MaD:507 |
+| crates/cli/src/main.rs:5:16:5:38 | ... .nth(...) | crates/cli/src/main.rs:5:16:5:39 | TryExpr | provenance |  |
+| crates/cli/src/main.rs:5:16:5:38 | ... .nth(...) | crates/cli/src/main.rs:5:16:5:39 | TryExpr | provenance | Config |
+| crates/cli/src/main.rs:5:16:5:38 | ... .nth(...) [Some] | crates/cli/src/main.rs:5:16:5:39 | TryExpr | provenance |  |
+| crates/cli/src/main.rs:5:16:5:39 | TryExpr | crates/cli/src/main.rs:5:9:5:12 | file | provenance |  |
+| crates/cli/src/serve/mod.rs:22:11:22:44 | ...: BTreeMap::<...> | crates/cli/src/serve/mod.rs:23:30:23:38 | arguments | provenance |  |
+| crates/cli/src/serve/mod.rs:22:11:22:44 | ...: BTreeMap::<...> | crates/cli/src/serve/mod.rs:23:30:23:38 | arguments | provenance |  |
+| crates/cli/src/serve/mod.rs:22:76:24:1 | { ... } | crates/cli/src/serve/mod.rs:44:15:44:31 | filter(...) | provenance |  |
+| crates/cli/src/serve/mod.rs:22:76:24:1 | { ... } | crates/cli/src/serve/mod.rs:53:15:53:31 | filter(...) | provenance |  |
+| crates/cli/src/serve/mod.rs:23:5:23:40 | from_value(...) | crates/cli/src/serve/mod.rs:23:5:23:87 | ... .map_err(...) | provenance | Config |
+| crates/cli/src/serve/mod.rs:23:5:23:40 | from_value(...) | crates/cli/src/serve/mod.rs:23:5:23:87 | ... .map_err(...) | provenance | Config |
+| crates/cli/src/serve/mod.rs:23:5:23:87 | ... .map_err(...) | crates/cli/src/serve/mod.rs:22:76:24:1 | { ... } | provenance |  |
+| crates/cli/src/serve/mod.rs:23:5:23:87 | ... .map_err(...) | crates/cli/src/serve/mod.rs:22:76:24:1 | { ... } | provenance |  |
+| crates/cli/src/serve/mod.rs:23:16:23:39 | ...::Object(...) [Object] | crates/cli/src/serve/mod.rs:23:5:23:40 | from_value(...) | provenance | Config |
+| crates/cli/src/serve/mod.rs:23:16:23:39 | ...::Object(...) [Object] | crates/cli/src/serve/mod.rs:23:5:23:40 | from_value(...) | provenance | Config |
+| crates/cli/src/serve/mod.rs:23:30:23:38 | arguments | crates/cli/src/serve/mod.rs:23:16:23:39 | ...::Object(...) [Object] | provenance |  |
+| crates/cli/src/serve/mod.rs:23:30:23:38 | arguments | crates/cli/src/serve/mod.rs:23:16:23:39 | ...::Object(...) [Object] | provenance |  |
+| crates/cli/src/serve/mod.rs:42:5:42:38 | ...: BTreeMap::<...> | crates/cli/src/serve/mod.rs:44:22:44:30 | arguments | provenance |  |
+| crates/cli/src/serve/mod.rs:44:9:44:11 | key | crates/cli/src/serve/mod.rs:45:30:45:37 | key.file | provenance |  |
+| crates/cli/src/serve/mod.rs:44:15:44:31 | filter(...) | crates/cli/src/serve/mod.rs:44:15:44:32 | TryExpr | provenance |  |
+| crates/cli/src/serve/mod.rs:44:15:44:31 | filter(...) | crates/cli/src/serve/mod.rs:44:15:44:32 | TryExpr | provenance | Config |
+| crates/cli/src/serve/mod.rs:44:15:44:32 | TryExpr | crates/cli/src/serve/mod.rs:44:9:44:11 | key | provenance |  |
+| crates/cli/src/serve/mod.rs:44:22:44:30 | arguments | crates/cli/src/serve/mod.rs:22:11:22:44 | ...: BTreeMap::<...> | provenance |  |
+| crates/cli/src/serve/mod.rs:44:22:44:30 | arguments | crates/cli/src/serve/mod.rs:44:15:44:31 | filter(...) | provenance | Config |
+| crates/cli/src/serve/mod.rs:45:19:45:38 | root.join(...) | crates/cli/src/serve/mod.rs:45:19:45:38 | root.join(...) | provenance | Sink:MaD:604 |
+| crates/cli/src/serve/mod.rs:45:29:45:37 | &... | crates/cli/src/serve/mod.rs:45:19:45:38 | root.join(...) | provenance | MaD:629 |
+| crates/cli/src/serve/mod.rs:45:30:45:37 | key.file | crates/cli/src/serve/mod.rs:45:29:45:37 | &... | provenance | Config |
+| crates/cli/src/serve/mod.rs:51:5:51:38 | ...: BTreeMap::<...> | crates/cli/src/serve/mod.rs:53:22:53:30 | arguments | provenance |  |
+| crates/cli/src/serve/mod.rs:53:9:53:11 | key | crates/cli/src/serve/mod.rs:54:16:54:23 | key.file | provenance |  |
+| crates/cli/src/serve/mod.rs:53:15:53:31 | filter(...) | crates/cli/src/serve/mod.rs:53:15:53:32 | TryExpr | provenance |  |
+| crates/cli/src/serve/mod.rs:53:15:53:31 | filter(...) | crates/cli/src/serve/mod.rs:53:15:53:32 | TryExpr | provenance | Config |
+| crates/cli/src/serve/mod.rs:53:15:53:32 | TryExpr | crates/cli/src/serve/mod.rs:53:9:53:11 | key | provenance |  |
+| crates/cli/src/serve/mod.rs:53:22:53:30 | arguments | crates/cli/src/serve/mod.rs:22:11:22:44 | ...: BTreeMap::<...> | provenance |  |
+| crates/cli/src/serve/mod.rs:53:22:53:30 | arguments | crates/cli/src/serve/mod.rs:53:15:53:31 | filter(...) | provenance | Config |
+| crates/cli/src/serve/mod.rs:54:9:54:12 | file | crates/cli/src/serve/mod.rs:56:28:56:31 | file | provenance |  |
+| crates/cli/src/serve/mod.rs:54:16:54:23 | key.file | crates/cli/src/serve/mod.rs:54:16:54:48 | ... .trim_start_matches(...) | provenance | Config |
+| crates/cli/src/serve/mod.rs:54:16:54:48 | ... .trim_start_matches(...) | crates/cli/src/serve/mod.rs:54:16:54:60 | ... .to_string() | provenance | Config |
+| crates/cli/src/serve/mod.rs:54:16:54:48 | ... .trim_start_matches(...) | crates/cli/src/serve/mod.rs:54:16:54:60 | ... .to_string() | provenance | MaD:389 |
+| crates/cli/src/serve/mod.rs:54:16:54:60 | ... .to_string() | crates/cli/src/serve/mod.rs:54:9:54:12 | file | provenance |  |
+| crates/cli/src/serve/mod.rs:56:17:56:32 | ...::new(...) [&ref] | crates/cli/src/serve/mod.rs:56:17:56:45 | ... .components() | provenance | Config |
+| crates/cli/src/serve/mod.rs:56:17:56:45 | ... .components() | crates/cli/src/serve/mod.rs:57:19:57:22 | part | provenance |  |
+| crates/cli/src/serve/mod.rs:56:27:56:31 | &file | crates/cli/src/serve/mod.rs:56:17:56:32 | ...::new(...) [&ref] | provenance | MaD:627 |
+| crates/cli/src/serve/mod.rs:56:27:56:31 | &file [&ref] | crates/cli/src/serve/mod.rs:56:17:56:32 | ...::new(...) [&ref] | provenance | MaD:627 |
+| crates/cli/src/serve/mod.rs:56:28:56:31 | file | crates/cli/src/serve/mod.rs:56:27:56:31 | &file | provenance | Config |
+| crates/cli/src/serve/mod.rs:56:28:56:31 | file | crates/cli/src/serve/mod.rs:56:27:56:31 | &file [&ref] | provenance |  |
+| crates/cli/src/serve/mod.rs:57:9:57:12 | [post] path | crates/cli/src/serve/mod.rs:57:9:57:12 | path | provenance |  |
+| crates/cli/src/serve/mod.rs:57:9:57:12 | [post] path | crates/cli/src/serve/mod.rs:59:20:59:23 | path | provenance |  |
+| crates/cli/src/serve/mod.rs:57:9:57:12 | path | crates/cli/src/serve/mod.rs:59:20:59:23 | path | provenance |  |
+| crates/cli/src/serve/mod.rs:57:19:57:22 | part | crates/cli/src/serve/mod.rs:57:9:57:12 | [post] path | provenance | Config |
+| crates/cli/src/serve/mod.rs:59:19:59:23 | &path | crates/cli/src/serve/mod.rs:59:19:59:23 | &path | provenance | Sink:MaD:604 |
+| crates/cli/src/serve/mod.rs:59:19:59:23 | &path [&ref] | crates/cli/src/serve/mod.rs:59:19:59:23 | &path | provenance | Sink:MaD:604 |
+| crates/cli/src/serve/mod.rs:59:20:59:23 | path | crates/cli/src/serve/mod.rs:59:19:59:23 | &path | provenance | Config |
+| crates/cli/src/serve/mod.rs:59:20:59:23 | path | crates/cli/src/serve/mod.rs:59:19:59:23 | &path [&ref] | provenance |  |
+nodes
+| crates/cli/src/main.rs:5:9:5:12 | file | semmle.label | file |
+| crates/cli/src/main.rs:5:16:5:31 | ...::args(...) | semmle.label | ...::args(...) |
+| crates/cli/src/main.rs:5:16:5:31 | ...::args(...) [element] | semmle.label | ...::args(...) [element] |
+| crates/cli/src/main.rs:5:16:5:38 | ... .nth(...) | semmle.label | ... .nth(...) |
+| crates/cli/src/main.rs:5:16:5:38 | ... .nth(...) [Some] | semmle.label | ... .nth(...) [Some] |
+| crates/cli/src/main.rs:5:16:5:39 | TryExpr | semmle.label | TryExpr |
+| crates/cli/src/main.rs:6:29:6:32 | file | semmle.label | file |
+| crates/cli/src/serve/mod.rs:22:11:22:44 | ...: BTreeMap::<...> | semmle.label | ...: BTreeMap::<...> |
+| crates/cli/src/serve/mod.rs:22:11:22:44 | ...: BTreeMap::<...> | semmle.label | ...: BTreeMap::<...> |
+| crates/cli/src/serve/mod.rs:22:76:24:1 | { ... } | semmle.label | { ... } |
+| crates/cli/src/serve/mod.rs:22:76:24:1 | { ... } | semmle.label | { ... } |
+| crates/cli/src/serve/mod.rs:23:5:23:40 | from_value(...) | semmle.label | from_value(...) |
+| crates/cli/src/serve/mod.rs:23:5:23:40 | from_value(...) | semmle.label | from_value(...) |
+| crates/cli/src/serve/mod.rs:23:5:23:87 | ... .map_err(...) | semmle.label | ... .map_err(...) |
+| crates/cli/src/serve/mod.rs:23:5:23:87 | ... .map_err(...) | semmle.label | ... .map_err(...) |
+| crates/cli/src/serve/mod.rs:23:16:23:39 | ...::Object(...) [Object] | semmle.label | ...::Object(...) [Object] |
+| crates/cli/src/serve/mod.rs:23:16:23:39 | ...::Object(...) [Object] | semmle.label | ...::Object(...) [Object] |
+| crates/cli/src/serve/mod.rs:23:30:23:38 | arguments | semmle.label | arguments |
+| crates/cli/src/serve/mod.rs:23:30:23:38 | arguments | semmle.label | arguments |
+| crates/cli/src/serve/mod.rs:42:5:42:38 | ...: BTreeMap::<...> | semmle.label | ...: BTreeMap::<...> |
+| crates/cli/src/serve/mod.rs:44:9:44:11 | key | semmle.label | key |
+| crates/cli/src/serve/mod.rs:44:15:44:31 | filter(...) | semmle.label | filter(...) |
+| crates/cli/src/serve/mod.rs:44:15:44:32 | TryExpr | semmle.label | TryExpr |
+| crates/cli/src/serve/mod.rs:44:22:44:30 | arguments | semmle.label | arguments |
+| crates/cli/src/serve/mod.rs:45:19:45:38 | root.join(...) | semmle.label | root.join(...) |
+| crates/cli/src/serve/mod.rs:45:19:45:38 | root.join(...) | semmle.label | root.join(...) |
+| crates/cli/src/serve/mod.rs:45:29:45:37 | &... | semmle.label | &... |
+| crates/cli/src/serve/mod.rs:45:30:45:37 | key.file | semmle.label | key.file |
+| crates/cli/src/serve/mod.rs:51:5:51:38 | ...: BTreeMap::<...> | semmle.label | ...: BTreeMap::<...> |
+| crates/cli/src/serve/mod.rs:53:9:53:11 | key | semmle.label | key |
+| crates/cli/src/serve/mod.rs:53:15:53:31 | filter(...) | semmle.label | filter(...) |
+| crates/cli/src/serve/mod.rs:53:15:53:32 | TryExpr | semmle.label | TryExpr |
+| crates/cli/src/serve/mod.rs:53:22:53:30 | arguments | semmle.label | arguments |
+| crates/cli/src/serve/mod.rs:54:9:54:12 | file | semmle.label | file |
+| crates/cli/src/serve/mod.rs:54:16:54:23 | key.file | semmle.label | key.file |
+| crates/cli/src/serve/mod.rs:54:16:54:48 | ... .trim_start_matches(...) | semmle.label | ... .trim_start_matches(...) |
+| crates/cli/src/serve/mod.rs:54:16:54:60 | ... .to_string() | semmle.label | ... .to_string() |
+| crates/cli/src/serve/mod.rs:56:17:56:32 | ...::new(...) [&ref] | semmle.label | ...::new(...) [&ref] |
+| crates/cli/src/serve/mod.rs:56:17:56:45 | ... .components() | semmle.label | ... .components() |
+| crates/cli/src/serve/mod.rs:56:27:56:31 | &file | semmle.label | &file |
+| crates/cli/src/serve/mod.rs:56:27:56:31 | &file [&ref] | semmle.label | &file [&ref] |
+| crates/cli/src/serve/mod.rs:56:28:56:31 | file | semmle.label | file |
+| crates/cli/src/serve/mod.rs:57:9:57:12 | [post] path | semmle.label | [post] path |
+| crates/cli/src/serve/mod.rs:57:9:57:12 | path | semmle.label | path |
+| crates/cli/src/serve/mod.rs:57:19:57:22 | part | semmle.label | part |
+| crates/cli/src/serve/mod.rs:59:19:59:23 | &path | semmle.label | &path |
+| crates/cli/src/serve/mod.rs:59:19:59:23 | &path | semmle.label | &path |
+| crates/cli/src/serve/mod.rs:59:19:59:23 | &path [&ref] | semmle.label | &path [&ref] |
+| crates/cli/src/serve/mod.rs:59:20:59:23 | path | semmle.label | path |
+subpaths
+| crates/cli/src/serve/mod.rs:44:22:44:30 | arguments | crates/cli/src/serve/mod.rs:22:11:22:44 | ...: BTreeMap::<...> | crates/cli/src/serve/mod.rs:22:76:24:1 | { ... } | crates/cli/src/serve/mod.rs:44:15:44:31 | filter(...) |
+| crates/cli/src/serve/mod.rs:53:22:53:30 | arguments | crates/cli/src/serve/mod.rs:22:11:22:44 | ...: BTreeMap::<...> | crates/cli/src/serve/mod.rs:22:76:24:1 | { ... } | crates/cli/src/serve/mod.rs:53:15:53:31 | filter(...) |
+#select
+| crates/cli/src/main.rs:6:29:6:32 | file | crates/cli/src/main.rs:5:16:5:31 | ...::args(...) | crates/cli/src/main.rs:6:29:6:32 | file | This path comes from $@ and is not checked by query::readable. | crates/cli/src/main.rs:5:16:5:31 | ...::args(...) | an MCP argument or the command line |
+| crates/cli/src/serve/mod.rs:45:19:45:38 | root.join(...) | crates/cli/src/serve/mod.rs:22:11:22:44 | ...: BTreeMap::<...> | crates/cli/src/serve/mod.rs:45:19:45:38 | root.join(...) | This path comes from $@ and is not checked by query::readable. | crates/cli/src/serve/mod.rs:22:11:22:44 | ...: BTreeMap::<...> | an MCP argument or the command line |
+| crates/cli/src/serve/mod.rs:45:19:45:38 | root.join(...) | crates/cli/src/serve/mod.rs:42:5:42:38 | ...: BTreeMap::<...> | crates/cli/src/serve/mod.rs:45:19:45:38 | root.join(...) | This path comes from $@ and is not checked by query::readable. | crates/cli/src/serve/mod.rs:42:5:42:38 | ...: BTreeMap::<...> | an MCP argument or the command line |
+| crates/cli/src/serve/mod.rs:59:19:59:23 | &path | crates/cli/src/serve/mod.rs:22:11:22:44 | ...: BTreeMap::<...> | crates/cli/src/serve/mod.rs:59:19:59:23 | &path | This path comes from $@ and is not checked by query::readable. | crates/cli/src/serve/mod.rs:22:11:22:44 | ...: BTreeMap::<...> | an MCP argument or the command line |
+| crates/cli/src/serve/mod.rs:59:19:59:23 | &path | crates/cli/src/serve/mod.rs:51:5:51:38 | ...: BTreeMap::<...> | crates/cli/src/serve/mod.rs:59:19:59:23 | &path | This path comes from $@ and is not checked by query::readable. | crates/cli/src/serve/mod.rs:51:5:51:38 | ...: BTreeMap::<...> | an MCP argument or the command line |

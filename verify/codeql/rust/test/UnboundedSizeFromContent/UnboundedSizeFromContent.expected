@@ -1,0 +1,106 @@
+edges
+| crates/core/src/syntax/cobol.rs:6:11:6:20 | ...: ... | crates/core/src/syntax/cobol.rs:7:5:7:8 | text | provenance |  |
+| crates/core/src/syntax/cobol.rs:6:11:6:20 | ...: ... [&ref] | crates/core/src/syntax/cobol.rs:7:5:7:8 | text [&ref] | provenance |  |
+| crates/core/src/syntax/cobol.rs:6:32:8:1 | { ... } | crates/core/src/syntax/cobol.rs:13:17:13:29 | occurs(...) | provenance |  |
+| crates/core/src/syntax/cobol.rs:6:32:8:1 | { ... } | crates/core/src/syntax/cobol.rs:45:16:45:28 | occurs(...) | provenance |  |
+| crates/core/src/syntax/cobol.rs:7:5:7:8 | text | crates/core/src/syntax/cobol.rs:7:5:7:15 | text.trim() [&ref] | provenance | MaD:534 |
+| crates/core/src/syntax/cobol.rs:7:5:7:8 | text [&ref] | crates/core/src/syntax/cobol.rs:7:5:7:15 | text.trim() [&ref] | provenance | MaD:534 |
+| crates/core/src/syntax/cobol.rs:7:5:7:15 | text.trim() [&ref] | crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() [Ok] | provenance | MaD:533 |
+| crates/core/src/syntax/cobol.rs:7:5:7:15 | text.trim() [&ref] | crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() [Ok] | provenance | MaD:533 |
+| crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() | crates/core/src/syntax/cobol.rs:7:5:7:36 | ... .unwrap_or(...) | provenance | MaD:9528 |
+| crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() [Ok] | crates/core/src/syntax/cobol.rs:7:5:7:36 | ... .unwrap_or(...) | provenance | MaD:9528 |
+| crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() [Ok] | crates/core/src/syntax/cobol.rs:7:5:7:36 | ... .unwrap_or(...) | provenance | MaD:9528 |
+| crates/core/src/syntax/cobol.rs:7:5:7:36 | ... .unwrap_or(...) | crates/core/src/syntax/cobol.rs:6:32:8:1 | { ... } | provenance |  |
+| crates/core/src/syntax/cobol.rs:7:5:7:36 | ... .unwrap_or(...) | crates/core/src/syntax/cobol.rs:6:32:8:1 | { ... } | provenance |  |
+| crates/core/src/syntax/cobol.rs:7:5:7:36 | ... .unwrap_or(...) | crates/core/src/syntax/cobol.rs:6:32:8:1 | { ... } | provenance |  |
+| crates/core/src/syntax/cobol.rs:12:9:12:12 | text | crates/core/src/syntax/cobol.rs:13:25:13:28 | text | provenance |  |
+| crates/core/src/syntax/cobol.rs:12:16:12:44 | ...::read_to_string(...) | crates/core/src/syntax/cobol.rs:12:16:12:44 | ...::read_to_string(...) [Ok] | provenance | Src:MaD:581  |
+| crates/core/src/syntax/cobol.rs:12:16:12:44 | ...::read_to_string(...) [Ok] | crates/core/src/syntax/cobol.rs:12:16:12:64 | ... .unwrap_or_default() | provenance | MaD:9529 |
+| crates/core/src/syntax/cobol.rs:12:16:12:64 | ... .unwrap_or_default() | crates/core/src/syntax/cobol.rs:12:9:12:12 | text | provenance |  |
+| crates/core/src/syntax/cobol.rs:13:9:13:13 | count | crates/core/src/syntax/cobol.rs:14:40:14:44 | count | provenance |  |
+| crates/core/src/syntax/cobol.rs:13:9:13:13 | count | crates/core/src/syntax/cobol.rs:14:40:14:44 | count | provenance | Sink:MaD:14125 |
+| crates/core/src/syntax/cobol.rs:13:9:13:13 | count | crates/core/src/syntax/cobol.rs:15:17:15:21 | count | provenance |  |
+| crates/core/src/syntax/cobol.rs:13:17:13:29 | occurs(...) | crates/core/src/syntax/cobol.rs:13:9:13:13 | count | provenance |  |
+| crates/core/src/syntax/cobol.rs:13:24:13:28 | &text | crates/core/src/syntax/cobol.rs:6:11:6:20 | ...: ... | provenance |  |
+| crates/core/src/syntax/cobol.rs:13:24:13:28 | &text | crates/core/src/syntax/cobol.rs:13:17:13:29 | occurs(...) | provenance | MaD:534 |
+| crates/core/src/syntax/cobol.rs:13:24:13:28 | &text [&ref] | crates/core/src/syntax/cobol.rs:6:11:6:20 | ...: ... [&ref] | provenance |  |
+| crates/core/src/syntax/cobol.rs:13:24:13:28 | &text [&ref] | crates/core/src/syntax/cobol.rs:13:17:13:29 | occurs(...) | provenance | MaD:534 |
+| crates/core/src/syntax/cobol.rs:13:25:13:28 | text | crates/core/src/syntax/cobol.rs:13:24:13:28 | &text | provenance | Config |
+| crates/core/src/syntax/cobol.rs:13:25:13:28 | text | crates/core/src/syntax/cobol.rs:13:24:13:28 | &text [&ref] | provenance |  |
+| crates/core/src/syntax/cobol.rs:44:9:44:12 | text | crates/core/src/syntax/cobol.rs:45:24:45:27 | text | provenance |  |
+| crates/core/src/syntax/cobol.rs:44:16:44:44 | ...::read_to_string(...) | crates/core/src/syntax/cobol.rs:44:16:44:44 | ...::read_to_string(...) [Ok] | provenance | Src:MaD:581  |
+| crates/core/src/syntax/cobol.rs:44:16:44:44 | ...::read_to_string(...) [Ok] | crates/core/src/syntax/cobol.rs:44:16:44:64 | ... .unwrap_or_default() | provenance | MaD:9529 |
+| crates/core/src/syntax/cobol.rs:44:16:44:64 | ... .unwrap_or_default() | crates/core/src/syntax/cobol.rs:44:9:44:12 | text | provenance |  |
+| crates/core/src/syntax/cobol.rs:45:23:45:27 | &text | crates/core/src/syntax/cobol.rs:6:11:6:20 | ...: ... | provenance |  |
+| crates/core/src/syntax/cobol.rs:45:23:45:27 | &text | crates/core/src/syntax/cobol.rs:45:16:45:28 | occurs(...) | provenance | MaD:534 |
+| crates/core/src/syntax/cobol.rs:45:23:45:27 | &text [&ref] | crates/core/src/syntax/cobol.rs:6:11:6:20 | ...: ... [&ref] | provenance |  |
+| crates/core/src/syntax/cobol.rs:45:23:45:27 | &text [&ref] | crates/core/src/syntax/cobol.rs:45:16:45:28 | occurs(...) | provenance | MaD:534 |
+| crates/core/src/syntax/cobol.rs:45:24:45:27 | text | crates/core/src/syntax/cobol.rs:45:23:45:27 | &text | provenance | Config |
+| crates/core/src/syntax/cobol.rs:45:24:45:27 | text | crates/core/src/syntax/cobol.rs:45:23:45:27 | &text [&ref] | provenance |  |
+| crates/core/src/syntax/cobol.rs:63:9:63:13 | level [Some] | crates/core/src/syntax/cobol.rs:64:24:64:28 | level [Some] | provenance |  |
+| crates/core/src/syntax/cobol.rs:63:17:63:67 | ... .and_then(...) [Some] | crates/core/src/syntax/cobol.rs:63:9:63:13 | level [Some] | provenance |  |
+| crates/core/src/syntax/cobol.rs:63:42:63:61 | level.parse() | crates/core/src/syntax/cobol.rs:63:42:63:66 | ... .ok() [Some] | provenance | MaD:9516 |
+| crates/core/src/syntax/cobol.rs:63:42:63:66 | ... .ok() [Some] | crates/core/src/syntax/cobol.rs:63:17:63:67 | ... .and_then(...) [Some] | provenance | MaD:9295 |
+| crates/core/src/syntax/cobol.rs:64:24:64:28 | level [Some] | crates/core/src/syntax/cobol.rs:64:24:64:41 | level.unwrap_or(...) | provenance | MaD:9343 |
+| crates/core/src/syntax/cobol.rs:64:24:64:41 | level.unwrap_or(...) | crates/core/src/syntax/cobol.rs:64:24:64:50 | ... as usize | provenance |  |
+| crates/core/src/syntax/cobol.rs:64:24:64:41 | level.unwrap_or(...) | crates/core/src/syntax/cobol.rs:64:24:64:50 | ... as usize | provenance | Sink:MaD:14125 |
+nodes
+| crates/core/src/syntax/cobol.rs:6:11:6:20 | ...: ... | semmle.label | ...: ... |
+| crates/core/src/syntax/cobol.rs:6:11:6:20 | ...: ... [&ref] | semmle.label | ...: ... [&ref] |
+| crates/core/src/syntax/cobol.rs:6:32:8:1 | { ... } | semmle.label | { ... } |
+| crates/core/src/syntax/cobol.rs:6:32:8:1 | { ... } | semmle.label | { ... } |
+| crates/core/src/syntax/cobol.rs:6:32:8:1 | { ... } | semmle.label | { ... } |
+| crates/core/src/syntax/cobol.rs:7:5:7:8 | text | semmle.label | text |
+| crates/core/src/syntax/cobol.rs:7:5:7:8 | text [&ref] | semmle.label | text [&ref] |
+| crates/core/src/syntax/cobol.rs:7:5:7:15 | text.trim() [&ref] | semmle.label | text.trim() [&ref] |
+| crates/core/src/syntax/cobol.rs:7:5:7:15 | text.trim() [&ref] | semmle.label | text.trim() [&ref] |
+| crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() | semmle.label | ... .parse() |
+| crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() [Ok] | semmle.label | ... .parse() [Ok] |
+| crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() [Ok] | semmle.label | ... .parse() [Ok] |
+| crates/core/src/syntax/cobol.rs:7:5:7:36 | ... .unwrap_or(...) | semmle.label | ... .unwrap_or(...) |
+| crates/core/src/syntax/cobol.rs:7:5:7:36 | ... .unwrap_or(...) | semmle.label | ... .unwrap_or(...) |
+| crates/core/src/syntax/cobol.rs:7:5:7:36 | ... .unwrap_or(...) | semmle.label | ... .unwrap_or(...) |
+| crates/core/src/syntax/cobol.rs:12:9:12:12 | text | semmle.label | text |
+| crates/core/src/syntax/cobol.rs:12:16:12:44 | ...::read_to_string(...) | semmle.label | ...::read_to_string(...) |
+| crates/core/src/syntax/cobol.rs:12:16:12:44 | ...::read_to_string(...) [Ok] | semmle.label | ...::read_to_string(...) [Ok] |
+| crates/core/src/syntax/cobol.rs:12:16:12:64 | ... .unwrap_or_default() | semmle.label | ... .unwrap_or_default() |
+| crates/core/src/syntax/cobol.rs:13:9:13:13 | count | semmle.label | count |
+| crates/core/src/syntax/cobol.rs:13:17:13:29 | occurs(...) | semmle.label | occurs(...) |
+| crates/core/src/syntax/cobol.rs:13:24:13:28 | &text | semmle.label | &text |
+| crates/core/src/syntax/cobol.rs:13:24:13:28 | &text [&ref] | semmle.label | &text [&ref] |
+| crates/core/src/syntax/cobol.rs:13:25:13:28 | text | semmle.label | text |
+| crates/core/src/syntax/cobol.rs:14:40:14:44 | count | semmle.label | count |
+| crates/core/src/syntax/cobol.rs:14:40:14:44 | count | semmle.label | count |
+| crates/core/src/syntax/cobol.rs:15:17:15:21 | count | semmle.label | count |
+| crates/core/src/syntax/cobol.rs:44:9:44:12 | text | semmle.label | text |
+| crates/core/src/syntax/cobol.rs:44:16:44:44 | ...::read_to_string(...) | semmle.label | ...::read_to_string(...) |
+| crates/core/src/syntax/cobol.rs:44:16:44:44 | ...::read_to_string(...) [Ok] | semmle.label | ...::read_to_string(...) [Ok] |
+| crates/core/src/syntax/cobol.rs:44:16:44:64 | ... .unwrap_or_default() | semmle.label | ... .unwrap_or_default() |
+| crates/core/src/syntax/cobol.rs:45:16:45:28 | occurs(...) | semmle.label | occurs(...) |
+| crates/core/src/syntax/cobol.rs:45:23:45:27 | &text | semmle.label | &text |
+| crates/core/src/syntax/cobol.rs:45:23:45:27 | &text [&ref] | semmle.label | &text [&ref] |
+| crates/core/src/syntax/cobol.rs:45:24:45:27 | text | semmle.label | text |
+| crates/core/src/syntax/cobol.rs:63:9:63:13 | level [Some] | semmle.label | level [Some] |
+| crates/core/src/syntax/cobol.rs:63:17:63:67 | ... .and_then(...) [Some] | semmle.label | ... .and_then(...) [Some] |
+| crates/core/src/syntax/cobol.rs:63:42:63:61 | level.parse() | semmle.label | level.parse() |
+| crates/core/src/syntax/cobol.rs:63:42:63:66 | ... .ok() [Some] | semmle.label | ... .ok() [Some] |
+| crates/core/src/syntax/cobol.rs:64:24:64:28 | level [Some] | semmle.label | level [Some] |
+| crates/core/src/syntax/cobol.rs:64:24:64:41 | level.unwrap_or(...) | semmle.label | level.unwrap_or(...) |
+| crates/core/src/syntax/cobol.rs:64:24:64:50 | ... as usize | semmle.label | ... as usize |
+| crates/core/src/syntax/cobol.rs:64:24:64:50 | ... as usize | semmle.label | ... as usize |
+subpaths
+| crates/core/src/syntax/cobol.rs:13:24:13:28 | &text | crates/core/src/syntax/cobol.rs:6:11:6:20 | ...: ... | crates/core/src/syntax/cobol.rs:6:32:8:1 | { ... } | crates/core/src/syntax/cobol.rs:13:17:13:29 | occurs(...) |
+| crates/core/src/syntax/cobol.rs:13:24:13:28 | &text [&ref] | crates/core/src/syntax/cobol.rs:6:11:6:20 | ...: ... [&ref] | crates/core/src/syntax/cobol.rs:6:32:8:1 | { ... } | crates/core/src/syntax/cobol.rs:13:17:13:29 | occurs(...) |
+| crates/core/src/syntax/cobol.rs:45:23:45:27 | &text | crates/core/src/syntax/cobol.rs:6:11:6:20 | ...: ... | crates/core/src/syntax/cobol.rs:6:32:8:1 | { ... } | crates/core/src/syntax/cobol.rs:45:16:45:28 | occurs(...) |
+| crates/core/src/syntax/cobol.rs:45:23:45:27 | &text [&ref] | crates/core/src/syntax/cobol.rs:6:11:6:20 | ...: ... [&ref] | crates/core/src/syntax/cobol.rs:6:32:8:1 | { ... } | crates/core/src/syntax/cobol.rs:45:16:45:28 | occurs(...) |
+#select
+| crates/core/src/syntax/cobol.rs:14:40:14:44 | count | crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() | crates/core/src/syntax/cobol.rs:14:40:14:44 | count | This size comes from $@ and has no upper bound. | crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() | the content of a file |
+| crates/core/src/syntax/cobol.rs:14:40:14:44 | count | crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() | crates/core/src/syntax/cobol.rs:14:40:14:44 | count | This size comes from $@ and has no upper bound. | crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() | the content of a file |
+| crates/core/src/syntax/cobol.rs:14:40:14:44 | count | crates/core/src/syntax/cobol.rs:12:16:12:44 | ...::read_to_string(...) | crates/core/src/syntax/cobol.rs:14:40:14:44 | count | This size comes from $@ and has no upper bound. | crates/core/src/syntax/cobol.rs:12:16:12:44 | ...::read_to_string(...) | the content of a file |
+| crates/core/src/syntax/cobol.rs:14:40:14:44 | count | crates/core/src/syntax/cobol.rs:12:16:12:44 | ...::read_to_string(...) | crates/core/src/syntax/cobol.rs:14:40:14:44 | count | This size comes from $@ and has no upper bound. | crates/core/src/syntax/cobol.rs:12:16:12:44 | ...::read_to_string(...) | the content of a file |
+| crates/core/src/syntax/cobol.rs:15:17:15:21 | count | crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() | crates/core/src/syntax/cobol.rs:15:17:15:21 | count | This size comes from $@ and has no upper bound. | crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() | the content of a file |
+| crates/core/src/syntax/cobol.rs:15:17:15:21 | count | crates/core/src/syntax/cobol.rs:12:16:12:44 | ...::read_to_string(...) | crates/core/src/syntax/cobol.rs:15:17:15:21 | count | This size comes from $@ and has no upper bound. | crates/core/src/syntax/cobol.rs:12:16:12:44 | ...::read_to_string(...) | the content of a file |
+| crates/core/src/syntax/cobol.rs:45:16:45:28 | occurs(...) | crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() | crates/core/src/syntax/cobol.rs:45:16:45:28 | occurs(...) | This size comes from $@ and has no upper bound. | crates/core/src/syntax/cobol.rs:7:5:7:23 | ... .parse() | the content of a file |
+| crates/core/src/syntax/cobol.rs:45:16:45:28 | occurs(...) | crates/core/src/syntax/cobol.rs:44:16:44:44 | ...::read_to_string(...) | crates/core/src/syntax/cobol.rs:45:16:45:28 | occurs(...) | This size comes from $@ and has no upper bound. | crates/core/src/syntax/cobol.rs:44:16:44:44 | ...::read_to_string(...) | the content of a file |
+| crates/core/src/syntax/cobol.rs:64:24:64:50 | ... as usize | crates/core/src/syntax/cobol.rs:63:42:63:61 | level.parse() | crates/core/src/syntax/cobol.rs:64:24:64:50 | ... as usize | This size comes from $@ and has no upper bound. | crates/core/src/syntax/cobol.rs:63:42:63:61 | level.parse() | the content of a file |
+| crates/core/src/syntax/cobol.rs:64:24:64:50 | ... as usize | crates/core/src/syntax/cobol.rs:63:42:63:61 | level.parse() | crates/core/src/syntax/cobol.rs:64:24:64:50 | ... as usize | This size comes from $@ and has no upper bound. | crates/core/src/syntax/cobol.rs:63:42:63:61 | level.parse() | the content of a file |

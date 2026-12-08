@@ -1,4 +1,4 @@
-//! The checks of the verification (docs/spec-verification.md, S3, S4, S5).
+//! The checks of the verification (docs/spec-verification.md, S3, S4, S5, S6).
 //! Each runs one tool on the tree verified, writes what the tool printed
 //! under the directory of the results, and tells what it found.
 
@@ -12,7 +12,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::run::{self, Env};
-use crate::tools::Level;
+use crate::tools::{Level, Tool};
 
 /// A result that fails the verification unless `verify/accepted.toml`
 /// accepts its fingerprint.
@@ -23,7 +23,7 @@ pub struct Finding {
 }
 
 impl Finding {
-    fn new(fingerprint: impl Into<String>, text: impl Into<String>) -> Finding {
+    pub(crate) fn new(fingerprint: impl Into<String>, text: impl Into<String>) -> Finding {
         Finding {
             fingerprint: fingerprint.into(),
             text: text.into(),
@@ -46,7 +46,7 @@ pub struct Report {
 }
 
 impl Report {
-    fn failed(fingerprint: &str, text: impl Into<String>) -> Report {
+    pub(crate) fn failed(fingerprint: &str, text: impl Into<String>) -> Report {
         Report {
             failures: vec![Finding::new(fingerprint, text)],
             ..Report::default()
@@ -68,10 +68,14 @@ pub struct Context<'a> {
     pub range: String,
     /// The tree of the commit the remote had, when there is one.
     pub base_tree: Option<&'a Path>,
+    /// The CodeQL of verify/tools.toml, or why it may not run here (S6.5).
+    pub codeql: Result<&'a Tool, String>,
+    /// Where CodeQL makes its databases, remade at each run: target/verify/codeql.
+    pub databases: &'a Path,
 }
 
 impl Context<'_> {
-    fn log(&self, name: &str) -> PathBuf {
+    pub(crate) fn log(&self, name: &str) -> PathBuf {
         self.results.join(name)
     }
 
@@ -97,7 +101,7 @@ impl Context<'_> {
 }
 
 /// The checks, in the order they run, with the requirements they meet.
-pub const CHECKS: [(&str, &str); 8] = [
+pub const CHECKS: [(&str, &str); 9] = [
     ("fmt", "S3.1"),
     ("clippy", "S3.2"),
     ("test", "S3.3-S3.5"),
@@ -106,7 +110,11 @@ pub const CHECKS: [(&str, &str); 8] = [
     ("licence-compare", "S4.4"),
     ("diff", "S4.5"),
     ("secrets", "S5"),
+    ("codeql", "S6"),
 ];
+
+/// The checks of the full level only.
+pub const FULL_ONLY: [&str; 1] = ["codeql"];
 
 pub fn run(name: &str, context: &Context) -> Report {
     match name {
@@ -118,6 +126,7 @@ pub fn run(name: &str, context: &Context) -> Report {
         "licence-compare" => licence_compare(context),
         "diff" => diff(context),
         "secrets" => secrets(context),
+        "codeql" => crate::codeql::check(context),
         _ => Report::failed(name, format!("there is no check named {name}")),
     }
 }
@@ -132,7 +141,7 @@ fn lines(log: &Path) -> Vec<String> {
 }
 
 /// The last lines of `text` that say something, for a tool that failed.
-fn tail(text: &str) -> String {
+pub(crate) fn tail(text: &str) -> String {
     let lines = text
         .lines()
         .map(str::trim)
@@ -585,7 +594,7 @@ fn licences(context: &Context) -> Report {
 }
 
 /// The licences named in an SPDX expression.
-fn licence_names(expression: &str) -> BTreeSet<String> {
+pub(crate) fn licence_names(expression: &str) -> BTreeSet<String> {
     expression
         .split(|c: char| c.is_whitespace() || c == '(' || c == ')')
         .filter(|word| !word.is_empty() && !matches!(*word, "OR" | "AND" | "WITH" | "or" | "and"))
@@ -760,16 +769,21 @@ fn diff(context: &Context) -> Report {
     }
 }
 
+/// The first 6 bytes of the SHA-256 of `text`, in hex: short, stable, and it
+/// never shows `text`.
+pub(crate) fn short_hash(text: &str) -> String {
+    Sha256::digest(text.as_bytes())
+        .iter()
+        .take(6)
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
 /// The fingerprint of a secret found: its rule, its file and a short hash
 /// of its value, so that it holds across commits and never shows the
 /// value.
 fn secret_fingerprint(rule: &str, file: &str, secret: &str) -> String {
-    let hash = Sha256::digest(secret.as_bytes())
-        .iter()
-        .take(6)
-        .map(|byte| format!("{byte:02x}"))
-        .collect::<String>();
-    format!("gitleaks:{rule}:{file}:{hash}")
+    format!("gitleaks:{rule}:{file}:{}", short_hash(secret))
 }
 
 fn secrets(context: &Context) -> Report {
