@@ -90,13 +90,7 @@ tests = [
 ]
 
 [requirement.R7]
-tests = [
-    "crates/core/tests/doctor.rs::every_ecosystem_found_is_listed_with_the_state_of_its_packages",
-    "crates/core/tests/doctor.rs::each_finding_names_the_loss_the_command_and_where_to_run_it",
-    "crates/core/tests/doctor.rs::the_toolchain_of_each_language_is_looked_for_and_never_run",
-    "crates/cli/tests/cli.rs::doctor_tells_what_is_missing_and_the_command_to_run",
-    "crates/cli/tests/cli.rs::doctor_json_lists_findings_per_ecosystem",
-]
+removed = "V10.2"
 
 [requirement.R8]
 tests = [
@@ -107,13 +101,8 @@ tests = [
     "crates/cli/tests/serve.rs::reindex_takes_in_what_changed",
     "crates/cli/tests/serve.rs::generate_report_writes_only_where_the_server_was_told",
     "crates/cli/tests/serve.rs::several_directories_are_served_apart",
-    "crates/cli/tests/serve.rs::http_serves_the_same_tools_as_the_standard_streams",
-    "crates/cli/tests/serve.rs::http_refuses_whoever_does_not_carry_the_token",
-    "crates/cli/tests/serve.rs::http_refuses_requests_that_come_from_a_web_page",
-    "crates/cli/tests/serve.rs::http_makes_a_token_when_none_is_given_and_refuses_a_weak_one",
-    "crates/cli/tests/serve.rs::http_reads_the_token_from_a_file",
+    "crates/cli/tests/serve.rs::the_server_speaks_only_over_its_standard_streams",
     "crates/core/tests/query.rs::a_page_is_bounded_in_entries_and_in_bytes",
-    "crates/cli/src/serve/http.rs::only_names_of_this_machine_are_loopback_hosts",
 ]
 
 [requirement.R9]
@@ -247,12 +236,7 @@ tests = [
 
 [requirement."V2.6"]
 text = "Il comando di diagnosi indica anche quali toolchain installare per il livello preciso."
-tests = [
-    "crates/core/tests/doctor.rs::rust_go_and_java_are_read_with_their_compiler_at_the_precise_level",
-    "crates/core/tests/doctor.rs::javascript_and_typescript_are_one_entry_read_with_their_compiler_at_the_precise_level",
-    "crates/core/tests/doctor.rs::python_is_read_with_its_compiler_at_the_precise_level",
-    "crates/cli/tests/cli.rs::doctor_tells_which_toolchains_are_there",
-]
+removed = "V10.2"
 
 [requirement."V3.1"]
 text = "COBOL: programmi, copybook, `CALL`, `EXEC SQL`, `EXEC CICS`."
@@ -746,20 +730,16 @@ tests = []
 
 [requirement."S8.1"]
 tests = [
-    "crates/cli/tests/serve.rs::http_refuses_whoever_does_not_carry_the_token",
-    "crates/cli/tests/serve.rs::http_makes_a_token_when_none_is_given_and_refuses_a_weak_one",
-    "crates/cli/tests/serve.rs::http_refuses_requests_that_come_from_a_web_page",
-    "crates/cli/tests/serve.rs::http_accepts_only_json_messages_posted_to_its_endpoint",
     "crates/cli/tests/serve.rs::messages_that_are_not_requests_are_handled_as_json_rpc_says",
     "crates/cli/tests/serve.rs::several_directories_are_served_apart",
     "crates/cli/tests/serve.rs::k1_4_files_outside_the_scan_are_refused_with_the_reason",
 ]
 
 [requirement."S8.2"]
-tests = []
+removed = "V10.1"
 
 [requirement."S8.3"]
-tests = []
+removed = "V10.1"
 
 [requirement."S9.1"]
 tests = []

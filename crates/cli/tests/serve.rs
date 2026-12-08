@@ -1,15 +1,12 @@
 //! The MCP server, spoken to as a client would: JSON-RPC over the standard
-//! streams of the process, and over a socket for HTTP.
+//! streams of the process.
 
 use std::fs;
-use std::io::{BufRead, BufReader, Read, Write};
-use std::net::TcpStream;
+use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
-use std::process::{Child, ChildStderr, ChildStdin, ChildStdout, Command, Stdio};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use serde_json::{Value, json};
-
-const TOKEN: &str = "a-token-for-the-tests-0123456789";
 
 const PACKAGE_LOCK: &str = r#"{
   "lockfileVersion": 3,
@@ -47,7 +44,6 @@ fn command(home: &Path) -> Command {
         "GOMODCACHE",
         "NUGET_PACKAGES",
         "GRADLE_USER_HOME",
-        "DEEPSCANNERR_TOKEN",
     ] {
         command.env_remove(variable);
     }
@@ -721,398 +717,29 @@ fn serve_refuses_to_start_on_what_is_not_a_directory() {
     assert_eq!(none.status.code(), Some(2));
 }
 
-/// A server on HTTP and the address it listens on.
-struct HttpServer {
-    child: Child,
-    address: String,
-    /// What the server said before it started listening.
-    said: Vec<String>,
-    _errors: BufReader<ChildStderr>,
-    _home: tempfile::TempDir,
-}
-
-impl HttpServer {
-    fn start(arguments: &[&str], token: Option<&str>) -> HttpServer {
-        let home = tempfile::tempdir().unwrap();
-        let mut command = command(home.path());
-        if let Some(token) = token {
-            command.env("DEEPSCANNERR_TOKEN", token);
-        }
-        let mut child = command
-            .arg("serve")
-            .args(arguments)
-            .args(["--http", "0"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let mut errors = BufReader::new(child.stderr.take().unwrap());
-        let mut said = Vec::new();
-        let address = loop {
-            let mut line = String::new();
-            assert!(
-                errors.read_line(&mut line).unwrap() > 0,
-                "the server stopped: {said:?}"
-            );
-            if let Some(url) = line.trim().strip_prefix("listening on http://") {
-                break url.strip_suffix("/mcp").unwrap().to_string();
-            }
-            said.push(line.trim().to_string());
-        };
-        HttpServer {
-            child,
-            address,
-            said,
-            _errors: errors,
-            _home: home,
-        }
-    }
-
-    /// Sends raw bytes on a new connection and returns everything sent back.
-    fn exchange(&self, request: &str) -> String {
-        let mut stream = TcpStream::connect(&self.address).unwrap();
-        stream.write_all(request.as_bytes()).unwrap();
-        let mut answer = String::new();
-        stream.read_to_string(&mut answer).unwrap();
-        answer
-    }
-
-    /// A request for `target` with these headers after `Host`, and a body.
-    fn request(&self, method: &str, target: &str, headers: &[&str], body: &str) -> (u16, String) {
-        let mut request = format!("{method} {target} HTTP/1.1\r\nConnection: close\r\n");
-        if !headers.iter().any(|header| header.starts_with("Host:")) {
-            request.push_str(&format!("Host: {}\r\n", self.address));
-        }
-        for header in headers {
-            request.push_str(&format!("{header}\r\n"));
-        }
-        if method == "POST"
-            && !headers
-                .iter()
-                .any(|header| header.starts_with("Content-Length:"))
-        {
-            request.push_str(&format!("Content-Length: {}\r\n", body.len()));
-        }
-        request.push_str("\r\n");
-        request.push_str(body);
-        let answer = self.exchange(&request);
-        let (head, body) = answer
-            .split_once("\r\n\r\n")
-            .unwrap_or_else(|| panic!("{answer:?}"));
-        let status = head.split(' ').nth(1).unwrap().parse().unwrap();
-        (status, body.to_string())
-    }
-
-    /// A well-formed message with the token, and its answer as JSON.
-    fn post(&self, message: &Value) -> Value {
-        let authorization = format!("Authorization: Bearer {TOKEN}");
-        let headers = [authorization.as_str(), "Content-Type: application/json"];
-        let (status, body) = self.request("POST", "/mcp", &headers, &message.to_string());
-        assert_eq!(status, 200, "{body}");
-        serde_json::from_str(&body).unwrap()
-    }
-}
-
-impl Drop for HttpServer {
-    fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-    }
-}
-
-const PING: &str = r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#;
-
 #[test]
-fn http_serves_the_same_tools_as_the_standard_streams() {
+fn the_server_speaks_only_over_its_standard_streams() {
+    let home = tempfile::tempdir().unwrap();
     let project = tempfile::tempdir().unwrap();
-    write_project(project.path());
-    let server = HttpServer::start(&[path(&project)], Some(TOKEN));
-    let mut session = Session::start(&[path(&project)]);
-    assert!(
-        server.address.starts_with("127.0.0.1:"),
-        "{}",
-        server.address
-    );
-
-    let list = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"});
-    assert_eq!(
-        server.post(&list)["result"],
-        session.request("tools/list", json!({}))["result"]
-    );
-
-    let call = json!({
-        "jsonrpc": "2.0",
-        "id": 1,
-        "method": "tools/call",
-        "params": {"name": "list_external_calls", "arguments": {}},
-    });
-    let over_http = server.post(&call)["result"].clone();
-    assert_eq!(over_http["isError"], false);
-    let over_stdio = session.request("tools/call", call["params"].clone());
-    assert_eq!(over_http, over_stdio["result"]);
-}
-
-#[test]
-fn http_refuses_whoever_does_not_carry_the_token() {
-    let project = tempfile::tempdir().unwrap();
-    let server = HttpServer::start(&[path(&project)], Some(TOKEN));
-    let json = "Content-Type: application/json";
-
-    let (status, body) = server.request("POST", "/mcp", &[json], PING);
-    assert_eq!(status, 401);
-    assert!(!body.contains("result"));
-    for wrong in [
-        "Authorization: Bearer a-token-for-the-tests-0123456780".to_string(),
-        format!("Authorization: Bearer {TOKEN}x"),
-        format!("Authorization: Basic {TOKEN}"),
-        "Authorization: Bearer".to_string(),
+    for options in [
+        vec!["--http"],
+        vec!["--http", "127.0.0.1:0"],
+        vec!["--token-file", "token"],
     ] {
-        assert_eq!(
-            server.request("POST", "/mcp", &[&wrong, json], PING).0,
-            401,
-            "{wrong}"
+        let output = command(home.path())
+            .arg("serve")
+            .arg(project.path())
+            .args(&options)
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{options:?}");
+        assert!(output.stdout.is_empty(), "{options:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("unexpected argument"),
+            "{options:?}"
         );
     }
-    // Not even the shape of the server is told without the token.
-    assert_eq!(server.request("GET", "/mcp", &[], "").0, 401);
-    assert_eq!(server.request("POST", "/other", &[json], PING).0, 401);
-}
-
-#[test]
-fn http_refuses_requests_that_come_from_a_web_page() {
-    let project = tempfile::tempdir().unwrap();
-    let server = HttpServer::start(&[path(&project)], Some(TOKEN));
-    let authorization = format!("Authorization: Bearer {TOKEN}");
-    let with = |extra: &'static str| -> u16 {
-        let headers = [
-            authorization.as_str(),
-            "Content-Type: application/json",
-            extra,
-        ];
-        server.request("POST", "/mcp", &headers, PING).0
-    };
-
-    assert_eq!(with("Origin: https://evil.example"), 403);
-    assert_eq!(with("Origin: null"), 403);
-    assert_eq!(with("Host: evil.example"), 403);
-    assert_eq!(with("Host: 127.0.0.1.evil.example:80"), 403);
-    assert_eq!(with("Origin: http://localhost:3000"), 200);
-    assert_eq!(with("Origin: http://127.0.0.1:5173"), 200);
-    assert_eq!(with("Host: localhost:1234"), 200);
-}
-
-#[test]
-fn http_accepts_only_json_messages_posted_to_its_endpoint() {
-    let project = tempfile::tempdir().unwrap();
-    let server = HttpServer::start(&[path(&project)], Some(TOKEN));
-    let authorization = format!("Authorization: Bearer {TOKEN}");
-    let authorization = authorization.as_str();
-    let json = "Content-Type: application/json";
-
-    assert_eq!(
-        server
-            .request("POST", "/mcp", &[authorization, json], PING)
-            .0,
-        200
-    );
-    assert_eq!(
-        server
-            .request("POST", "/mcp?x=1", &[authorization, json], PING)
-            .0,
-        200
-    );
-    assert_eq!(
-        server
-            .request(
-                "POST",
-                "/mcp",
-                &[
-                    authorization,
-                    "Content-Type: application/json; charset=utf-8"
-                ],
-                PING
-            )
-            .0,
-        200
-    );
-    assert_eq!(server.request("GET", "/mcp", &[authorization], "").0, 405);
-    assert_eq!(
-        server.request("DELETE", "/mcp", &[authorization], "").0,
-        405
-    );
-    assert_eq!(
-        server.request("POST", "/", &[authorization, json], PING).0,
-        404
-    );
-    assert_eq!(
-        server
-            .request(
-                "POST",
-                "/mcp",
-                &[authorization, "Content-Type: text/plain"],
-                PING
-            )
-            .0,
-        415
-    );
-    assert_eq!(
-        server.request("POST", "/mcp", &[authorization], PING).0,
-        415
-    );
-    assert_eq!(
-        server
-            .request(
-                "POST",
-                "/mcp",
-                &[authorization, json, "MCP-Protocol-Version: 1999-01-01"],
-                PING
-            )
-            .0,
-        400
-    );
-    assert_eq!(
-        server
-            .request(
-                "POST",
-                "/mcp",
-                &[authorization, json, "MCP-Protocol-Version: 2025-06-18"],
-                PING
-            )
-            .0,
-        200
-    );
-    assert_eq!(
-        server
-            .request(
-                "POST",
-                "/mcp",
-                &[authorization, json, "Content-Length: 99999999"],
-                ""
-            )
-            .0,
-        413
-    );
-    assert_eq!(
-        server
-            .request(
-                "POST",
-                "/mcp",
-                &[authorization, json, "Transfer-Encoding: chunked"],
-                PING
-            )
-            .0,
-        411
-    );
-
-    // A notification is taken and has no answer.
-    let notification = r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#;
-    let (status, body) = server.request("POST", "/mcp", &[authorization, json], notification);
-    assert_eq!((status, body.as_str()), (202, ""));
-    // What is not JSON-RPC is answered as JSON-RPC says, not refused.
-    let (status, body) = server.request("POST", "/mcp", &[authorization, json], "{");
-    assert_eq!(status, 200);
-    assert!(body.contains("-32700"));
-
-    assert!(
-        server
-            .exchange("NONSENSE\r\n\r\n")
-            .starts_with("HTTP/1.1 400 ")
-    );
-    let huge = format!(
-        "GET /mcp HTTP/1.1\r\nX-Filler: {}\r\n\r\n",
-        "x".repeat(40_000)
-    );
-    assert!(server.exchange(&huge).starts_with("HTTP/1.1 431 "));
-}
-
-#[test]
-fn http_answers_several_requests_on_one_connection() {
-    let project = tempfile::tempdir().unwrap();
-    let server = HttpServer::start(&[path(&project)], Some(TOKEN));
-    let request = |id: u32, last: bool| {
-        let body = format!(r#"{{"jsonrpc":"2.0","id":{id},"method":"ping"}}"#);
-        format!(
-            "POST /mcp HTTP/1.1\r\nHost: {}\r\nAuthorization: Bearer {TOKEN}\r\n\
-             Content-Type: application/json\r\nContent-Length: {}\r\n{}\r\n{body}",
-            server.address,
-            body.len(),
-            if last { "Connection: close\r\n" } else { "" },
-        )
-    };
-
-    let answer = server.exchange(&format!("{}{}", request(1, false), request(2, true)));
-
-    assert_eq!(answer.matches("HTTP/1.1 200 OK").count(), 2, "{answer}");
-    assert!(answer.contains(r#"{"id":1,"jsonrpc":"2.0","result":{}}"#));
-    assert!(answer.ends_with(r#"{"id":2,"jsonrpc":"2.0","result":{}}"#));
-}
-
-#[test]
-fn http_makes_a_token_when_none_is_given_and_refuses_a_weak_one() {
-    let project = tempfile::tempdir().unwrap();
-    let server = HttpServer::start(&[path(&project)], None);
-
-    let token = server
-        .said
-        .iter()
-        .find_map(|line| line.strip_prefix("token: "))
-        .unwrap_or_else(|| panic!("{:?}", server.said));
-    assert_eq!(token.len(), 64);
-    let authorization = format!("Authorization: Bearer {token}");
-    let headers = [authorization.as_str(), "Content-Type: application/json"];
-    assert_eq!(server.request("POST", "/mcp", &headers, PING).0, 200);
-    let other = HttpServer::start(&[path(&project)], None);
-    assert!(!other.said.contains(&format!("token: {token}")));
-
-    let home = tempfile::tempdir().unwrap();
-    let file = home.path().join("token");
-    fs::write(&file, "short\n").unwrap();
-    let output = command(home.path())
-        .args([
-            "serve",
-            path(&project),
-            "--http",
-            "0",
-            "--token-file",
-            file.to_str().unwrap(),
-        ])
-        .stdin(Stdio::null())
-        .output()
-        .unwrap();
-    assert_eq!(output.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&output.stderr).contains("at least 16"));
-}
-
-#[test]
-fn http_reads_the_token_from_a_file() {
-    let project = tempfile::tempdir().unwrap();
-    let home = tempfile::tempdir().unwrap();
-    let file = home.path().join("token");
-    fs::write(&file, format!("{TOKEN}\n")).unwrap();
-    let server = HttpServer::start(
-        &[path(&project), "--token-file", file.to_str().unwrap()],
-        None,
-    );
-
-    assert!(!server.said.iter().any(|line| line.contains(TOKEN)));
-    let pinged = server.post(&serde_json::from_str(PING).unwrap());
-    assert_eq!(pinged["result"], json!({}));
-}
-
-#[test]
-fn http_does_not_listen_on_what_is_not_an_address() {
-    let home = tempfile::tempdir().unwrap();
-    let project = tempfile::tempdir().unwrap();
-
-    let output = command(home.path())
-        .args(["serve", path(&project), "--http", "example.com:80"])
-        .stdin(Stdio::null())
-        .output()
-        .unwrap();
-
-    assert_eq!(output.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&output.stderr).contains("numeric address"));
 }
 
 #[test]
