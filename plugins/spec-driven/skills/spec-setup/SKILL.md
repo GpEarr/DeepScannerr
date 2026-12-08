@@ -33,7 +33,7 @@ Also decide:
 - **Spec files:** default `docs/spec.md`, with ids `R<n>`. A project may add more files with their own prefix, for example `docs/spec-verification.md` with `V<n>`.
 - **Spec language:** the language of the existing spec. Without one, the language the user writes in.
 - **Work branch:** `develop` if it exists, else the default branch.
-- **Board:** see the `spec-board` skill. The owner is the repository's owner. The template is a project titled `Scrum board template`, by default under the same owner.
+- **Board:** see the `spec-board` skill: a tree of Epic → Feature → PBI → Task, with a `Board` and a `Hierarchy` view. The owner is the repository's owner. The template is a project titled `Scrum board template`, by default under the same owner.
 
 ## 3. Write the section into the instructions file
 

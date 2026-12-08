@@ -17,7 +17,7 @@ Il prodotto cresce per versioni:
 | **V5** | Pipeline di verifica | Verifica del codice di DeepScannerr legata all'hook `pre-push` e alla CI: lint, test, catena di fornitura, segreti, CodeQL, fuzzing, test del server HTTP. Vedi [spec-verification.md](spec-verification.md) |
 | **V6** | Documentazione del codice in inglese | Documentazione del codice analizzato, scritta in inglese, ricavata dal grafo e dal piano di documentazione della V4: da dettagliare |
 | **V7** | Interfaccia grafica | Una GUI locale che porta le funzioni della riga di comando a chi non è tecnico: scegliere una cartella, avviare l'analisi, leggere report, licenze, chiamate esterne e flussi, rivedere le annotazioni: da dettagliare |
-| **V8** | Progetto open source di comunità | Farsi trovare, far contribuire e togliere l'ostacolo dell'installazione: file per chi contribuisce, release con binari, registri e lancio. Dopo le altre versioni |
+| **V8** | Progetto open source di comunità | Farsi trovare, far contribuire e togliere l'ostacolo dell'installazione: file per chi contribuisce, release con binari, un sito della documentazione leggibile in quattro lingue, registri e lancio. Dopo le altre versioni |
 | **V9** | Skill e workflow per gli assistenti di programmazione | Skill e workflow per lo sviluppo e l'analisi del codice con DeepScannerr, compatibili con Claude, GitHub Copilot, Phi e Gemini. Le ricerche sui formati fanno parte della versione: da dettagliare |
 
 Questo documento dettaglia la V1 e fissa i vincoli che valgono per tutte le versioni.
@@ -418,6 +418,39 @@ Da fare dopo le altre versioni. Obiettivo: rendere DeepScannerr un progetto che 
 10. OpenSSF Scorecard e badge OpenSSF Best Practices.
 11. Registri ed elenchi: registro dei server MCP, *awesome-mcp-servers*, Tool Center di CycloneDX, *awesome-rust*, *awesome-static-analysis*.
 12. Lancio (Show HN, r/rust, r/devops, This Week in Rust) e un articolo sull'audit di codice legacy in ambienti senza rete.
+13. Sito della documentazione leggibile, in quattro lingue complete e misurato: vedi sotto.
+
+#### V8.13 — Sito della documentazione
+
+Il sito su GitHub Pages è la prima cosa che vede chi arriva dal lancio, dai registri o da una ricerca: deve far capire in un colpo d'occhio cosa fa DeepScannerr e come provarlo, e restare leggibile su un telefono. I criteri seguono le indicazioni di Google: [Material Design 3](https://m3.material.io/) per tipografia, colore, navigazione e dimensione dei controlli, [web.dev](https://web.dev/articles/vitals) per i Core Web Vitals e Lighthouse, la [Google developer documentation style guide](https://developers.google.com/style) per i testi, e [Google Search Central](https://developers.google.com/search/docs/specialty/international/localized-versions) per i siti in più lingue. Per il contrasto e i controlli vale WCAG 2.2 AA, che Material adotta.
+
+Stato all'8 dicembre 2026, visto su un desktop (1366×900) e su un telefono (390×844):
+- la navigazione in francese, spagnolo e italiano elenca due pagine solo in italiano (specifica di prodotto e misure della V1); quella in inglese ne elenca cinque, e tre (le specifiche della V4 e della V5 e la rassegna sulla GenAI) non dicono di essere in italiano e sono servite con `lang="en"`;
+- la home è un testo senza sezione d'apertura: nessun comando di installazione né un'azione da fare; la tabella dei formati ha cinque colonne, il codice a 12 px e `--precise` spezzato su due righe, e sul telefono esce dallo schermo;
+- la navigazione è un elenco piatto di 15 voci, con titoli lunghi fino a quattro righe;
+- il testo ha interlinea 1,4 e righe di circa 90 caratteri; il codice in linea è a 0,75 em;
+- le pagine lunghe (manuale, confronto) hanno l'indice solo in testa, senza un indice laterale che segue la lettura;
+- mancano tema scuro, icona del sito, immagine di anteprima e le alternative di lingua (`hreflang`) nell'intestazione;
+- il workflow `pages.yml` fissa le action a un'etichetta e non a un commit, diversamente da S9.3.
+
+Criteri:
+
+- **V8.13.1** Ogni pagina della navigazione esiste in inglese, italiano, spagnolo e francese. I documenti di lavoro (specifiche, misure della V1, ricerche) escono dalla navigazione: ogni lingua ha una pagina "Documenti del progetto" che li elenca con la loro lingua e li collega nel repository. I numeri delle misure della V1 che servono a chi valuta lo strumento passano, tradotti, nelle pagine di confronto. Nessuna pagina in italiano è servita con `lang="en"`.
+- **V8.13.2** Ogni pagina dichiara nell'intestazione le sue versioni nelle altre lingue (`<link rel="alternate" hreflang="…">`, con `x-default` sull'inglese). Il sito non sceglie la lingua da solo: il selettore porta alla stessa pagina nell'altra lingua.
+- **V8.13.3** Il primo schermo della home, su desktop (1366×768) e su telefono (390×844), dice in una frase cosa fa DeepScannerr e per chi, mostra il comando di installazione con il pulsante di copia e offre due azioni: "Inizia" (installazione e primo comando) e il repository. I formati supportati sono un elenco o una tabella di al più tre colonne; i link "dove andare" diventano gruppi per compito.
+- **V8.13.4** La navigazione è raggruppata per compito, con al più sette voci per gruppo e titoli di al più quattro parole: Inizia (installazione, primo comando), Guide (manuale, come funziona), Riferimento (comandi, codici di uscita, variabili d'ambiente, server MCP), Misure (confronto, benchmark MCP, guadagni, qualità del codice), Progetto (sicurezza, librerie e licenze, chiamate esterne, documenti del progetto).
+- **V8.13.5** Il testo è a 16 px con interlinea di almeno 1,5 e righe di al più 80 caratteri; il codice in linea è di almeno 0,875 em e un'opzione come `--precise` non va a capo. I titoli seguono la gerarchia senza saltare livelli. Il contrasto è di almeno 4,5:1 per il testo e 3:1 per il testo grande e i controlli.
+- **V8.13.6** A 360 px di larghezza nessuna pagina scorre in orizzontale: una tabella più larga dello schermo scorre nel suo riquadro, con un segno che lo dice, oppure diventa un elenco di schede.
+- **V8.13.7** Le pagine con più di tre sezioni hanno un indice "In questa pagina": laterale e fisso da 1200 px in su, richiudibile in testa alla pagina sotto quella larghezza. Ogni titolo ha la sua ancora.
+- **V8.13.8** Ogni blocco di codice ha il pulsante di copia; un comando da eseguire sta in un blocco suo, separato dal suo output.
+- **V8.13.9** Il sito ha un tema scuro che segue la preferenza del sistema (`prefers-color-scheme`), con un selettore per cambiarlo, e i contrasti di V8.13.5 valgono in entrambi i temi, diagrammi Mermaid compresi.
+- **V8.13.10** I link della navigazione, il selettore di lingua e i pulsanti hanno un'area di tocco di almeno 48×48 px, come chiede Material (WCAG ne chiede almeno 24), e un indicatore di focus visibile da tastiera.
+- **V8.13.11** Su telefono, nella simulazione di Lighthouse, le pagine stanno nei valori "buoni" dei Core Web Vitals (LCP ≤ 2,5 s, CLS ≤ 0,1, TBT come stima di INP ≤ 200 ms) e hanno almeno 90 in Performance, Accessibility, Best Practices e SEO. Mermaid è caricato solo nelle pagine che hanno un diagramma.
+- **V8.13.12** Ogni pagina ha un titolo "Pagina — DeepScannerr", una descrizione sua, l'icona del sito e un'immagine di anteprima da 1200×630 per i link condivisi; il sito pubblica una sitemap.
+- **V8.13.13** I testi seguono la Google developer documentation style guide: titoli brevi che dicono il compito, in maiuscolo solo all'iniziale; frasi brevi in seconda persona; procedure numerate, un'azione per passo; link che dicono dove portano, mai "qui".
+- **V8.13.14** Il workflow del sito fissa ogni action a un commit (come S9.3) e, prima di pubblicare, controlla i link interni e misura con Lighthouse CI la home, il manuale e il confronto nelle quattro lingue: fallisce sotto le soglie di V8.13.11 o se un link interno è rotto.
+
+Domanda da chiudere: restare su Just the Docs 0.10, con i file del tema copiati per le lingue e i criteri aggiunti a mano, o passare a un generatore che ha già indice laterale, copia del codice, tema scuro e più lingue. La scelta si fa prima di V8.13.4, confrontando quanto codice proprio resta da mantenere.
 
 ### V9 — Skill e workflow per gli assistenti di programmazione
 
