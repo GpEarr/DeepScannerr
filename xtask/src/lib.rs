@@ -16,6 +16,7 @@ pub mod date;
 pub mod prepush;
 pub mod run;
 pub mod tools;
+pub mod trace;
 pub mod verify;
 
 use std::ffi::OsString;
@@ -34,7 +35,8 @@ usage:
       files as they are. --base names the commit the remote already has: the
       search for secrets covers only the commits after it. --only runs only
       those checks (fmt, clippy, test, deny, licences, licence-compare, diff,
-      secrets, codeql, which needs --full); such a result is never reused for a push.
+      secrets, traceability, codeql, which needs --full); such a result is
+      never reused for a push.
   cargo xtask verify --doctor
       Lists the tools each level needs, those missing and how to get them.
   cargo xtask verify --pre-push [REMOTE [URL]]

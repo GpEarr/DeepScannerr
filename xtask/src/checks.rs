@@ -1,4 +1,5 @@
-//! The checks of the verification (docs/spec-verification.md, S3, S4, S5, S6).
+//! The checks of the verification (docs/spec-verification.md, S3, S4, S5, S6,
+//! S10.2).
 //! Each runs one tool on the tree verified, writes what the tool printed
 //! under the directory of the results, and tells what it found.
 
@@ -11,6 +12,7 @@ use serde::Serialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
+use crate::date::Date;
 use crate::run::{self, Env};
 use crate::tools::{Level, Tool};
 
@@ -43,6 +45,9 @@ pub struct Report {
     pub counted: Option<String>,
     /// Why the whole check did not run.
     pub skipped: Option<String>,
+    /// The last day the result holds: a verification is not reused after
+    /// it (S2.5).
+    pub until: Option<Date>,
 }
 
 impl Report {
@@ -72,6 +77,8 @@ pub struct Context<'a> {
     pub codeql: Result<&'a Tool, String>,
     /// Where CodeQL makes its databases, remade at each run: target/verify/codeql.
     pub databases: &'a Path,
+    /// The day of the verification, for the date of DV6.
+    pub today: Date,
 }
 
 impl Context<'_> {
@@ -101,7 +108,7 @@ impl Context<'_> {
 }
 
 /// The checks, in the order they run, with the requirements they meet.
-pub const CHECKS: [(&str, &str); 9] = [
+pub const CHECKS: [(&str, &str); 10] = [
     ("fmt", "S3.1"),
     ("clippy", "S3.2"),
     ("test", "S3.3-S3.5"),
@@ -110,6 +117,7 @@ pub const CHECKS: [(&str, &str); 9] = [
     ("licence-compare", "S4.4"),
     ("diff", "S4.5"),
     ("secrets", "S5"),
+    ("traceability", "S10.1, S10.2"),
     ("codeql", "S6"),
 ];
 
@@ -126,6 +134,7 @@ pub fn run(name: &str, context: &Context) -> Report {
         "licence-compare" => licence_compare(context),
         "diff" => diff(context),
         "secrets" => secrets(context),
+        "traceability" => crate::trace::check(context),
         "codeql" => crate::codeql::check(context),
         _ => Report::failed(name, format!("there is no check named {name}")),
     }

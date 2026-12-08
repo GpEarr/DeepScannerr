@@ -810,3 +810,113 @@ fn s6_7_each_query_of_verify_codeql_has_tests_that_pass() {
         "{text}"
     );
 }
+
+/// A specification of two requirements, for the traceability.
+const SPEC_PROBE: &str =
+    "# Probe\n\n- **S1.1** The probe must be two.\n- **S1.2** The probe must be verified.\n";
+
+#[test]
+fn s10_2_a_requirement_without_a_test_warns_quick_and_fails_full_after_dv6() {
+    if !unix() {
+        return;
+    }
+    let repository = Repository::new(LIB_OK);
+    repository.write("docs/spec-verification.md", SPEC_PROBE);
+    repository.write(
+        "verify/traceability.toml",
+        "blocking_from = \"2026-12-05\"\n\n[requirement.\"S1.1\"]\ntests = [\"src/lib.rs::two_is_two\"]\n\n[requirement.\"S1.2\"]\ntests = []\n",
+    );
+    let commit = repository.commit("traceability");
+    let warning = "note: S1.2 has no test in verify/traceability.toml [trace:S1.2]";
+    let (verified, out) =
+        repository.verify(&repository.options(Level::Quick, Some(&commit), &["traceability"]));
+    assert_eq!(verified.outcome, Outcome::Passed, "{out}");
+    assert!(
+        out.contains("traceability    passed (2 requirements, 1 with a test)"),
+        "{out}"
+    );
+    assert!(
+        out.contains("note: 1 to fix: errors at the full level from 2026-12-05 (DV6)"),
+        "{out}"
+    );
+    assert!(out.contains(warning), "{out}");
+
+    // The day before the date of DV6 the full level only warns, and its
+    // result is not reused from that date.
+    let mut options = repository.options(Level::Full, Some(&commit), &["traceability"]);
+    options.today = Date::parse("2026-12-04").unwrap();
+    let (verified, out) = repository.verify(&options);
+    assert_eq!(verified.outcome, Outcome::Passed, "{out}");
+    assert!(out.contains(warning), "{out}");
+    assert_eq!(
+        summary(&verified.results).accepted_until.as_deref(),
+        Some("2026-12-04")
+    );
+
+    let (verified, out) =
+        repository.verify(&repository.options(Level::Full, Some(&commit), &["traceability"]));
+    assert!(!verified.reused, "{out}");
+    assert_eq!(verified.outcome, Outcome::Failed, "{out}");
+    assert!(
+        out.contains("error: S1.2 has no test in verify/traceability.toml [trace:S1.2]"),
+        "{out}"
+    );
+
+    repository.write(
+        "verify/accepted.toml",
+        "[[accepted]]\nfingerprint = \"trace:S1.2\"\nreason = \"The test of S1.2 comes later\"\nexpires = \"2027-01-01\"\n",
+    );
+    let commit = repository.commit("accept it");
+    let (verified, out) =
+        repository.verify(&repository.options(Level::Full, Some(&commit), &["traceability"]));
+    assert_eq!(verified.outcome, Outcome::PassedWithAccepted, "{out}");
+}
+
+#[test]
+fn s10_2_a_test_that_is_gone_and_an_identifier_no_spec_has_are_reported() {
+    if !unix() {
+        return;
+    }
+    let repository = Repository::new(LIB_OK);
+    repository.write("docs/spec-verification.md", SPEC_PROBE);
+    repository.write(
+        "verify/traceability.toml",
+        "blocking_from = \"2026-12-01\"\n\n[requirement.\"S1.1\"]\ntests = [\n    \"src/lib.rs::two_is_two\",\n    \"src/lib.rs::gone\",\n    \"verify/codeql/rust/test/Missing\",\n]\n\n[requirement.\"S1.2\"]\ntests = [\"src/lib.rs::two_is_two\"]\n\n[requirement.\"S9.9\"]\ntests = [\"src/lib.rs::two_is_two\"]\n",
+    );
+    let commit = repository.commit("traceability");
+    let found = [
+        "S1.1: the test src/lib.rs::gone is not there [trace:S1.1:src/lib.rs::gone]",
+        "S1.1: the test verify/codeql/rust/test/Missing is not there [trace:S1.1:verify/codeql/rust/test/Missing]",
+        "S9.9 is in verify/traceability.toml but no specification defines it [trace:S9.9]",
+    ];
+    let (verified, out) =
+        repository.verify(&repository.options(Level::Quick, Some(&commit), &["traceability"]));
+    assert_eq!(verified.outcome, Outcome::Passed, "{out}");
+    assert!(out.contains("(2 requirements, 2 with a test)"), "{out}");
+    let places = found
+        .iter()
+        .map(|text| {
+            out.find(&format!("note: {text}"))
+                .unwrap_or_else(|| panic!("{text}: {out}"))
+        })
+        .collect::<Vec<_>>();
+    assert!(places.is_sorted(), "{out}");
+
+    let (verified, out) =
+        repository.verify(&repository.options(Level::Full, Some(&commit), &["traceability"]));
+    assert_eq!(verified.outcome, Outcome::Failed, "{out}");
+    for text in found {
+        assert!(out.contains(&format!("error: {text}")), "{out}");
+    }
+
+    fs::remove_file(repository.root().join("verify/traceability.toml")).unwrap();
+    let commit = repository.commit("no traceability");
+    let (verified, out) =
+        repository.verify(&repository.options(Level::Full, Some(&commit), &["traceability"]));
+    assert_eq!(verified.outcome, Outcome::Passed, "{out}");
+    assert!(out.contains("traceability    skipped"), "{out}");
+    assert!(
+        out.contains("not run: verify/traceability.toml is not there (S10.1)"),
+        "{out}"
+    );
+}
