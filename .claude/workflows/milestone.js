@@ -1,10 +1,10 @@
 export const meta = {
   name: 'milestone',
   description: 'One milestone of DeepScannerr: Opus designs, Sonnet develops and tests, Opus reviews the change',
-  whenToUse: 'A task of docs/spec.md to carry from design to verified code. args: {task, context?, complex?, quick?}. quick skips the design, for a small fix. A task too large for one run comes back split into parts, each to run on its own. Nothing is committed: the session that started it checks the result and commits.',
+  whenToUse: 'A task of docs/spec.md to carry from design to verified code. args: {task, context?, complex?, quick?}. quick skips the design, for a small fix; complex: true asks for a second design pass, which otherwise runs only on the doubts the analysis names. A task too large for one run comes back split into parts, each to run on its own. Nothing is committed: the session that started it checks the result and commits.',
   phases: [
     { title: 'Analyse', detail: 'read the spec and the code, grade the task, decide the design; split it when too large', model: 'claude-opus-5-5' },
-    { title: 'Design', detail: 'only for a complex task: a second pass checks the design', model: 'claude-opus-5-5' },
+    { title: 'Design', detail: 'only when the analysis names doubts, or the caller asks: a second pass settles them', model: 'claude-opus-5-5' },
     { title: 'Develop', detail: 'one agent writes the code, the tests and the docs, and runs fmt, clippy and the suite', model: 'claude-sonnet-5-5' },
     { title: 'Review', detail: 'review the change as a pull request, against the design and the rules', model: 'claude-opus-5-5' },
   ],
@@ -47,6 +47,11 @@ const DESIGN = {
     summary: { type: 'string', description: 'What will be built, in three sentences at most' },
     complex: { type: 'boolean', description: 'True when the task needs a new module or a new external process, touches the guarantees of the tool (no network, no secrets, determinism), or has several designs with real trade-offs' },
     complexity_reason: { type: 'string' },
+    doubts: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'Each point of the design the analysis could not settle and that a second, deeper look at the code must check before building: the question, and where to look. Empty when the design is settled, which is the usual case.',
+    },
     too_large: { type: 'boolean', description: `True when the task cannot be built and reviewed well in one change of at most ${MAX_STEPS} steps` },
     parts: {
       type: 'array',
@@ -144,7 +149,7 @@ const outcome = ({ design = null, complex = false, built = null, verdict = null,
     ready,
     stopped,
     summary: design ? design.summary : request.task,
-    design_passes: design ? (complex ? 2 : 1) : 0,
+    design_passes: passes,
     decisions: design ? design.decisions || [] : [],
     parts: design && design.too_large ? design.parts || [] : [],
     changed_files: built ? built.changed_files : [],
@@ -161,6 +166,7 @@ const outcome = ({ design = null, complex = false, built = null, verdict = null,
 // ── Analyse ────────────────────────────────────────────────────────────────
 let design = null
 let complex = false
+let passes = 0
 if (request.quick) {
   log('Quick task: no design, the developer plans it')
 } else {
@@ -175,27 +181,33 @@ Write the design, short (the whole of it in about 1500 words at most):
 - the behaviours the tests must show, with the fixtures they need (small, written for the purpose, under tests/fixtures);
 - the documentation to change, and what the reviewer must look at first.
 If the task cannot be built and reviewed well as one change of at most ${MAX_STEPS} steps, set too_large, give the parts in the order to do them, and leave the steps empty: each part will be run alone.
-Change no file. Say honestly whether the task is complex: a complex one is checked again, in a second pass that starts from yours.`,
+Change no file. Say honestly whether the task is complex: a complex one is built with more care.
+List as doubts only the points you could not settle and that would make the design wrong if guessed: a second pass checks those, and only those. Do not list doubts to be safe: each one costs a long look at the code.`,
     { label: 'analyse', model: ANALYST, effort: 'high', schema: DESIGN },
   )
   if (!design) throw new Error('the analysis gave no design')
+  passes = 1
   if (design.too_large || !design.steps.length) {
     log(`Too large for one run: ${(design.parts || []).length} part(s) proposed`)
     return outcome({ design, stopped: 'the task is too large for one run: run each of the parts on its own' })
   }
 
   complex = request.complex === true || (request.complex !== false && design.complex)
-  if (complex) {
+  // A second pass costs more than building the change: it runs only on the
+  // doubts the analysis named, or when the caller asks for it.
+  const doubts = design.doubts || []
+  if (doubts.length || request.complex === true) {
     phase('Design')
-    log(`Complex task (${design.complexity_reason || 'asked for'}): the design is checked again`)
+    log(doubts.length ? `${doubts.length} doubt(s) left by the analysis: a second pass settles them` : 'The caller asked for a second pass')
     const deeper = await agent(
       `${RULES}\n${TASK}
-A first design of this task follows. It was judged complex: ${design.complexity_reason || 'the caller asked for a deeper design'}.
-Check it against the code and docs/spec.md, look for what it missed (a guarantee of the tool it would break, a case it does not cover, a simpler shape), and give the design that will be built, in the same form and under the same limits: short, no code, at most ${MAX_STEPS} steps, tests and documentation listed apart. Change no file.
+A first design of this task follows. ${doubts.length ? `Its analysis left these doubts:\n${listed(doubts)}\nSettle each one against the code and docs/spec.md, and read only what you need for that: the rest of the design was checked by the analysis, do not explore it again.` : 'The caller asked for a second look: check it against the code and docs/spec.md for a guarantee of the tool it would break or a case it does not cover, reading only what the design touches.'}
+Then give the design that will be built, the first one changed only where your check requires, in the same form and under the same limits: short, no code, at most ${MAX_STEPS} steps, tests and documentation listed apart, no doubts left. Change no file.
 
 ${written(design)}`,
       { label: 'design', model: ARCHITECT, effort: 'xhigh', schema: DESIGN },
     )
+    passes = 2
     if (deeper && deeper.steps.length && !deeper.too_large) design = deeper
     else log('The second pass gave no buildable design: the first one is built')
   }
@@ -226,7 +238,7 @@ The change is in the working tree, uncommitted (git status and git diff show it)
 ${listed(problems)}
 
 Fix each one with the smallest change that is right. Do not change a test to make it pass unless the problem says the test is wrong. Do not redesign.
-Then run ${CHECKS}, and fix what fails. Report what is left.`,
+Then run ${CHECKS}, and fix what fails. Report what is left, and in the notes say for each problem what you changed and where (file and function).`,
     { label, model: DEVELOPER, effort, schema: BUILT },
   )
 
@@ -248,28 +260,46 @@ if (!built.passed) {
 
 // ── Review ─────────────────────────────────────────────────────────────────
 phase('Review')
-const verify = (round) =>
+const verify = () =>
   agent(
     `${RULES}\n${TASK}
 This change was built and tested; it is in the working tree, uncommitted. Review it as you would a pull request before it is merged: read git status and git diff (new files too), and the code around it only where the diff needs it.
 
 ${DESIGNED}
 
-The checks pass. Not shown by any test:\n${listed(built.untested)}
+The checks pass: the developer ran fmt, clippy and the whole suite, and the session that commits runs them again, so do not run the whole suite yourself. Run a test file or build the tool only to confirm a suspicion. Not shown by any test:\n${listed(built.untested)}
 The developer's notes: ${built.notes || 'none'}
 
 Look for what is wrong, starting from the risks: behaviour that differs from the task or from docs/spec.md, a rule of the repository broken (network, reads outside the folder, a secret in an output, output that is not deterministic, cache format not bumped), a case that gives a wrong result or a panic, a test that would pass without the behaviour, documentation that says what the code does not do.
-Blocking is only what gives a wrong result or breaks a rule: name the input and the wrong outcome, and a fix precise enough to apply without exploring. Taste is a remark. Do not change any file.${round ? `\nThis is review ${round + 1}: the earlier findings were sent back to be fixed. Check that they are, and that the fixes broke nothing.` : ''}`,
-    { label: round === 0 ? 'review' : `review again ${round}`, model: REVIEWER, effort: 'high', schema: VERDICT },
+Blocking is only what gives a wrong result or breaks a rule: name the input and the wrong outcome, and a fix precise enough to apply without exploring. Taste is a remark. Do not change any file.`,
+    { label: 'review', model: REVIEWER, effort: 'high', schema: VERDICT },
+  )
+
+// The whole change was reviewed once: a later review reads only the fixes.
+const recheck = (round, findings, fixed) =>
+  agent(
+    `${RULES}
+What is being built: ${design ? design.summary : request.task}
+The change in the working tree, uncommitted, was reviewed. These blocking findings were sent back and the developer says they are fixed:
+${listed(findings)}
+
+What the developer changed for them: ${fixed.notes || 'see the files below'}
+Files it touched: ${fixed.changed_files.join(', ') || 'none named'}
+
+Check only these fixes: for each finding, is it fixed for the input it names and for the cases next to it, and did the fix break something in the code it touched? Read the parts of git diff that the fixes changed and the code around them, and run the test files that cover them; the developer ran the whole suite after the fix. The rest of the change was reviewed already and is not yours: do not review it again, and do not repeat earlier remarks.
+A finding not fixed, or a fix that gives a wrong result, is blocking, with the input, the wrong outcome and a fix precise enough to apply without exploring. Do not change any file.`,
+    { label: `review again ${round}`, model: REVIEWER, effort: 'high', schema: VERDICT },
   )
 
 let reviews = 0
-let verdict = await verify(reviews)
+let verdict = await verify()
+const remarks = verdict ? [...verdict.remarks] : []
 while (verdict && !verdict.approved && reviews < MAX_REVIEW_FIXES) {
   reviews++
   log(`${verdict.blocking.length} blocking finding(s): fix ${reviews} of ${MAX_REVIEW_FIXES}`)
+  const findings = verdict.blocking.map((finding) => `${finding.file}${finding.line ? `:${finding.line}` : ''} — ${finding.problem} Fix: ${finding.fix}`)
   const fixed = await fix(
-    verdict.blocking.map((finding) => `${finding.file}${finding.line ? `:${finding.line}` : ''} — ${finding.problem} Fix: ${finding.fix}`),
+    findings,
     'medium',
     `fix review ${reviews}`,
   )
@@ -277,6 +307,9 @@ while (verdict && !verdict.approved && reviews < MAX_REVIEW_FIXES) {
     return outcome({ design, complex, built: fixed ? merged(built, fixed) : built, verdict, rounds, reviews, stopped: 'the checks fail after the fix of a review finding' })
   }
   built = merged(built, fixed)
-  verdict = await verify(reviews)
+  verdict = await recheck(reviews, findings, fixed)
+  if (verdict) remarks.push(...verdict.remarks)
 }
+// The remarks of every review are kept: the first one holds most of them.
+if (verdict) verdict = { ...verdict, remarks }
 return outcome({ design, complex, built, verdict, rounds, reviews, stopped: verdict ? '' : 'the review stage gave no result' })
