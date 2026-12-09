@@ -7,8 +7,9 @@ Usage:
     python3 -I benchmarks/external_sample.py <bench-dir> show <sample>
     python3 -I benchmarks/external_sample.py <bench-dir> table <sample>
 
-`draw` scans every clone of `repos.tsv` (inside the sandbox without network,
-as compare.py does), keeps every entry in `external/pool-<round>.json`, and
+`draw` scans every clone of `repos.tsv` without network (inside the sandbox
+of compare.py on macOS, in a network namespace of its own with `unshare -rn`
+on Linux), keeps every entry in `external/pool-<round>.json`, and
 picks N entries (200 by default) at random with the fixed seed of the round,
 from all the entries of all the repositories together, so that each entry has
 the same chance. They go to `external/sample-<round>.json`.
@@ -25,10 +26,11 @@ around it, to judge it. The verdicts are written by hand in
 where an entry is right when the code at that line does communicate, or
 configures a destination, as the category says. `table` counts them.
 
-Only the standard library is used. macOS only (sandbox-exec).
+Only the standard library is used. macOS (sandbox-exec) or Linux (unshare).
 """
 
 import json
+import platform
 import random
 import subprocess
 import sys
@@ -38,8 +40,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 DEEPSCANNERR = REPO / "target" / "release" / "deepscannerr"
 # One seed per round, so that a new round is not the old sample again.
-SEEDS = {"1": 20261205, "2": 20261206}
+SEEDS = {"1": 20261205, "2": 20261206, "3": 20261209}
 EXIT_WARNINGS = 3
+BENCH_SANDBOX = None
 
 
 def repositories(bench):
@@ -60,12 +63,21 @@ def save(bench, name, pool, sample):
          "sample": sample}, indent=1) + "\n")
 
 
+def offline():
+    """The command that runs another without network on this system."""
+    if platform.system() == "Darwin":
+        return ["sandbox-exec", "-f", str(BENCH_SANDBOX)]
+    return ["unshare", "-rn"]
+
+
 def draw(bench, round_, size):
+    global BENCH_SANDBOX
+    BENCH_SANDBOX = bench / "nonet.sb"
     pool = []
     for name in repositories(bench):
         done = subprocess.run(
-            ["sandbox-exec", "-f", str(bench / "nonet.sb"), str(DEEPSCANNERR), "scan",
-             str(bench / "repos" / name), "--format", "json", "--no-cache", "--no-graph"],
+            offline() + [str(DEEPSCANNERR), "scan", str(bench / "repos" / name),
+                         "--format", "json", "--no-cache", "--no-graph"],
             capture_output=True)
         if done.returncode not in (0, EXIT_WARNINGS):
             print(f"{name}: scan failed", file=sys.stderr)
