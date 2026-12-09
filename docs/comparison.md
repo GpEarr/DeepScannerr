@@ -21,14 +21,14 @@ DeepScannerr was run side by side with the two most popular tools that turn a co
 | Command measured | `deepscannerr scan <dir> --no-cache --format json` | `graphify update <dir> --no-cluster` | `codegraph init -y <dir>` |
 | Parsing | tree-sitter, plus own scanners for SQL, COBOL, JCL | tree-sitter | tree-sitter |
 | Graph of code | Symbols, imports, calls with certainty, entrypoints, flows, impact | Nodes and edges (calls, imports, contains, references…), communities | Nodes and edges (calls, contains, references, imports…) in SQLite |
-| Dependencies, licences, SBOM | Yes: six ecosystems, licences from local caches, CycloneDX and SPDX | No | No |
-| External-call inventory | Yes: 207 rules, ten categories, destinations with secrets masked | No | No |
-| Call graph checked by a compiler | Yes, with `--precise` (Go, Java, C#, JS/TS, Python) | No | No |
+| Dependencies, licences, SBOM | No since 0.2.0 (0.1.0 read them; left to Syft, Trivy, ScanCode) | No | No |
+| External-call inventory | Yes: 207 rules, ten categories, destinations with secrets masked; also as CycloneDX services and SARIF | No | No |
+| Call graph checked by a compiler | Only in 0.1.0, with `--precise`, removed in 0.2.0; the measurement uses the compilers' answers as reference | No | No |
 | Documents and images | No | Yes, through a language model (needs an API key; sends their content to it) | No |
 | Reads files excluded by `.gitignore` | Yes, by design: an audit must see everything | No | No |
 | Writes into the scanned directory | `.deepscannerr/graph.db`, unless `--graph` or `--no-graph` | `graphify-out/` | `.codegraph/` |
 | Network | None | None for code; a language model for documents and community names, when configured | Anonymous usage telemetry, **on by default** (`codegraph telemetry off` or `CODEGRAPH_TELEMETRY=0`) |
-| MCP server | Yes, stdio and HTTP | Yes | Yes |
+| MCP server | Yes, stdio (HTTP too in 0.1.0) | Yes | Yes |
 
 Graphify was run with `--no-cluster`, which skips grouping nodes into communities (and naming them, which may call a language model): the graph of the code is complete without it. CodeGraph's telemetry was turned off before the measured runs, and every run of every tool took place without the network (see below).
 
@@ -45,7 +45,7 @@ Graphify was run with `--no-cluster`, which skips grouping nodes into communitie
 - **recall** is the share of those pairs that a tool finds;
 - **precision** is the share of a tool's pairs that the compiler confirms, counted only among callers the compiler linked, and leaving out the pairs at call sites the compiler could not settle (a package not on the machine, a value with no type).
 
-The reference covers only what the compilers could settle without building the project or downloading anything; the tables give its size per repository. It comes from DeepScannerr's precise level, but from the compilers' answers, not from DeepScannerr's own reading of the syntax, which is what is compared.
+The reference covers only what the compilers could settle without building the project or downloading anything; the tables give its size per repository. It comes from DeepScannerr's precise level, but from the compilers' answers, not from DeepScannerr's own reading of the syntax, which is what is compared. 0.2.0 removed the precise level from the executable: the next reference will come from the SCIP indexers of each language, run by [`benchmarks/scip_truth.py`](https://github.com/GpEarr/DeepScannerr/blob/main/benchmarks/scip_truth.py), outside DeepScannerr.
 
 ## Findings
 
@@ -60,10 +60,10 @@ The reference covers only what the compilers could settle without building the p
 - **Python: bases and packages.** Reading the syntax, DeepScannerr did not follow a Python class into its bases, nor a name imported from a package (`from django.urls import reverse`) into the module of the package that declares it: recall was 44% on django, 51% on flask and 60% on fastapi. It now orders the bases of each class as Python does, finds there the methods and constructors a class does not declare, follows `super()` through every order the class appears in, and follows an imported name through the modules the package imports. Recall rose to 94%, 93% and 98%, precision from 96%, 91% and 92% to 98%, 94% and 95%; the scan of django takes 1.3 s, against 0.8 s before.
 - **JavaScript: default exports, JSDoc and inheritance.** A module called as a whole (`new Graph()` after `const Graph = require('./Graph')`) was not linked to what it exports, the types written in JSDoc comments were not read, and a method a class inherits was not found in the class it extends. DeepScannerr now reads `export default`, `module.exports =` and `export =`, the JSDoc tags `@param`, `@type`, `@typedef {import(...)}` and `@import`, and the `extends` of each class, so `this.save()`, `super.save()` and `super()` reach what the class inherits. Recall rose on webpack from 78% to 84%, on react from 76% to 80%, on nest from 80% to 84%; precision on webpack from 92% to 94%, on nest it fell from 98% to 97%. Most calls webpack still misses go through an instance made at module level in one file and used in another.
 - **JavaScript: re-exports.** A name imported from a module that only passes it on (`export * from './store'`, `export { default as User } from './user'`, `export { tick as now } from './clock'`), as the `index` file of a package or a directory does, was not linked: the module does not declare it. DeepScannerr now follows such modules, through up to eight of them, to the file that declares the function or the class. Recall rose on react from 80% to 85%, on nest from 84% to 87%, on vue from 87% to 90%, with the same precision; webpack, written with `require`, did not change.
-- **Where DeepScannerr is weaker.** A call on an object whose type the file does not state is not linked, by design, rather than guessed: in Python a module-level instance (`apps.populate()`), in JavaScript a value returned by a function. Most of the Python calls still missed are of that kind. With `--precise`, the compilers link those calls; that level is not part of this comparison, since it is the reference.
+- **Where DeepScannerr is weaker.** A call on an object whose type the file does not state is not linked, by design, rather than guessed: in Python a module-level instance (`apps.populate()`), in JavaScript a value returned by a function. Most of the Python calls still missed are of that kind. In 0.1.0 the precise level linked those calls through the compilers; it was not part of this comparison, since it was the reference, and 0.2.0 removed it.
 - **Bash and PowerShell.** DeepScannerr links a PowerShell command to the function of the project it names: one of the same file, or of a script the file dot-sources or a module it imports, is `exact`; otherwise the one of that name elsewhere in the project is `likely`. On the three PowerShell repositories it now finds about as many pairs as Graphify (685, 731 and 627 against 591, 718 and 719). It builds no call graph for Bash, by design; Graphify does link shell functions, and CodeGraph reads few shell files. External calls of shell scripts (`curl`, `ssh`, `Invoke-WebRequest`…) are inventoried by DeepScannerr only.
 - **Files read.** The counts differ because the tools cover different languages: on PostgreSQL, Graphify and CodeGraph also parse C, which DeepScannerr does not read; DeepScannerr reads the SQL files, configuration files and manifests.
-- **What only DeepScannerr gives.** Dependencies with their licences, external calls with their destinations, entrypoints, flows, SBOMs, and a call graph checked by the compilers with `--precise`.
+- **What only DeepScannerr gives.** External calls with their destinations, data use, entrypoints, flows and legacy code (COBOL, JCL, SQL routines).
 
 Two defects of DeepScannerr were found by running it on this many repositories, and fixed before these measurements: a panic on a name starting with a character of several bytes (in a test of the Go repository), and a scan time that grew with calls times symbols (262 s on openclaw/openclaw, now 14 s, with the same output).
 

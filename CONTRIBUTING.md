@@ -31,7 +31,7 @@ cargo run --locked -p deepscannerr-cli -- scan path/to/repo
 
 ## Verify before you push
 
-The repository verifies every push with one command, `cargo xtask verify`: formatting, Clippy, the tests, the dependencies and their licences, and the secrets in the commits you push. The pre-push hook runs it for you:
+The repository verifies every push with one command, `cargo xtask verify`: formatting, Clippy, the tests, the dependencies and their licences (cargo-deny), the external calls DeepScannerr finds in its own changes, the traceability of the specification, and the secrets in the commits you push. The pre-push hook runs it for you:
 
 ```bash
 cargo xtask install-hooks
@@ -41,7 +41,7 @@ cargo xtask install-hooks
 cargo xtask verify --doctor
 ```
 
-`--doctor` lists the tools each level needs and how to install the missing ones. A push towards `develop` or a feature branch runs the quick level; a push towards `main` runs the full one, which also needs CodeQL and the toolchains of the precise level (Go, a JDK, .NET, Node.js, Python with mypy). The details are in [`spec-verification.md`](docs/spec-verification.md).
+`--doctor` lists the tools each level needs and how to install the missing ones. A push towards `develop` or a feature branch runs the quick level; a push towards `main` runs the full one, which also needs CodeQL and cargo-llvm-cov. The details are in [`spec-verification.md`](docs/spec-verification.md).
 
 ## Tests first
 

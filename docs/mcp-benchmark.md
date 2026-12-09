@@ -8,6 +8,8 @@ nav_order: 8
 
 The [estimate of gains](benefits.md) rests on other people's studies. This page measures it directly: an AI agent answers the same questions about real repositories, once with only file reading and search, and once with each code-graph tool's MCP server added.
 
+**Measured with 0.1.0.** Two things measured here are gone in 0.2.0: the `--precise` setting, whose level was removed from the executable, and the two dependency questions per repository, since DeepScannerr no longer reads dependencies (the script [`benchmarks/mcp_bench.py`](https://github.com/GpEarr/DeepScannerr/blob/main/benchmarks/mcp_bench.py) no longer asks them). The figures below are those of the measurement; the next run will have neither.
+
 1. TOC
 {:toc}
 

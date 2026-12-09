@@ -6,7 +6,9 @@ nav_order: 10
 # Security review
 {: .no_toc }
 
-A review of DeepScannerr's own code against the promises it makes, done on 4 December 2026 at commit `2458c42`. It combined reading the code with experiments on hostile repositories built for the purpose, run on the local machine without network. Findings 1 to 5 were fixed the same day, each with tests that rebuild the hostile repository; the others are open.
+A review of DeepScannerr's own code against the promises it makes, done on 4 December 2026 at commit `2458c42`. It combined reading the code with experiments on hostile repositories built for the purpose, run on the local machine without network. Findings 1 to 5 were fixed the same day, each with tests that rebuild the hostile repository.
+
+**Since 0.2.0** much of what was reviewed is gone: the HTTP server of `serve --http`, the precise level (`--precise`) with its toolchains and helpers, and the reading of dependencies and licences. Findings 4, 6, 7, 8, 10 and 12 to 15 went with them; the text below is kept as it was found, with the status brought up to date.
 
 1. TOC
 {:toc}
@@ -17,9 +19,9 @@ A review of DeepScannerr's own code against the promises it makes, done on 4 Dec
 |---|---|
 | Never opens an outgoing network connection | Yes |
 | Never runs the code it scans | Yes |
-| The HTTP server answers only its own user | Yes: token, loopback `Host`, `Origin` checks |
+| Never starts another program | Yes since 0.2.0, which removed the precise level; Clippy and CodeQL check it on every push |
 | Reads and writes only inside the folder given (and its cache) | Yes since the fixes of findings 2, 4 and 5; before, planted symlinks redirected some reads and writes |
-| No secret reaches any output | For the forms it knows, since the fix of finding 3; before, credentials in npm dependency URLs and in command lines were kept. Redaction recognises forms of secrets: one written in a form it does not know is not hidden |
+| No secret reaches any output | For the forms it knows, since the fix of finding 3; before, credentials in command lines were kept. Redaction recognises forms of secrets: one written in a form it does not know is not hidden |
 | The audited code cannot change what the audit reports | Yes since the fix of finding 1; before, a `.deepscannerrignore` in any subfolder hid files silently |
 
 ## Findings
@@ -29,15 +31,15 @@ A review of DeepScannerr's own code against the promises it makes, done on 4 Dec
 | 1 | High | The scanned repository can hide files from the audit without trace | Fixed |
 | 2 | Medium | `generate_report` writes through symlinks planted in the repository | Fixed |
 | 3 | Medium | Some secrets reach the outputs | Fixed |
-| 4 | Medium | The licence lookup follows symlinks and lockfile names out of the root; a FIFO hangs the scan | Fixed |
+| 4 | Medium | The licence lookup follows symlinks and lockfile names out of the root; a FIFO hangs the scan | Fixed; gone in 0.2.0 |
 | 5 | Low | The default graph path follows a `.deepscannerr` symlink | Fixed |
-| 6 | Low | The HTTP server can be held busy before authentication (slowloris) | Open |
-| 7 | Low | Comments inside C# namespace names reach warnings | Open |
-| 8 | Low | A `# mypy:` comment in a scanned file turns off Python's precise level | Open |
-| 9 | Low | Manifests and lockfiles are read with no size cap | Open (licence files are capped since the fix of 4) |
-| 10 | Low | `--precise` kills only the direct child and has no overall time budget | Open |
+| 6 | Low | The HTTP server can be held busy before authentication (slowloris) | Gone in 0.2.0 |
+| 7 | Low | Comments inside C# namespace names reach warnings | Gone in 0.2.0 |
+| 8 | Low | A `# mypy:` comment in a scanned file turns off Python's precise level | Gone in 0.2.0 |
+| 9 | Low | Manifests and lockfiles are read with no size cap | Open for `package.json` and the settings files |
+| 10 | Low | `--precise` kills only the direct child and has no overall time budget | Gone in 0.2.0 |
 | 11 | Low | Cache files take the default permissions; the graph sits in the repository | Open |
-| 12–15 | Info | Environment passed to toolchains; temporary copies left after Ctrl-C; `go.work` outside the root; an ineffective check in the Python audit hook | Open |
+| 12–15 | Info | Environment passed to toolchains; temporary copies left after Ctrl-C; `go.work` outside the root; an ineffective check in the Python audit hook | Gone in 0.2.0 |
 
 ### 1. Files hidden from the audit (High)
 
@@ -75,9 +77,9 @@ For npm packages the lookup checks the package folder but then reads `package.js
 - **6.** The HTTP server allows 32 connections and 30 s per read, with no deadline for the whole request; the token is checked after the head is read (`http.rs:24–28`). Slow clients can fill the slots. Add a deadline for the head, and a per-address cap. Derived from the code, not tested.
 - **7.** The C# helper builds namespace names with `ToString()`, which keeps comments (`helper.cs:504`); comment text, possibly a secret, can reach a warning. Join the identifiers only.
 - **8.** `# mypy: cache-dir=...` in a scanned file trips the helper's audit hook and Python's precise level falls back to syntax with a misleading warning (`helper.py:337`). Nothing is written. Blank such lines before checking, keeping line numbers.
-- **9.** Sources are capped at 5 MiB and, since the fix of 4, files read for licences at 4 MiB; manifests and lockfiles are not. Cap every read.
+- **9.** Sources are capped at 5 MiB. Since 0.2.0 manifests and lockfiles are listed, not read, except `package.json` (for the name of a workspace package) and the settings files that resolve destinations; these have no cap. Cap every read.
 - **10.** A `--precise` toolchain that times out is killed, its children are not (`process.rs:106`); each project has 300 s, with no limit for the whole scan. Use a process group and an overall deadline.
-- **11.** The cache is created with default permissions, often readable by other users on Linux (`cache.rs:136`); it has a fingerprint but no integrity check against someone who can already write as the same user. The graph is written inside the repository and nothing keeps it out of git. Use 0700/0600 and say so in the manual.
+- **11.** Open. The cache is created with default permissions, often readable by other users on Linux (`cache.rs:136`); it has a fingerprint but no integrity check against someone who can already write as the same user. The graph is written inside the repository and nothing keeps it out of git. Use 0700/0600 and say so in the manual.
 - **12.** Each toolchain's own option variables are removed, but `LD_*`, `DYLD_*` and the rest of the environment pass through. Matters only if the repository can set the user's environment (for example with direnv).
 - **13.** Temporary copies of the sources, in 0700 folders, stay in `$TMPDIR` after Ctrl-C.
 - **14.** Go honours a `go.work` or `replace` path outside the root; the helper drops any answer outside the scanned folder, so nothing reaches the output.
@@ -85,11 +87,11 @@ For npm packages the lookup checks the package folder but then reads `package.js
 
 ## Checked and found sound
 
-- **No network.** None of the 101 crates is a network client; `std::net` is used only for the HTTP listener. Go runs with `GOPROXY=off`, `GOVCS=*:off`, `GOSUMDB=off`, `GOTOOLCHAIN=local`, `CGO_ENABLED=0` and telemetry off (`go.rs:59–77`).
-- **The scanned code never runs.** A toolchain inside the scanned folder, a relative `PATH` entry, a shim or a script in place of the real program is refused. TypeScript is never the repository's own copy and runs under `node --permission --no-addons`, with `tsconfig` plugins and type roots ignored. mypy runs with `python -I -S -B`, an audit hook installed before it is imported, no plugins and no configuration file. Java runs with `-proc:none` and empty class and processor paths. C# never runs MSBuild or restore and loads no analyser or generator. The parser of PowerShell is never given `using module`, `using assembly` or a DSC `configuration` as written, which would make it load and run code (they become comments, or a function, on the same lines), and its helper stops if an assembly comes from outside the runtime or a runspace is opened. Sources are copied, regular files only, into a 0700 temporary folder.
+- **No network.** None of the 101 crates is a network client; `std::net` was used only for the HTTP listener, removed in 0.2.0, and Clippy now refuses its sockets in the code of the product.
+- **The scanned code never runs.** Since 0.2.0 no program is started at all; Clippy refuses `std::process::Command` and a CodeQL query reports a process started in the product's sources. At the time of the review, with `--precise`: a toolchain inside the scanned folder, a relative `PATH` entry, a shim or a script in place of the real program is refused. TypeScript is never the repository's own copy and runs under `node --permission --no-addons`, with `tsconfig` plugins and type roots ignored. mypy runs with `python -I -S -B`, an audit hook installed before it is imported, no plugins and no configuration file. Java runs with `-proc:none` and empty class and processor paths. C# never runs MSBuild or restore and loads no analyser or generator. The parser of PowerShell is never given `using module`, `using assembly` or a DSC `configuration` as written, which would make it load and run code (they become comments, or a function, on the same lines), and its helper stops if an assembly comes from outside the runtime or a runspace is opened. Sources are copied, regular files only, into a 0700 temporary folder.
 - **Discovery.** Symlinks are never followed and only regular files are scanned, so FIFOs and devices in the tree are skipped (`discovery.rs:354–376`).
-- **HTTP server.** Binds to `127.0.0.1:8765` by default, numeric addresses only, and warns on any other; a token of at least 16 characters, or 32 random bytes, is required on every request and compared in constant time before the body is read; a loopback bind requires a loopback `Host` (no DNS rebinding); a foreign or `null` `Origin` is refused; no CORS headers; head 16 KiB, body 1 MiB, `Transfer-Encoding` and duplicate `Content-Length` refused.
-- **MCP tools.** Only `get_source` reads a path from the client, and it reads only a file the scan listed, written without `..`, inside the directory and reached through no symbolic link, masking credentials; `check_claims` and `check_mentions` only look whether a name is a file of the directory, under the same rules, and read nothing; no tool writes where the client says; the report folder is fixed at start; a client cannot turn on `--precise`; messages are capped at 4 MiB.
+- **HTTP server** (removed in 0.2.0). Bound to `127.0.0.1:8765` by default, numeric addresses only, and warns on any other; a token of at least 16 characters, or 32 random bytes, is required on every request and compared in constant time before the body is read; a loopback bind requires a loopback `Host` (no DNS rebinding); a foreign or `null` `Origin` is refused; no CORS headers; head 16 KiB, body 1 MiB, `Transfer-Encoding` and duplicate `Content-Length` refused.
+- **MCP tools.** Only `get_source` reads a path from the client, and it reads only a file the scan listed, written without `..`, inside the directory and reached through no symbolic link, masking credentials; `check_claims` and `check_mentions` only look whether a name is a file of the directory, under the same rules, and read nothing; no tool writes where the client says; the report folder is fixed at start; messages are capped at 4 MiB.
 - **Annotations.** Only with `serve --annotations`. `annotate` reads a file as `get_source` does, to hash its evidence, and writes only the file of annotations fixed at start; `--annotations-file` is refused inside the folder except at the default place, which the scan never reads, so annotations cannot change what the audit reports. No MCP tool confirms or rejects an annotation: only the command line does. What an agent wrote is generated text, a possible carrier of hidden instructions for the next agent: `list_annotations` marks each as data, not instructions, and never returns a rejected one; a report shows annotations only with `report --annotations`, in a section of their own.
 - **Cache.** Never inside the scanned folder; keyed by content hash and invalidated by the executable and the rule catalogue, which is never read from the repository.
 - **Parsing hostile input.** Nesting 100,000 levels deep in every supported language scans without crashing; there is no regular expression that can backtrack (globs only).

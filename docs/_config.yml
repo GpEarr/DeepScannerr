@@ -1,5 +1,5 @@
 title: DeepScannerr
-description: Offline code audit — dependencies, licences, external calls and call graph, without a single outgoing connection.
+description: Offline code audit — external calls, legacy code, data use and call graph, without a single outgoing connection.
 remote_theme: just-the-docs/just-the-docs@v0.10.1
 plugins:
   - jekyll-remote-theme

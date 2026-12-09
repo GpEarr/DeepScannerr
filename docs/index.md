@@ -5,29 +5,44 @@ nav_order: 1
 
 # DeepScannerr
 
-DeepScannerr is a command-line tool that audits a codebase **without opening a single network connection**. Point it at a directory and it tells you:
+DeepScannerr is a command-line tool that audits a codebase **without opening a single network connection**. It covers what other audit tools leave out. Point it at a directory and it tells you:
 
-- which libraries the code uses, direct and transitive, with versions;
-- under which licence each library is distributed, read from the package caches already on the machine;
 - where the code talks to the outside world (HTTP, databases, queues, RPC, sockets, file transfer, processes, mail, cloud SDKs), with file, line and destination, and with secrets masked;
-- how the code is wired: declared symbols, the call graph, the entrypoints (main functions, HTTP routes, CLI commands, queue consumers, scheduled jobs, stored procedures, COBOL programs and jobs), the flow of each entrypoint and the impact of a change.
+- how legacy code (COBOL, JCL, CICS, SQL) is wired, in the same graph as the modern code that calls it;
+- who reads and who writes each table, file and dataset;
+- how the code is wired: declared symbols, the call graph, the entrypoints (main functions, HTTP routes, CLI commands, queue consumers, scheduled jobs, stored procedures, COBOL programs and jobs), the flow of each entrypoint and the impact of a change;
+- whether what an AI agent says about the code is true, checked against that graph.
 
-It is built for isolated (air-gapped) enterprise environments, where source code must not leave the machine and where an audit must be repeatable: the same input and the same version of the tool always give the same output, byte for byte. No language model runs anywhere in it.
+It is built for isolated (air-gapped) enterprise environments, where source code must not leave the machine and where an audit must be repeatable: the same input and the same version of the tool always give the same output, byte for byte. No language model runs anywhere in it, and it starts no other program.
+
+## What to use for the rest
+
+DeepScannerr does not list libraries, licences or known vulnerabilities: mature tools do that offline, and DeepScannerr writes its results in their formats so that they go together.
+
+| Question | Tool | With DeepScannerr |
+|---|---|---|
+| Which libraries, in which versions (SBOM) | [Syft](https://github.com/anchore/syft), [Trivy](https://github.com/aquasecurity/trivy), [cdxgen](https://github.com/CycloneDX/cdxgen) | `--format cyclonedx` gives the external calls as CycloneDX `services`, to merge into their SBOM |
+| Under which licences | [ScanCode](https://github.com/aboutcode-org/scancode-toolkit), [ORT](https://github.com/oss-review-toolkit/ort) | — |
+| Known vulnerabilities | [OSV-Scanner](https://github.com/google/osv-scanner), [Trivy](https://github.com/aquasecurity/trivy) | — |
+| An exact call graph | The compiler of each language and its [SCIP](https://github.com/sourcegraph/scip) indexer | DeepScannerr's graph is read from the syntax alone |
+| Findings in a code scanning dashboard | GitHub code scanning, SonarQube, DefectDojo | `--format sarif` gives the external calls as SARIF notes |
 
 ## What it reads
 
-| Format | Dependencies and licences | External calls | Call graph | Entrypoints |
-|---|---|---|---|---|
-| Rust | `Cargo.toml`, `Cargo.lock` | Yes | Syntax; rust-analyzer with `--precise` | Yes |
-| Go | `go.mod`, `go.sum` | Yes | Syntax; type checker with `--precise` | Yes |
-| TypeScript and JavaScript | `package.json`, `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` | Yes | Syntax; TypeScript compiler with `--precise` | Yes |
-| C# (.NET and .NET Framework) | `*.csproj`, `packages.config`, `packages.lock.json`, `Directory.Packages.props` | Yes | Syntax; C# compiler with `--precise` | Yes |
-| Java | `pom.xml`, `build.gradle`, `build.gradle.kts`, `gradle.lockfile` | Yes | Syntax; Java compiler with `--precise` | Yes |
-| Python | `requirements*.txt`, `pyproject.toml`, `poetry.lock`, `uv.lock`, `Pipfile.lock` | Yes | Syntax; mypy with `--precise` | Yes |
-| COBOL, JCL, CICS CSD | — | Yes | Programs and paragraphs: `PERFORM`, `CALL`, copybooks, job steps, transactions | Programs, transactions, batch jobs |
-| SQL (several dialects) | — | Yes | Declared procedures and functions only | Stored procedures, triggers |
-| Bash | — | Yes | Declared functions only | Scripts |
-| PowerShell | — | Yes | Declared functions only | Scripts |
+| Format | External calls | Call graph | Entrypoints |
+|---|---|---|---|
+| Rust | Yes | Yes | Yes |
+| Go | Yes | Yes | Yes |
+| TypeScript and JavaScript | Yes | Yes | Yes |
+| C# (.NET and .NET Framework) | Yes | Yes | Yes |
+| Java | Yes | Yes | Yes |
+| Python | Yes | Yes | Yes |
+| COBOL, JCL, CICS CSD | Yes | Programs and paragraphs: `PERFORM`, `CALL`, copybooks, job steps, transactions | Programs, transactions, batch jobs |
+| SQL (several dialects) | Yes | Procedures and functions: `EXEC`, `CALL`, `PERFORM`, calls in queries | Stored procedures, triggers |
+| Bash | Yes | Declared functions only | Scripts |
+| PowerShell | Yes | Yes | Scripts |
+
+The call graph is read from the syntax of each file: every link says how sure it is (`exact`, `likely`, `possible`). Manifests and lockfiles are found and counted, not read.
 
 ## Where to go next
 

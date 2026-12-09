@@ -8,6 +8,8 @@ nav_order: 9
 
 DeepScannerr's own code, measured with SonarQube, Clippy, `cargo audit` and a maintainability index. Measured on 4 December 2026 at commit `9701f04`, after the call graph learned to link the packages of a JavaScript workspace; a first measurement earlier the same day gave the same ratings.
 
+**Since 0.2.0** the code measured here is smaller: the precise level (`crates/core/src/precise/` and its helpers), the dependencies, licences and SBOMs, `doctor` and the HTTP server were removed. Five of the functions listed below as needing work went with them. The figures are those of the measurement and have not been taken again.
+
 1. TOC
 {:toc}
 

@@ -112,13 +112,13 @@ Il costo è un inventario fatto a mano: lento, incompleto e impossibile da rifar
 - [ ] Un file che non si riesce ad analizzare non interrompe la scansione: viene elencato nel report con il motivo.
 - [ ] Il codice di uscita distingue successo, successo con avvisi ed errore.
 
-**R2. Inventario delle dipendenze.** Per ogni progetto elenca le dipendenze dirette e transitive con nome, versione, ecosistema e file di provenienza.
+**R2. Inventario delle dipendenze.** **Tolto (V10.3).** Per ogni progetto elenca le dipendenze dirette e transitive con nome, versione, ecosistema e file di provenienza.
 
 - [ ] Se esiste un lockfile, le versioni sono quelle del lockfile.
 - [ ] Senza lockfile, la dipendenza è riportata con l'intervallo di versioni dichiarato e marcata "versione non risolta".
 - [ ] Ogni dipendenza transitiva indica da quale dipendenza diretta deriva.
 
-**R3. Rilevamento delle licenze, senza rete.** La licenza di ogni dipendenza è ricavata da tre fonti locali, in quest'ordine: i metadati del pacchetto nella cache locale dell'ecosistema, il testo della licenza presente nel pacchetto, il manifest del progetto.
+**R3. Rilevamento delle licenze, senza rete.** **Tolto (V10.3).** La licenza di ogni dipendenza è ricavata da tre fonti locali, in quest'ordine: i metadati del pacchetto nella cache locale dell'ecosistema, il testo della licenza presente nel pacchetto, il manifest del progetto.
 
 - [ ] Ogni licenza è espressa come identificatore SPDX.
 - [ ] Ogni risultato indica la fonte: "dichiarata nei metadati", "riconosciuta dal testo" oppure "sconosciuta".
@@ -190,10 +190,10 @@ Il costo è un inventario fatto a mano: lento, incompleto e impossibile da rifar
 
 ### Importanti ma non bloccanti (P1)
 
-- **R11. Policy sulle licenze.** Un file elenca le licenze ammesse e vietate; `deepscannerr check` esce con errore se la policy è violata, per l'uso in una pipeline. Fatto: `deepscannerr check <CARTELLA> --policy FILE` legge una policy TOML (`check --example` ne stampa una commentata) con le licenze ammesse (`allow`) e vietate (`deny`) come identificatori SPDX, il trattamento delle licenze non elencate (`unlisted`) e di quelle sconosciute (`unknown`: `deny`, `warn` o `allow`) e le eccezioni per pacchetto, ciascuna con il motivo obbligatorio. Un pacchetto sotto `A OR B` passa se passa una delle due licenze, sotto `A AND B` solo se passano entrambe; una licenza `WITH` un'eccezione è giudicata dalla voce che le nomina entrambe, altrimenti come la sola licenza. Una policy con un identificatore non SPDX, una licenza in entrambi gli elenchi o un'eccezione senza motivo è rifiutata. Il comando legge solo manifest, lockfile e licenze, senza analizzare i sorgenti; esce con 4 se la policy è violata, 3 se ci sono solo avvisi di scansione, 0 altrimenti. `--format json` dà il risultato completo, comprese le eccezioni che non coprono alcun pacchetto.
-- **R12. SBOM in formato SPDX**, oltre a CycloneDX. Fatto: SPDX 2.3 in JSON con `--format spdx` (in `scan` e `report`) e come `sbom.spdx.json` tra i file di `--output-dir`. SPDX impone una data di creazione: è fissa (1970-01-01) e lo spazio dei nomi del documento deriva dal contenuto, così la stessa scansione dà sempre lo stesso file (R9).
+- **R11. Policy sulle licenze.** **Tolto (V10.3).** Un file elenca le licenze ammesse e vietate; `deepscannerr check` esce con errore se la policy è violata, per l'uso in una pipeline. Fatto: `deepscannerr check <CARTELLA> --policy FILE` legge una policy TOML (`check --example` ne stampa una commentata) con le licenze ammesse (`allow`) e vietate (`deny`) come identificatori SPDX, il trattamento delle licenze non elencate (`unlisted`) e di quelle sconosciute (`unknown`: `deny`, `warn` o `allow`) e le eccezioni per pacchetto, ciascuna con il motivo obbligatorio. Un pacchetto sotto `A OR B` passa se passa una delle due licenze, sotto `A AND B` solo se passano entrambe; una licenza `WITH` un'eccezione è giudicata dalla voce che le nomina entrambe, altrimenti come la sola licenza. Una policy con un identificatore non SPDX, una licenza in entrambi gli elenchi o un'eccezione senza motivo è rifiutata. Il comando legge solo manifest, lockfile e licenze, senza analizzare i sorgenti; esce con 4 se la policy è violata, 3 se ci sono solo avvisi di scansione, 0 altrimenti. `--format json` dà il risultato completo, comprese le eccezioni che non coprono alcun pacchetto.
+- **R12. SBOM in formato SPDX**, oltre a CycloneDX. **Tolto (V10.3).** Fatto: SPDX 2.3 in JSON con `--format spdx` (in `scan` e `report`) e come `sbom.spdx.json` tra i file di `--output-dir`. SPDX impone una data di creazione: è fissa (1970-01-01) e lo spazio dei nomi del documento deriva dal contenuto, così la stessa scansione dà sempre lo stesso file (R9).
 - **R13. Binari inclusi nel repository.** Segnala `jar`, `dll`, `so` e simili presenti nel repository come componenti non analizzati. Fatto: ogni file compilato o impacchettato (archivi e classi Java, binari Windows e .NET, pacchetti NuGet, librerie condivise e statiche, file oggetto, bytecode e pacchetti Python, WebAssembly, addon Node.js) è elencato con tipo e dimensione nel risultato della scansione, nel report (riassunto per cartella di primo livello), nel grafo e nello strumento MCP `list_binaries`. Poiché `.gitignore` non è applicato, anche i prodotti di compilazione presenti nella cartella (per esempio `target/`) sono elencati.
-- **R14. Confronto tra due scansioni.** Mostra dipendenze, licenze e chiamate esterne aggiunte o rimosse tra due versioni del codice. Fatto: `deepscannerr diff <PRIMA> <DOPO>`, dove ciascun lato è una cartella da analizzare oppure un report JSON conservato (R6), così il report di un rilascio precedente si confronta con il codice di oggi. Elenca i pacchetti aggiunti, rimossi e con versione diversa; i pacchetti la cui licenza è cambiata, le licenze nuove nel progetto (con i pacchetti che le portano) e quelle non più presenti; le chiamate esterne aggiunte e rimosse; i file binari aggiunti, rimossi e sostituiti. Una chiamata è riconosciuta da file, categoria, libreria, tipo di evidenza, simbolo e destinazione, non dalla riga: il codice aggiunto sopra una chiamata non la fa risultare cambiata. `--format json` dà l'elenco completo; un report di un'altra versione dello schema è rifiutato.
+- **R14. Confronto tra due scansioni.** Mostra dipendenze, licenze e chiamate esterne aggiunte o rimosse tra due versioni del codice. Da V10.3 solo chiamate esterne e file binari. Fatto: `deepscannerr diff <PRIMA> <DOPO>`, dove ciascun lato è una cartella da analizzare oppure un report JSON conservato (R6), così il report di un rilascio precedente si confronta con il codice di oggi. Elenca i pacchetti aggiunti, rimossi e con versione diversa; i pacchetti la cui licenza è cambiata, le licenze nuove nel progetto (con i pacchetti che le portano) e quelle non più presenti; le chiamate esterne aggiunte e rimosse; i file binari aggiunti, rimossi e sostituiti. Una chiamata è riconosciuta da file, categoria, libreria, tipo di evidenza, simbolo e destinazione, non dalla riga: il codice aggiunto sopra una chiamata non la fa risultare cambiata. `--format json` dà l'elenco completo; un report di un'altra versione dello schema è rifiutato.
 
 ### Da tenere presenti nel disegno (P2)
 
@@ -208,16 +208,16 @@ Il costo è un inventario fatto a mano: lento, incompleto e impossibile da rifar
 
 - Un insieme fisso di repository open source, almeno due per linguaggio, a commit bloccato e conservato in locale.
 - Graphify eseguito sullo stesso insieme, a versione bloccata.
-- Per ogni metrica un riferimento esterno: syft per le dipendenze, ScanCode per le licenze, un insieme di file con chiamate inserite apposta per le chiamate esterne.
+- Per ogni metrica un riferimento esterno: un insieme di file con chiamate inserite apposta per le chiamate esterne, gli indicizzatori SCIP per il grafo delle chiamate (syft e ScanCode servivano per dipendenze e licenze, tolte con V10.3).
 
 I valori nella colonna Graphify sono attese ricavate a memoria, non misure: vanno verificati alla prima esecuzione del benchmark. I target sono proposte.
 
 Le misure, con il modo di ripeterle, sono in [benchmark.md](benchmark.md). Coprono rete, determinismo, formati, chiamate inserite apposta, velocità e dimensione delle risposte MCP. Il 5 dicembre 2026 sono state misurate sui 33 repository a commit bloccato del confronto con Graphify ([comparison.md](comparison.md)) anche tre metriche:
-- **Dipendenze rispetto a syft:** 100% (23.515 su 23.516), raggiunto. Alla prima misura era il 37,9%, perché `yarn.lock` e `pnpm-lock.yaml` non erano letti (BUG2).
+- **Dipendenze rispetto a syft:** 100% (23.515 su 23.516), raggiunto. **Metrica tolta (V10.3).** Alla prima misura era il 37,9%, perché `yarn.lock` e `pnpm-lock.yaml` non erano letti (BUG2).
 - **Chiamate esterne segnalate a torto:** non raggiunto. Nel campione manuale di 200 voci 38,5% alla prima misura, 25,0% dopo BUG3 (19,4% senza la prova `construction`). Più della metà degli errori rimasti sono codice di test che parla con sé stesso (server in memoria, stub, database in memoria).
 - **Token per domanda di audit:** non raggiunto, 1,7 volte meno token nuovi e il 43% di costo in meno, su 30 domande sui lockfile. **Obiettivo tolto (D10):** il [benchmark MCP](mcp-benchmark.md) mostra che un agente con il solo grep risponde già al 99%; conta il costo per risposta corretta, e le domande sui lockfile escono con le dipendenze.
 
-Resta da fare il confronto delle licenze con ScanCode.
+Il confronto delle licenze con ScanCode non si fa più: le licenze sono tolte con V10.3.
 
 ### Metriche attive dalla V1
 
@@ -226,9 +226,6 @@ Resta da fare il confronto delle licenze con ScanCode.
 | Connessioni in uscita durante l'analisi | Esecuzione in un ambiente senza rete, con registrazione dei tentativi | Sì: usa un modello linguistico per documenti e immagini | 0 |
 | Determinismo | Due esecuzioni sullo stesso input, confronto byte per byte | Parziale: la parte inferita dal modello varia | 100% identico |
 | Formati coperti | Formati della sezione 6 analizzati senza errori | Da verificare per PowerShell e SQL | 10 su 10 |
-| Completezza delle dipendenze | Dipendenze trovate rispetto a syft | Non lo fa | ≥ 98% di quelle nei lockfile |
-| Accuratezza delle licenze | Licenze corrette rispetto a ScanCode, con cache locale presente | Non lo fa | ≥ 95% |
-| Licenze dichiarate sconosciute a torto | Sconosciute pur avendo il pacchetto in locale | Non lo fa | ≤ 2% |
 | Chiamate esterne trovate | Quota di chiamate inserite apposta che vengono trovate, per le librerie a catalogo | Non lo fa | ≥ 90% |
 | Chiamate esterne segnalate a torto | Verifica manuale di un campione di 200 voci | Non lo fa | ≤ 10% |
 | Velocità di scansione | 1 milione di righe, prima scansione e aggiornamento di 10 file | Da misurare | < 5 minuti e < 5 secondi |
@@ -499,6 +496,7 @@ Decisa l'8 dicembre 2026 (D10), dopo il [censimento](census.md). Viene prima del
 7. **V10.7** Precisione delle chiamate esterne su codice reale: al più il 10% segnalato a torto nel campione manuale (oggi il 25%, vedi le metriche della sezione 9), prima di metterle in primo piano nel sito.
    - Correzioni fatte, misura da fare. Le cause delle 50 voci sbagliate del secondo giro sono corrette da BUG4 (sei parti, vedi [benchmark.md](benchmark.md)), salvo i casi elencati lì come irrisolti, e `benchmarks/planted` ha una trappola per ognuna. Il terzo giro (`external_sample.py draw 3`, seme `20261209`) gira ora anche su Linux, senza rete con `unshare -rn`; resta da eseguirlo sui 33 repository del confronto e da giudicare a mano le 200 voci. Finché non è fatto, il sito non mette le chiamate esterne in primo piano con una cifra di precisione.
 8. **V10.8** Sito, README e descrizione del repository riscritti attorno a ciò che resta, con gli strumenti da usare per il resto (V8.1, V8.2, V8.13).
+   - Fatto per il sito, nelle quattro lingue, e per README, CONTRIBUTING e SECURITY: la home ha la tabella «What to use for the rest», il manuale e le pagine tecniche non hanno più dipendenze, licenze, `--precise`, `doctor` né `serve --http`, le pagine delle misure (confronto, benchmark MCP, stime, qualità, sicurezza) dicono che cosa è stato misurato con la 0.1.0. La tabella delle librerie viene da `cargo metadata` e `cargo tree`; l'immagine del README è rifatta su `crates/*/src`. Resta la descrizione del repository su GitHub, da cambiare a mano nelle impostazioni: «Offline code audit — external calls, legacy code, data use and call graph, without a single outgoing connection.»
 
 ### Senza versione assegnata
 

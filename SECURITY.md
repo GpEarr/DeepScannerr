@@ -24,4 +24,4 @@ Only the latest version is supported: fixes go to `develop` and into the next re
 ## Out of scope
 
 - Findings that need the attacker to run commands on the machine already, or to change DeepScannerr's own configuration.
-- The precise level (`--precise`) runs the toolchains of the scanned languages, as documented; a flaw in a toolchain itself belongs to its project. A way to make DeepScannerr run them with the network, or with code of the scanned repository, is in scope.
+- DeepScannerr starts no other program and opens no network connection; a way to make it do either, or to run code of the scanned repository, is in scope.
