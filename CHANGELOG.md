@@ -2,6 +2,15 @@
 
 Every release of DeepScannerr, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/): before 1.0, a minor version may change the command line, the JSON schema or the MCP tools.
 
+## [Unreleased]
+
+DeepScannerr now covers the gaps other tools leave, instead of replacing them (decision D10 in the [specification](docs/spec.md)): what other tools do better is removed.
+
+### Removed
+
+- **`serve --http`**, with `--token-file` and `DEEPSCANNERR_TOKEN`. The MCP server speaks only over standard input and output, and the executable contains no network code.
+- **`doctor`**. It checked the licence caches and the toolchains of `--precise`, which are on their way out too.
+
 ## [0.1.0] — 2026-12-08
 
 The first public version: a pre-release, built from source. It does everything below, but it has not yet met many repositories other than the ones it was measured on: [report what it gets wrong](https://github.com/GpEarr/DeepScannerr/issues/new/choose).
@@ -36,4 +45,5 @@ The first public version: a pre-release, built from source. It does everything b
 - **Not yet in the verification**: fuzzing of the scanners and dynamic tests of the MCP server.
 - Tested on Linux (x86-64 and arm64); the tests also run on Windows and macOS.
 
+[Unreleased]: https://github.com/GpEarr/DeepScannerr/compare/v0.1.0...develop
 [0.1.0]: https://github.com/GpEarr/DeepScannerr/releases/tag/v0.1.0

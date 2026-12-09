@@ -356,130 +356,11 @@ fn scan_reads_licences_from_the_caches_of_the_user() {
 }
 
 #[test]
-fn doctor_tells_what_is_missing_and_the_command_to_run() {
+fn doctor_is_no_longer_a_command() {
     let dir = tempfile::tempdir().unwrap();
-    let home = tempfile::tempdir().unwrap();
-    write_cargo_project(dir.path());
-    store_crate(home.path(), "left", "1.0.0", "MIT");
-    let registry = home.path().join(".cargo").join("registry").join("src");
-
-    let output = run_with_home(&["doctor", dir.path().to_str().unwrap()], home.path());
-
-    assert_eq!(output.status.code(), Some(3));
-    assert_eq!(
-        stdout(&output),
-        format!(
-            "Cargo: 1 file read, 2 packages with a resolved version\n\
-             \x20 Local packages: incomplete (1 of 2 packages stored locally)\n\
-             \x20   `vendor` directory next to Cargo.lock\n\
-             \x20   Cargo registry: {} (present)\n\
-             \x20 Cargo.lock\n\
-             \x20   Problem: packages not stored on this machine: 1 of 2\n\
-             \x20   Lost:    licence unknown for 1 Cargo package\n\
-             \x20   Run:     cargo fetch --locked\n\
-             \x20   In:      .\n\
-             \n\
-             Nothing was run or installed: the commands above are for you to run.\n",
-            registry.display()
-        )
-    );
-    assert!(!dir.path().join(".deepscannerr").exists());
-}
-
-#[test]
-fn doctor_succeeds_when_nothing_is_missing() {
-    let dir = tempfile::tempdir().unwrap();
-    let home = tempfile::tempdir().unwrap();
-    write_cargo_project(dir.path());
-    store_crate(home.path(), "left", "1.0.0", "MIT");
-    store_crate(home.path(), "right", "2.0.0", "Apache-2.0");
-
-    let output = run_with_home(&["doctor", dir.path().to_str().unwrap()], home.path());
-
-    assert_eq!(output.status.code(), Some(0));
-    assert!(stdout(&output).contains("  Local packages: complete\n"));
-    assert!(stdout(&output).ends_with("Nothing is missing for a complete analysis.\n"));
-}
-
-#[test]
-fn doctor_json_lists_findings_per_ecosystem() {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join("package.json"), PACKAGE_JSON).unwrap();
-
-    let output = run(&["doctor", dir.path().to_str().unwrap(), "--format", "json"]);
-
-    assert_eq!(output.status.code(), Some(3));
-    let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(
-        json,
-        serde_json::json!({
-            "ecosystems": [{
-                "ecosystem": "npm",
-                "projects": 1,
-                "packages": 0,
-                "packages_missing": 0,
-                "cache": "not_needed",
-                "locations": [{
-                    "description": "`node_modules` directory next to package-lock.json",
-                    "path": null,
-                    "present": null,
-                }],
-                "findings": [{
-                    "project": "package.json",
-                    "problem": "dependencies without a resolved version: 1 of 1",
-                    "lost": "exact versions, transitive dependencies and licences unknown for 1 npm package",
-                    "command": "npm install --package-lock-only --ignore-scripts",
-                    "directory": "",
-                    "note": "writes package-lock.json without installing anything",
-                }],
-            }],
-            "toolchains": [],
-            "warnings": [],
-        })
-    );
-}
-
-#[test]
-fn doctor_tells_which_toolchains_are_there() {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join("main.go"), "package main\n").unwrap();
-    fs::write(dir.path().join("job.py"), "print(1)\n").unwrap();
-    // Where programs are looked for: a file with the name of one, that
-    // could not be run.
-    let programs = tempfile::tempdir().unwrap();
-    fs::write(programs.path().join("go"), "not a program").unwrap();
-
-    let output = Command::new(env!("CARGO_BIN_EXE_deepscannerr"))
-        .args(["doctor", dir.path().to_str().unwrap()])
-        .env("PATH", programs.path())
-        .output()
-        .unwrap();
-
-    // A toolchain that is not there is no warning: nothing needs it yet.
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let text = stdout(&output);
-    assert!(
-        text.contains(&format!(
-            "  Go (1 file): go, found at {}\n",
-            programs.path().join("go").display()
-        )),
-        "{text}"
-    );
-    assert!(
-        text.contains("  Python (1 file): python3, not found: install Python 3\n"),
-        "{text}"
-    );
-    assert!(text.contains("is not part of this version"), "{text}");
-}
-
-#[test]
-fn doctor_of_a_missing_directory_fails() {
-    let dir = tempfile::tempdir().unwrap();
-
-    let output = run(&["doctor", dir.path().join("missing").to_str().unwrap()]);
-
-    assert_eq!(output.status.code(), Some(1));
-    assert!(stderr(&output).contains("is not a directory"));
+    let output = run(&["doctor", dir.path().to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("unrecognized subcommand"));
 }
 
 #[test]
@@ -1397,35 +1278,6 @@ fn diff_does_not_take_the_precise_option() {
     assert_eq!(output.status.code(), Some(2));
 }
 
-#[test]
-fn doctor_says_what_precise_uses_only_when_the_project_has_go() {
-    let with_go = tempfile::tempdir().unwrap();
-    fs::write(with_go.path().join("main.go"), "package main\n").unwrap();
-    let without = tempfile::tempdir().unwrap();
-    // COBOL: no compiler at the precise level.
-    fs::write(without.path().join("job.cbl"), "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. JOB.\n       PROCEDURE DIVISION.\n           STOP RUN.\n").unwrap();
-    let nothing = tempfile::tempdir().unwrap();
-    let doctor = |directory: &Path| {
-        let output = Command::new(env!("CARGO_BIN_EXE_deepscannerr"))
-            .args(["doctor", directory.to_str().unwrap()])
-            .env("PATH", nothing.path())
-            .output()
-            .unwrap();
-        stdout(&output)
-    };
-
-    let text = doctor(with_go.path());
-    let line = text
-        .lines()
-        .find(|line| line.starts_with("Precise call graph: with --precise"))
-        .unwrap_or_else(|| panic!("{text}"));
-    assert!(
-        line.ends_with("It is not in PATH: --precise would leave the graph as it is and warn."),
-        "{line}"
-    );
-    assert!(!doctor(without.path()).contains("Precise call graph:"));
-}
-
 /// A copy of the Java project the precise level is tried on: never the
 /// fixture itself.
 fn precise_java_copy() -> tempfile::TempDir {
@@ -1508,59 +1360,6 @@ fn scan_text_with_precise_says_how_many_calls_the_java_compiler_linked() {
     );
     assert!(plain.contains("Calls between functions: 10\n"), "{plain}");
     assert!(!plain.contains("linked by"), "{plain}");
-}
-
-#[test]
-fn doctor_says_what_precise_uses_when_the_project_has_java() {
-    let java = tempfile::tempdir().unwrap();
-    fs::write(java.path().join("App.java"), "class App {}\n").unwrap();
-    let both = tempfile::tempdir().unwrap();
-    fs::write(both.path().join("App.java"), "class App {}\n").unwrap();
-    fs::write(both.path().join("main.go"), "package main\n").unwrap();
-    let nothing = tempfile::tempdir().unwrap();
-    let doctor = |directory: &Path| {
-        let output = Command::new(env!("CARGO_BIN_EXE_deepscannerr"))
-            .args(["doctor", directory.to_str().unwrap()])
-            .env("PATH", nothing.path())
-            .output()
-            .unwrap();
-        stdout(&output)
-    };
-
-    let text = doctor(java.path());
-    let line = text
-        .lines()
-        .find(|line| {
-            line.starts_with(
-                "Precise call graph: with --precise (scan, report, flow, impact, serve) the calls of Java",
-            )
-        })
-        .unwrap_or_else(|| panic!("{text}"));
-    assert!(
-        line.ends_with(
-            "No JDK is in PATH: unless JAVA_HOME names one, --precise would leave the graph as it is and warn."
-        ),
-        "{line}"
-    );
-    assert!(!text.contains("calls of Go"), "{text}");
-    assert!(text.contains("except for Java (see below)"), "{text}");
-
-    let text = doctor(both.path());
-    assert!(
-        text.contains("except for Go and Java (see below)"),
-        "{text}"
-    );
-    assert!(
-        text.lines().any(|line| line.starts_with(
-            "Precise call graph: with --precise (scan, report, flow, impact, serve) the calls of Go"
-        )),
-        "{text}"
-    );
-    assert!(
-        text.lines()
-            .any(|line| line.starts_with("Precise call graph: with --precise (scan, report, flow, impact, serve) the calls of Java")),
-        "{text}"
-    );
 }
 
 /// The scan with the environment of a child: PATH and JAVA_HOME as given.
@@ -1899,89 +1698,6 @@ fn a_hostile_environment_does_not_reach_the_programs_of_the_precise_level() {
     assert!(!trace.with_extension("txt.1").exists());
 }
 
-#[test]
-fn doctor_says_what_precise_uses_when_the_project_has_csharp() {
-    let csharp = precise_csharp_copy();
-    let all = tempfile::tempdir().unwrap();
-    fs::write(all.path().join("App.java"), "class App {}\n").unwrap();
-    fs::write(all.path().join("main.go"), "package main\n").unwrap();
-    fs::write(all.path().join("Program.cs"), "class Program {}\n").unwrap();
-    let nothing = tempfile::tempdir().unwrap();
-    let doctor = |directory: &Path| {
-        let output = Command::new(env!("CARGO_BIN_EXE_deepscannerr"))
-            .args(["doctor", directory.to_str().unwrap()])
-            .env("PATH", nothing.path())
-            .env_remove("DOTNET_ROOT")
-            .output()
-            .unwrap();
-        assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-        stdout(&output)
-    };
-
-    let text = doctor(csharp.path());
-    let line = text
-        .lines()
-        .find(|line| {
-            line.starts_with(
-                "Precise call graph: with --precise (scan, report, flow, impact, serve) the calls of C# are also linked by the C# compiler of a .NET SDK, 6 or later",
-            )
-        })
-        .unwrap_or_else(|| panic!("{text}"));
-    assert!(
-        line.ends_with(
-            "No `dotnet` is in PATH: unless DOTNET_ROOT names a .NET SDK, --precise would leave the graph as it is and warn."
-        ),
-        "{line}"
-    );
-    assert!(text.contains("except for C# (see below)"), "{text}");
-    assert!(!text.contains("calls of Go"), "{text}");
-    assert!(!text.contains("calls of Java"), "{text}");
-
-    let text = doctor(all.path());
-    assert!(
-        text.contains("except for Go, C# and Java (see below)"),
-        "{text}"
-    );
-    for language in ["Go", "Java", "C#"] {
-        let start = format!(
-            "Precise call graph: with --precise (scan, report, flow, impact, serve) the calls of {language}"
-        );
-        assert!(text.lines().any(|line| line.starts_with(&start)), "{text}");
-    }
-}
-
-#[cfg(unix)]
-#[test]
-fn doctor_does_not_run_a_dotnet_it_finds_by_name() {
-    use std::os::unix::fs::PermissionsExt;
-    let csharp = precise_csharp_copy();
-    let bin = tempfile::tempdir().unwrap();
-    let marker = bin.path().join("marker");
-    let script = bin.path().join("dotnet");
-    fs::write(
-        &script,
-        format!("#!/bin/sh\ntouch \"{}\"\n", marker.display()),
-    )
-    .unwrap();
-    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
-
-    let output = Command::new(env!("CARGO_BIN_EXE_deepscannerr"))
-        .args(["doctor", csharp.path().to_str().unwrap()])
-        .env("PATH", bin.path())
-        .env_remove("DOTNET_ROOT")
-        .output()
-        .unwrap();
-
-    let text = stdout(&output);
-    assert!(!marker.exists(), "doctor ran the program");
-    assert!(
-        text.contains(
-            "doctor runs nothing and cannot tell. With such a program in PATH, set DOTNET_ROOT."
-        ),
-        "{text}"
-    );
-}
-
 /// A copy of the TypeScript project the precise level is tried on: never
 /// the fixture itself, which a scan would leave a `.deepscannerr` in.
 fn precise_typescript_copy() -> tempfile::TempDir {
@@ -2098,7 +1814,6 @@ fn without_precise_no_program_is_started_for_javascript() {
         vec!["report", path],
         vec!["flow", path, "--function", "main"],
         vec!["impact", path, "--function", "keep"],
-        vec!["doctor", path],
     ] {
         let output = run_with_path(&args, &search);
         assert!(
@@ -2192,68 +1907,6 @@ fn a_hostile_environment_does_not_reach_the_node_of_the_precise_level() {
         .map(|entry| entry.unwrap().file_name())
         .collect();
     assert_eq!(left, ["hook.js"], "something was written there");
-}
-
-#[test]
-fn doctor_says_what_precise_uses_when_the_project_has_javascript() {
-    let javascript = tempfile::tempdir().unwrap();
-    fs::write(javascript.path().join("a.js"), "function f() {}\n").unwrap();
-    let nothing = tempfile::tempdir().unwrap();
-    let doctor = |directory: &Path, path: &std::ffi::OsStr| {
-        let output = Command::new(env!("CARGO_BIN_EXE_deepscannerr"))
-            .args(["doctor", directory.to_str().unwrap()])
-            .env("PATH", path)
-            .output()
-            .unwrap();
-        stdout(&output)
-    };
-    const START: &str = "Precise call graph: with --precise (scan, report, flow, impact, serve) the calls of JavaScript and TypeScript are also linked by the TypeScript compiler, 5 or 6";
-
-    let text = doctor(javascript.path(), nothing.path().as_os_str());
-    let line = text
-        .lines()
-        .find(|line| line.starts_with(START))
-        .unwrap_or_else(|| panic!("{text}"));
-    assert!(
-        line.ends_with("No `node` is in PATH: --precise would leave the graph as it is and warn."),
-        "{line}"
-    );
-    assert!(
-        text.contains("except for JavaScript/TypeScript (see below)"),
-        "{text}"
-    );
-
-    // A project with no JavaScript says nothing of it.
-    let python = tempfile::tempdir().unwrap();
-    fs::write(python.path().join("job.py"), "print(1)\n").unwrap();
-    let text = doctor(python.path(), nothing.path().as_os_str());
-    assert!(!text.contains("JavaScript"), "{text}");
-}
-
-#[cfg(unix)]
-#[test]
-fn doctor_does_not_run_a_node_it_finds() {
-    let javascript = tempfile::tempdir().unwrap();
-    fs::write(javascript.path().join("a.js"), "function f() {}\n").unwrap();
-    let tools = tempfile::tempdir().unwrap();
-    let marker = tools.path().join("marker");
-    marking_node(&tools.path().join("bin"), &marker);
-
-    let output = run_with_path(
-        &["doctor", javascript.path().to_str().unwrap()],
-        tools.path().join("bin").as_os_str(),
-    );
-
-    let text = stdout(&output);
-    assert!(!marker.exists(), "doctor ran `node`");
-    let line = text
-        .lines()
-        .find(|line| line.starts_with("Precise call graph: with --precise"))
-        .unwrap_or_else(|| panic!("{text}"));
-    assert!(
-        line.ends_with("doctor runs nothing and cannot tell."),
-        "{line}"
-    );
 }
 
 /// A copy of the Python project the precise level is tried on: never the
@@ -2436,7 +2089,6 @@ fn without_precise_no_program_is_started_for_python() {
         vec!["report", path],
         vec!["flow", path, "--function", "keep"],
         vec!["impact", path, "--function", "keep"],
-        vec!["doctor", path],
     ] {
         let output = run_with_path(&args, &search);
         assert!(
@@ -2525,64 +2177,6 @@ fn a_hostile_environment_does_not_reach_the_python_of_the_precise_level() {
         fs::read_dir(&pycache).unwrap().count(),
         0,
         "python wrote a cache"
-    );
-}
-
-#[test]
-fn doctor_says_what_precise_uses_when_the_project_has_python() {
-    let python = tempfile::tempdir().unwrap();
-    fs::write(python.path().join("job.py"), "print(1)\n").unwrap();
-    let nothing = tempfile::tempdir().unwrap();
-    let doctor = |directory: &Path, path: &std::ffi::OsStr| {
-        let output = Command::new(env!("CARGO_BIN_EXE_deepscannerr"))
-            .args(["doctor", directory.to_str().unwrap()])
-            .env("PATH", path)
-            .output()
-            .unwrap();
-        stdout(&output)
-    };
-    const START: &str = "Precise call graph: with --precise (scan, report, flow, impact, serve) the calls of Python are also linked by mypy 2";
-
-    let text = doctor(python.path(), nothing.path().as_os_str());
-    let line = text
-        .lines()
-        .find(|line| line.starts_with(START))
-        .unwrap_or_else(|| panic!("{text}"));
-    assert!(line.contains("DEEPSCANNERR_MYPY"), "{line}");
-    assert!(
-        line.ends_with("--precise would leave the graph as it is and warn."),
-        "{line}"
-    );
-    assert!(text.contains("except for Python (see below)"), "{text}");
-
-    // A project with no Python says nothing of it.
-    let rust = tempfile::tempdir().unwrap();
-    fs::write(rust.path().join("job.rs"), "fn main() {}\n").unwrap();
-    let text = doctor(rust.path(), nothing.path().as_os_str());
-    assert!(!text.contains("mypy"), "{text}");
-}
-
-#[cfg(unix)]
-#[test]
-fn doctor_does_not_run_a_python3_it_finds_by_name() {
-    let python = tempfile::tempdir().unwrap();
-    fs::write(python.path().join("job.py"), "print(1)\n").unwrap();
-    let tools = tempfile::tempdir().unwrap();
-    let marker = tools.path().join("marker");
-    let bin = marking_python(&tools.path().join("bin"), &marker);
-
-    let output = run_with_path(&["doctor", python.path().to_str().unwrap()], &bin);
-
-    let text = stdout(&output);
-    assert!(!marker.exists(), "doctor ran `python3`");
-    let line = text
-        .lines()
-        .find(|line| line.starts_with("Precise call graph: with --precise"))
-        .unwrap_or_else(|| panic!("{text}"));
-    assert!(line.contains("mypy 2"), "{line}");
-    assert!(
-        line.ends_with("doctor runs nothing and cannot tell."),
-        "{line}"
     );
 }
 

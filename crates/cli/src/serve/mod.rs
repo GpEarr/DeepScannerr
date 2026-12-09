@@ -33,7 +33,6 @@ use deepscannerr_core::{CallLevel, Scan, report};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
-mod http;
 mod tools;
 
 /// The revisions of the protocol this server speaks, newest first.
@@ -51,8 +50,6 @@ pub struct Options {
     pub roots: Vec<PathBuf>,
     pub rules: Vec<PathBuf>,
     pub output_dir: Option<PathBuf>,
-    pub http: Option<String>,
-    pub token_file: Option<PathBuf>,
     pub no_cache: bool,
     /// Link the calls of Go, Java, C#, JavaScript, TypeScript and Python
     /// also with their compilers, at every scan.
@@ -627,17 +624,7 @@ pub fn run(options: &Options) -> ExitCode {
             Ok(service) => Arc::new(service),
             Err(error) => return fail(error),
         };
-    let listener = match &options.http {
-        None => None,
-        Some(address) => match http::Listener::open(address, options.token_file.as_deref()) {
-            Ok(listener) => Some(listener),
-            Err(error) => return fail(error),
-        },
-    };
     let scanner = Arc::clone(&service);
     std::thread::spawn(move || scanner.scan_all());
-    match listener {
-        None => stdio(&service),
-        Some(listener) => listener.serve(&service),
-    }
+    stdio(&service)
 }
