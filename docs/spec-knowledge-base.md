@@ -96,8 +96,8 @@ Le attività si possono svolgere una alla volta e ciascuna è utilizzabile da so
   - `calls`: A chiama direttamente B;
   - `reaches`: A raggiunge B entro N chiamate;
   - `runs`: l'entrypoint E esegue la funzione F;
-  - `depends_on`: il progetto usa il pacchetto P, eventualmente con una versione;
-  - `license`: la licenza di P è L;
+  - `depends_on`: il progetto usa il pacchetto P, eventualmente con una versione. **Tolto dalla V10** (D10 di [spec.md](spec.md)), con l'inventario delle dipendenze;
+  - `license`: la licenza di P è L. **Tolto dalla V10**, con le licenze;
   - `calls_external`: la funzione F fa una chiamata esterna di una categoria, eventualmente verso una destinazione;
   - `accesses`: la funzione F legge o scrive la risorsa R. Questo tipo è attivo con K5.
 - **K2.3** DeepScannerr deve dare a ogni affermazione uno di cinque esiti: `confirmed`, `contradicted`, `not_found`, `ambiguous`, `unsupported`.
