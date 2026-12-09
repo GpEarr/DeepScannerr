@@ -23,7 +23,7 @@ them true and half made false by reversing a call or changing a name, and
 synthetic summaries holding real names and plausible invented ones; it puts
 them to `check_claims` and `check_mentions` of the current build and writes
 `verify.json`. A false claim is never in the graph at any certainty, and an
-invented name is none of the symbols, files, packages, entrypoints and
+invented name is none of the symbols, files, entrypoints and
 destinations of the scan.
 
 `questions` (K7.1) writes `questions.json`: which entrypoints reach a
@@ -430,10 +430,6 @@ def known_names(truth):
     for file in truth.data["files"]:
         path = file["path"].lower()
         known.update({path, Path(path).name, Path(path).stem})
-    for project in truth.data["projects"]:
-        for dependency in project.get("dependencies", []):
-            known.add(dependency["name"].lower())
-            known.update(part for part in re.split(r"[/:]", dependency["name"].lower()) if part)
     for call in truth.data["external_calls"]:
         if call.get("destination"):
             known.add(call["destination"].lower())

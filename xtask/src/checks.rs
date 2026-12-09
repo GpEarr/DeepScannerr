@@ -3,7 +3,7 @@
 //! Each runs one tool on the tree verified, writes what the tool printed
 //! under the directory of the results, and tells what it found.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
@@ -111,14 +111,12 @@ impl Context<'_> {
 }
 
 /// The checks, in the order they run, with the requirements they meet.
-pub const CHECKS: [(&str, &str); 11] = [
+pub const CHECKS: [(&str, &str); 9] = [
     ("fmt", "S3.1"),
     ("clippy", "S3.2"),
     ("test", "S3.3-S3.5"),
     ("coverage", "S10.3, S10.4"),
     ("deny", "S4.1, S4.2"),
-    ("licences", "S4.3"),
-    ("licence-compare", "S4.4"),
     ("diff", "S4.5"),
     ("secrets", "S5"),
     ("traceability", "S10.1, S10.2"),
@@ -135,8 +133,6 @@ pub fn run(name: &str, context: &Context) -> Report {
         "test" => test(context),
         "coverage" => crate::coverage::check(context),
         "deny" => deny(context),
-        "licences" => licences(context),
-        "licence-compare" => licence_compare(context),
         "diff" => diff(context),
         "secrets" => secrets(context),
         "traceability" => crate::trace::check(context),
@@ -545,73 +541,6 @@ fn build_deepscannerr(context: &Context) -> Result<PathBuf, String> {
     }
 }
 
-fn licences(context: &Context) -> Report {
-    let program = match build_deepscannerr(context) {
-        Ok(program) => program,
-        Err(error) => return Report::failed("licences", error),
-    };
-    let policy = context.tree.join("verify").join("license-policy.toml");
-    let output = run::output(run::without_coverage(
-        std::process::Command::new(&program)
-            .arg("check")
-            .arg(context.tree)
-            .arg("--policy")
-            .arg(&policy)
-            .args(["--format", "json"])
-            .current_dir(context.tree),
-    ));
-    let output = match output {
-        Ok(output) => output,
-        Err(error) => return Report::failed("licences", error),
-    };
-    let _ = fs::write(context.log("licences.json"), &output.stdout);
-    let _ = fs::write(context.log("licences.log"), &output.stderr);
-    let checked = serde_json::from_slice::<Value>(&output.stdout).ok();
-    let code = output.status.code();
-    let Some(checked) = checked.filter(|_| matches!(code, Some(0 | 3 | 4))) else {
-        return Report::failed(
-            "licences",
-            format!(
-                "deepscannerr check did not run: {}",
-                tail(&String::from_utf8_lossy(&output.stderr))
-            ),
-        );
-    };
-    let mut report = Report {
-        counted: checked["packages"]
-            .as_u64()
-            .map(|packages| format!("{packages} packages")),
-        ..Report::default()
-    };
-    let name = |finding: &Value| {
-        format!(
-            "{} {}@{}",
-            finding["ecosystem"].as_str().unwrap_or("?"),
-            finding["name"].as_str().unwrap_or("?"),
-            finding["version"].as_str().unwrap_or("?")
-        )
-    };
-    for violation in checked["violations"].as_array().into_iter().flatten() {
-        let package = name(violation);
-        report.failures.push(Finding::new(
-            format!("licence:{}", package.replace(' ', ":")),
-            format!(
-                "{package}: {} ({})",
-                violation["problem"].as_str().unwrap_or("?"),
-                violation["license"].as_str().unwrap_or("no licence")
-            ),
-        ));
-    }
-    for warning in checked["warnings"].as_array().into_iter().flatten() {
-        report.notes.push(format!(
-            "{}: {}",
-            name(warning),
-            warning["problem"].as_str().unwrap_or("?")
-        ));
-    }
-    report
-}
-
 /// The licences named in an SPDX expression.
 pub(crate) fn licence_names(expression: &str) -> BTreeSet<String> {
     expression
@@ -621,121 +550,7 @@ pub(crate) fn licence_names(expression: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// S4.4: the licence cargo-deny gives each crate against the one
-/// DeepScannerr gives it. A difference is a defect of DeepScannerr, told
-/// without failing.
-fn licence_compare(context: &Context) -> Report {
-    let program = context.deepscannerr();
-    if !program.is_file() {
-        return Report {
-            skipped: Some("DeepScannerr was not built by the check of the licences".to_string()),
-            ..Report::default()
-        };
-    }
-    let listed = context
-        .env
-        .command("cargo-deny", context.tree)
-        .and_then(|mut command| {
-            run::output(command.args([
-                "deny",
-                "--offline",
-                "--locked",
-                "list",
-                "--format",
-                "json",
-                "--layout",
-                "crate",
-            ]))
-        });
-    let listed = match listed {
-        Ok(output) if output.status.success() => output.stdout,
-        Ok(output) => {
-            return Report::failed(
-                "licence-compare",
-                format!(
-                    "cargo deny list failed: {}",
-                    tail(&String::from_utf8_lossy(&output.stderr))
-                ),
-            );
-        }
-        Err(error) => return Report::failed("licence-compare", error),
-    };
-    let listed: BTreeMap<String, Value> = serde_json::from_slice(&listed).unwrap_or_default();
-    let mut by_deny = BTreeMap::new();
-    for (key, value) in &listed {
-        let mut words = key.split(' ');
-        let (Some(name), Some(version)) = (words.next(), words.next()) else {
-            continue;
-        };
-        let names = value["licenses"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-            .map(str::to_string)
-            .collect::<BTreeSet<_>>();
-        by_deny.insert(format!("{name}@{version}"), names);
-    }
-    let report_file = context.log("report.json");
-    let output = run::output(run::without_coverage(
-        std::process::Command::new(&program)
-            .arg("report")
-            .arg(context.tree)
-            .args(["--format", "json", "--output"])
-            .arg(&report_file)
-            .current_dir(context.tree),
-    ));
-    if let Err(error) = output {
-        return Report::failed("licence-compare", error);
-    }
-    let scanned = fs::read(&report_file)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
-    let Some(scanned) = scanned else {
-        return Report::failed("licence-compare", "deepscannerr report wrote no report");
-    };
-    let mut report = Report::default();
-    let mut compared = 0;
-    for project in scanned["projects"].as_array().into_iter().flatten() {
-        if project["ecosystem"] != "cargo" || project["source"] != "Cargo.lock" {
-            continue;
-        }
-        for dependency in project["dependencies"].as_array().into_iter().flatten() {
-            let key = format!(
-                "{}@{}",
-                dependency["name"].as_str().unwrap_or("?"),
-                dependency["version"].as_str().unwrap_or("?")
-            );
-            let Some(deny) = by_deny.get(&key) else {
-                continue;
-            };
-            compared += 1;
-            let ours = dependency["license"]["expression"]
-                .as_str()
-                .map(licence_names)
-                .unwrap_or_default();
-            if &ours != deny {
-                let show = |names: &BTreeSet<String>| {
-                    if names.is_empty() {
-                        "no licence".to_string()
-                    } else {
-                        names.iter().cloned().collect::<Vec<_>>().join(", ")
-                    }
-                };
-                report.notes.push(format!(
-                    "defect of DeepScannerr: {key} is under {} for cargo deny and under {} for \
-                     DeepScannerr",
-                    show(deny),
-                    show(&ours)
-                ));
-            }
-        }
-    }
-    report.counted = Some(format!("{compared} crates compared"));
-    report
-}
-
-/// S4.5: what the push adds in packages, licences and external calls, told
+/// S4.5: what the push adds in external calls and binary files, told
 /// without failing.
 fn diff(context: &Context) -> Report {
     let Some(base) = context.base_tree else {
@@ -746,13 +561,10 @@ fn diff(context: &Context) -> Report {
             ..Report::default()
         };
     };
-    let program = context.deepscannerr();
-    if !program.is_file() {
-        return Report {
-            skipped: Some("DeepScannerr was not built by the check of the licences".to_string()),
-            ..Report::default()
-        };
-    }
+    let program = match build_deepscannerr(context) {
+        Ok(program) => program,
+        Err(error) => return Report::failed("diff", error),
+    };
     let output = run::output(run::without_coverage(
         std::process::Command::new(&program)
             .arg("diff")

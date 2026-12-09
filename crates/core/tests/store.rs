@@ -29,14 +29,7 @@ fn rows(connection: &Connection, sql: &str) -> Vec<String> {
         .unwrap()
 }
 
-const PACKAGE_LOCK: &str = r#"{
-  "lockfileVersion": 3,
-  "packages": {
-    "": {"dependencies": {"debug": "^4.0.0"}},
-    "node_modules/debug": {"version": "4.3.4", "dependencies": {"ms": "2.1.2"}},
-    "node_modules/ms": {"version": "2.1.2"}
-  }
-}"#;
+const PACKAGE_LOCK: &str = r#"{"lockfileVersion": 3, "packages": {}}"#;
 
 fn project_with_lockfile(root: &Path) {
     write(root, "web/package-lock.json", PACKAGE_LOCK);
@@ -51,7 +44,7 @@ fn graph_of(root: &Path, output: &Path) -> Connection {
 }
 
 #[test]
-fn files_projects_and_packages_become_nodes() {
+fn files_become_nodes_and_manifests_stay_files() {
     let dir = tempfile::tempdir().unwrap();
     let output = tempfile::tempdir().unwrap();
     project_with_lockfile(dir.path());
@@ -66,171 +59,22 @@ fn files_projects_and_packages_become_nodes() {
         [
             r#"file|web/index.js|web/index.js|extracted|web/index.js|{"format":"javascript","kind":"source"}"#,
             r#"file|web/package-lock.json|web/package-lock.json|extracted|web/package-lock.json|{"ecosystem":"npm","kind":"manifest","lockfile":true}"#,
-            r#"project|web/package-lock.json|web/package-lock.json|extracted|web/package-lock.json|{"ecosystem":"npm"}"#,
-            r#"package|pkg:npm/debug@4.3.4|debug|extracted|NULL|{"ecosystem":"npm","license":{"detail":"","expression":null,"reason":"package_not_available","source":"unknown"},"version":"4.3.4"}"#,
-            r#"package|pkg:npm/ms@2.1.2|ms|extracted|NULL|{"ecosystem":"npm","license":{"detail":"","expression":null,"reason":"package_not_available","source":"unknown"},"version":"2.1.2"}"#,
         ]
     );
-}
-
-#[test]
-fn edges_link_projects_to_packages_and_packages_to_each_other() {
-    let dir = tempfile::tempdir().unwrap();
-    let output = tempfile::tempdir().unwrap();
-    project_with_lockfile(dir.path());
-
-    let graph = graph_of(dir.path(), output.path());
-
-    assert_eq!(
-        rows(
-            &graph,
-            "SELECT edge.kind, source.key, target.key, edge.file, edge.attributes
-             FROM edge
-             JOIN node AS source ON source.id = edge.source
-             JOIN node AS target ON target.id = edge.target
-             ORDER BY edge.kind, source.key, target.key"
-        ),
-        [
-            r#"depends_on|pkg:npm/debug@4.3.4|pkg:npm/ms@2.1.2|web/package-lock.json|{}"#,
-            r#"lists|web/package-lock.json|pkg:npm/debug@4.3.4|web/package-lock.json|{"introduced_by":[],"relation":"direct","requirement":null}"#,
-            r#"lists|web/package-lock.json|pkg:npm/ms@2.1.2|web/package-lock.json|{"introduced_by":["debug"],"relation":"transitive","requirement":null}"#,
-            r#"read_from|web/package-lock.json|web/package-lock.json|web/package-lock.json|{}"#,
-        ]
-    );
-}
-
-#[test]
-fn a_package_shared_by_two_projects_is_one_node_with_an_edge_from_each() {
-    let dir = tempfile::tempdir().unwrap();
-    let output = tempfile::tempdir().unwrap();
-    write(dir.path(), "a/package-lock.json", PACKAGE_LOCK);
-    write(dir.path(), "b/package-lock.json", PACKAGE_LOCK);
-
-    let graph = graph_of(dir.path(), output.path());
-
-    assert_eq!(
-        rows(
-            &graph,
-            "SELECT count(*) || '' FROM node WHERE kind = 'package'"
-        ),
-        ["2"]
-    );
-    assert_eq!(
-        rows(
-            &graph,
-            "SELECT edge.file FROM edge JOIN node ON node.id = edge.source
-             WHERE edge.kind = 'depends_on' AND node.name = 'debug' ORDER BY edge.file"
-        ),
-        ["a/package-lock.json", "b/package-lock.json"]
-    );
-}
-
-#[test]
-fn unresolved_dependencies_keep_their_requirement_on_the_edge() {
-    let dir = tempfile::tempdir().unwrap();
-    let output = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "package.json",
-        r#"{"dependencies": {"express": "^4.0.0"}}"#,
-    );
-
-    let graph = graph_of(dir.path(), output.path());
-
-    assert_eq!(
-        rows(
-            &graph,
-            "SELECT target.key, target.attributes, edge.attributes
-             FROM edge JOIN node AS target ON target.id = edge.target
-             WHERE edge.kind = 'lists'"
-        ),
-        [
-            r#"pkg:npm/express|{"ecosystem":"npm","license":{"detail":"","expression":null,"reason":"version_not_resolved","source":"unknown"},"version":null}|{"introduced_by":[],"relation":"direct","requirement":"^4.0.0"}"#
-        ]
-    );
-}
-
-#[test]
-fn licences_become_nodes_linked_from_the_packages_under_them() {
-    let dir = tempfile::tempdir().unwrap();
-    let output = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "package-lock.json",
-        r#"{"lockfileVersion": 3, "packages": {
-            "": {"dependencies": {"declared": "1.0.0", "detected": "1.0.0"}},
-            "node_modules/declared": {"version": "1.0.0", "dependencies": {"detected": "1.0.0"}},
-            "node_modules/detected": {"version": "1.0.0"}
-        }}"#,
-    );
-    write(
-        dir.path(),
-        "node_modules/declared/package.json",
-        r#"{"name": "declared", "version": "1.0.0", "license": "MIT OR Apache-2.0"}"#,
-    );
-    write(
-        dir.path(),
-        "node_modules/detected/package.json",
-        r#"{"name": "detected", "version": "1.0.0"}"#,
-    );
-    write(
-        dir.path(),
-        "node_modules/detected/LICENSE",
-        include_str!("../data/spdx/text/ISC.txt"),
-    );
-
-    let graph = graph_of(dir.path(), output.path());
-
-    assert_eq!(
-        rows(
-            &graph,
-            "SELECT key, name, origin, file, attributes FROM node
-             WHERE kind = 'license' ORDER BY key"
-        ),
-        [
-            "Apache-2.0|Apache-2.0|extracted|NULL|{}",
-            "ISC|ISC|extracted|NULL|{}",
-            "MIT|MIT|extracted|NULL|{}",
-        ]
-    );
-    assert_eq!(
-        rows(
-            &graph,
-            "SELECT source.name, target.key, edge.origin, edge.file, edge.attributes
-             FROM edge
-             JOIN node AS source ON source.id = edge.source
-             JOIN node AS target ON target.id = edge.target
-             WHERE edge.kind = 'licensed_under'
-             ORDER BY source.name, target.key"
-        ),
-        [
-            r#"declared|Apache-2.0|extracted|package-lock.json|{"evidence":"node_modules/declared/package.json","source":"declared"}"#,
-            r#"declared|MIT|extracted|package-lock.json|{"evidence":"node_modules/declared/package.json","source":"declared"}"#,
-            r#"detected|ISC|inferred|package-lock.json|{"evidence":"node_modules/detected/LICENSE","source":"detected"}"#,
-        ]
-    );
-    // The package is met first as a requirement of another: it still carries its licence.
-    assert_eq!(
-        rows(
-            &graph,
-            "SELECT json_extract(attributes, '$.license.expression') FROM node
-             WHERE kind = 'package' ORDER BY name"
-        ),
-        ["MIT OR Apache-2.0", "ISC"]
-    );
+    assert!(rows(&graph, "SELECT kind FROM edge").is_empty());
 }
 
 #[test]
 fn warnings_and_versions_are_recorded() {
     let dir = tempfile::tempdir().unwrap();
     let output = tempfile::tempdir().unwrap();
-    write(dir.path(), "package.json", "{ not json");
+    write(dir.path(), "bad.py", "def (:\n");
 
     let graph = graph_of(dir.path(), output.path());
 
     let warnings = rows(&graph, "SELECT message FROM warning");
     assert_eq!(warnings.len(), 1);
-    assert!(warnings[0].starts_with("package.json: "));
+    assert!(warnings[0].starts_with("bad.py: "));
     assert_eq!(
         rows(&graph, "SELECT key, value FROM meta ORDER BY key"),
         [
@@ -245,7 +89,11 @@ fn the_file_is_identical_across_runs_and_replaces_the_previous_one() {
     let dir = tempfile::tempdir().unwrap();
     let output = tempfile::tempdir().unwrap();
     project_with_lockfile(dir.path());
-    write(dir.path(), "requirements.txt", "zeta==1\nalpha==2\n");
+    write(
+        dir.path(),
+        "app.py",
+        "import requests\nrequests.get(\"https://a.example.com\")\n",
+    );
     let result = scan(dir.path()).unwrap();
     let first = output.path().join("first.db");
     let second = output.path().join("second.db");

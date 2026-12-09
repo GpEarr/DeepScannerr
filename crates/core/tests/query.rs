@@ -11,26 +11,10 @@ fn write(root: &Path, relative: &str, content: &str) {
     fs::write(path, content).unwrap();
 }
 
-const PACKAGE_LOCK: &str = r#"{
-  "lockfileVersion": 3,
-  "packages": {
-    "": {"dependencies": {"debug": "^4.0.0", "left-pad": "1.3.0"}},
-    "node_modules/debug": {"version": "4.3.4", "license": "MIT", "dependencies": {"ms": "2.1.2"}},
-    "node_modules/ms": {"version": "2.1.2", "license": "(MIT OR Apache-2.0)"},
-    "node_modules/left-pad": {"version": "1.3.0"}
-  }
-}"#;
-
 fn sample() -> Scan {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    write(
-        root,
-        "web/package.json",
-        r#"{"dependencies": {"debug": "^4.0.0", "left-pad": "1.3.0"}}"#,
-    );
-    write(root, "web/package-lock.json", PACKAGE_LOCK);
-    write(root, "tool/requirements.txt", "requests>=2\n");
+    write(root, "web/package-lock.json", r#"{"lockfileVersion": 3}"#);
     write(
         root,
         "src/app.py",
@@ -50,7 +34,7 @@ fn sample() -> Scan {
         ".env",
         "DSN=postgres://app:s3cr3t-pw@db.internal:5432/orders\n",
     );
-    write(root, "broken/package.json", "{");
+    write(root, "broken/bad.py", "def (:\n");
     scan(root).unwrap()
 }
 
@@ -71,125 +55,6 @@ fn names(answer: &Value, field: &str) -> Vec<String> {
         .iter()
         .map(|item| item[field].as_str().unwrap_or("null").to_string())
         .collect()
-}
-
-#[test]
-fn dependencies_are_filtered_where_the_data_is() {
-    let scan = sample();
-    let list = |arguments: Value| ask(query::dependencies, &scan, arguments).unwrap();
-
-    let all = list(json!({}));
-    assert_eq!(all["total"], 4);
-    assert_eq!(
-        all["items"][0],
-        json!({
-            "project": "tool/requirements.txt",
-            "ecosystem": "pypi",
-            "name": "requests",
-            "version": null,
-            "requirement": ">=2",
-            "relation": "unknown",
-            "license": null,
-            "license_source": "unknown",
-        })
-    );
-    assert_eq!(
-        names(&list(json!({"ecosystem": "npm"})), "name"),
-        ["debug", "left-pad", "ms"]
-    );
-    assert_eq!(
-        names(&list(json!({"relation": "transitive"})), "name"),
-        ["ms"]
-    );
-    assert_eq!(names(&list(json!({"name": "PAD"})), "name"), ["left-pad"]);
-    assert_eq!(
-        names(&list(json!({"license": "mit"})), "name"),
-        ["debug", "ms"]
-    );
-    assert_eq!(
-        names(&list(json!({"license": "Apache-2.0"})), "name"),
-        ["ms"]
-    );
-    assert_eq!(
-        names(&list(json!({"license": "unknown"})), "name"),
-        ["requests", "left-pad"]
-    );
-    assert_eq!(
-        names(
-            &list(json!({"project": "web/package-lock.json", "relation": "direct"})),
-            "name"
-        ),
-        ["debug", "left-pad"]
-    );
-}
-
-#[test]
-fn a_project_that_does_not_exist_is_told_with_the_ones_that_do() {
-    let scan = sample();
-
-    let error = ask(query::dependencies, &scan, json!({"project": "web"})).unwrap_err();
-
-    assert!(
-        error.contains("tool/requirements.txt, web/package-lock.json"),
-        "{error}"
-    );
-}
-
-#[test]
-fn one_dependency_is_told_in_full() {
-    let scan = sample();
-
-    let answer = ask(query::dependency, &scan, json!({"name": "ms"})).unwrap();
-
-    assert_eq!(
-        answer["items"],
-        json!([{
-            "ecosystem": "npm",
-            "name": "ms",
-            "version": "2.1.2",
-            "license": {
-                "expression": "MIT OR Apache-2.0",
-                "source": "declared",
-                "reason": null,
-                "detail": "web/package-lock.json",
-            },
-            "projects": [{
-                "project": "web/package-lock.json",
-                "relation": "transitive",
-                "requirement": null,
-                "introduced_by": ["debug"],
-                "depends_on": [],
-                "required_by": [{"name": "debug", "version": "4.3.4"}],
-            }],
-        }])
-    );
-    let other_case = ask(query::dependency, &scan, json!({"name": "MS"})).unwrap();
-    assert_eq!(other_case["total"], 1);
-    let missing = ask(
-        query::dependency,
-        &scan,
-        json!({"name": "ms", "version": "9"}),
-    );
-    assert!(missing.unwrap_err().contains("list_dependencies"));
-}
-
-#[test]
-fn licences_are_counted_by_distinct_package() {
-    let scan = sample();
-
-    let answer = ask(query::licenses, &scan, json!({})).unwrap();
-
-    assert_eq!(
-        answer["items"],
-        json!([
-            {"license": null, "source": "unknown", "reason": "package_not_available", "packages": 1},
-            {"license": null, "source": "unknown", "reason": "version_not_resolved", "packages": 1},
-            {"license": "MIT", "source": "declared", "packages": 1},
-            {"license": "MIT OR Apache-2.0", "source": "declared", "packages": 1},
-        ])
-    );
-    let npm = ask(query::licenses, &scan, json!({"ecosystem": "npm"})).unwrap();
-    assert_eq!(npm["total"], 3);
 }
 
 #[test]
@@ -264,11 +129,9 @@ fn a_file_is_summarised() {
     assert_eq!(source["external_calls"]["total"], 3);
 
     let lockfile = file("./web/package-lock.json").unwrap();
-    assert_eq!(
-        lockfile["dependencies"],
-        json!({"total": 3, "direct": 2, "transitive": 1, "relation_unknown": 0})
-    );
-    let broken = file("broken/package.json").unwrap();
+    assert_eq!(lockfile["kind"], "manifest");
+    assert_eq!(lockfile["external_calls"]["total"], 0);
+    let broken = file("broken/bad.py").unwrap();
     assert_eq!(broken["warnings"].as_array().unwrap().len(), 1);
     assert_eq!(file(".env").unwrap()["external_calls"]["total"], 1);
     assert!(
@@ -285,13 +148,13 @@ fn status_gives_the_numbers_and_the_warnings() {
     let answer = ask(query::status, &scan, json!({})).unwrap();
 
     assert_eq!(answer["summary"]["external_calls"], 4);
-    assert_eq!(answer["summary"]["packages"], 4);
+    assert!(answer["summary"].get("packages").is_none());
     assert_eq!(answer["warnings"]["total"], scan.warnings.len());
     assert!(
         answer["warnings"]["items"][0]
             .as_str()
             .unwrap()
-            .starts_with("broken/package.json: ")
+            .starts_with("broken/bad.py: ")
     );
 }
 

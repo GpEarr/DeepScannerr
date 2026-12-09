@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use clap::ValueEnum;
 use deepscannerr_core::annotations::Annotation;
-use deepscannerr_core::{Scan, output, report, sbom};
+use deepscannerr_core::{Scan, output, report};
 
 #[derive(Clone, Copy, ValueEnum)]
 pub enum ReportFormat {
@@ -14,25 +14,19 @@ pub enum ReportFormat {
     Html,
     /// The full result, under the schema that --schema prints
     Json,
-    /// A software bill of materials in CycloneDX 1.6 JSON
-    Cyclonedx,
-    /// A software bill of materials in SPDX 2.3 JSON
-    Spdx,
 }
 
 impl ReportFormat {
     /// Every form, with the name of the file it is written to.
-    pub const FILES: [(&'static str, ReportFormat); 5] = [
+    pub const FILES: [(&'static str, ReportFormat); 3] = [
         ("report.md", ReportFormat::Markdown),
         ("report.html", ReportFormat::Html),
         ("report.json", ReportFormat::Json),
-        ("sbom.cdx.json", ReportFormat::Cyclonedx),
-        ("sbom.spdx.json", ReportFormat::Spdx),
     ];
 }
 
-/// The report of `result` in `format`; with `knowledge`, the readable forms
-/// and the JSON end with those annotations, the bills of materials do not.
+/// The report of `result` in `format`; with `knowledge`, it ends with those
+/// annotations.
 pub fn render(result: &Scan, format: ReportFormat, knowledge: Option<&[Annotation]>) -> String {
     let pretty = |value: &serde_json::Value| {
         let mut text = serde_json::to_string_pretty(value).expect("a JSON value serialises");
@@ -46,8 +40,6 @@ pub fn render(result: &Scan, format: ReportFormat, knowledge: Option<&[Annotatio
         (ReportFormat::Markdown, None) => report::markdown(result),
         (ReportFormat::Html, None) => report::html(result),
         (ReportFormat::Json, None) => pretty(&report::json(result)),
-        (ReportFormat::Cyclonedx, _) => pretty(&sbom::cyclonedx(result)),
-        (ReportFormat::Spdx, _) => pretty(&sbom::spdx(result)),
     }
 }
 

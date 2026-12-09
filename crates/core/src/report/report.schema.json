@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:deepscannerr:report:1",
+  "$id": "urn:deepscannerr:report:2",
   "title": "DeepScannerr report",
   "description": "Everything a scan found. The same scan with the same version of the tool always gives the same document: it carries no date. Fields may be added without a change of schema_version; a field is never removed, renamed or given another meaning without one.",
   "type": "object",
@@ -11,7 +11,6 @@
     "files",
     "skipped_files",
     "binaries",
-    "projects",
     "symbols",
     "imports",
     "calls",
@@ -21,7 +20,7 @@
     "warnings"
   ],
   "properties": {
-    "schema_version": { "const": 1 },
+    "schema_version": { "const": 2 },
     "tool_version": { "type": "string", "description": "Version of DeepScannerr that produced the document." },
     "summary": { "$ref": "#/$defs/summary" },
     "files": {
@@ -64,11 +63,6 @@
           "size": { "description": "Size in bytes; null when it could not be read.", "type": ["integer", "null"] }
         }
       }
-    },
-    "projects": {
-      "description": "One entry per manifest or lockfile whose dependencies were read, sorted by source.",
-      "type": "array",
-      "items": { "$ref": "#/$defs/project" }
     },
     "symbols": {
       "description": "What the source files declare, sorted by file and line.",
@@ -240,56 +234,6 @@
         "lockfile": { "description": "For a manifest: true when it records resolved versions.", "type": "boolean" }
       }
     },
-    "license": {
-      "type": "object",
-      "required": ["expression", "source", "reason", "detail"],
-      "properties": {
-        "expression": { "description": "SPDX licence expression, or null when unknown.", "type": ["string", "null"] },
-        "source": {
-          "description": "declared: stated by the package's own metadata. detected: recognised from the text of a licence file. unknown: see reason.",
-          "enum": ["declared", "detected", "unknown"]
-        },
-        "reason": {
-          "description": "Why the licence is unknown; null otherwise.",
-          "enum": [null, "package_not_available", "version_not_resolved", "not_declared", "not_recognised"]
-        },
-        "detail": { "description": "Where the licence was found; for a licence that is not recognised, its text as declared.", "type": "string" }
-      }
-    },
-    "dependency": {
-      "type": "object",
-      "required": ["name", "version", "requirement", "relation", "introduced_by", "depends_on", "license"],
-      "properties": {
-        "name": { "type": "string" },
-        "version": { "description": "The exact version in use, or null when no lockfile records it.", "type": ["string", "null"] },
-        "requirement": { "description": "The requested range, given when the version is not resolved.", "type": ["string", "null"] },
-        "relation": { "enum": ["direct", "transitive", "unknown"] },
-        "introduced_by": {
-          "description": "For a transitive dependency, the direct dependencies that pull it in. Null when the file read does not record it.",
-          "type": ["array", "null"],
-          "items": { "type": "string" }
-        },
-        "depends_on": {
-          "description": "The packages this one requires. Null when the file read does not record it.",
-          "type": ["array", "null"],
-          "items": {
-            "type": "object",
-            "required": ["name", "version"],
-            "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
-          }
-        },
-        "license": { "$ref": "#/$defs/license" }
-      }
-    },
-    "project": {
-      "type": "object",
-      "required": ["ecosystem", "source", "dependencies"],
-      "properties": {
-        "ecosystem": { "$ref": "#/$defs/ecosystem" },
-        "source": { "description": "The manifest or lockfile the list was read from.", "type": "string" },
-        "dependencies": { "type": "array", "items": { "$ref": "#/$defs/dependency" } }
-      }
-    },
     "external_call": {
       "type": "object",
       "required": ["file", "line", "category", "library", "rule", "evidence", "symbol", "destination", "destination_state", "origin"],
@@ -327,9 +271,6 @@
         "manifests",
         "files_not_analysed",
         "binaries",
-        "projects",
-        "packages",
-        "licenses",
         "symbols",
         "imports",
         "calls",
@@ -345,18 +286,6 @@
         "manifests": { "type": "integer" },
         "files_not_analysed": { "type": "integer" },
         "binaries": { "description": "Compiled and packaged files found among the code.", "type": "integer" },
-        "projects": { "type": "integer" },
-        "packages": { "description": "Distinct packages among the dependencies of all projects.", "type": "integer" },
-        "licenses": {
-          "description": "Packages by how their licence was established.",
-          "type": "object",
-          "required": ["declared", "detected", "unknown"],
-          "properties": {
-            "declared": { "type": "integer" },
-            "detected": { "type": "integer" },
-            "unknown": { "type": "integer" }
-          }
-        },
         "symbols": { "type": "integer" },
         "imports": { "type": "integer" },
         "calls": { "description": "Calls from one function of the project to another.", "type": "integer" },

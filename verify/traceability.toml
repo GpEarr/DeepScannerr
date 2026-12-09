@@ -21,35 +21,17 @@ tests = [
     "crates/core/tests/discovery.rs::honours_own_ignore_file",
     "crates/core/tests/discovery.rs::an_ignore_file_that_is_a_link_is_not_applied",
     "crates/core/tests/discovery.rs::rejects_a_root_that_is_not_a_directory",
-    "crates/core/tests/licenses.rs::links_are_followed_only_inside_the_scanned_directory",
-    "crates/core/tests/licenses.rs::a_licence_file_linked_out_of_the_directory_is_not_read",
-    "crates/core/tests/dependencies.rs::an_unreadable_manifest_is_reported_and_does_not_stop_the_scan",
     "crates/core/tests/external.rs::a_file_that_cannot_be_fully_read_is_a_warning_not_a_silence",
-    "crates/cli/tests/cli.rs::scan_json_lists_files_and_dependencies",
+    "crates/cli/tests/cli.rs::scan_json_lists_files_and_what_was_found",
     "crates/cli/tests/cli.rs::scan_with_warnings_exits_with_its_own_code",
     "crates/cli/tests/cli.rs::scan_of_a_missing_directory_fails",
 ]
 
 [requirement.R2]
-tests = [
-    "crates/core/tests/dependencies.rs::cargo_lockfile_replaces_the_manifests_it_covers",
-    "crates/core/tests/dependencies.rs::npm_lockfile_covers_its_directory_and_its_workspace_members",
-    "crates/core/tests/dependencies.rs::gradle_build_script_without_lockfile_is_reported",
-    "crates/core/src/dependencies/cargo.rs::lockfile_gives_versions_and_who_introduces_what",
-    "crates/core/src/dependencies/cargo.rs::manifest_gives_requested_ranges_only",
-    "crates/core/src/dependencies/graph.rs::names_the_direct_dependencies_that_introduce_each_transitive_one",
-]
+removed = "V10.3"
 
 [requirement.R3]
-tests = [
-    "crates/core/tests/licenses.rs::cargo_reads_the_registry_then_the_licence_text",
-    "crates/core/tests/licenses.rs::npm_reads_installed_packages_nested_and_scoped",
-    "crates/core/tests/licenses.rs::without_caches_nothing_outside_the_directory_is_read",
-    "crates/core/tests/licenses.rs::a_dependency_without_a_version_cannot_be_looked_up",
-    "crates/core/src/licenses/spdx.rs::identifiers_are_canonicalised",
-    "crates/core/src/licenses/text.rs::every_reference_text_is_recognised_as_itself",
-    "crates/cli/tests/cli.rs::scan_reads_licences_from_the_caches_of_the_user",
-]
+removed = "V10.3"
 
 [requirement.R4]
 tests = [
@@ -68,9 +50,7 @@ tests = [
 
 [requirement.R5]
 tests = [
-    "crates/core/tests/store.rs::files_projects_and_packages_become_nodes",
-    "crates/core/tests/store.rs::edges_link_projects_to_packages_and_packages_to_each_other",
-    "crates/core/tests/store.rs::licences_become_nodes_linked_from_the_packages_under_them",
+    "crates/core/tests/store.rs::files_become_nodes_and_manifests_stay_files",
     "crates/core/tests/store.rs::symbols_imports_and_external_calls_are_in_the_graph_with_their_lines",
     "crates/core/tests/store.rs::calls_between_functions_are_edges_between_their_symbols",
 ]
@@ -82,7 +62,6 @@ tests = [
     "crates/core/tests/report.rs::markdown_opens_with_the_summary_and_lists_every_finding",
     "crates/core/tests/report.rs::html_is_one_file_that_loads_nothing",
     "crates/core/tests/report.rs::the_json_report_follows_its_schema",
-    "crates/core/tests/sbom.rs::lockfile_becomes_components_and_a_dependency_graph",
     "crates/cli/tests/cli.rs::report_prints_each_format",
     "crates/cli/tests/cli.rs::report_writes_to_a_file",
     "crates/cli/tests/cli.rs::report_directory_holds_every_format_and_the_time_of_the_run_apart",
@@ -108,10 +87,8 @@ tests = [
 [requirement.R9]
 tests = [
     "crates/core/tests/discovery.rs::two_runs_give_identical_results",
-    "crates/core/tests/dependencies.rs::two_scans_give_identical_results",
     "crates/core/tests/report.rs::the_report_of_the_same_content_is_byte_identical",
     "crates/core/tests/store.rs::the_graph_of_the_same_scan_is_byte_identical",
-    "crates/core/tests/sbom.rs::the_document_is_identical_across_runs",
     "crates/cli/tests/cli.rs::scan_output_is_byte_identical_across_runs",
     "crates/cli/tests/cli.rs::report_directory_holds_every_format_and_the_time_of_the_run_apart",
 ]
@@ -134,24 +111,10 @@ tests = [
 ]
 
 [requirement.R11]
-tests = [
-    "crates/core/src/policy.rs::either_side_of_or_and_both_sides_of_and_must_be_allowed",
-    "crates/core/src/policy.rs::a_licence_with_an_exception_is_judged_by_its_own_entry_first",
-    "crates/core/src/policy.rs::a_policy_that_does_not_say_what_it_means_is_refused",
-    "crates/core/src/policy.rs::the_example_is_a_valid_policy",
-    "crates/cli/tests/cli.rs::check_fails_with_its_own_code_when_a_licence_is_not_allowed",
-    "crates/cli/tests/cli.rs::check_treats_an_unknown_licence_as_the_policy_says",
-    "crates/cli/tests/cli.rs::check_refuses_a_policy_it_cannot_use_and_says_why",
-    "crates/cli/tests/cli.rs::check_prints_a_policy_to_start_from",
-]
+removed = "V10.3"
 
 [requirement.R12]
-tests = [
-    "crates/core/tests/sbom.rs::spdx_lists_projects_and_packages_and_how_they_depend",
-    "crates/core/tests/sbom.rs::spdx_tells_a_declared_licence_from_one_recognised_in_a_text",
-    "crates/core/tests/sbom.rs::spdx_identifiers_are_valid_and_distinct_whatever_the_names",
-    "crates/core/tests/sbom.rs::spdx_is_identical_across_runs_and_named_after_its_content",
-]
+removed = "V10.3"
 
 [requirement.R13]
 tests = [
@@ -640,10 +603,10 @@ tests = ["xtask/tests/verify.rs::s1_8_s1_10_s1_11_accepted_results_need_a_reason
 tests = ["xtask/tests/verify.rs::s1_8_s1_10_s1_11_accepted_results_need_a_reason_and_an_expiry"]
 
 [requirement."S4.3"]
-tests = []
+removed = "V10.3"
 
 [requirement."S4.4"]
-tests = []
+removed = "V10.3"
 
 [requirement."S4.5"]
 tests = []

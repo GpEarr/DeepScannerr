@@ -344,14 +344,6 @@ fn mask_known_tokens(text: &str) -> String {
     output
 }
 
-/// A version, a range or a package source with every secret it carries
-/// replaced by `***`: credentials in URLs, secret query parameters and
-/// tokens known by their shape. The forms of command lines are left out:
-/// `npm:@scope/name@1.0` is a range, not `user/password@host`.
-pub(crate) fn redact_source(text: &str) -> String {
-    mask_known_tokens(&mask_pairs(&mask_user_info(text)))
-}
-
 /// The text with every secret it carries replaced by `***`.
 pub(crate) fn redact(text: &str) -> String {
     let text = mask_slash_password(&mask_pairs(&mask_user_info(text)));
@@ -494,28 +486,6 @@ mod tests {
         );
         // A word that merely starts like a prefix is kept.
         assert_eq!(redact("TASKIA ghp_short"), "TASKIA ghp_short");
-    }
-
-    #[test]
-    fn package_sources_lose_their_secrets_and_keep_their_form() {
-        use super::redact_source;
-        assert_eq!(
-            redact_source("git+https://ghp_0123456789abcdefghijABCD@github.com/o/a.git#v1"),
-            "git+https://***@github.com/o/a.git#v1"
-        );
-        assert_eq!(
-            redact_source("https://user:S3cret@registry.example.com/a/-/a-1.0.0.tgz"),
-            "https://user:***@registry.example.com/a/-/a-1.0.0.tgz"
-        );
-        for kept in [
-            "^1.2.3",
-            "npm:@scope/name@^1.0",
-            "workspace:*",
-            "file:../lib",
-            ">= 2, < 3",
-        ] {
-            assert_eq!(redact_source(kept), kept);
-        }
     }
 
     #[test]

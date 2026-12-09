@@ -107,9 +107,9 @@ Il livello completo vale per i push verso `main` e verso i tag. Il livello rapid
 - **S4.2** Quando la rete è disponibile, la verifica deve aggiornare il database degli avvisi RustSec. Se l'aggiornamento non riesce, allora deve usare la copia locale e avvisare quando è più vecchia di 7 giorni.
 > Dalla V10 di [spec.md](spec.md) (D10) DeepScannerr non legge più dipendenze e licenze: S4.3 e S4.4 sono tolti, e S4.5 elenca solo le chiamate esterne nuove. Le licenze dei crate di DeepScannerr restano controllate da cargo-deny (S4.1).
 
-- **S4.3** La verifica deve eseguire DeepScannerr su sé stesso: `deepscannerr check . --policy verify/license-policy.toml`, compilato dal commit verificato.
-- **S4.4** Se `cargo deny` e `deepscannerr check` danno una licenza diversa per lo stesso crate, allora la verifica deve segnalarlo come difetto di DeepScannerr, senza bloccare il push.
-- **S4.5** Quando il commit pushato aggiunge dipendenze, licenze o chiamate esterne rispetto al commit remoto, la verifica deve elencarle nel riepilogo con `deepscannerr diff`, a titolo informativo.
+- **S4.3** ~~La verifica deve eseguire DeepScannerr su sé stesso: `deepscannerr check . --policy verify/license-policy.toml`, compilato dal commit verificato.~~ **Tolto (V10.3).**
+- **S4.4** ~~Se `cargo deny` e `deepscannerr check` danno una licenza diversa per lo stesso crate, allora la verifica deve segnalarlo come difetto di DeepScannerr, senza bloccare il push.~~ **Tolto (V10.3).**
+- **S4.5** Quando il commit pushato aggiunge chiamate esterne o file binari rispetto al commit remoto, la verifica deve elencarli nel riepilogo con `deepscannerr diff`, compilato dal commit verificato, a titolo informativo.
 
 ### S5. Segreti nei commit pushati (P0)
 
@@ -310,7 +310,6 @@ Il crate `xtask` ha i propri test di integrazione, che creano repository git tem
 | S2.3 | Un push con più riferimenti e una cancellazione: sono verificati solo i commit distinti, la cancellazione è ignorata |
 | S2.4 | Push verso `develop`, `main` e un tag: livello rapido, completo e completo |
 | S2.5 | Un secondo push dello stesso commit riusa il risultato. Cambiare `verify/tools.toml` lo invalida |
-| S4.4 | Un crate con licenza dichiarata diversa da quella riconosciuta: segnalato senza bloccare |
 | S5.2 | Un segreto finto in un commit pushato blocca il push. Lo stesso segreto in un commit già sul remoto non è cercato |
 | S6.3, S6.7 | Ogni query scritta da noi ha i suoi test con `codeql test run`. Un esempio vulnerabile fuori dal codice di produzione fa fallire la fase CodeQL |
 | S6.5 | Con una licenza non OSI nel `Cargo.toml` la fase CodeQL è saltata, con il motivo |
@@ -328,7 +327,7 @@ Ogni requisito con identificativo ha almeno un test (S10.1). Le voci della roadm
 - Un test che fallisce nella CI verso `main` apre una issue con il commit, il livello e il riepilogo di `target/verify/`.
 - Ogni difetto corretto aggiunge un test che lo riproduce. Se il difetto viene dal fuzzing, l'input entra anche nel corpus.
 - Un test instabile è un difetto e non si ripete da solo (S10.10).
-- Un risultato di uno strumento giudicato falso positivo va in `verify/accepted.toml` con il motivo. Se è un falso positivo di DeepScannerr su sé stesso (S4.4), è un difetto del prodotto.
+- Un risultato di uno strumento giudicato falso positivo va in `verify/accepted.toml` con il motivo. Se è un falso positivo di DeepScannerr su sé stesso (S4.5), è un difetto del prodotto.
 
 ### 9.9 Cadenza
 
@@ -379,7 +378,7 @@ All'8 dicembre 2026.
 - S1.12: cargo gira con `CARGO_NET_OFFLINE`, cargo-deny scarica solo il database degli avvisi (`cargo deny fetch db`) e poi controlla con `--offline`, gitleaks e DeepScannerr non usano la rete. Ogni processo di CodeQL, e ogni lettura della versione di `verify/tools.toml`, gira con tutti i proxy puntati a 127.0.0.1:9, senza `NO_PROXY`, con `CODEQL_PROXY_HOST`/`CODEQL_PROXY_PORT` puntati a 127.0.0.1:9 (l'estrattore Java senza compilazione ignora `HTTPS_PROXY` e scaricherebbe da Maven Central le dipendenze che deduce) e con la telemetria di .NET spenta (provato: un `codeql pack download` così isolato ottiene "Connection refused").
 - S2: `.githooks/pre-push` e `cargo xtask install-hooks`. Il livello segue DV1: completo verso `main` e i tag, rapido verso `develop` e gli altri rami. Un tag annotato è verificato come il commit a cui punta. Il risultato di un commit è riusato se era superato allo stesso livello o al completo, con lo stesso `verify/tools.toml` e le stesse versioni trovate degli strumenti, e se nessun risultato accettato è scaduto nel frattempo. Un risultato del livello completo superato con note di tracciabilità vale fino al giorno prima della data di DV6 (S10.2).
 - S3: `cargo test` gira con `--show-output`, così ogni riga `skipped:` è attribuita al test che l'ha stampata.
-- S4: `deny.toml` (avvisi, crate ritirati, licenze, crate vietati o duplicati, solo crates.io) e `verify/license-policy.toml`. S4.4 confronta le licenze dei crate di `Cargo.lock` date da `cargo deny list` e da `deepscannerr report`: oggi 93 crate, nessuna differenza. S4.5 esegue `deepscannerr diff` fra il commit remoto e quello pushato, in una seconda cartella di lavoro (`target/verify/base`).
+- S4: `deny.toml` (avvisi, crate ritirati, licenze, crate vietati o duplicati, solo crates.io). S4.5 compila DeepScannerr ed esegue `deepscannerr diff` fra il commit remoto e quello pushato, in una seconda cartella di lavoro (`target/verify/base`). Fino alla V10.3 c'erano anche `verify/license-policy.toml` (S4.3) e il confronto delle licenze con `cargo deny list` (S4.4).
 - S5: gitleaks sui commit dal commit remoto a quello pushato. Per un ramo nuovo, sui commit che nessun riferimento remoto contiene. Il valore trovato resta in memoria: il SARIF su disco è oscurato. I segreti finti già presenti nelle fixture sono in commit già sul remoto, quindi fuori da ogni push: `verify/accepted.toml` per ora non ha voci.
 - S9: `.github/workflows/verify.yml`, con ogni action fissata a un commit. Il job `full` installa le toolchain del livello preciso, cargo-deny e gitleaks (con il controllo del checksum) ed esegue `cargo xtask verify --full --commit $GITHUB_SHA --base <commit precedente>`. `--base` è un'aggiunta a S1.1: nella CI ogni commit è già su un riferimento remoto, quindi senza il commit precedente la ricerca dei segreti non avrebbe nulla da leggere. Il job `full` installa anche la CLI di CodeQL 2.27.6 (checksum fissato nel workflow) e i pacchetti di query, ed esegue `codeql pack install verify/codeql/rust`. Il job `s3` esegue formattazione, Clippy e test su Windows e macOS. Il job `codeql` (che carica ancora su GitHub) analizza Rust, C#, Java, JavaScript e TypeScript e Python senza compilazione e carica i risultati su GitHub (S9.2). Dall'8 dicembre 2026 il workflow gira solo verso `main` (DV8).
 - S6: CodeQL, solo nel livello completo. Il database di Rust copre tutto l'albero meno `verify/codeql`, `target` e `.deepscannerr`, esclusi con `LGTM_INDEX_FILTERS` perché un `--codescanning-config` fa contattare il registro a CodeQL. Per gli helper di `crates/core/src/precise` c'è un database per linguaggio (Python, JavaScript, Java, C#); Go è escluso (DV3) e C# richiede `dotnet` in PATH, altrimenti fallisce `[codeql:csharp]` come farebbe S3.5. Gira la suite security-extended più le query di `verify/codeql/rust`. Un risultato con security-severity >= 4.0 fa fallire se non è accettato; quelli sotto sono note. S6.4: solo la CLI, nessun caricamento e nessuno scaricamento. S6.5: serve `use = "open-source"` più una licenza approvata da OSI nel `Cargo.toml` della radice; altrimenti la fase è saltata con il motivo e CodeQL non è richiesto.
@@ -397,5 +396,5 @@ Fase CodeQL su Linux arm64 (sandbox, 18 core, 31 GB), con C# (`dotnet` presente)
 **Non ancora fatto.**
 
 - S7, S8, S10.5-S10.10. Il riepilogo elenca come "not yet part of the verification" i test di proprietà (S10.6) e, nel livello completo, fuzzing (S7).
-- I test di 9.6 per S1.12 (rete negata), S4.4, S7, S9.4.
+- I test di 9.6 per S1.12 (rete negata), S7, S9.4.
 - S9.4: la protezione del ramo `main` va impostata a mano su GitHub.

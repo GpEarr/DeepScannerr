@@ -14,7 +14,6 @@ pub mod calls;
 pub mod claims;
 pub mod data;
 pub mod decisions;
-pub mod dependencies;
 pub mod diff;
 pub mod discovery;
 pub mod docplan;
@@ -22,25 +21,19 @@ pub mod entrypoints;
 pub mod external;
 pub mod flows;
 pub mod impact;
-pub mod licenses;
 pub mod output;
-pub mod policy;
-mod purl;
 pub mod query;
 pub mod report;
-pub mod sbom;
 pub mod store;
 pub mod syntax;
 
 use cache::{Cache, CacheUse};
 use calls::CallEdge;
 use data::DataAccess;
-use dependencies::Project;
 use discovery::{BinaryFile, DiscoveredFile, DiscoveryError, Warning};
 use entrypoints::Entrypoint;
 use external::{Catalog, ExternalCall, Import, SkippedFile, Symbol};
 use flows::FunctionFlow;
-use licenses::Caches;
 
 /// The result of scanning a directory.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -52,8 +45,6 @@ pub struct Scan {
     /// Compiled and packaged files found among the code, sorted by path:
     /// components that are there and whose content is not analysed.
     pub binaries: Vec<BinaryFile>,
-    /// Dependencies of each project found, sorted by source file.
-    pub projects: Vec<Project>,
     /// What the source files declare, sorted by file and line.
     pub symbols: Vec<Symbol>,
     /// What the source files import, sorted by file and line.
@@ -76,49 +67,15 @@ pub struct Scan {
     pub warnings: Vec<Warning>,
 }
 
-/// Scans `root` reading nothing outside it: licences are looked for only in
-/// what the directory itself holds (`node_modules`, `vendor`, a virtual
-/// environment).
+/// Scans `root` with the default rule catalog. Nothing outside `root` is
+/// read.
 pub fn scan(root: &Path) -> Result<Scan, DiscoveryError> {
-    scan_with(root, &Caches::none())
-}
-
-/// Scans `root` with the default rule catalog: discovers its files, reads
-/// its dependency manifests, then looks for the licence of each dependency
-/// in `root` and in `caches`.
-pub fn scan_with(root: &Path, caches: &Caches) -> Result<Scan, DiscoveryError> {
-    scan_using(root, caches, &Catalog::builtin())
+    scan_using(root, &Catalog::builtin())
 }
 
 /// Scans `root`, recognising external calls by the rules of `catalog`.
-pub fn scan_using(root: &Path, caches: &Caches, catalog: &Catalog) -> Result<Scan, DiscoveryError> {
-    scan_cached(root, caches, catalog, None).map(|(scan, _)| scan)
-}
-
-/// Reads only the dependencies of `root` and their licences: what a licence
-/// policy is checked against. The source files are listed and not analysed,
-/// so the result holds no symbol, import or external call.
-pub fn scan_dependencies(root: &Path, caches: &Caches) -> Result<Scan, DiscoveryError> {
-    let discovery = discovery::discover(root)?;
-    let mut inventory = dependencies::inventory(root, &discovery.files);
-    licenses::annotate(root, &mut inventory.projects, caches);
-    let mut warnings = discovery.warnings;
-    warnings.extend(inventory.warnings);
-    warnings.sort();
-    Ok(Scan {
-        files: discovery.files,
-        skipped_files: discovery.excluded,
-        binaries: discovery.binaries,
-        projects: inventory.projects,
-        symbols: Vec::new(),
-        imports: Vec::new(),
-        external_calls: Vec::new(),
-        calls: Vec::new(),
-        entrypoints: Vec::new(),
-        data_access: Vec::new(),
-        flows: Vec::new(),
-        warnings,
-    })
+pub fn scan_using(root: &Path, catalog: &Catalog) -> Result<Scan, DiscoveryError> {
+    scan_cached(root, catalog, None).map(|(scan, _)| scan)
 }
 
 /// Scans `root` like [`scan_using`] and tells how many source files were
@@ -129,13 +86,10 @@ pub fn scan_dependencies(root: &Path, caches: &Caches) -> Result<Scan, Discovery
 /// `cache` must have been opened with the same `catalog`.
 pub fn scan_cached(
     root: &Path,
-    caches: &Caches,
     catalog: &Catalog,
     cache: Option<&mut Cache>,
 ) -> Result<(Scan, CacheUse), DiscoveryError> {
     let discovery = discovery::discover(root)?;
-    let mut inventory = dependencies::inventory(root, &discovery.files);
-    licenses::annotate(root, &mut inventory.projects, caches);
     let analysis = external::analyse(root, &discovery.files, catalog, cache);
 
     // What a call reaches depends on every file: it is worked out again at
@@ -157,7 +111,6 @@ pub fn scan_cached(
     skipped_files.sort();
 
     let mut warnings = discovery.warnings;
-    warnings.extend(inventory.warnings);
     warnings.extend(analysis.warnings);
     warnings.sort();
 
@@ -165,7 +118,6 @@ pub fn scan_cached(
         files: discovery.files,
         skipped_files,
         binaries: discovery.binaries,
-        projects: inventory.projects,
         symbols: analysis.symbols,
         imports: analysis.imports,
         external_calls: analysis.external_calls,

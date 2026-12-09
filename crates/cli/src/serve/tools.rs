@@ -20,11 +20,8 @@ fn one_of(description: &str, values: &[&str]) -> Value {
     json!({"type": "string", "description": description, "enum": values})
 }
 
-const ECOSYSTEMS: [&str; 6] = ["cargo", "go", "npm", "nuget", "maven", "pypi"];
 const PATH: &str = "A file, or a directory for everything under it; relative to the scanned \
                     directory, with / separators.";
-const PROJECT: &str = "The manifest or lockfile a project was read from, as list_dependencies \
-                       gives it.";
 const DESCRIPTION: &str = "The decisions of a function or of a COBOL paragraph, section or program: \
                            each if, switch, match, IF and EVALUATE, in the order of the steps of \
                            get_flow, with file, line and depth (how many decisions hold it in a \
@@ -104,62 +101,12 @@ pub fn definitions(annotations: bool) -> Vec<Value> {
             "scan_status",
             "Scan status",
             "What the server holds. For each scanned directory: whether its scan is finished \
-             and the counts of files, dependencies, licences, external calls and warnings. \
+             and the counts of files, external calls and warnings. \
              Call it first. For a single directory it also lists the files that were not \
              analysed and the warnings, a page at a time.",
             Effect::Reads,
             true,
             json!({}),
-            &[],
-        ),
-        tool(
-            "list_dependencies",
-            "List dependencies",
-            "The third-party packages each project depends on, with version, relation \
-             (direct or transitive) and licence. One entry per project that lists the package.",
-            Effect::Reads,
-            true,
-            json!({
-                "project": text(PROJECT),
-                "ecosystem": one_of("Only packages of this ecosystem.", &ECOSYSTEMS),
-                "license": text(
-                    "Only packages under this licence: an SPDX identifier such as MIT or \
-                     GPL-3.0-only, or \"unknown\" for packages whose licence was not found.",
-                ),
-                "relation": one_of(
-                    "Only dependencies with this relation to the project.",
-                    &["direct", "transitive", "unknown"],
-                ),
-                "name": text("Part of the name of the package, in any case."),
-            }),
-            &[],
-        ),
-        tool(
-            "get_dependency",
-            "Get dependency",
-            "Everything known about one package: its licence and where it was read from, \
-             the projects that list it, the direct dependencies that pull it in, what it \
-             requires and what requires it. One entry per version in use.",
-            Effect::Reads,
-            false,
-            json!({
-                "name": text("The exact name of the package."),
-                "version": text("Only this version."),
-                "ecosystem": one_of("Only this ecosystem.", &ECOSYSTEMS),
-            }),
-            &["name"],
-        ),
-        tool(
-            "list_licenses",
-            "List licences",
-            "The licences in use and how many distinct packages are under each, most used \
-             first. Packages with no known licence are counted by the reason it is unknown.",
-            Effect::Reads,
-            true,
-            json!({
-                "project": text(PROJECT),
-                "ecosystem": one_of("Only packages of this ecosystem.", &ECOSYSTEMS),
-            }),
             &[],
         ),
         tool(
@@ -196,8 +143,8 @@ pub fn definitions(annotations: bool) -> Vec<Value> {
             "list_binaries",
             "List binary files",
             "The compiled and packaged files found among the code: jar, dll, so and the \
-             like, with their size. Their content is not analysed, so what they depend on, \
-             their licence and what they reach outside are not known.",
+             like, with their size. Their content is not analysed, so what they reach \
+             outside is not known.",
             Effect::Reads,
             true,
             json!({
@@ -505,15 +452,14 @@ pub fn definitions(annotations: bool) -> Vec<Value> {
             "Check claims",
             "Checks what is said about the code against the graph, up to 50 claims at a time. \
              Each claim is an object with `type` and its fields: exists (name, kind: symbol, \
-             file, entrypoint, package or table, path), calls (from, to: A calls B directly; \
+             file, entrypoint or table, path), calls (from, to: A calls B directly; \
              from_path, to_path), reaches (from, to, within: B is reached from A in at most \
              that many calls, 5 when not given, 10 at most), runs (entrypoint, function, path, \
-             function_path), depends_on (package, version, ecosystem), license (package, \
-             license, version, ecosystem), calls_external (function, category, destination, \
+             function_path), calls_external (function, category, destination, \
              path), accesses (function, resource, mode: read, write, create, update or delete; \
              path). Each outcome is confirmed, with the evidence (file, line, origin, \
              certainty, level), contradicted (the graph shows the opposite: a name nothing \
-             has, another version or licence), not_found (the relation is not in the graph, \
+             has), not_found (the relation is not in the graph, \
              with the limits of the level that read the file: a call the syntax level does \
              not see may still be there), ambiguous (with the candidates) or unsupported \
              (with the reason).",
@@ -531,8 +477,8 @@ pub fn definitions(annotations: bool) -> Vec<Value> {
                             "type": {
                                 "type": "string",
                                 "enum": [
-                                    "exists", "calls", "reaches", "runs", "depends_on",
-                                    "license", "calls_external", "accesses",
+                                    "exists", "calls", "reaches", "runs", "calls_external",
+                                    "accesses",
                                 ],
                             },
                         },
@@ -593,8 +539,7 @@ pub fn definitions(annotations: bool) -> Vec<Value> {
             "get_file_summary",
             "Get file summary",
             "What one file is and what was found in it: the symbols it declares, what it \
-             imports, its external calls and its warnings; for a manifest, how many \
-             dependencies it lists. Much shorter than the file itself.",
+             imports, its external calls and its warnings. Much shorter than the file itself.",
             Effect::Reads,
             false,
             json!({

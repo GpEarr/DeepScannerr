@@ -12,8 +12,7 @@ repository (the scan with the calls the SCIP index of the compiler resolves),
 and `repos.txt`, one
 `<repo>` per line, with the clone in `<bench-dir>/repos/<repo>` (the parent
 of <mcp-dir>). The answers to the questions about calls are the pairs a
-compiler bound exactly; the answers about dependencies are read from the
-manifests by this script. Every question is put to `claude -p` once per
+compiler bound exactly. Every question is put to `claude -p` once per
 setting, with the same prompt and model; `run` skips the answers already
 there, so it can be stopped and started again.
 
@@ -213,48 +212,11 @@ def call_questions(truth):
     return questions
 
 
-def dependency_questions(repo, root):
-    """Two questions whose answers this script reads from a manifest."""
-    if (root / "go.mod").exists():
-        text = (root / "go.mod").read_text()
-        direct = []
-        for block in re.findall(r"^require \((.*?)^\)", text, re.MULTILINE | re.DOTALL):
-            direct += [line.split()[0:2] for line in block.splitlines()
-                       if line.strip() and "// indirect" not in line]
-        name, version = sorted(direct)[len(direct) // 2]
-        return [
-            {"kind": "number", "question": "How many modules does `go.mod` require directly "
-             "(not marked `// indirect`)?", "truth": len(direct)},
-            {"kind": "text", "question": f"Which version of `{name}` does `go.mod` require?",
-             "truth": version},
-        ]
-    if (root / "Directory.Packages.props").exists():
-        text = (root / "Directory.Packages.props").read_text()
-        pins = re.findall(r'<PackageVersion Include="([^"]+)" Version="([^"]+)"', text)
-        name, version = sorted(pins)[len(pins) // 2]
-        return [
-            {"kind": "number", "question": "How many packages does `Directory.Packages.props` "
-             "pin a version for?", "truth": len(pins)},
-            {"kind": "text", "question": f"Which version of the NuGet package `{name}` does the "
-             "repository use?", "truth": version},
-        ]
-    manifest = root / "packages" / "excalidraw" / "package.json"
-    dependencies = json.loads(manifest.read_text())["dependencies"]
-    name, version = sorted(dependencies.items())[len(dependencies) // 2]
-    return [
-        {"kind": "number", "question": "How many runtime dependencies (the `dependencies` field) "
-         "does `packages/excalidraw/package.json` declare?", "truth": len(dependencies)},
-        {"kind": "text", "question": f"Which version of `{name}` does "
-         "`packages/excalidraw/package.json` require?", "truth": version},
-    ]
-
-
 def make_questions(mcp):
-    bench = mcp.parent
     everything = {}
     for repo in (mcp / "repos.txt").read_text().split():
         truth = json.loads((mcp / "truth" / f"{repo}.json").read_text())
-        questions = call_questions(truth) + dependency_questions(repo, bench / "repos" / repo)
+        questions = call_questions(truth)
         for number, question in enumerate(questions, 1):
             question["id"] = f"{repo}#{number:02d}"
         everything[repo] = questions

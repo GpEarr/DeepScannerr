@@ -11,6 +11,11 @@ DeepScannerr now covers the gaps other tools leave, instead of replacing them (d
 - **`serve --http`**, with `--token-file` and `DEEPSCANNERR_TOKEN`. The MCP server speaks only over standard input and output, and the executable contains no network code.
 - **`doctor`**. It checked the licence caches and the toolchains of `--precise`, which are on their way out too.
 - **The precise call graph** (`--precise` in `scan`, `report`, `flow`, `impact`, `docplan` and `serve`), with its helpers for Go, Java, C# and .NET Framework, TypeScript, Python, Rust, T-SQL and PowerShell, `precise` and `summary.calls_from_compiler` in the JSON report, and `resolved_by` on the calls. The calls are linked from the syntax only, and DeepScannerr starts no program: not the toolchains of the machine, not anything of the project. The compilers and their SCIP indexers do the precise graph better.
+- **Dependencies, licences and component SBOMs**: the dependency lists read from manifests and lockfiles, the licences read from the package caches, `check` and its licence policies, `--format cyclonedx` and `--format spdx` (and `sbom.cdx.json` and `sbom.spdx.json` in `--output-dir`), the MCP tools `list_dependencies`, `get_dependency` and `list_licenses`, the claim types `depends_on` and `license` of `check_claims`, packages and licences in `diff`, `projects` and the package and licence counts in the JSON report, and the project, package and licence nodes of the SQLite graph. Syft, Trivy and OSV-Scanner do this better, offline too. Manifests and lockfiles are still found and counted.
+
+### Changed
+
+- **The JSON report follows version 2 of its schema** (`urn:deepscannerr:report:2`): `projects` and `summary.projects`, `summary.packages` and `summary.licenses` are gone. `diff` reads only reports of version 2: scan the older state again to compare it.
 
 ## [0.1.0] — 2026-12-08
 

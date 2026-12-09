@@ -11,14 +11,7 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use serde_json::{Value, json};
 
-const PACKAGE_LOCK: &str = r#"{
-  "lockfileVersion": 3,
-  "packages": {
-    "": {"dependencies": {"debug": "^4.0.0"}},
-    "node_modules/debug": {"version": "4.3.4", "license": "MIT", "dependencies": {"ms": "2.1.2"}},
-    "node_modules/ms": {"version": "2.1.2", "license": "MIT"}
-  }
-}"#;
+const PACKAGE_LOCK: &str = r#"{"lockfileVersion": 3, "packages": {}}"#;
 
 fn write_project(root: &Path) {
     fs::write(
@@ -41,15 +34,6 @@ fn write_project(root: &Path) {
 
 fn command(home: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_deepscannerr"));
-    for variable in [
-        "CARGO_HOME",
-        "GOPATH",
-        "GOMODCACHE",
-        "NUGET_PACKAGES",
-        "GRADLE_USER_HOME",
-    ] {
-        command.env_remove(variable);
-    }
     command
         .env("HOME", home)
         .env("DEEPSCANNERR_CACHE_DIR", home.join("deepscannerr-cache"));
@@ -242,9 +226,6 @@ fn every_tool_is_described_for_an_agent() {
         names,
         [
             "scan_status",
-            "list_dependencies",
-            "get_dependency",
-            "list_licenses",
             "list_external_calls",
             "list_binaries",
             "search_symbols",
@@ -288,39 +269,6 @@ fn the_reading_tools_answer_from_the_scan() {
     let mut session = Session::start(&[path(&project)]);
 
     // Any tool but scan_status waits for the first scan to finish.
-    let dependencies = session
-        .call("list_dependencies", json!({"relation": "direct"}))
-        .unwrap();
-    assert_eq!(dependencies["total"], 1);
-    assert_eq!(dependencies["items"][0]["name"], "debug");
-    assert_eq!(dependencies["items"][0]["license"], "MIT");
-
-    let status = session.call("scan_status", json!({})).unwrap();
-    let root = &status["roots"][0];
-    assert_eq!(root["state"], "ready");
-    assert_eq!(
-        root["root"],
-        fs::canonicalize(project.path()).unwrap().to_str().unwrap()
-    );
-    assert_eq!(root["summary"]["packages"], 2);
-    assert_eq!(root["summary"]["external_calls"], 2);
-    assert_eq!(root["warnings"]["total"], 0);
-    assert_eq!(status["tool_version"], env!("CARGO_PKG_VERSION"));
-
-    let package = session
-        .call("get_dependency", json!({"name": "ms"}))
-        .unwrap();
-    assert_eq!(
-        package["items"][0]["projects"][0]["introduced_by"],
-        json!(["debug"])
-    );
-
-    let licenses = session.call("list_licenses", json!({})).unwrap();
-    assert_eq!(
-        licenses["items"],
-        json!([{"license": "MIT", "source": "declared", "packages": 2}])
-    );
-
     let calls = session
         .call("list_external_calls", json!({"category": "http"}))
         .unwrap();
@@ -330,6 +278,18 @@ fn the_reading_tools_answer_from_the_scan() {
     );
     assert_eq!(calls["items"][0]["file"], "app.py");
     assert_eq!(calls["items"][0]["line"], 4);
+
+    let status = session.call("scan_status", json!({})).unwrap();
+    let root = &status["roots"][0];
+    assert_eq!(root["state"], "ready");
+    assert_eq!(
+        root["root"],
+        fs::canonicalize(project.path()).unwrap().to_str().unwrap()
+    );
+    assert_eq!(root["summary"]["manifests"], 2);
+    assert_eq!(root["summary"]["external_calls"], 2);
+    assert_eq!(root["warnings"]["total"], 0);
+    assert_eq!(status["tool_version"], env!("CARGO_PKG_VERSION"));
 
     let symbols = session
         .call("search_symbols", json!({"query": "lo"}))
@@ -446,13 +406,19 @@ fn a_question_asked_wrongly_is_answered_with_how_to_ask() {
     assert!(misspelt.unwrap_err().contains("unknown field `categry`"));
     let invalid = session.call("list_external_calls", json!({"category": "telepathy"}));
     assert!(invalid.unwrap_err().contains("unknown variant `telepathy`"));
-    let missing = session.call("get_dependency", json!({}));
-    assert!(missing.unwrap_err().contains("missing field `name`"));
+    let missing = session.call("get_file_summary", json!({}));
+    assert!(missing.unwrap_err().contains("missing field `path`"));
+    // The tools of dependencies and licences were removed in 0.2.0 (V10.3).
+    let gone = session.request(
+        "tools/call",
+        json!({"name": "list_dependencies", "arguments": {}}),
+    );
+    assert_eq!(gone["error"]["message"], "Unknown tool: list_dependencies");
     let unknown = session.call("get_file_summary", json!({"path": "nope.py"}));
     assert!(unknown.unwrap_err().contains("holds no file"));
     let extra = session.call("reindex", json!({"force": true}));
     assert!(extra.unwrap_err().contains("unknown field `force`"));
-    let elsewhere = session.call("list_licenses", json!({"root": "/etc"}));
+    let elsewhere = session.call("list_binaries", json!({"root": "/etc"}));
     assert!(
         elsewhere
             .unwrap_err()
@@ -460,7 +426,7 @@ fn a_question_asked_wrongly_is_answered_with_how_to_ask() {
     );
     let answer = session.request(
         "tools/call",
-        json!({"name": "list_licenses", "arguments": [1]}),
+        json!({"name": "list_binaries", "arguments": [1]}),
     );
     assert_eq!(answer["result"]["isError"], true);
 }
@@ -472,17 +438,17 @@ fn a_list_is_read_a_page_at_a_time() {
     let mut session = Session::start(&[path(&project)]);
 
     let first = session
-        .call("list_dependencies", json!({"limit": 1}))
+        .call("list_external_calls", json!({"limit": 1}))
         .unwrap();
     assert_eq!(first["total"], 2);
     assert_eq!(first["items"].as_array().unwrap().len(), 1);
     let second = session
         .call(
-            "list_dependencies",
+            "list_external_calls",
             json!({"limit": 1, "cursor": first["next_cursor"]}),
         )
         .unwrap();
-    assert_eq!(second["items"][0]["name"], "ms");
+    assert_ne!(second["items"][0], first["items"][0]);
     assert!(second.get("next_cursor").is_none());
 }
 
@@ -579,28 +545,14 @@ fn generate_report_writes_next_to_the_code_and_leaves_the_scan_as_it_was() {
     let directory = fs::canonicalize(project.path())
         .unwrap()
         .join("deepscannerr-report");
-    let expected = [
-        "report.md",
-        "report.html",
-        "report.json",
-        "sbom.cdx.json",
-        "sbom.spdx.json",
-        "run.json",
-    ]
-    .map(|name| json!(directory.join(name)));
+    let expected = ["report.md", "report.html", "report.json", "run.json"]
+        .map(|name| json!(directory.join(name)));
     assert_eq!(answer["files"], json!(expected));
-    assert_eq!(answer["summary"]["packages"], 2);
+    assert_eq!(answer["summary"]["external_calls"], 2);
     let mut after = before.clone();
     after.extend(
-        [
-            "report.html",
-            "report.json",
-            "report.md",
-            "run.json",
-            "sbom.cdx.json",
-            "sbom.spdx.json",
-        ]
-        .map(|name| format!("deepscannerr-report/{name}")),
+        ["report.html", "report.json", "report.md", "run.json"]
+            .map(|name| format!("deepscannerr-report/{name}")),
     );
     after.sort();
     assert_eq!(files_under(project.path()), after);
@@ -631,14 +583,7 @@ fn generate_report_writes_only_where_the_server_was_told() {
     assert_eq!(files_under(project.path()), before);
     assert_eq!(
         files_under(reports.path()),
-        [
-            "report.html",
-            "report.json",
-            "report.md",
-            "run.json",
-            "sbom.cdx.json",
-            "sbom.spdx.json",
-        ]
+        ["report.html", "report.json", "report.md", "run.json",]
     );
 }
 
@@ -676,7 +621,7 @@ fn several_directories_are_served_apart() {
     let status = session.call("scan_status", json!({})).unwrap();
     let roots = status["roots"].as_array().unwrap();
     assert_eq!(roots.len(), 2);
-    assert_eq!(roots[0]["summary"]["packages"], 2);
+    assert_eq!(roots[0]["summary"]["manifests"], 2);
     assert_eq!(roots[1]["summary"]["symbols"], 1);
     assert!(roots[0].get("warnings").is_none());
     let one = session
@@ -691,7 +636,7 @@ fn several_directories_are_served_apart() {
         .call("generate_report", json!({"root": names[1]}))
         .unwrap();
     let written = files_under(reports.path());
-    assert_eq!(written.len(), 12, "{written:?}");
+    assert_eq!(written.len(), 8, "{written:?}");
     let directory = |path: &Path| path.file_name().unwrap().to_str().unwrap().to_string();
     assert!(written.contains(&format!("{}/report.md", directory(first.path()))));
     assert!(written.contains(&format!("{}/report.md", directory(second.path()))));
@@ -849,10 +794,6 @@ fn k2_claims_are_confirmed_only_on_what_the_graph_shows() {
         {"type": "reaches", "from": "main", "to": "load", "to_path": "app.py", "within": 1},
         {"type": "exists", "name": "helper"},
         {"type": "exists", "name": "invented_fn"},
-        {"type": "depends_on", "package": "debug", "version": "4.3.4"},
-        {"type": "depends_on", "package": "debug", "version": "5.0.0"},
-        {"type": "license", "package": "ms", "license": "MIT"},
-        {"type": "license", "package": "ms", "license": "GPL-3.0-only"},
         {"type": "calls_external", "function": "load", "path": "app.py", "category": "http",
          "destination": "api.example.com"},
         {"type": "calls_external", "function": "helper", "category": "http"},
@@ -880,10 +821,6 @@ fn k2_claims_are_confirmed_only_on_what_the_graph_shows() {
             "not_found",
             "confirmed",
             "not_found",
-            "confirmed",
-            "contradicted",
-            "confirmed",
-            "contradicted",
             "confirmed",
             "contradicted",
             "confirmed",
@@ -919,29 +856,27 @@ fn k2_claims_are_confirmed_only_on_what_the_graph_shows() {
         "{}",
         items[3]
     );
-    assert!(items[7]["note"].as_str().unwrap().contains("4.3.4"));
-    assert!(items[9]["note"].as_str().unwrap().contains("MIT"));
     assert_eq!(
-        items[10]["evidence"][0]["destination"],
+        items[6]["evidence"][0]["destination"],
         "https://api.example.com/users"
     );
-    assert_eq!(items[12]["candidates"].as_array().unwrap().len(), 2);
+    assert_eq!(items[8]["candidates"].as_array().unwrap().len(), 2);
     // `load` reads and writes no table or file: what is counted is said.
     assert!(
-        items[13]["note"]
+        items[9]["note"]
             .as_str()
             .unwrap()
             .contains("only the accesses written in the lines of the function are counted"),
         "{}",
-        items[13]
+        items[9]
     );
     assert_eq!(
-        items[18]["note"],
+        items[14]["note"],
         "`mode` is read, write, create, update or delete"
     );
-    assert_eq!(answer["outcomes"]["confirmed"], 8);
+    assert_eq!(answer["outcomes"]["confirmed"], 6);
     // The entrypoint, then the way from the function it runs.
-    let runs = items[16]["evidence"].as_array().unwrap();
+    let runs = items[12]["evidence"].as_array().unwrap();
     assert_eq!(runs[0]["file"], "main.py");
     assert_eq!(runs.len(), 3, "{runs:?}");
 
@@ -1039,15 +974,15 @@ fn k2_names_nothing_matches_come_first() {
         [
             "invented_thing unmatched",
             "Config.loadAll unmatched",
+            "debug unmatched",
             "helper symbol",
             "main.py file",
-            "debug package",
             "api.example.com destination",
             "README.md file",
         ],
         "{answer:#}"
     );
-    assert_eq!(answer["unmatched"], 2);
+    assert_eq!(answer["unmatched"], 3);
 
     let error = session
         .call("check_mentions", json!({"text": "a".repeat(16 * 1024 + 1)}))

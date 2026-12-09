@@ -9,7 +9,6 @@ use deepscannerr_core::cache::Cache;
 use deepscannerr_core::claims::{ClaimsKey, check_claims};
 use deepscannerr_core::data::{DataAccess, Operation, ResourceKind};
 use deepscannerr_core::external::{Catalog, Origin};
-use deepscannerr_core::licenses::Caches;
 use deepscannerr_core::query::{DataUsageKey, data_usage};
 use deepscannerr_core::{Scan, report, scan, scan_cached, store};
 use serde_json::{Value, json};
@@ -302,8 +301,7 @@ fn a_scan_through_the_cache_gives_the_same_accesses_as_a_scan_without() {
     let mut counts = Vec::new();
     for _ in 0..2 {
         let mut cache = Cache::open(&elsewhere.path().join("cache.db"), b"t", &catalog).unwrap();
-        let (cached, reuse) =
-            scan_cached(project.path(), &Caches::none(), &catalog, Some(&mut cache)).unwrap();
+        let (cached, reuse) = scan_cached(project.path(), &catalog, Some(&mut cache)).unwrap();
         assert_eq!(cached.data_access, whole.data_access);
         assert_eq!(cached, whole);
         counts.push((reuse.analysed, reuse.unchanged));
@@ -415,8 +413,7 @@ fn no_secret_and_no_sql_text_of_k5_reaches_the_graph_or_the_cache() {
     let elsewhere = tempfile::tempdir().unwrap();
     let catalog = Catalog::builtin();
     let mut cache = Cache::open(&elsewhere.path().join("cache.db"), b"t", &catalog).unwrap();
-    let (scan, _) =
-        scan_cached(project.path(), &Caches::none(), &catalog, Some(&mut cache)).unwrap();
+    let (scan, _) = scan_cached(project.path(), &catalog, Some(&mut cache)).unwrap();
     drop(cache);
     // The cache, as bytes and row by row.
     let bytes = fs::read(elsewhere.path().join("cache.db")).unwrap();

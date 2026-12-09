@@ -6,35 +6,22 @@
 //! file of its own, so that two scans of the same content give the same
 //! report, byte for byte.
 
-use std::collections::{BTreeMap, BTreeSet};
-
 use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::Scan;
 use crate::annotations::Annotation;
-use crate::dependencies::Relation;
-use crate::discovery::{Ecosystem, FileKind};
+use crate::discovery::FileKind;
 use crate::external::{Category, DestinationState, Evidence, ExternalCall};
-use crate::licenses::{License, LicenseSource};
 
 mod render;
 
 /// Changes whenever a field of the JSON report is removed, renamed or
 /// changes meaning. Adding a field does not change it.
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
 
 /// The JSON Schema of the JSON report.
 pub const SCHEMA: &str = include_str!("report.schema.json");
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct LicenseCounts {
-    /// Stated by the package's own metadata.
-    pub declared: usize,
-    /// Recognised from the text of a licence file.
-    pub detected: usize,
-    pub unknown: usize,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CategoryCounts {
@@ -59,11 +46,6 @@ pub struct Summary {
     pub files_not_analysed: usize,
     /// Compiled and packaged files found among the code.
     pub binaries: usize,
-    /// Manifests and lockfiles whose dependencies were read.
-    pub projects: usize,
-    /// Distinct packages among the dependencies of all projects.
-    pub packages: usize,
-    pub licenses: LicenseCounts,
     pub symbols: usize,
     pub imports: usize,
     /// Calls from one function of the project to another.
@@ -76,51 +58,6 @@ pub struct Summary {
     /// Only the categories with at least one entry.
     pub external_calls_by_category: Vec<CategoryCounts>,
     pub warnings: usize,
-}
-
-/// A package, once for all the projects that list it.
-pub(crate) struct Package<'a> {
-    pub ecosystem: Ecosystem,
-    pub name: &'a str,
-    pub version: Option<&'a str>,
-    pub requirement: Option<&'a str>,
-    /// The closest relation the package has to any project.
-    pub relation: Relation,
-    pub license: &'a License,
-    pub listed_in: BTreeSet<&'a str>,
-}
-
-/// The distinct packages of a scan, sorted by ecosystem, name and version.
-/// Without a version, the same name in two projects may be two packages:
-/// such entries are kept apart.
-pub(crate) fn packages(scan: &Scan) -> Vec<Package<'_>> {
-    let mut packages: BTreeMap<(Ecosystem, &str, Option<&str>, &str), Package> = BTreeMap::new();
-    for project in &scan.projects {
-        for dependency in &project.dependencies {
-            let project_if_unresolved = match dependency.version {
-                Some(_) => "",
-                None => project.source.as_str(),
-            };
-            let key = (
-                project.ecosystem,
-                dependency.name.as_str(),
-                dependency.version.as_deref(),
-                project_if_unresolved,
-            );
-            let package = packages.entry(key).or_insert_with(|| Package {
-                ecosystem: project.ecosystem,
-                name: &dependency.name,
-                version: dependency.version.as_deref(),
-                requirement: dependency.requirement.as_deref(),
-                relation: dependency.relation,
-                license: &dependency.license,
-                listed_in: BTreeSet::new(),
-            });
-            package.relation = package.relation.min(dependency.relation);
-            package.listed_in.insert(&project.source);
-        }
-    }
-    packages.into_values().collect()
 }
 
 fn category_counts(calls: &[ExternalCall]) -> Vec<CategoryCounts> {
@@ -161,26 +98,12 @@ fn category_counts(calls: &[ExternalCall]) -> Vec<CategoryCounts> {
 pub fn summary(scan: &Scan) -> Summary {
     let files =
         |wanted: fn(&FileKind) -> bool| scan.files.iter().filter(|file| wanted(&file.kind)).count();
-    let packages = packages(scan);
-    let licensed = |source: LicenseSource| {
-        packages
-            .iter()
-            .filter(|package| package.license.source == source)
-            .count()
-    };
     Summary {
         source_files: files(|kind| matches!(kind, FileKind::Source { .. })),
         configuration_files: files(|kind| matches!(kind, FileKind::Configuration)),
         manifests: files(|kind| matches!(kind, FileKind::Manifest { .. })),
         files_not_analysed: scan.skipped_files.len(),
         binaries: scan.binaries.len(),
-        projects: scan.projects.len(),
-        packages: packages.len(),
-        licenses: LicenseCounts {
-            declared: licensed(LicenseSource::Declared),
-            detected: licensed(LicenseSource::Detected),
-            unknown: licensed(LicenseSource::Unknown),
-        },
         symbols: scan.symbols.len(),
         imports: scan.imports.len(),
         calls: scan.calls.len(),

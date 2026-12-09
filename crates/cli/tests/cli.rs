@@ -5,7 +5,8 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
-/// Runs the executable with no package cache of the current user in reach.
+/// Runs the executable with a home of its own, so that no cache of the
+/// current user is in reach.
 fn run(args: &[&str]) -> Output {
     let home = tempfile::tempdir().unwrap();
     run_with_home(args, home.path())
@@ -13,15 +14,6 @@ fn run(args: &[&str]) -> Output {
 
 fn run_with_home(args: &[&str], home: &Path) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_deepscannerr"));
-    for variable in [
-        "CARGO_HOME",
-        "GOPATH",
-        "GOMODCACHE",
-        "NUGET_PACKAGES",
-        "GRADLE_USER_HOME",
-    ] {
-        command.env_remove(variable);
-    }
     // Windows tools, and the executable after them, find the home of the
     // user in USERPROFILE, not in HOME.
     command
@@ -43,14 +35,7 @@ fn stderr(output: &Output) -> String {
 
 const PACKAGE_JSON: &str = r#"{"dependencies": {"debug": "^4.0.0"}}"#;
 
-const PACKAGE_LOCK: &str = r#"{
-  "lockfileVersion": 3,
-  "packages": {
-    "": {"dependencies": {"debug": "^4.0.0"}},
-    "node_modules/debug": {"version": "4.3.4", "dependencies": {"ms": "2.1.2"}},
-    "node_modules/ms": {"version": "2.1.2"}
-  }
-}"#;
+const PACKAGE_LOCK: &str = r#"{"lockfileVersion": 3, "packages": {}}"#;
 
 fn write_npm_project(root: &Path) {
     fs::write(root.join("package.json"), PACKAGE_JSON).unwrap();
@@ -58,7 +43,7 @@ fn write_npm_project(root: &Path) {
 }
 
 #[test]
-fn scan_json_lists_files_and_dependencies() {
+fn scan_json_lists_files_and_what_was_found() {
     let dir = tempfile::tempdir().unwrap();
     write_npm_project(dir.path());
     fs::write(dir.path().join("index.js"), "").unwrap();
@@ -70,7 +55,7 @@ fn scan_json_lists_files_and_dependencies() {
     assert_eq!(
         json,
         serde_json::json!({
-            "schema_version": 1,
+            "schema_version": 2,
             "tool_version": env!("CARGO_PKG_VERSION"),
             "summary": {
                 "source_files": 1,
@@ -78,9 +63,6 @@ fn scan_json_lists_files_and_dependencies() {
                 "manifests": 2,
                 "files_not_analysed": 0,
                 "binaries": 0,
-                "projects": 1,
-                "packages": 2,
-                "licenses": {"declared": 0, "detected": 0, "unknown": 2},
                 "symbols": 0,
                 "imports": 0,
                 "calls": 0,
@@ -97,40 +79,6 @@ fn scan_json_lists_files_and_dependencies() {
             ],
             "skipped_files": [],
             "binaries": [],
-            "projects": [{
-                "ecosystem": "npm",
-                "source": "package-lock.json",
-                "dependencies": [
-                    {
-                        "name": "debug",
-                        "version": "4.3.4",
-                        "requirement": null,
-                        "relation": "direct",
-                        "introduced_by": [],
-                        "depends_on": [{"name": "ms", "version": "2.1.2"}],
-                        "license": {
-                            "expression": null,
-                            "source": "unknown",
-                            "reason": "package_not_available",
-                            "detail": "",
-                        },
-                    },
-                    {
-                        "name": "ms",
-                        "version": "2.1.2",
-                        "requirement": null,
-                        "relation": "transitive",
-                        "introduced_by": ["debug"],
-                        "depends_on": [],
-                        "license": {
-                            "expression": null,
-                            "source": "unknown",
-                            "reason": "package_not_available",
-                            "detail": "",
-                        },
-                    },
-                ],
-            }],
             "symbols": [],
             "imports": [],
             "calls": [],
@@ -161,7 +109,7 @@ fn scan_output_is_byte_identical_across_runs() {
 }
 
 #[test]
-fn scan_summary_counts_files_and_dependencies() {
+fn scan_summary_counts_files_and_manifests() {
     let dir = tempfile::tempdir().unwrap();
     write_npm_project(dir.path());
     fs::write(dir.path().join("a.py"), "").unwrap();
@@ -180,12 +128,6 @@ fn scan_summary_counts_files_and_dependencies() {
          Manifests: 3\n\
          \x20 npm           2 (1 lockfile)\n\
          \x20 PyPI          1 (0 lockfile)\n\
-         Dependencies: 3 (files read: 2)\n\
-         \x20 npm           2 (1 direct, 1 transitive, 0 unclassified, 0 unresolved)\n\
-         \x20 PyPI          1 (0 direct, 0 transitive, 1 unclassified, 1 unresolved)\n\
-         Licences: 3 packages (0 declared, 0 detected, 3 unknown)\n\
-         \x20     2  unknown: package not available locally\n\
-         \x20     1  unknown: version not resolved\n\
          Configuration files: 0\n\
          Binary files, not analysed: 0\n\
          Symbols: 0 (imports: 0)\n\
@@ -236,34 +178,28 @@ fn scan_fails_when_the_graph_cannot_be_written() {
 }
 
 #[test]
-fn scan_cyclonedx_prints_a_bill_of_materials() {
+fn scan_no_longer_prints_a_bill_of_materials() {
     let dir = tempfile::tempdir().unwrap();
     write_npm_project(dir.path());
 
-    let output = run(&[
-        "scan",
-        dir.path().to_str().unwrap(),
-        "--format",
-        "cyclonedx",
-    ]);
+    for format in ["cyclonedx", "spdx"] {
+        let output = run(&["scan", dir.path().to_str().unwrap(), "--format", format]);
 
-    assert_eq!(output.status.code(), Some(0));
-    let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(json["bomFormat"], "CycloneDX");
-    assert_eq!(json["specVersion"], "1.6");
-    assert_eq!(json["components"].as_array().unwrap().len(), 3);
+        assert_eq!(output.status.code(), Some(2), "{format}");
+        assert!(stderr(&output).contains("invalid value"), "{format}");
+    }
 }
 
 #[test]
 fn scan_with_warnings_exits_with_its_own_code() {
     let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join("package.json"), "{ not json").unwrap();
+    fs::write(dir.path().join("bad.py"), "def (:\n").unwrap();
 
     let output = run(&["scan", dir.path().to_str().unwrap()]);
 
     assert_eq!(output.status.code(), Some(3));
     assert!(stdout(&output).contains("\nWarnings: 1\n"));
-    assert!(stderr(&output).starts_with("warning: package.json: "));
+    assert!(stderr(&output).starts_with("warning: bad.py: "));
 }
 
 #[test]
@@ -278,84 +214,11 @@ fn scan_of_a_missing_directory_fails() {
 }
 
 #[test]
-fn check_needs_a_directory_and_a_policy() {
-    let output = run(&["check"]);
-
-    assert_eq!(output.status.code(), Some(2));
-    assert!(stderr(&output).contains("--policy"));
-}
-
-#[test]
-fn check_prints_a_policy_to_start_from() {
-    let output = run(&["check", "--example"]);
-
-    assert_eq!(output.status.code(), Some(0));
-    assert!(stdout(&output).contains("allow = ["));
-    assert!(stdout(&output).contains("[[exception]]"));
-}
-
-const CARGO_LOCK: &str = r#"version = 4
-
-[[package]]
-name = "app"
-version = "0.1.0"
-dependencies = ["left", "right"]
-
-[[package]]
-name = "left"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-
-[[package]]
-name = "right"
-version = "2.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-"#;
-
-fn write_cargo_project(root: &Path) {
-    fs::write(
-        root.join("Cargo.toml"),
-        "[package]\nname = \"app\"\nversion = \"0.1.0\"\n\n[dependencies]\nleft = \"1\"\nright = \"2\"\n",
-    )
-    .unwrap();
-    fs::write(root.join("Cargo.lock"), CARGO_LOCK).unwrap();
-}
-
-/// Stores a crate in the Cargo registry below `home`, as `cargo fetch` does.
-fn store_crate(home: &Path, name: &str, version: &str, license: &str) {
-    let package = home
-        .join(".cargo/registry/src/index.crates.io-0000000000000000")
-        .join(format!("{name}-{version}"));
-    fs::create_dir_all(&package).unwrap();
-    fs::write(
-        package.join("Cargo.toml"),
-        format!("[package]\nname = \"{name}\"\nversion = \"{version}\"\nlicense = \"{license}\"\n"),
-    )
-    .unwrap();
-}
-
-#[test]
-fn scan_reads_licences_from_the_caches_of_the_user() {
+fn check_is_no_longer_a_command() {
     let dir = tempfile::tempdir().unwrap();
-    let home = tempfile::tempdir().unwrap();
-    write_cargo_project(dir.path());
-    store_crate(home.path(), "left", "1.0.0", "MIT/Apache-2.0");
-
-    let output = run_with_home(
-        &["scan", dir.path().to_str().unwrap(), "--no-graph"],
-        home.path(),
-    );
-
-    assert_eq!(output.status.code(), Some(0));
-    assert!(
-        stdout(&output).contains(
-            "Licences: 2 packages (1 declared, 0 detected, 1 unknown)\n\
-             \x20     1  MIT OR Apache-2.0\n\
-             \x20     1  unknown: package not available locally\n"
-        ),
-        "{}",
-        stdout(&output)
-    );
+    let output = run(&["check", dir.path().to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("unrecognized subcommand"));
 }
 
 #[test]
@@ -459,8 +322,6 @@ fn scan_summary_counts_symbols_and_external_calls_by_category() {
         "Source files: 1\n\
          \x20 Python        1\n\
          Manifests: 0\n\
-         Dependencies: 0 (files read: 0)\n\
-         Licences: 0 packages (0 declared, 0 detected, 0 unknown)\n\
          Configuration files: 1\n\
          Binary files, not analysed: 0\n\
          Symbols: 2 (imports: 2)\n\
@@ -600,7 +461,7 @@ fn report_prints_markdown_by_default() {
     assert_eq!(output.status.code(), Some(0));
     let text = stdout(&output);
     assert!(text.starts_with("# Audit report\n"));
-    assert!(text.contains("| Dependencies (distinct packages) | 2 |"));
+    assert!(text.contains("| Manifests and lockfiles | 2 |"), "{text}");
     assert!(text.contains("`https://api.example.com/users`"));
 }
 
@@ -616,22 +477,16 @@ fn report_prints_each_format() {
 
     let json = run(&["report", path, "--format", "json"]);
     let value: serde_json::Value = serde_json::from_str(&stdout(&json)).unwrap();
-    assert_eq!(value["schema_version"], 1);
+    assert_eq!(value["schema_version"], 2);
     assert_eq!(value["summary"]["external_calls"], 1);
     let scan = run(&["scan", path, "--format", "json"]);
     assert_eq!(scan.stdout, json.stdout);
 
-    let sbom = run(&["report", path, "--format", "cyclonedx"]);
-    let value: serde_json::Value = serde_json::from_str(&stdout(&sbom)).unwrap();
-    assert_eq!(value["bomFormat"], "CycloneDX");
-
-    let spdx = run(&["report", path, "--format", "spdx"]);
-    let value: serde_json::Value = serde_json::from_str(&stdout(&spdx)).unwrap();
-    assert_eq!(value["spdxVersion"], "SPDX-2.3");
-    let scanned = run(&["scan", path, "--format", "spdx", "--no-graph"]);
-    assert_eq!(scanned.stdout, spdx.stdout);
+    for gone in ["cyclonedx", "spdx"] {
+        let output = run(&["report", path, "--format", gone]);
+        assert_eq!(output.status.code(), Some(2), "{gone}");
+    }
 }
-
 #[test]
 fn report_writes_to_a_file() {
     let dir = tempfile::tempdir().unwrap();
@@ -671,13 +526,7 @@ fn report_directory_holds_every_format_and_the_time_of_the_run_apart() {
     run(&["report", path, "--output-dir", nested.to_str().unwrap()]);
 
     assert_eq!(output.status.code(), Some(0));
-    let names = [
-        "report.md",
-        "report.html",
-        "report.json",
-        "sbom.cdx.json",
-        "sbom.spdx.json",
-    ];
+    let names = ["report.md", "report.html", "report.json"];
     for name in names {
         let one = fs::read(first.path().join(name)).unwrap();
         assert!(!one.is_empty(), "{name}");
@@ -692,12 +541,21 @@ fn report_directory_holds_every_format_and_the_time_of_the_run_apart() {
         "{generated}"
     );
     assert_eq!(run["tool_version"], env!("CARGO_PKG_VERSION"));
-    assert_eq!(run["report_schema_version"], 1);
+    assert_eq!(run["report_schema_version"], 2);
     assert_eq!(
         run["scanned"],
         fs::canonicalize(dir.path()).unwrap().to_str().unwrap()
     );
-    assert_eq!(stdout(&output).lines().count(), 6);
+    assert_eq!(stdout(&output).lines().count(), 4);
+    let mut written = fs::read_dir(first.path())
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect::<Vec<_>>();
+    written.sort();
+    assert_eq!(
+        written,
+        ["report.html", "report.json", "report.md", "run.json"]
+    );
 }
 
 #[test]
@@ -706,7 +564,7 @@ fn report_schema_is_printed_without_a_path() {
 
     assert_eq!(output.status.code(), Some(0));
     let schema: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(schema["$id"], "urn:deepscannerr:report:1");
+    assert_eq!(schema["$id"], "urn:deepscannerr:report:2");
 }
 
 #[test]
@@ -719,13 +577,13 @@ fn report_needs_a_path() {
 #[test]
 fn report_with_warnings_exits_with_3() {
     let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join("package.json"), "{").unwrap();
+    fs::write(dir.path().join("bad.py"), "def (:\n").unwrap();
 
     let output = run(&["report", dir.path().to_str().unwrap()]);
 
     assert_eq!(output.status.code(), Some(3));
     assert!(stdout(&output).contains("## Warnings"));
-    assert!(stderr(&output).starts_with("warning: package.json: "));
+    assert!(stderr(&output).starts_with("warning: bad.py: "));
 }
 
 #[test]
@@ -821,100 +679,7 @@ fn a_cache_that_would_lie_in_the_scanned_directory_is_not_used() {
     assert!(!home.path().join("deepscannerr-cache").exists());
 }
 
-#[test]
-fn check_fails_with_its_own_code_when_a_licence_is_not_allowed() {
-    let dir = tempfile::tempdir().unwrap();
-    let home = tempfile::tempdir().unwrap();
-    write_cargo_project(dir.path());
-    store_crate(home.path(), "left", "1.0.0", "MIT OR GPL-3.0-only");
-    store_crate(home.path(), "right", "2.0.0", "GPL-3.0-only");
-    let policy = home.path().join("policy.toml");
-    let check = |text: &str, format: &str| {
-        fs::write(&policy, text).unwrap();
-        run_with_home(
-            &[
-                "check",
-                dir.path().to_str().unwrap(),
-                "--policy",
-                policy.to_str().unwrap(),
-                "--format",
-                format,
-            ],
-            home.path(),
-        )
-    };
-
-    let output = check("allow = [\"MIT\"]\ndeny = [\"GPL-3.0-only\"]\n", "text");
-    assert_eq!(output.status.code(), Some(4), "{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        "Packages checked: 2\n\
-         Violations: 1\n\
-         \x20 cargo right 2.0.0: denied: GPL-3.0-only (listed in Cargo.lock)\n\
-         Warnings: 0\n\
-         The policy is violated.\n"
-    );
-
-    let output = check(
-        "allow = [\"MIT\"]\n\n[[exception]]\npackage = \"right\"\nreason = \"Approved\"\n\n\
-         [[exception]]\npackage = \"gone\"\nreason = \"Old\"\n",
-        "json",
-    );
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let result: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(result["packages"], 2);
-    assert_eq!(result["violations"], serde_json::json!([]));
-    assert_eq!(result["exceptions"][0]["package"], "right");
-    assert_eq!(result["exceptions"][0]["packages"], 1);
-    assert_eq!(result["exceptions"][1]["packages"], 0);
-}
-
-#[test]
-fn check_treats_an_unknown_licence_as_the_policy_says() {
-    let dir = tempfile::tempdir().unwrap();
-    write_cargo_project(dir.path());
-    let policy = dir.path().join("policy.toml");
-    let check = |text: &str| {
-        fs::write(&policy, text).unwrap();
-        run(&[
-            "check",
-            dir.path().to_str().unwrap(),
-            "--policy",
-            policy.to_str().unwrap(),
-        ])
-    };
-
-    let denied = check("allow = [\"MIT\"]\n");
-    assert_eq!(denied.status.code(), Some(4));
-    assert!(stdout(&denied).contains(
-        "cargo left 1.0.0: licence unknown: package not available locally (listed in Cargo.lock)"
-    ));
-
-    let warned = check("allow = [\"MIT\"]\nunknown = \"warn\"\n");
-    assert_eq!(warned.status.code(), Some(0));
-    assert!(stdout(&warned).contains("Violations: 0\nWarnings: 2\n"));
-}
-
-#[test]
-fn check_refuses_a_policy_it_cannot_use_and_says_why() {
-    let dir = tempfile::tempdir().unwrap();
-    write_cargo_project(dir.path());
-    let policy = dir.path().join("policy.toml");
-    fs::write(&policy, "allow = [\"Not A Licence\"]\n").unwrap();
-    let root = dir.path().to_str().unwrap();
-
-    let invalid = run(&["check", root, "--policy", policy.to_str().unwrap()]);
-    assert_eq!(invalid.status.code(), Some(1));
-    assert!(stderr(&invalid).contains("is not valid"));
-    assert!(stderr(&invalid).contains("not an SPDX licence identifier"));
-
-    let missing = run(&["check", root, "--policy", "/nonexistent/policy.toml"]);
-    assert_eq!(missing.status.code(), Some(1));
-    assert!(stderr(&missing).contains("cannot read the policy"));
-}
-
-/// Two states of a project: a package and a call are added, a binary file
-/// is replaced.
+/// Two states of a project: a call is added, a binary file is replaced.
 fn write_two_states(old: &Path, new: &Path) {
     write_npm_project(old);
     fs::write(
@@ -924,14 +689,6 @@ fn write_two_states(old: &Path, new: &Path) {
     .unwrap();
     fs::write(old.join("tool.jar"), "one").unwrap();
     write_npm_project(new);
-    fs::write(
-        new.join("package-lock.json"),
-        PACKAGE_LOCK.replace(
-            "\"node_modules/ms\"",
-            "\"node_modules/chalk\": {\"version\": \"5.0.0\"},\n    \"node_modules/ms\"",
-        ),
-    )
-    .unwrap();
     fs::write(
         new.join("app.py"),
         "import requests\n\nrequests.get(\"https://a.example.com/x\")\n\
@@ -952,10 +709,7 @@ fn diff_tells_what_changed_between_two_directories() {
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     assert_eq!(
         stdout(&output),
-        "Packages: 1 added, 0 removed, 0 with another version\n\
-         \x20 + npm chalk 5.0.0 (unknown)\n\
-         Licences: 0 changed, 0 new, 0 no longer used\n\
-         External calls: 1 added, 0 removed\n\
+        "External calls: 1 added, 0 removed\n\
          \x20 + app.py:4 http requests call requests.post -> https://b.example.com/y [resolved]\n\
          Binary files: 0 added, 0 removed, 1 replaced\n\
          \x20 ~ tool.jar (java_archive): 3 -> 5 bytes\n"
@@ -985,13 +739,12 @@ fn diff_compares_a_report_kept_from_before_with_a_directory() {
 
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let changes: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(changes["packages_added"][0]["name"], "chalk");
     assert_eq!(
         changes["external_calls_added"][0]["symbol"],
         "requests.post"
     );
     assert_eq!(changes["binaries_changed"][0]["path"], "tool.jar");
-    assert_eq!(changes["packages_removed"], serde_json::json!([]));
+    assert!(changes.get("packages_added").is_none());
 }
 
 #[test]

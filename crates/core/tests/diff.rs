@@ -15,26 +15,7 @@ fn snapshot(root: &Path) -> Snapshot {
     Snapshot::from_report(&report::json(&scan(root).unwrap())).unwrap()
 }
 
-fn installed(root: &Path, name: &str, version: &str, license: &str) {
-    write(
-        root,
-        &format!("node_modules/{name}/package.json"),
-        &json!({"name": name, "version": version, "license": license}).to_string(),
-    );
-}
-
 fn before(root: &Path) {
-    write(
-        root,
-        "package-lock.json",
-        r#"{"lockfileVersion": 3, "packages": {
-            "": {"dependencies": {"debug": "^4.0.0"}},
-            "node_modules/debug": {"version": "4.3.4", "dependencies": {"ms": "2.1.2"}},
-            "node_modules/ms": {"version": "2.1.2"}
-        }}"#,
-    );
-    installed(root, "debug", "4.3.4", "MIT");
-    installed(root, "ms", "2.1.2", "MIT");
     write(
         root,
         "app.py",
@@ -45,17 +26,6 @@ fn before(root: &Path) {
 }
 
 fn after(root: &Path) {
-    write(
-        root,
-        "package-lock.json",
-        r#"{"lockfileVersion": 3, "packages": {
-            "": {"dependencies": {"debug": "^4.0.0", "chalk": "^5.0.0"}},
-            "node_modules/debug": {"version": "4.3.5"},
-            "node_modules/chalk": {"version": "5.0.0"}
-        }}"#,
-    );
-    installed(root, "debug", "4.3.5", "GPL-3.0-only");
-    installed(root, "chalk", "5.0.0", "ISC");
     // The first call moves down a line and a second one is added.
     write(
         root,
@@ -78,23 +48,6 @@ fn what_was_added_removed_and_changed_is_told_apart() {
     assert_eq!(
         serde_json::to_value(&diff).unwrap(),
         json!({
-            "packages_added": [
-                {"ecosystem": "npm", "name": "chalk", "versions": ["5.0.0"], "licenses": ["ISC"]}
-            ],
-            "packages_removed": [
-                {"ecosystem": "npm", "name": "ms", "versions": ["2.1.2"], "licenses": ["MIT"]}
-            ],
-            "versions_changed": [
-                {"ecosystem": "npm", "name": "debug", "from": ["4.3.4"], "to": ["4.3.5"]}
-            ],
-            "licenses_changed": [
-                {"ecosystem": "npm", "name": "debug", "from": ["MIT"], "to": ["GPL-3.0-only"]}
-            ],
-            "licenses_new": [
-                {"license": "GPL-3.0-only", "packages": ["npm debug 4.3.5"]},
-                {"license": "ISC", "packages": ["npm chalk 5.0.0"]}
-            ],
-            "licenses_gone": ["MIT"],
             "external_calls_added": [{
                 "file": "app.py",
                 "category": "http",
@@ -128,17 +81,19 @@ fn a_scan_does_not_differ_from_itself_and_the_reverse_swaps_the_sides() {
 
     let forward = compare(&old, &new);
     let backward = compare(&new, &old);
-    assert_eq!(forward.packages_added, backward.packages_removed);
     assert_eq!(forward.binaries_added, backward.binaries_removed);
     assert_eq!(
         forward.external_calls_added,
         backward.external_calls_removed
     );
-    assert_eq!(backward.licenses_gone, ["GPL-3.0-only", "ISC"]);
+    assert_eq!(
+        forward.binaries_changed[0].from,
+        backward.binaries_changed[0].to
+    );
 }
 
 fn report(calls: Value) -> Value {
-    json!({"schema_version": 1, "projects": [], "external_calls": calls})
+    json!({"schema_version": 2, "external_calls": calls})
 }
 
 fn call(line: u32) -> Value {
@@ -169,8 +124,8 @@ fn what_is_not_a_report_of_this_schema_is_refused() {
     assert!(refused(json!({"name": "something else"})).contains("no `schema_version`"));
     assert!(refused(json!([1, 2])).contains("no `schema_version`"));
     assert!(
-        refused(json!({"schema_version": 2, "projects": [], "external_calls": []}))
-            .contains("version 2 of the schema")
+        refused(json!({"schema_version": 1, "projects": [], "external_calls": []}))
+            .contains("version 1 of the schema")
     );
-    assert!(refused(json!({"schema_version": 1})).contains("missing field"));
+    assert!(refused(json!({"schema_version": 2})).contains("missing field"));
 }

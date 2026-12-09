@@ -6,15 +6,13 @@ use clap::{Parser, Subcommand, ValueEnum};
 use deepscannerr_core::annotations::{self, Annotation, Annotations, Decision};
 use deepscannerr_core::calls::Certainty;
 use deepscannerr_core::decisions::{self, HiddenLiterals};
-use deepscannerr_core::dependencies::Relation;
 use deepscannerr_core::diff::{self, Diff, Snapshot};
 use deepscannerr_core::discovery::{Ecosystem, FileKind, Format as SourceFormat};
 use deepscannerr_core::docplan;
 use deepscannerr_core::entrypoints::EntrypointKind;
 use deepscannerr_core::external::{Catalog, Category, DestinationState, Evidence, Origin};
 use deepscannerr_core::impact::Impact;
-use deepscannerr_core::licenses::{Caches, License, LicenseSource};
-use deepscannerr_core::{Scan, policy, query, report, sbom, store};
+use deepscannerr_core::{Scan, query, report, store};
 
 mod incremental;
 mod reports;
@@ -25,13 +23,12 @@ use reports::{ReportFormat, render};
 // Exit code 2 is used by clap for usage errors.
 const EXIT_ERROR: u8 = 1;
 const EXIT_WARNINGS: u8 = 3;
-const EXIT_POLICY: u8 = 4;
 
 #[derive(Parser)]
 #[command(
     name = "deepscannerr",
     version,
-    about = "Offline code audit: dependencies, licences and external calls"
+    about = "Offline code audit: external calls, legacy code, data use and flows"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -124,8 +121,8 @@ enum Command {
         #[arg(long, value_name = "FILE", requires = "annotations")]
         annotations_file: Option<PathBuf>,
     },
-    /// Tell what changed between two scans: packages, licences, external
-    /// calls and binary files
+    /// Tell what changed between two scans: external calls and binary
+    /// files
     Diff {
         /// The earlier state: a directory to scan, or a report in JSON
         old: PathBuf,
@@ -240,20 +237,6 @@ enum Command {
         #[command(subcommand)]
         action: LiteralsAction,
     },
-    /// Check the licences of the dependencies against a policy
-    Check {
-        /// Directory to check
-        #[arg(required_unless_present = "example")]
-        path: Option<PathBuf>,
-        /// The policy, a TOML file; --example prints one to start from
-        #[arg(long, value_name = "FILE", required_unless_present = "example")]
-        policy: Option<PathBuf>,
-        #[arg(long, value_enum, default_value_t = PlainFormat::Text)]
-        format: PlainFormat,
-        /// Print a policy with every setting explained
-        #[arg(long)]
-        example: bool,
-    },
 }
 
 #[derive(Subcommand)]
@@ -347,14 +330,10 @@ enum PlainFormat {
 
 #[derive(Clone, Copy, ValueEnum)]
 enum Format {
-    /// Counts of files and dependencies
+    /// Counts of what was found
     Summary,
     /// The full result, under the schema that `report --schema` prints
     Json,
-    /// A software bill of materials in CycloneDX 1.6 JSON
-    Cyclonedx,
-    /// A software bill of materials in SPDX 2.3 JSON
-    Spdx,
 }
 
 /// Makes a closed output end the program quietly: whoever reads the output
@@ -439,12 +418,6 @@ fn main() -> ExitCode {
             rules,
             no_cache,
         } => compare(&old, &new, format, &rules, no_cache),
-        Command::Check {
-            path,
-            policy,
-            format,
-            example,
-        } => check(path.as_deref(), policy.as_deref(), format, example),
         Command::Flow {
             path,
             entrypoint,
@@ -921,12 +894,11 @@ fn catalog(files: &[PathBuf]) -> Result<Catalog, String> {
 /// started.
 fn run_scan(path: &Path, rules: &[PathBuf], no_cache: bool) -> Result<Scan, String> {
     let catalog = catalog(rules)?;
-    let caches = Caches::from_environment();
     // Without a cache the scan is merely slower: that is not worth a word.
     let mut cache = (!no_cache)
         .then(|| incremental::open(path, &catalog).ok())
         .flatten();
-    let (scan, reuse) = deepscannerr_core::scan_cached(path, &caches, &catalog, cache.as_mut())
+    let (scan, reuse) = deepscannerr_core::scan_cached(path, &catalog, cache.as_mut())
         .map_err(|error| error.to_string())?;
     if let Some(note) = incremental::note(&reuse) {
         eprintln!("note: {note}");
@@ -1079,8 +1051,6 @@ fn scan(
             }
         }
         Format::Json => print_json(&report::json(&result)),
-        Format::Cyclonedx => print_json(&sbom::cyclonedx(&result)),
-        Format::Spdx => print_json(&sbom::spdx(&result)),
     }
     print_warnings(&result);
 
@@ -1089,15 +1059,6 @@ fn scan(
     } else {
         ExitCode::from(EXIT_WARNINGS)
     }
-}
-
-#[derive(Default)]
-struct DependencyCounts {
-    total: usize,
-    direct: usize,
-    transitive: usize,
-    unclassified: usize,
-    unresolved: usize,
 }
 
 fn print_summary(result: &Scan) {
@@ -1120,20 +1081,6 @@ fn print_summary(result: &Scan) {
         }
     }
 
-    let mut dependencies: BTreeMap<Ecosystem, DependencyCounts> = BTreeMap::new();
-    for project in &result.projects {
-        let counts = dependencies.entry(project.ecosystem).or_default();
-        for dependency in &project.dependencies {
-            counts.total += 1;
-            match dependency.relation {
-                Relation::Direct => counts.direct += 1,
-                Relation::Transitive => counts.transitive += 1,
-                Relation::Unknown => counts.unclassified += 1,
-            }
-            counts.unresolved += usize::from(dependency.version.is_none());
-        }
-    }
-
     println!("Source files: {}", sources.values().sum::<usize>());
     for (format, count) in &sources {
         println!("  {:<13} {count}", format.label());
@@ -1145,26 +1092,6 @@ fn print_summary(result: &Scan) {
     for (ecosystem, (count, lockfiles)) in &manifests {
         println!("  {:<13} {count} ({lockfiles} lockfile)", ecosystem.label());
     }
-    println!(
-        "Dependencies: {} (files read: {})",
-        dependencies
-            .values()
-            .map(|counts| counts.total)
-            .sum::<usize>(),
-        result.projects.len()
-    );
-    for (ecosystem, counts) in &dependencies {
-        println!(
-            "  {:<13} {} ({} direct, {} transitive, {} unclassified, {} unresolved)",
-            ecosystem.label(),
-            counts.total,
-            counts.direct,
-            counts.transitive,
-            counts.unclassified,
-            counts.unresolved
-        );
-    }
-    print_licenses(result);
     println!("Configuration files: {configuration}");
     println!("Binary files, not analysed: {}", result.binaries.len());
     print_symbols(result);
@@ -1233,60 +1160,6 @@ fn print_external_calls(result: &Scan) {
     }
 }
 
-/// Licences are counted per package: a package listed by several projects
-/// counts once.
-fn print_licenses(result: &Scan) {
-    let mut packages: BTreeMap<(Ecosystem, &str, Option<&str>, &str), &License> = BTreeMap::new();
-    for project in &result.projects {
-        for dependency in &project.dependencies {
-            // Without a version, the same name in two projects may be two packages.
-            let project_if_unresolved = match dependency.version {
-                Some(_) => "",
-                None => project.source.as_str(),
-            };
-            let key = (
-                project.ecosystem,
-                dependency.name.as_str(),
-                dependency.version.as_deref(),
-                project_if_unresolved,
-            );
-            packages.insert(key, &dependency.license);
-        }
-    }
-
-    let count = |source: LicenseSource| {
-        packages
-            .values()
-            .filter(|license| license.source == source)
-            .count()
-    };
-    println!(
-        "Licences: {} packages ({} declared, {} detected, {} unknown)",
-        packages.len(),
-        count(LicenseSource::Declared),
-        count(LicenseSource::Detected),
-        count(LicenseSource::Unknown)
-    );
-
-    let mut expressions: BTreeMap<&str, usize> = BTreeMap::new();
-    let mut reasons = BTreeMap::new();
-    for license in packages.values() {
-        if let Some(expression) = &license.expression {
-            *expressions.entry(expression).or_default() += 1;
-        } else if let Some(reason) = license.reason {
-            *reasons.entry(reason).or_insert(0usize) += 1;
-        }
-    }
-    let mut expressions = expressions.into_iter().collect::<Vec<_>>();
-    expressions.sort_by(|left, right| right.1.cmp(&left.1).then(left.0.cmp(right.0)));
-    for (expression, count) in expressions {
-        println!("  {count:>5}  {expression}");
-    }
-    for (reason, count) in reasons {
-        println!("  {count:>5}  unknown: {}", reason.description());
-    }
-}
-
 fn print_json(value: &impl serde::Serialize) {
     let text = serde_json::to_string_pretty(value).expect("the value is plain data");
     println!("{text}");
@@ -1295,53 +1168,6 @@ fn print_json(value: &impl serde::Serialize) {
 fn print_warnings(result: &Scan) {
     for warning in &result.warnings {
         eprintln!("warning: {}", warning.message);
-    }
-}
-
-/// Checks the licences of the dependencies of `path` against the policy in
-/// `file`. Only manifests, lockfiles and licences are read: the source
-/// files are not analysed.
-fn check(path: Option<&Path>, file: Option<&Path>, format: PlainFormat, example: bool) -> ExitCode {
-    if example {
-        print!("{}", policy::EXAMPLE);
-        return ExitCode::SUCCESS;
-    }
-    let (Some(path), Some(file)) = (path, file) else {
-        eprintln!("error: a directory and --policy are needed");
-        return ExitCode::from(EXIT_ERROR);
-    };
-    let rules = std::fs::read_to_string(file)
-        .map_err(|error| format!("cannot read the policy in {}: {error}", file.display()))
-        .and_then(|text| {
-            policy::Policy::from_text(&text)
-                .map_err(|error| format!("the policy in {} is not valid: {error}", file.display()))
-        });
-    let rules = match rules {
-        Ok(rules) => rules,
-        Err(error) => {
-            eprintln!("error: {error}");
-            return ExitCode::from(EXIT_ERROR);
-        }
-    };
-    let result = match deepscannerr_core::scan_dependencies(path, &Caches::from_environment()) {
-        Ok(result) => result,
-        Err(error) => {
-            eprintln!("error: {error}");
-            return ExitCode::from(EXIT_ERROR);
-        }
-    };
-    let outcome = policy::check(&result, &rules);
-    match format {
-        PlainFormat::Text => print_check(&outcome),
-        PlainFormat::Json => print_json(&outcome),
-    }
-    print_warnings(&result);
-    if !outcome.passes() {
-        ExitCode::from(EXIT_POLICY)
-    } else if !result.warnings.is_empty() {
-        ExitCode::from(EXIT_WARNINGS)
-    } else {
-        ExitCode::SUCCESS
     }
 }
 
@@ -1391,69 +1217,10 @@ fn compare(
     }
 }
 
-/// `1.0.0, 2.0.0`, with `none` for what a scan does not know.
-fn listed(values: &[Option<String>], none: &str) -> String {
-    values
-        .iter()
-        .map(|value| value.as_deref().unwrap_or(none))
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
 fn print_diff(changes: &Diff) {
     if changes.is_empty() {
         println!("No difference.");
         return;
-    }
-    println!(
-        "Packages: {} added, {} removed, {} with another version",
-        changes.packages_added.len(),
-        changes.packages_removed.len(),
-        changes.versions_changed.len()
-    );
-    for (sign, packages) in [
-        ('+', &changes.packages_added),
-        ('-', &changes.packages_removed),
-    ] {
-        for package in packages {
-            println!(
-                "  {sign} {} {} {} ({})",
-                package.ecosystem,
-                package.name,
-                listed(&package.versions, "no version"),
-                listed(&package.licenses, "unknown")
-            );
-        }
-    }
-    for change in &changes.versions_changed {
-        println!(
-            "  ~ {} {} {} -> {}",
-            change.ecosystem,
-            change.name,
-            listed(&change.from, "no version"),
-            listed(&change.to, "no version")
-        );
-    }
-    println!(
-        "Licences: {} changed, {} new, {} no longer used",
-        changes.licenses_changed.len(),
-        changes.licenses_new.len(),
-        changes.licenses_gone.len()
-    );
-    for change in &changes.licenses_changed {
-        println!(
-            "  ~ {} {}: {} -> {}",
-            change.ecosystem,
-            change.name,
-            listed(&change.from, "unknown"),
-            listed(&change.to, "unknown")
-        );
-    }
-    for license in &changes.licenses_new {
-        println!("  + {}: {}", license.license, license.packages.join(", "));
-    }
-    for license in &changes.licenses_gone {
-        println!("  - {license}");
     }
     println!(
         "External calls: {} added, {} removed",
@@ -1510,42 +1277,5 @@ fn print_diff(changes: &Diff) {
             bytes(binary.from),
             bytes(binary.to)
         );
-    }
-}
-
-fn print_check(outcome: &policy::Check) {
-    let print = |title: &str, findings: &[policy::Finding]| {
-        println!("{title}: {}", findings.len());
-        for finding in findings {
-            let ecosystem = serde_json::to_value(finding.ecosystem)
-                .ok()
-                .and_then(|value| value.as_str().map(str::to_string))
-                .unwrap_or_default();
-            println!(
-                "  {ecosystem} {} {}: {} (listed in {})",
-                finding.name,
-                finding.version.as_deref().unwrap_or("no version"),
-                finding.problem,
-                finding.listed_in.join(", ")
-            );
-        }
-    };
-    println!("Packages checked: {}", outcome.packages);
-    print("Violations", &outcome.violations);
-    print("Warnings", &outcome.warnings);
-    for used in &outcome.exceptions {
-        let covered = match used.packages {
-            0 => "covers no package, it may be stale".to_string(),
-            count => format!("covers {count}"),
-        };
-        println!(
-            "Exception for {}: {covered}. Reason: {}",
-            used.exception.package, used.exception.reason
-        );
-    }
-    if outcome.passes() {
-        println!("The policy is respected.");
-    } else {
-        println!("The policy is violated.");
     }
 }

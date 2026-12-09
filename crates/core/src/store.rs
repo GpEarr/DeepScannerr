@@ -10,9 +10,6 @@
 //! |-----------|----------------------------------------|-----------------------------|
 //! | `file`    | path relative to the scanned root      | as in the scan's file list  |
 //! | `binary`  | path relative to the scanned root      | `kind`, `size`              |
-//! | `project` | path of the manifest or lockfile read  | `ecosystem`                 |
-//! | `package` | package URL, without version if unresolved | `ecosystem`, `version`, `license` |
-//! | `license` | SPDX licence identifier                | none                        |
 //! | `symbol`  | file, line, kind and name              | `kind`, `end_line`, `container` |
 //! | `module`  | language and name of what is imported  | `language`                  |
 //! | `external_call` | file, line, rule, symbol and destination | `category`, `library`, `rule`, `evidence`, `destination`, `destination_state`, `detail` |
@@ -22,10 +19,6 @@
 //!
 //! | Edge kind        | From → to           | Attributes                                   |
 //! |------------------|---------------------|----------------------------------------------|
-//! | `read_from`      | project → file      | none                                         |
-//! | `lists`          | project → package   | `relation`, `requirement`, `introduced_by`   |
-//! | `depends_on`     | package → package   | none                                         |
-//! | `licensed_under` | package → license   | `source`, `evidence`                         |
 //! | `declares`       | file → symbol       | none                                         |
 //! | `imports`        | file → module       | none                                         |
 //! | `performs`       | file → external_call | none                                        |
@@ -56,17 +49,6 @@
 //! Nodes and edges read from a line of a file carry it in `line`. A node or
 //! an edge is `inferred` when a name or a value was followed to reach it
 //! rather than read where it stands.
-//!
-//! The `license` attribute of a package is the whole finding: SPDX
-//! `expression`, `source` (declared, detected or unknown), `reason` when
-//! unknown, and `detail`. A `licensed_under` edge goes to every licence the
-//! expression names, whether they are alternatives or all apply; it is
-//! `inferred` when the licence was recognised from a text, `extracted` when
-//! the package states it.
-//!
-//! A package node is shared by every project that uses the package. What is
-//! specific to one project lives on the edges, whose `file` column names the
-//! manifest or lockfile the edge was read from.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
@@ -80,14 +62,12 @@ use serde_json::{Value, json};
 use crate::Scan;
 use crate::calls::Certainty;
 use crate::data::Operation;
-use crate::discovery::{Ecosystem, FileKind, Format};
+use crate::discovery::{FileKind, Format};
 use crate::external::Origin;
-use crate::licenses::{License, LicenseSource};
-use crate::purl::{purl, purl_type};
 use crate::syntax::SymbolKind;
 
 /// Changes whenever tables, kinds or attributes change incompatibly.
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
 
 const SCHEMA: &str = "
 CREATE TABLE meta (
@@ -232,35 +212,7 @@ impl Graph {
         position
     }
 
-    fn package(
-        &mut self,
-        ecosystem: Ecosystem,
-        name: &str,
-        version: Option<&str>,
-        license: Option<&License>,
-    ) -> usize {
-        self.node(
-            "package",
-            purl(ecosystem, name, version),
-            name,
-            None,
-            json!({"ecosystem": purl_type(ecosystem), "version": version, "license": license}),
-        )
-    }
-
-    fn edge(
-        &mut self,
-        kind: &'static str,
-        source: usize,
-        target: usize,
-        file: &str,
-        origin: &'static str,
-        attributes: Value,
-    ) {
-        self.edge_at(kind, source, target, file, None, origin, attributes);
-    }
-
-    /// As [`Graph::edge`], for an edge read from a line of a file. The first
+    /// Adds an edge read from a file, at a line when it has one. The first
     /// edge of a kind between two nodes in a file is the one kept.
     #[allow(clippy::too_many_arguments)]
     fn edge_at(
@@ -602,95 +554,6 @@ fn build(scan: &Scan) -> Graph {
         );
     }
 
-    // A package is one node however many projects list it, and a package that
-    // another requires may be met before its own entry: its licence is looked
-    // up here rather than taken from the entry being read.
-    let licenses = scan
-        .projects
-        .iter()
-        .flat_map(|project| {
-            project.dependencies.iter().filter_map(|dependency| {
-                let version = dependency.version.as_deref()?;
-                let key = (project.ecosystem, dependency.name.as_str(), version);
-                Some((key, &dependency.license))
-            })
-        })
-        .collect::<HashMap<_, _>>();
-
-    for project in &scan.projects {
-        let source = project.source.as_str();
-        let ecosystem = project.ecosystem;
-        let project_node = graph.node(
-            "project",
-            source.to_string(),
-            source,
-            Some(source),
-            json!({"ecosystem": purl_type(ecosystem)}),
-        );
-        if let Some(&file_node) = graph.positions.get(&("file", source.to_string())) {
-            graph.edge(
-                "read_from",
-                project_node,
-                file_node,
-                source,
-                EXTRACTED,
-                json!({}),
-            );
-        }
-
-        for dependency in &project.dependencies {
-            let license = &dependency.license;
-            let package = graph.package(
-                ecosystem,
-                &dependency.name,
-                dependency.version.as_deref(),
-                Some(license),
-            );
-            graph.edge(
-                "lists",
-                project_node,
-                package,
-                source,
-                EXTRACTED,
-                json!({
-                    "relation": dependency.relation,
-                    "requirement": dependency.requirement,
-                    "introduced_by": dependency.introduced_by,
-                }),
-            );
-            for required in dependency.depends_on.iter().flatten() {
-                let key = (ecosystem, required.name.as_str(), required.version.as_str());
-                let target = graph.package(
-                    ecosystem,
-                    &required.name,
-                    Some(&required.version),
-                    licenses.get(&key).copied(),
-                );
-                graph.edge("depends_on", package, target, source, EXTRACTED, json!({}));
-            }
-            let origin = match license.source {
-                LicenseSource::Detected => INFERRED,
-                _ => EXTRACTED,
-            };
-            for identifier in license.identifiers() {
-                let target = graph.node(
-                    "license",
-                    identifier.to_string(),
-                    identifier,
-                    None,
-                    json!({}),
-                );
-                graph.edge(
-                    "licensed_under",
-                    package,
-                    target,
-                    source,
-                    origin,
-                    json!({"source": license.source, "evidence": license.detail}),
-                );
-            }
-        }
-    }
     add_code(scan, &mut graph);
     graph
 }

@@ -9,17 +9,10 @@ fn write(root: &Path, relative: &str, content: &str) {
     fs::write(path, content).unwrap();
 }
 
-const PACKAGE_LOCK: &str = r#"{
-  "lockfileVersion": 3,
-  "packages": {
-    "": {"dependencies": {"debug": "^4.0.0"}},
-    "node_modules/debug": {"version": "4.3.4", "dependencies": {"ms": "2.1.2"}},
-    "node_modules/ms": {"version": "2.1.2"}
-  }
-}"#;
+const PACKAGE_LOCK: &str = r#"{"lockfileVersion": 3, "packages": {}}"#;
 
-/// A project with dependencies, calls of three kinds of evidence, a secret,
-/// a file too large to analyse and a manifest that cannot be read.
+/// A project with manifests, calls of three kinds of evidence, a secret,
+/// a file too large to analyse and a source file that cannot be read.
 fn sample(root: &Path) {
     write(
         root,
@@ -33,7 +26,7 @@ fn sample(root: &Path) {
         r#"{"dependencies": {"debug": "^4.0.0"}}"#,
     );
     write(root, "api/package-lock.json", PACKAGE_LOCK);
-    write(root, "broken/package.json", "{");
+    write(root, "broken/bad.py", "def (:\n");
     write(
         root,
         "app.py",
@@ -68,14 +61,11 @@ fn summary_counts_what_the_scan_holds() {
     assert_eq!(
         summary,
         serde_json::json!({
-            "source_files": 2,
+            "source_files": 3,
             "configuration_files": 1,
-            "manifests": 5,
+            "manifests": 4,
             "files_not_analysed": 1,
             "binaries": 2,
-            "projects": 2,
-            "packages": 2,
-            "licenses": {"declared": 0, "detected": 0, "unknown": 2},
             "symbols": 1,
             "imports": 3,
             "calls": 0,
@@ -133,7 +123,7 @@ fn json_report_carries_its_version_the_summary_and_every_list() {
         json["skipped_files"],
         serde_json::json!([{"file": "big.py", "reason": "larger than 5 MiB"}])
     );
-    assert_eq!(json["projects"].as_array().unwrap().len(), 2);
+    assert!(json.get("projects").is_none());
     assert_eq!(json["external_calls"].as_array().unwrap().len(), 5);
     assert_eq!(json["warnings"].as_array().unwrap().len(), 2);
     let keys = json
@@ -164,9 +154,6 @@ fn markdown_opens_with_the_summary_and_lists_every_finding() {
     assert!(text.starts_with("# Audit report\n"));
     let summary = text.find("## Summary").unwrap();
     for heading in [
-        "## Licences",
-        "### Packages with unknown licence",
-        "## Dependencies",
         "## External calls",
         "## Destinations",
         "## Files not analysed",
@@ -176,8 +163,7 @@ fn markdown_opens_with_the_summary_and_lists_every_finding() {
         assert!(text.find(heading).unwrap() > summary, "{heading}");
     }
     for line in [
-        "| Dependencies (distinct packages) | 2 |",
-        "| Licences unknown | 2 |",
+        "| Manifests and lockfiles | 4 |",
         "| External calls | 5 |",
         "| Files not analysed | 1 |",
         "| HTTP | 3 | 3 | 0 | 0 | 2 |",
@@ -189,16 +175,11 @@ fn markdown_opens_with_the_summary_and_lists_every_finding() {
     ] {
         assert!(text.contains(line), "{line}\n{text}");
     }
-    // A package used by two projects has one row among the packages with
-    // unknown licence and one among the dependencies.
-    assert_eq!(
-        text.matches("| npm | `debug` | `4.3.4` |").count(),
-        2,
-        "{text}"
-    );
     assert!(text.contains("`https://api.example.com/users/…`"));
     assert!(text.contains("the rest of the destination is computed at run time"));
-    assert!(text.contains("- broken/package.json: "));
+    assert!(text.contains("- broken/bad.py: "));
+    assert!(!text.contains("Licence"), "{text}");
+    assert!(!text.contains("Dependenc"), "{text}");
 }
 
 #[test]
@@ -303,8 +284,6 @@ fn an_empty_directory_gives_a_complete_report() {
     let text = report::markdown(&scan);
 
     for sentence in [
-        "No licence was found.",
-        "No dependency was found.",
         "No access to a table, a file or a dataset was found.",
         "No external call was found.",
         "Every file found was analysed.",

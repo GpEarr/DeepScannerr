@@ -3,15 +3,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
-use super::{packages, summary};
+use super::summary;
 use crate::Scan;
 use crate::annotations::Annotation;
 use crate::data::{Operation, ResourceKind};
-use crate::dependencies::Relation;
 use crate::discovery::BinaryKind;
 use crate::entrypoints::EntrypointKind;
 use crate::external::{Category, DestinationState, Evidence, ExternalCall, Origin};
-use crate::licenses::LicenseSource;
 
 /// Binary files listed one by one in the readable forms of the report;
 /// the JSON report lists them all.
@@ -61,14 +59,6 @@ fn table(headers: Vec<&'static str>, rows: Vec<Vec<Cell>>, empty: &str) -> Block
     }
 }
 
-fn relation(relation: Relation) -> &'static str {
-    match relation {
-        Relation::Direct => "direct",
-        Relation::Transitive => "transitive",
-        Relation::Unknown => "not classified",
-    }
-}
-
 fn capitalised(label: &str) -> String {
     let mut characters = label.chars();
     match characters.next() {
@@ -84,19 +74,9 @@ fn summary_blocks(scan: &Scan, blocks: &mut Vec<Block>) {
     let mut rows = vec![
         row("Source files", summary.source_files),
         row("Configuration files", summary.configuration_files),
-        row("Dependency manifests and lockfiles", summary.manifests),
+        row("Manifests and lockfiles", summary.manifests),
         row("Files not analysed", summary.files_not_analysed),
         row("Binary files, not analysed", summary.binaries),
-        row("Dependencies (distinct packages)", summary.packages),
-        row(
-            "Licences declared by the package",
-            summary.licenses.declared,
-        ),
-        row(
-            "Licences recognised from a licence text",
-            summary.licenses.detected,
-        ),
-        row("Licences unknown", summary.licenses.unknown),
         row("External calls", summary.external_calls),
         row("Symbols declared", summary.symbols),
         row("Calls between functions of the project", summary.calls),
@@ -137,119 +117,6 @@ fn summary_blocks(scan: &Scan, blocks: &mut Vec<Block>) {
         ],
         rows,
         "No external call was found.",
-    ));
-}
-
-fn license_blocks(scan: &Scan, blocks: &mut Vec<Block>) {
-    let packages = packages(scan);
-    blocks.push(Block::Heading(2, "Licences".to_string()));
-
-    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
-    for package in &packages {
-        if let Some(expression) = &package.license.expression {
-            *counts.entry(expression).or_default() += 1;
-        }
-    }
-    let mut counts = counts.into_iter().collect::<Vec<_>>();
-    counts.sort_by(|left, right| right.1.cmp(&left.1).then(left.0.cmp(right.0)));
-    let rows = counts
-        .into_iter()
-        .map(|(expression, count)| vec![code(expression), Cell::Number(count)])
-        .collect();
-    blocks.push(table(
-        vec!["Licence (SPDX expression)", "Packages"],
-        rows,
-        "No licence was found.",
-    ));
-
-    blocks.push(Block::Heading(
-        3,
-        "Packages with unknown licence".to_string(),
-    ));
-    let rows = packages
-        .iter()
-        .filter(|package| package.license.source == LicenseSource::Unknown)
-        .map(|package| {
-            let reason = package
-                .license
-                .reason
-                .map(|reason| reason.description())
-                .unwrap_or_default();
-            let reason = match package.license.detail.as_str() {
-                "" => reason.to_string(),
-                detail => format!("{reason} ({detail})"),
-            };
-            vec![
-                text(package.ecosystem.label()),
-                code(package.name),
-                code(package.version.unwrap_or("not resolved")),
-                text(reason),
-                code(
-                    package
-                        .listed_in
-                        .iter()
-                        .copied()
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                ),
-            ]
-        })
-        .collect();
-    blocks.push(table(
-        vec![
-            "Ecosystem",
-            "Package",
-            "Version",
-            "Why unknown",
-            "Listed in",
-        ],
-        rows,
-        "Every package has a known licence.",
-    ));
-}
-
-fn dependency_blocks(scan: &Scan, blocks: &mut Vec<Block>) {
-    blocks.push(Block::Heading(2, "Dependencies".to_string()));
-    let rows = packages(scan)
-        .iter()
-        .map(|package| {
-            let version = match (package.version, package.requirement) {
-                (Some(version), _) => version.to_string(),
-                (None, Some(requirement)) => format!("not resolved, requested {requirement}"),
-                (None, None) => "not resolved".to_string(),
-            };
-            let license = match &package.license.expression {
-                Some(expression) => format!("{expression} ({})", package.license.source.name()),
-                None => "unknown".to_string(),
-            };
-            vec![
-                text(package.ecosystem.label()),
-                code(package.name),
-                code(version),
-                text(relation(package.relation)),
-                text(license),
-                code(
-                    package
-                        .listed_in
-                        .iter()
-                        .copied()
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                ),
-            ]
-        })
-        .collect();
-    blocks.push(table(
-        vec![
-            "Ecosystem",
-            "Package",
-            "Version",
-            "Relation",
-            "Licence",
-            "Listed in",
-        ],
-        rows,
-        "No dependency was found.",
     ));
 }
 
@@ -602,8 +469,6 @@ pub(super) fn document(scan: &Scan) -> Document {
         env!("CARGO_PKG_VERSION")
     ))];
     summary_blocks(scan, &mut blocks);
-    license_blocks(scan, &mut blocks);
-    dependency_blocks(scan, &mut blocks);
     entrypoint_blocks(scan, &mut blocks);
     data_blocks(scan, &mut blocks);
     external_blocks(scan, &mut blocks);

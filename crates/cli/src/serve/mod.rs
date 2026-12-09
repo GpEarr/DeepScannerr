@@ -21,7 +21,6 @@ use deepscannerr_core::claims;
 use deepscannerr_core::decisions::{self, HiddenLiterals};
 use deepscannerr_core::docplan;
 use deepscannerr_core::external::Catalog;
-use deepscannerr_core::licenses::Caches;
 use deepscannerr_core::query::{self, QueryError};
 use deepscannerr_core::{Scan, report};
 use serde::de::DeserializeOwned;
@@ -36,7 +35,7 @@ pub const PROTOCOL_VERSIONS: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-2
 const MAX_MESSAGE_BYTES: u64 = 4 * 1024 * 1024;
 
 const INSTRUCTIONS: &str = "DeepScannerr holds the result of an offline audit of source code: \
-    dependencies, licences, external calls and declared symbols. Call scan_status first. Lists \
+    external calls, calls between functions, data use and declared symbols. Call scan_status first. Lists \
     come a page at a time: pass next_cursor as cursor to continue. Use the filters instead of \
     reading whole lists. Paths are relative to the scanned directory.";
 
@@ -129,7 +128,6 @@ impl From<QueryError> for Failure {
 pub struct Service {
     roots: Vec<Root>,
     catalog: Catalog,
-    caches: Caches,
 }
 
 /// Says something on standard error. A message that cannot be written is
@@ -211,19 +209,14 @@ impl Service {
                 }
             };
         }
-        Ok(Service {
-            roots,
-            catalog,
-            caches: Caches::from_environment(),
-        })
+        Ok(Service { roots, catalog })
     }
 
     /// Scans `root` and makes the result what the server holds for it.
     /// Also tells how much of the scan came from the cache.
     fn scan(&self, root: &Root) -> Result<(Arc<Scan>, CacheUse), String> {
         let mut cache = root.cache.lock().unwrap_or_else(PoisonError::into_inner);
-        let result =
-            deepscannerr_core::scan_cached(&root.path, &self.caches, &self.catalog, cache.as_mut());
+        let result = deepscannerr_core::scan_cached(&root.path, &self.catalog, cache.as_mut());
         let result = result
             .map(|(scan, reuse)| (Arc::new(scan), reuse))
             .map_err(|error| error.to_string());
@@ -422,10 +415,7 @@ impl Service {
                     _ => claims::check_mentions(&scan, &root.path, &filter(arguments)?),
                 }?);
             }
-            "list_dependencies"
-            | "get_dependency"
-            | "list_licenses"
-            | "list_external_calls"
+            "list_external_calls"
             | "list_binaries"
             | "search_symbols"
             | "get_callers"
@@ -439,9 +429,6 @@ impl Service {
         }
         let scan = self.root(&mut arguments)?.scanned()?;
         let answer = match name {
-            "list_dependencies" => query::dependencies(&scan, &filter(arguments)?),
-            "get_dependency" => query::dependency(&scan, &filter(arguments)?),
-            "list_licenses" => query::licenses(&scan, &filter(arguments)?),
             "list_external_calls" => query::external_calls(&scan, &filter(arguments)?),
             "list_binaries" => query::binaries(&scan, &filter(arguments)?),
             "search_symbols" => query::symbols(&scan, &filter(arguments)?),

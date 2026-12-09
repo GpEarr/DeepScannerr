@@ -289,9 +289,7 @@ def measure_deepscannerr(bench, language, name, work, record):
         "call_edges": summary["calls"],
         "pair_count": len(pairs),
         "deterministic": again is not None and json.dumps(again, sort_keys=True) == json.dumps(data, sort_keys=True),
-        "packages": summary["packages"],
         "external_calls": summary["external_calls"],
-        "licences_declared": summary["licenses"]["declared"],
     }
 
     reference = (set(), set(), set())

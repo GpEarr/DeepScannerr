@@ -15,14 +15,12 @@ use serde_json::{Value, json};
 use crate::Scan;
 use crate::calls::{CallEdge, Certainty};
 use crate::data::{self, DataAccess, Operation};
-use crate::dependencies::{Dependency, Project};
-use crate::discovery::{Ecosystem, FileKind, Format};
+use crate::discovery::{FileKind, Format};
 use crate::entrypoints::Entrypoint;
 use crate::external::{Category, Symbol};
 use crate::flows;
 use crate::impact;
-use crate::licenses::LicenseSource;
-use crate::query::{QueryError, is_function, licensed, page, spelled, under};
+use crate::query::{QueryError, is_function, page, spelled, under};
 use crate::syntax::SymbolKind;
 
 /// The claims one request may hold (K2.1).
@@ -53,25 +51,17 @@ enum Thing {
     Symbol,
     File,
     Entrypoint,
-    Package,
     Table,
 }
 
 impl Thing {
-    const ALL: [Thing; 5] = [
-        Thing::File,
-        Thing::Package,
-        Thing::Table,
-        Thing::Symbol,
-        Thing::Entrypoint,
-    ];
+    const ALL: [Thing; 4] = [Thing::File, Thing::Table, Thing::Symbol, Thing::Entrypoint];
 
     fn name(self) -> &'static str {
         match self {
             Thing::Symbol => "symbol",
             Thing::File => "file",
             Thing::Entrypoint => "entrypoint",
-            Thing::Package => "package",
             Thing::Table => "table",
         }
     }
@@ -104,17 +94,6 @@ enum Claim {
         function: String,
         path: Option<String>,
         function_path: Option<String>,
-    },
-    DependsOn {
-        package: String,
-        version: Option<String>,
-        ecosystem: Option<Ecosystem>,
-    },
-    License {
-        package: String,
-        license: String,
-        version: Option<String>,
-        ecosystem: Option<Ecosystem>,
     },
     CallsExternal {
         function: String,
@@ -353,29 +332,6 @@ fn check(scan: &Scan, root: &Path, graph: &Graph, claim: &Claim) -> (&'static st
                 graph,
                 (entrypoint, path.as_deref()),
                 (wanted, function_path.as_deref()),
-            )),
-        ),
-        Claim::DependsOn {
-            package,
-            version,
-            ecosystem,
-        } => (
-            "depends_on",
-            verdict(depends_on(scan, package, version.as_deref(), *ecosystem)),
-        ),
-        Claim::License {
-            package,
-            license,
-            version,
-            ecosystem,
-        } => (
-            "license",
-            verdict(license_of(
-                scan,
-                package,
-                license,
-                version.as_deref(),
-                *ecosystem,
             )),
         ),
         Claim::CallsExternal {
@@ -911,188 +867,6 @@ fn runs(
     Ok(verdict)
 }
 
-// --- Packages ------------------------------------------------------------
-
-/// Package names as ecosystems compare them: in any case, `-` as `_`.
-fn same_package(a: &str, b: &str) -> bool {
-    let plain = |name: &str| name.to_lowercase().replace('-', "_");
-    plain(a) == plain(b)
-}
-
-fn same_version(a: &str, b: &str) -> bool {
-    let plain = |version: &str| version.trim().trim_start_matches(['v', '=']).to_string();
-    plain(a) == plain(b)
-}
-
-fn packages<'s>(
-    scan: &'s Scan,
-    name: &str,
-    ecosystem: Option<Ecosystem>,
-) -> Result<Vec<(&'s Project, &'s Dependency)>, Verdict> {
-    if scan.projects.is_empty() {
-        return Err(Verdict::new(Outcome::Unsupported)
-            .with_note("the scan read no manifest: list_dependencies is empty"));
-    }
-    let found = scan
-        .projects
-        .iter()
-        .filter(|project| ecosystem.is_none_or(|wanted| wanted == project.ecosystem))
-        .flat_map(|project| {
-            project
-                .dependencies
-                .iter()
-                .filter(|dependency| same_package(&dependency.name, name))
-                .map(move |dependency| (project, dependency))
-        })
-        .collect::<Vec<_>>();
-    if found.is_empty() {
-        let read = scan
-            .projects
-            .iter()
-            .map(|project| project.source.as_str())
-            .take(CANDIDATES)
-            .collect::<Vec<_>>();
-        return Err(Verdict::new(Outcome::NotFound).with_note(format!(
-            "no project read lists {name:?}; the manifests read are: {}",
-            read.join(", ")
-        )));
-    }
-    Ok(found)
-}
-
-fn package_evidence(project: &Project, dependency: &Dependency) -> Value {
-    let mut evidence = json!({
-        "file": project.source,
-        "package": dependency.name,
-        "version": dependency.version,
-        "relation": dependency.relation,
-        "license": dependency.license.expression,
-        "license_source": dependency.license.source,
-        "origin": "extracted",
-        "certainty": "exact",
-        "level": "manifest",
-    });
-    if dependency.version.is_none() {
-        evidence["requirement"] = json!(dependency.requirement);
-    }
-    evidence
-}
-
-fn depends_on(
-    scan: &Scan,
-    package: &str,
-    version: Option<&str>,
-    ecosystem: Option<Ecosystem>,
-) -> Result<Verdict, Verdict> {
-    let found = packages(scan, package, ecosystem)?;
-    let evidence = |found: &[(&Project, &Dependency)]| {
-        found
-            .iter()
-            .map(|(project, dependency)| package_evidence(project, dependency))
-            .collect::<Vec<_>>()
-    };
-    let Some(version) = version else {
-        return Ok(Verdict::new(Outcome::Confirmed).with_evidence(evidence(&found)));
-    };
-    let same = found
-        .iter()
-        .filter(|(_, dependency)| {
-            dependency
-                .version
-                .as_deref()
-                .is_some_and(|known| same_version(known, version))
-        })
-        .copied()
-        .collect::<Vec<_>>();
-    if !same.is_empty() {
-        return Ok(Verdict::new(Outcome::Confirmed).with_evidence(evidence(&same)));
-    }
-    if found
-        .iter()
-        .all(|(_, dependency)| dependency.version.is_some())
-    {
-        let used = found
-            .iter()
-            .filter_map(|(_, dependency)| dependency.version.as_deref())
-            .collect::<BTreeSet<_>>();
-        return Ok(Verdict::new(Outcome::Contradicted)
-            .with_evidence(evidence(&found))
-            .with_note(format!(
-                "the version in use is {}",
-                used.into_iter().collect::<Vec<_>>().join(", ")
-            )));
-    }
-    Ok(Verdict::new(Outcome::NotFound)
-        .with_evidence(evidence(&found))
-        .with_note(
-            "the version is not resolved where the package is listed without a lockfile: only \
-             the requested range is known",
-        ))
-}
-
-fn license_of(
-    scan: &Scan,
-    package: &str,
-    wanted: &str,
-    version: Option<&str>,
-    ecosystem: Option<Ecosystem>,
-) -> Result<Verdict, Verdict> {
-    let mut found = packages(scan, package, ecosystem)?;
-    if let Some(version) = version {
-        found.retain(|(_, dependency)| {
-            dependency
-                .version
-                .as_deref()
-                .is_none_or(|known| same_version(known, version))
-        });
-        if found.is_empty() {
-            return Err(Verdict::new(Outcome::NotFound)
-                .with_note(format!("{package} is not in use at version {version}")));
-        }
-    }
-    let evidence = |found: &[&(&Project, &Dependency)]| {
-        found
-            .iter()
-            .map(|(project, dependency)| package_evidence(project, dependency))
-            .collect::<Vec<_>>()
-    };
-    let known = found
-        .iter()
-        .filter(|(_, dependency)| dependency.license.source != LicenseSource::Unknown)
-        .collect::<Vec<_>>();
-    let same = known
-        .iter()
-        .filter(|(_, dependency)| licensed(&dependency.license, wanted))
-        .copied()
-        .collect::<Vec<_>>();
-    if !same.is_empty() {
-        return Ok(Verdict::new(Outcome::Confirmed).with_evidence(evidence(&same)));
-    }
-    if !known.is_empty() {
-        let licences = known
-            .iter()
-            .filter_map(|(_, dependency)| dependency.license.expression.as_deref())
-            .collect::<BTreeSet<_>>();
-        return Ok(Verdict::new(Outcome::Contradicted)
-            .with_evidence(evidence(&known))
-            .with_note(format!(
-                "its licence is {}",
-                licences.into_iter().collect::<Vec<_>>().join(", ")
-            )));
-    }
-    let reasons = found
-        .iter()
-        .filter_map(|(_, dependency)| dependency.license.reason)
-        .map(|reason| reason.description())
-        .collect::<BTreeSet<_>>();
-    Ok(Verdict::new(Outcome::NotFound)
-        .with_evidence(evidence(&found.iter().collect::<Vec<_>>()))
-        .with_note(format!(
-            "its licence is unknown: {}",
-            reasons.into_iter().collect::<Vec<_>>().join("; ")
-        )))
-}
-
 // --- External calls ------------------------------------------------------
 
 fn calls_external(
@@ -1338,29 +1112,6 @@ fn found_as(scan: &Scan, root: &Path, thing: Thing, name: &str, path: Option<&st
             }
             found
         }
-        Thing::Package => scan
-            .projects
-            .iter()
-            .filter(|project| here(&project.source))
-            .flat_map(|project| {
-                project
-                    .dependencies
-                    .iter()
-                    .filter(|dependency| same_package(&dependency.name, name))
-                    .map(move |dependency| {
-                        format!(
-                            "{} {} ({})",
-                            dependency.name,
-                            dependency
-                                .version
-                                .as_deref()
-                                .or(dependency.requirement.as_deref())
-                                .unwrap_or("no version"),
-                            project.source
-                        )
-                    })
-            })
-            .collect(),
         Thing::Table => scan
             .symbols
             .iter()
@@ -1580,13 +1331,7 @@ fn mentions(text: &str) -> Vec<String> {
 
 /// What a name of a text is in the project, and where (K2.12).
 fn classify(scan: &Scan, root: &Path, name: &str) -> Value {
-    let order = [
-        Thing::File,
-        Thing::Package,
-        Thing::Table,
-        Thing::Symbol,
-        Thing::Entrypoint,
-    ];
+    let order = [Thing::File, Thing::Table, Thing::Symbol, Thing::Entrypoint];
     for thing in order {
         // A file has a path, or an extension; a single word is not one.
         if thing == Thing::File && !name.contains(['/', '\\', '.']) {

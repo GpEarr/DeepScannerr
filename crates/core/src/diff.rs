@@ -1,12 +1,11 @@
-//! What changed between two scans: packages, licences, external calls and
-//! binary files.
+//! What changed between two scans: external calls and binary files.
 //!
 //! Each side is a report in JSON (see [`crate::report::json`]), so a report
 //! kept from an earlier release can be compared with the code of today.
 //! Only the fields compared are read: a report with more fields than this
 //! build writes is still understood.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
@@ -27,29 +26,10 @@ impl std::error::Error for DiffError {}
 
 #[derive(Deserialize)]
 struct Report {
-    projects: Vec<Project>,
     external_calls: Vec<Call>,
     // Reports written before binary files were listed do not have it.
     #[serde(default)]
     binaries: Vec<Binary>,
-}
-
-#[derive(Deserialize)]
-struct Project {
-    ecosystem: String,
-    dependencies: Vec<Dependency>,
-}
-
-#[derive(Deserialize)]
-struct Dependency {
-    name: String,
-    version: Option<String>,
-    license: License,
-}
-
-#[derive(Deserialize)]
-struct License {
-    expression: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -84,14 +64,9 @@ struct CallKey {
     destination_state: String,
 }
 
-/// The versions of a package in use, each with its licence.
-type Versions = BTreeSet<(Option<String>, Option<String>)>;
-
 /// What a comparison needs of one scan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Snapshot {
-    /// Ecosystem and name, to the versions in use.
-    packages: BTreeMap<(String, String), Versions>,
     /// Each call to the lines where it is found.
     calls: BTreeMap<CallKey, Vec<u32>>,
     /// Path to kind and size.
@@ -120,19 +95,9 @@ impl Snapshot {
         let report = Report::deserialize(report)
             .map_err(|error| DiffError(format!("not a report of deepscannerr: {error}")))?;
         let mut snapshot = Snapshot {
-            packages: BTreeMap::new(),
             calls: BTreeMap::new(),
             binaries: BTreeMap::new(),
         };
-        for project in report.projects {
-            for dependency in project.dependencies {
-                snapshot
-                    .packages
-                    .entry((project.ecosystem.clone(), dependency.name))
-                    .or_default()
-                    .insert((dependency.version, dependency.license.expression));
-            }
-        }
         for call in report.external_calls {
             let key = CallKey {
                 file: call.file,
@@ -155,42 +120,6 @@ impl Snapshot {
         }
         Ok(snapshot)
     }
-}
-
-/// A package that only one of the two scans has.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Package {
-    pub ecosystem: String,
-    pub name: String,
-    /// `null` for a version that no file read records.
-    pub versions: Vec<Option<String>>,
-    /// The licence of each version, without repetitions; `null` when unknown.
-    pub licenses: Vec<Option<String>>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct VersionChange {
-    pub ecosystem: String,
-    pub name: String,
-    pub from: Vec<Option<String>>,
-    pub to: Vec<Option<String>>,
-}
-
-/// A package both scans have, under a different licence.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct LicenseChange {
-    pub ecosystem: String,
-    pub name: String,
-    pub from: Vec<Option<String>>,
-    pub to: Vec<Option<String>>,
-}
-
-/// A licence expression that no package of the first scan was under.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct NewLicense {
-    pub license: String,
-    /// The packages under it: ecosystem, name and version.
-    pub packages: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -226,13 +155,6 @@ pub struct BinaryChange {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
 pub struct Diff {
-    pub packages_added: Vec<Package>,
-    pub packages_removed: Vec<Package>,
-    pub versions_changed: Vec<VersionChange>,
-    pub licenses_changed: Vec<LicenseChange>,
-    pub licenses_new: Vec<NewLicense>,
-    /// Expressions that no package is under any more.
-    pub licenses_gone: Vec<String>,
     pub external_calls_added: Vec<CallChange>,
     pub external_calls_removed: Vec<CallChange>,
     pub binaries_added: Vec<BinaryFile>,
@@ -244,42 +166,6 @@ impl Diff {
     pub fn is_empty(&self) -> bool {
         *self == Diff::default()
     }
-}
-
-fn versions(of: &Versions) -> Vec<Option<String>> {
-    let distinct: BTreeSet<_> = of.iter().map(|(version, _)| version.clone()).collect();
-    distinct.into_iter().collect()
-}
-
-fn licenses(of: &Versions) -> Vec<Option<String>> {
-    let distinct: BTreeSet<_> = of.iter().map(|(_, license)| license.clone()).collect();
-    distinct.into_iter().collect()
-}
-
-fn package(key: &(String, String), of: &Versions) -> Package {
-    Package {
-        ecosystem: key.0.clone(),
-        name: key.1.clone(),
-        versions: versions(of),
-        licenses: licenses(of),
-    }
-}
-
-/// Every licence expression in use, with the packages under it.
-fn expressions(snapshot: &Snapshot) -> BTreeMap<&str, Vec<String>> {
-    let mut expressions: BTreeMap<&str, Vec<String>> = BTreeMap::new();
-    for ((ecosystem, name), versions) in &snapshot.packages {
-        for (version, license) in versions {
-            if let Some(license) = license {
-                let version = version.as_deref().unwrap_or("no version");
-                expressions
-                    .entry(license)
-                    .or_default()
-                    .push(format!("{ecosystem} {name} {version}"));
-            }
-        }
-    }
-    expressions
 }
 
 fn call(key: &CallKey, count: usize, lines: &[u32]) -> CallChange {
@@ -322,59 +208,7 @@ fn binaries_only_in(one: &Snapshot, other: &Snapshot) -> Vec<BinaryFile> {
 /// What `new` has that `old` has not, and the other way round. Every list
 /// is sorted, so the same two scans always give the same answer.
 pub fn compare(old: &Snapshot, new: &Snapshot) -> Diff {
-    let mut diff = Diff::default();
-    for (key, now) in &new.packages {
-        let Some(before) = old.packages.get(key) else {
-            diff.packages_added.push(package(key, now));
-            continue;
-        };
-        let (from, to) = (versions(before), versions(now));
-        if from != to {
-            diff.versions_changed.push(VersionChange {
-                ecosystem: key.0.clone(),
-                name: key.1.clone(),
-                from,
-                to,
-            });
-        }
-        let (from, to) = (licenses(before), licenses(now));
-        if from != to {
-            diff.licenses_changed.push(LicenseChange {
-                ecosystem: key.0.clone(),
-                name: key.1.clone(),
-                from,
-                to,
-            });
-        }
-    }
-    diff.packages_removed = old
-        .packages
-        .iter()
-        .filter(|(key, _)| !new.packages.contains_key(*key))
-        .map(|(key, versions)| package(key, versions))
-        .collect();
-
-    let (before, now) = (expressions(old), expressions(new));
-    diff.licenses_new = now
-        .iter()
-        .filter(|(license, _)| !before.contains_key(*license))
-        .map(|(license, packages)| NewLicense {
-            license: license.to_string(),
-            packages: packages.clone(),
-        })
-        .collect();
-    diff.licenses_gone = before
-        .keys()
-        .filter(|license| !now.contains_key(*license))
-        .map(|license| license.to_string())
-        .collect();
-
-    diff.external_calls_added = calls_only_in(new, old);
-    diff.external_calls_removed = calls_only_in(old, new);
-
-    diff.binaries_added = binaries_only_in(new, old);
-    diff.binaries_removed = binaries_only_in(old, new);
-    diff.binaries_changed = new
+    let binaries_changed = new
         .binaries
         .iter()
         .filter_map(|(path, (kind, to))| {
@@ -387,5 +221,11 @@ pub fn compare(old: &Snapshot, new: &Snapshot) -> Diff {
             })
         })
         .collect();
-    diff
+    Diff {
+        external_calls_added: calls_only_in(new, old),
+        external_calls_removed: calls_only_in(old, new),
+        binaries_added: binaries_only_in(new, old),
+        binaries_removed: binaries_only_in(old, new),
+        binaries_changed,
+    }
 }

@@ -2,7 +2,6 @@ use std::fs;
 use std::path::Path;
 
 use deepscannerr_core::external::{Catalog, ExternalCall};
-use deepscannerr_core::licenses::Caches;
 use deepscannerr_core::{Scan, report, scan, scan_using, store};
 
 fn write(root: &Path, relative: &str, content: &str) {
@@ -351,7 +350,7 @@ call = [{ names = [\"publish\"], keyword = [\"topic\"] }]
         )
         .unwrap();
 
-    let scan = scan_using(dir.path(), &Caches::none(), &catalog).unwrap();
+    let scan = scan_using(dir.path(), &catalog).unwrap();
 
     assert_eq!(
         lines(&scan.external_calls),
@@ -740,7 +739,7 @@ fn bug4_c_a_rule_of_the_user_can_name_modules_that_silence_an_entry() {
         )
         .unwrap();
 
-    let scan = scan_using(dir.path(), &Caches::none(), &catalog).unwrap();
+    let scan = scan_using(dir.path(), &catalog).unwrap();
 
     assert_eq!(
         lines(&scan.external_calls),

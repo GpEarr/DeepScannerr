@@ -3,7 +3,6 @@ use std::path::Path;
 
 use deepscannerr_core::cache::{Cache, CacheUse};
 use deepscannerr_core::external::Catalog;
-use deepscannerr_core::licenses::Caches;
 use deepscannerr_core::{Scan, scan, scan_cached};
 
 fn write(root: &Path, relative: &str, content: &str) {
@@ -65,19 +64,13 @@ impl Fixture {
 
     fn incremental_as(&self, tool: &[u8]) -> (Scan, CacheUse) {
         let mut cache = Cache::open(&self.cache_file(), tool, &self.catalog).unwrap();
-        scan_cached(
-            self.root(),
-            &Caches::none(),
-            &self.catalog,
-            Some(&mut cache),
-        )
-        .unwrap()
+        scan_cached(self.root(), &self.catalog, Some(&mut cache)).unwrap()
     }
 
     /// Scans with the cache and checks the result against a full scan.
     fn incremental(&self) -> CacheUse {
         let (cached, reuse) = self.incremental_as(b"build-1");
-        let full = deepscannerr_core::scan_using(self.root(), &Caches::none(), &self.catalog);
+        let full = deepscannerr_core::scan_using(self.root(), &self.catalog);
         assert_eq!(cached, full.unwrap());
         assert_eq!(reuse.problem, None);
         reuse
@@ -347,8 +340,7 @@ fn nothing_is_written_in_the_scanned_directory() {
 fn a_scan_without_a_cache_counts_every_file_as_analysed() {
     let fixture = Fixture::new();
 
-    let (result, reuse) =
-        scan_cached(fixture.root(), &Caches::none(), &fixture.catalog, None).unwrap();
+    let (result, reuse) = scan_cached(fixture.root(), &fixture.catalog, None).unwrap();
 
     assert_eq!(counts(&reuse), (4, 0));
     assert_eq!(result, scan(fixture.root()).unwrap());
