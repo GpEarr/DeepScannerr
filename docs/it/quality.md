@@ -8,6 +8,8 @@ nav_order: 9
 
 Il codice di DeepScannerr stesso, misurato con SonarQube, Clippy, `cargo audit` e un indice di manutenibilità. Misurato il 4 dicembre 2026 al commit `9701f04`, dopo che il grafo delle chiamate ha imparato a collegare i pacchetti di un workspace JavaScript; una prima misura fatta prima nello stesso giorno ha dato gli stessi giudizi.
 
+**Dalla 0.2.0** il codice misurato qui è più piccolo: sono stati tolti il livello preciso (`crates/core/src/precise/` e i suoi helper), le dipendenze, le licenze e le SBOM, `doctor` e il server HTTP. Cinque delle funzioni elencate sotto come da migliorare sono sparite con essi. I dati sono quelli della misura e non sono stati ripresi.
+
 1. TOC
 {:toc}
 
