@@ -6,7 +6,7 @@ nav_order: 4
 # Bibliotecas y licencias
 {: .no_toc }
 
-DeepScannerr se distribuye bajo la [Apache License 2.0](https://github.com/GpEarr/DeepScannerr/blob/main/LICENSE). Esta página lista todo aquello con lo que se construye o que puede ejecutar, con la licencia de cada elemento.
+DeepScannerr se distribuye bajo la [Apache License 2.0](https://github.com/GpEarr/DeepScannerr/blob/main/LICENSE). Esta página lista todo aquello con lo que se construye, con la licencia de cada elemento. No ejecuta ningún otro programa.
 
 1. TOC
 {:toc}
@@ -15,19 +15,18 @@ DeepScannerr se distribuye bajo la [Apache License 2.0](https://github.com/GpEar
 
 | Qué | Cantidad | Licencias |
 |---|---|---|
-| Crates de Rust compilados dentro del ejecutable (macOS, Linux) | 69 | MIT OR Apache-2.0 (46), MIT (16), Unlicense OR MIT (6), Zlib (1) |
-| Crates de Rust compilados solo en Windows, UEFI o WebAssembly | 9 | MIT OR Apache-2.0, MIT, MIT OR Apache-2.0 OR LGPL-2.1-or-later (`r-efi`, solo UEFI) |
+| Crates de Rust compilados dentro del ejecutable (macOS, Linux) | 68 | MIT OR Apache-2.0 (45), MIT (16), Unlicense OR MIT (6), Zlib (1) |
+| Crates de Rust compilados solo en Windows o WebAssembly | 8 | MIT OR Apache-2.0, MIT, Unlicense OR MIT |
 | Crates de Rust usados solo durante la compilación (macros procedurales, build de C) | 15 | MIT OR Apache-2.0, (MIT OR Apache-2.0) AND Unicode-3.0 (`unicode-ident`) |
-| Crates de Rust usados solo por los tests | 6 | MIT OR Apache-2.0, Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
-| Datos compilados dentro del ejecutable | 3 conjuntos | ver [Datos y fuentes C incluidos](#bundled-data-and-c-sources) |
-| Toolchains externas, solo con `--precise`, nunca incluidas | 7 | ver [Toolchains del nivel preciso](#toolchains-of-the-precise-level) |
+| Crates de Rust usados solo por los tests | 8 | MIT OR Apache-2.0, Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT, MIT OR Apache-2.0 OR LGPL-2.1-or-later (`r-efi`, solo UEFI) |
+| Datos compilados dentro del ejecutable | 2 conjuntos | ver [Datos y fuentes C incluidos](#bundled-data-and-c-sources) |
 
-Todas las licencias de los crates que acaban en el ejecutable son permisivas, y todas ofrecen MIT u otra licencia permisiva como opción, así que el ejecutable puede distribuirse bajo Apache-2.0 con los avisos habituales. Cuando un crate ofrece una elección (`MIT OR Apache-2.0`), puede elegirse cualquiera de las dos; la opción LGPL de `r-efi` nunca es necesaria, porque también es MIT, y solo se compila para destinos UEFI.
+Todas las licencias de los crates que acaban en el ejecutable son permisivas, y todas ofrecen MIT u otra licencia permisiva como opción, así que el ejecutable puede distribuirse bajo Apache-2.0 con los avisos habituales. Cuando un crate ofrece una elección (`MIT OR Apache-2.0`), puede elegirse cualquiera de las dos. `r-efi`, cuyas licencias incluyen LGPL, solo lo usan los tests en destinos UEFI y nunca está en el ejecutable.
 
-La tabla la generó el propio DeepScannerr, a partir de `Cargo.lock` y de las licencias declaradas en el registro local de Cargo (99 paquetes, 99 licencias declaradas, ninguna desconocida), con el papel de cada crate tomado de `cargo tree`:
+La tabla sale de `cargo metadata`, para la licencia que declara cada crate, y de `cargo tree`, para el papel de cada crate (99 crates, ninguno sin licencia). Hasta la 0.1.0 la generaba el propio DeepScannerr; ya no lee licencias, algo que [ScanCode](https://github.com/aboutcode-org/scancode-toolkit) u [ORT](https://github.com/oss-review-toolkit/ort) hacen mejor.
 
 ```bash
-deepscannerr scan . --no-graph --format json
+cargo metadata --format-version 1 --offline
 ```
 
 ```bash
@@ -39,12 +38,11 @@ cargo tree -p deepscannerr-cli -e normal,no-proc-macro --prefix none
 | Crate | Versión | Licencia | Directa | Papel |
 |---|---|---|---|---|
 | [`clap`](https://crates.io/crates/clap) | 4.6.10 | MIT OR Apache-2.0 | sí | En el ejecutable |
-| [`getrandom`](https://crates.io/crates/getrandom) | 0.4.3 | MIT OR Apache-2.0 | sí | En el ejecutable |
 | [`ignore`](https://crates.io/crates/ignore) | 0.4.35 | Unlicense OR MIT | sí | En el ejecutable |
 | [`roxmltree`](https://crates.io/crates/roxmltree) | 0.21.2 | MIT OR Apache-2.0 | sí | En el ejecutable |
 | [`rusqlite`](https://crates.io/crates/rusqlite) | 0.43.0 | MIT | sí | En el ejecutable |
-| [`serde`](https://crates.io/crates/serde) | 1.0.229 | MIT OR Apache-2.0 | sí | En el ejecutable |
-| [`serde_json`](https://crates.io/crates/serde_json) | 1.0.154 | MIT OR Apache-2.0 | sí | En el ejecutable |
+| [`serde`](https://crates.io/crates/serde) | 1.0.230 | MIT OR Apache-2.0 | sí | En el ejecutable |
+| [`serde_json`](https://crates.io/crates/serde_json) | 1.0.157 | MIT OR Apache-2.0 | sí | En el ejecutable |
 | [`sha2`](https://crates.io/crates/sha2) | 0.11.1 | MIT OR Apache-2.0 | sí | En el ejecutable |
 | [`toml`](https://crates.io/crates/toml) | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 | sí | En el ejecutable |
 | [`tree-sitter`](https://crates.io/crates/tree-sitter) | 0.27.2 | MIT | sí | En el ejecutable |
@@ -93,7 +91,7 @@ cargo tree -p deepscannerr-cli -e normal,no-proc-macro --prefix none
 | [`regex-automata`](https://crates.io/crates/regex-automata) | 0.4.19 | MIT OR Apache-2.0 |  | En el ejecutable |
 | [`regex-syntax`](https://crates.io/crates/regex-syntax) | 0.8.12 | MIT OR Apache-2.0 |  | En el ejecutable |
 | [`same-file`](https://crates.io/crates/same-file) | 1.0.6 | Unlicense OR MIT |  | En el ejecutable |
-| [`serde_core`](https://crates.io/crates/serde_core) | 1.0.229 | MIT OR Apache-2.0 |  | En el ejecutable |
+| [`serde_core`](https://crates.io/crates/serde_core) | 1.0.230 | MIT OR Apache-2.0 |  | En el ejecutable |
 | [`serde_spanned`](https://crates.io/crates/serde_spanned) | 1.1.3 | MIT OR Apache-2.0 |  | En el ejecutable |
 | [`smallvec`](https://crates.io/crates/smallvec) | 1.16.6 | MIT OR Apache-2.0 |  | En el ejecutable |
 | [`streaming-iterator`](https://crates.io/crates/streaming-iterator) | 0.1.9 | MIT OR Apache-2.0 |  | En el ejecutable |
@@ -109,7 +107,6 @@ cargo tree -p deepscannerr-cli -e normal,no-proc-macro --prefix none
 | [`zmij`](https://crates.io/crates/zmij) | 1.0.23 | MIT |  | En el ejecutable |
 | [`anstyle-wincon`](https://crates.io/crates/anstyle-wincon) | 3.0.12 | MIT OR Apache-2.0 |  | En el ejecutable, solo otras plataformas |
 | [`once_cell_polyfill`](https://crates.io/crates/once_cell_polyfill) | 1.70.2 | MIT OR Apache-2.0 |  | En el ejecutable, solo otras plataformas |
-| [`r-efi`](https://crates.io/crates/r-efi) | 6.0.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later |  | En el ejecutable, solo otras plataformas |
 | [`rsqlite-vfs`](https://crates.io/crates/rsqlite-vfs) | 0.2.0 | MIT |  | En el ejecutable, solo otras plataformas |
 | [`sqlite-wasm-rs`](https://crates.io/crates/sqlite-wasm-rs) | 0.6.3 | MIT |  | En el ejecutable, solo otras plataformas |
 | [`thiserror`](https://crates.io/crates/thiserror) | 2.0.21 | MIT OR Apache-2.0 |  | En el ejecutable, solo otras plataformas |
@@ -120,7 +117,7 @@ cargo tree -p deepscannerr-cli -e normal,no-proc-macro --prefix none
 | [`heck`](https://crates.io/crates/heck) | 0.5.0 | MIT OR Apache-2.0 |  | Tiempo de compilación (macro procedural) |
 | [`proc-macro2`](https://crates.io/crates/proc-macro2) | 1.0.107 | MIT OR Apache-2.0 |  | Tiempo de compilación (macro procedural) |
 | [`quote`](https://crates.io/crates/quote) | 1.0.47 | MIT OR Apache-2.0 |  | Tiempo de compilación (macro procedural) |
-| [`serde_derive`](https://crates.io/crates/serde_derive) | 1.0.229 | MIT OR Apache-2.0 |  | Tiempo de compilación (macro procedural) |
+| [`serde_derive`](https://crates.io/crates/serde_derive) | 1.0.230 | MIT OR Apache-2.0 |  | Tiempo de compilación (macro procedural) |
 | [`syn`](https://crates.io/crates/syn) | 3.0.10 | MIT OR Apache-2.0 |  | Tiempo de compilación (macro procedural) |
 | [`thiserror-impl`](https://crates.io/crates/thiserror-impl) | 2.0.21 | MIT OR Apache-2.0 |  | Tiempo de compilación (macro procedural) |
 | [`unicode-ident`](https://crates.io/crates/unicode-ident) | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |  | Tiempo de compilación (macro procedural) |
@@ -134,8 +131,10 @@ cargo tree -p deepscannerr-cli -e normal,no-proc-macro --prefix none
 | [`tempfile`](https://crates.io/crates/tempfile) | 3.27.0 | MIT OR Apache-2.0 | sí | Solo tests |
 | [`errno`](https://crates.io/crates/errno) | 0.3.15 | MIT OR Apache-2.0 |  | Solo tests |
 | [`fastrand`](https://crates.io/crates/fastrand) | 2.5.0 | Apache-2.0 OR MIT |  | Solo tests |
+| [`getrandom`](https://crates.io/crates/getrandom) | 0.4.3 | MIT OR Apache-2.0 |  | Solo tests |
 | [`linux-raw-sys`](https://crates.io/crates/linux-raw-sys) | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |  | Solo tests |
 | [`once_cell`](https://crates.io/crates/once_cell) | 1.21.4 | MIT OR Apache-2.0 |  | Solo tests |
+| [`r-efi`](https://crates.io/crates/r-efi) | 6.0.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later |  | Solo tests |
 | [`rustix`](https://crates.io/crates/rustix) | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |  | Solo tests |
 
 Para qué sirve cada dependencia directa:
@@ -146,11 +145,10 @@ Para qué sirve cada dependencia directa:
 | `ignore` | Recorrer el directorio; configurado para respetar solo `.deepscannerrignore`, nunca `.gitignore`. |
 | `tree-sitter` y las diez gramáticas `tree-sitter-*` | Analizar Rust, Go, TypeScript/TSX, JavaScript, C#, Java, Python, Bash y PowerShell. |
 | `rusqlite` (con SQLite incluido) | El archivo del grafo y la caché incremental. |
-| `serde`, `serde_json` | La salida JSON, el protocolo MCP, la lectura de `package.json` y de los lockfiles. |
-| `toml` | Leer `Cargo.toml`, `pyproject.toml`, lockfiles, catálogos de reglas y políticas de licencias. |
-| `roxmltree` | Leer `pom.xml`, `*.csproj`, `packages.config`, `Directory.Packages.props`. |
+| `serde`, `serde_json` | La salida JSON, el protocolo MCP, la lectura de `package.json`, de `tsconfig.json` y de los archivos de configuración JSON. |
+| `toml` | Leer los catálogos de reglas. |
+| `roxmltree` | Leer los archivos de configuración de .NET (`app.config`, `web.config`), para resolver los destinos de las llamadas externas. |
 | `sha2` | SHA-256 del contenido de los archivos, para la caché incremental. |
-| `getrandom` | El token bearer aleatorio de `serve --http`, cuando no se proporciona ninguno. |
 | `tempfile` | Solo tests. |
 
 ## Datos y fuentes C incluidos {#bundled-data-and-c-sources}
@@ -159,26 +157,8 @@ Para qué sirve cada dependencia directa:
 |---|---|---|
 | SQLite (la amalgamation, compilada mediante `libsqlite3-sys` con la feature `bundled`) | `libsqlite3-sys` | Dominio público |
 | Los parsers en C de las gramáticas de tree-sitter | los crates `tree-sitter-*` | MIT |
-| La lista de licencias SPDX (identificadores, nombres, excepciones) y 45 textos de licencia de referencia, versión de la lista `4103e93` del 2026-11-25 | `crates/core/data/spdx/` | Datos de [spdx/license-list-data](https://github.com/spdx/license-list-data); cada texto de referencia es el texto de esa licencia, reproducido como referencia |
 | El catálogo de reglas de llamadas externas (207 reglas) | `crates/core/rules/` | Apache-2.0, parte de DeepScannerr |
-| Los cinco helpers del nivel preciso (`helper.go`, `helper.java`, `helper.cs`, `helper.js`, `helper.py`) | `crates/core/src/precise/` | Apache-2.0, parte de DeepScannerr |
-
-## Toolchains del nivel preciso {#toolchains-of-the-precise-level}
-
-Ninguna de ellas se incluye, se descarga ni es necesaria por defecto. Con `--precise` la herramienta ejecuta la que esté instalada, localizada como se describe en el [manual](manual.md#the-precise-call-graph); sin esa opción, nunca arranca ningún programa.
-
-| Toolchain | Uso | Licencia | Versión probada |
-|---|---|---|---|
-| Go | el type checker de Go | BSD-3-Clause | 1,26 |
-| Un JDK (por ejemplo OpenJDK) | el compilador de Java | GPL-2.0-only WITH Classpath-exception-2.0 (OpenJDK) | 27 |
-| SDK de .NET | el compilador de C# (Roslyn) | MIT | 10.0.400 |
-| Node.js | ejecutar el compilador de TypeScript | MIT | 24.18.0 |
-| `typescript` (npm) | el compilador de TypeScript | Apache-2.0 | 6.0.3 |
-| Python | ejecutar mypy | PSF-2.0 | 3.15.2 |
-| `mypy` (PyPI) | el type checker de Python | MIT | 2.4.1 |
-
-Estos programas se ejecutan como procesos separados; DeepScannerr no se enlaza con ellos.
 
 ## Herramientas usadas solo por los benchmarks
 
-Los scripts de `benchmarks/` usan solo la biblioteca estándar de Python. La [comparación](comparison.md) instala Graphify (`graphifyy` en PyPI, Apache-2.0) y CodeGraph (`@colbymchenry/codegraph` en npm, MIT) en un directorio propio, fuera del repositorio; ninguno de los dos es una dependencia de DeepScannerr.
+Los scripts de `benchmarks/` usan solo la biblioteca estándar de Python. `scip_truth.py` ejecuta los indexadores SCIP de cada lenguaje (scip-go, scip-java, scip-dotnet, scip-typescript, scip-python, `rust-analyzer scip`), instalados por quien lo ejecuta, para construir las respuestas de referencia del grafo de llamadas. La [comparación](comparison.md) instala Graphify (`graphifyy` en PyPI, Apache-2.0) y CodeGraph (`@colbymchenry/codegraph` en npm, MIT) en un directorio propio, fuera del repositorio; ninguno de los dos es una dependencia de DeepScannerr.
