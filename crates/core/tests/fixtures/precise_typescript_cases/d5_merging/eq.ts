@@ -1,2 +1,0 @@
-function only() {}
-export = only;

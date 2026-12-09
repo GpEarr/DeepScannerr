@@ -1,16 +1,10 @@
 //! The MCP server: what a scan found, offered to an agent as tools.
 //!
-//! The same tools are served over standard input and output and over HTTP.
-//! The server only answers: it accepts connections and never opens one. It
-//! reads the directories it was started with, and writes only the reports
-//! of those directories, to a place fixed at start, and, when it was started
-//! with `--annotations`, the file of annotations of each.
-//!
-//! It starts no program, unless it was itself started with `--precise`:
-//! then every scan, the first and each `reindex`, also runs the Go type
-//! checker, the Java compiler, the C# compiler, the TypeScript compiler,
-//! mypy and rust-analyzer.
-//! No tool has an argument for that: a client cannot turn it on.
+//! The tools are served over standard input and output: the server opens
+//! no connection, accepts none and starts no program. It reads the
+//! directories it was started with, and writes only the reports of those
+//! directories, to a place fixed at start, and, when it was started with
+//! `--annotations`, the file of annotations of each.
 //!
 //! The server also reads, and never writes, the file
 //! `.deepscannerr/hidden-literals.json` of each directory: the literals the
@@ -29,7 +23,7 @@ use deepscannerr_core::docplan;
 use deepscannerr_core::external::Catalog;
 use deepscannerr_core::licenses::Caches;
 use deepscannerr_core::query::{self, QueryError};
-use deepscannerr_core::{CallLevel, Scan, report};
+use deepscannerr_core::{Scan, report};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
@@ -51,9 +45,6 @@ pub struct Options {
     pub rules: Vec<PathBuf>,
     pub output_dir: Option<PathBuf>,
     pub no_cache: bool,
-    /// Link the calls of Go, Java, C#, JavaScript, TypeScript and Python
-    /// also with their compilers, at every scan.
-    pub precise: bool,
     /// Offer annotate and list_annotations.
     pub annotations: bool,
     /// Where the annotations are kept, for a single directory, instead of
@@ -139,9 +130,6 @@ pub struct Service {
     roots: Vec<Root>,
     catalog: Catalog,
     caches: Caches,
-    /// How the calls are linked at every scan. It is set when the server
-    /// starts, from its command line: no tool takes it from a client.
-    level: CallLevel,
 }
 
 /// Says something on standard error. A message that cannot be written is
@@ -227,17 +215,6 @@ impl Service {
             roots,
             catalog,
             caches: Caches::from_environment(),
-            level: if options.precise {
-                CallLevel::Precise {
-                    programs: deepscannerr_core::doctor::program_directories(),
-                    java_home: deepscannerr_core::doctor::java_home(),
-                    dotnet_root: deepscannerr_core::doctor::dotnet_root(),
-                    typescript: deepscannerr_core::doctor::typescript_package(),
-                    mypy: deepscannerr_core::doctor::mypy_package(),
-                }
-            } else {
-                CallLevel::Syntax
-            },
         })
     }
 
@@ -245,13 +222,8 @@ impl Service {
     /// Also tells how much of the scan came from the cache.
     fn scan(&self, root: &Root) -> Result<(Arc<Scan>, CacheUse), String> {
         let mut cache = root.cache.lock().unwrap_or_else(PoisonError::into_inner);
-        let result = deepscannerr_core::scan_at_level(
-            &root.path,
-            &self.caches,
-            &self.catalog,
-            cache.as_mut(),
-            &self.level,
-        );
+        let result =
+            deepscannerr_core::scan_cached(&root.path, &self.caches, &self.catalog, cache.as_mut());
         let result = result
             .map(|(scan, reuse)| (Arc::new(scan), reuse))
             .map_err(|error| error.to_string());

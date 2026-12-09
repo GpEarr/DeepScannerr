@@ -13,7 +13,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::Scan;
-use crate::calls::{CallEdge, Certainty, Resolution};
+use crate::calls::{CallEdge, Certainty};
 use crate::data::{self, DataAccess, Operation};
 use crate::dependencies::{Dependency, Project};
 use crate::discovery::{Ecosystem, FileKind, Format};
@@ -421,71 +421,28 @@ fn format_of(scan: &Scan, file: &str) -> Option<Format> {
         })
 }
 
-/// The name the precise level gives the language of a format, for those it
-/// has a helper for.
-fn precise_language(format: Format) -> Option<&'static str> {
-    Some(match format {
-        Format::Go => "go",
-        Format::Java => "java",
-        Format::CSharp => "csharp",
-        Format::JavaScript | Format::TypeScript => "javascript",
-        Format::Python => "python",
-        Format::PowerShell => "powershell",
-        Format::Sql => "sql",
-        _ => return None,
-    })
-}
-
-/// True when the calls of `file` were linked by a compiler (K2.9).
-fn precise(scan: &Scan, file: &str) -> bool {
-    let Some(language) = format_of(scan, file).and_then(precise_language) else {
-        return false;
-    };
-    scan.precise
-        .as_ref()
-        .is_some_and(|run| run.languages.iter().any(|known| known == language))
-}
-
 /// The level that read the calls of `file`, and what that level is known
 /// not to see (K2.6).
 fn limits(scan: &Scan, file: &str) -> String {
     let format = format_of(scan, file);
     let label = format.map(Format::label).unwrap_or("this file");
-    if precise(scan, file) {
-        return format!(
-            "precise level ({label}): the calls were linked by the compiler; a call decided at \
-             run time (reflection, a value with no type, code generated or not on the machine) \
-             is not seen"
-        );
-    }
     let inheritance = match format {
         Some(Format::Go | Format::Java | Format::CSharp | Format::Rust) => {
             ", nor calls reached through inheritance"
         }
         _ => "",
     };
-    let compiler = match format.and_then(precise_language) {
-        Some(_) => "; --precise links them with the compiler",
-        None => "",
-    };
     format!(
         "syntax level ({label}): calls through interfaces, callbacks, reflection and generated \
-         code are not seen{inheritance}{compiler}"
+         code are not seen{inheritance}"
     )
-}
-
-fn level(resolution: Resolution) -> &'static str {
-    match resolution {
-        Resolution::Syntax => "syntax",
-        Resolution::Compiler => "precise",
-    }
 }
 
 /// A call of the graph as evidence (K2.4).
 fn edge_evidence(edge: &CallEdge) -> Value {
-    // A link the file states, or one the compiler made, is extracted; one
-    // that rests on more than the file says is inferred.
-    let origin = if edge.certainty == Certainty::Exact || edge.resolved_by == Resolution::Compiler {
+    // A link the file states is extracted; one that rests on more than the
+    // file says is inferred.
+    let origin = if edge.certainty == Certainty::Exact {
         "extracted"
     } else {
         "inferred"
@@ -498,7 +455,7 @@ fn edge_evidence(edge: &CallEdge) -> Value {
         "callee_at": format!("{}:{}", edge.callee_file, edge.callee_line),
         "origin": origin,
         "certainty": edge.certainty.name(),
-        "level": level(edge.resolved_by),
+        "level": "syntax",
     })
 }
 

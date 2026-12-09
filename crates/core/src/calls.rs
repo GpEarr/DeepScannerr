@@ -17,12 +17,8 @@
 //!
 //! A call to something the project does not declare gives no edge. No type
 //! is inferred beyond what a file states: a compiler would link more calls
-//! and never a wrong one, this level does neither.
-//!
-//! The precise level ([`crate::precise`]) asks a compiler, and only when a
-//! scan is told to: for Go, for Java, for C#, for JavaScript and
-//! TypeScript and for Python, the edges the compiler gives are merged into
-//! the ones made here, and carry `resolved_by: compiler`.
+//! and never a wrong one, this level does neither. No compiler is run: the
+//! syntax is the only level (D10).
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
@@ -182,31 +178,6 @@ impl Certainty {
     }
 }
 
-/// What linked a call to the function it reaches.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Resolution {
-    /// The syntax of the files, as this module reads it.
-    #[default]
-    Syntax,
-    /// The compiler of the language: the precise level, which runs only
-    /// when it is asked for.
-    Compiler,
-}
-
-impl Resolution {
-    pub fn name(self) -> &'static str {
-        match self {
-            Resolution::Syntax => "syntax",
-            Resolution::Compiler => "compiler",
-        }
-    }
-
-    fn is_syntax(&self) -> bool {
-        *self == Resolution::Syntax
-    }
-}
-
 /// A call from one function of the project to another.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 pub struct CallEdge {
@@ -222,9 +193,6 @@ pub struct CallEdge {
     pub callee_file: String,
     pub callee_line: u32,
     pub certainty: Certainty,
-    /// What linked the call. Left out of the JSON when it is the syntax.
-    #[serde(skip_serializing_if = "Resolution::is_syntax")]
-    pub resolved_by: Resolution,
 }
 
 /// A call as its file names it, before it is known what it reaches.
@@ -2140,43 +2108,9 @@ impl<'a> Resolver<'a> {
         Resolver { index, declared }
     }
 
-    /// The routines of the SQL files a SQL call written in `file` reaches,
-    /// as the syntactic level links it: `DBO.SAVE`, `SAVE`.
-    pub(crate) fn sql_routines(&self, file: &str, callee: &str) -> Vec<(&'a Symbol, Certainty)> {
-        self.index
-            .sql(file, callee)
-            .into_iter()
-            .map(|(index, certainty)| (&self.index.symbols[index], certainty))
-            .collect()
-    }
-
-    /// The PowerShell functions of the project a command written in
-    /// `file` names, in lower case, each with how sure the link is.
-    pub(crate) fn powershell_functions(
-        &self,
-        file: &str,
-        callee: &str,
-    ) -> Vec<(&'a Symbol, Certainty)> {
-        self.index
-            .powershell(file, callee)
-            .into_iter()
-            .map(|(index, certainty)| (&self.index.symbols[index], certainty))
-            .collect()
-    }
-
     /// The function declared at a line of a file.
     pub(crate) fn declared_at(&self, file: &str, line: u32) -> Option<&'a Symbol> {
         self.declared.get(&(file, line)).copied()
-    }
-
-    /// Everything the scan declared, sorted by file and line.
-    pub(crate) fn symbols(&self) -> &'a [Symbol] {
-        self.index.symbols
-    }
-
-    /// The language of a file whose calls are linked.
-    pub(crate) fn format(&self, file: &str) -> Option<Format> {
-        self.index.formats.get(file).copied()
     }
 
     /// The one function a name written in a file stands for, when the name
@@ -2249,7 +2183,6 @@ impl<'a> Resolver<'a> {
                         callee_file: callee.file.clone(),
                         callee_line: callee.line,
                         certainty,
-                        resolved_by: Resolution::Syntax,
                     });
                 }
             }

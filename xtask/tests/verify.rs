@@ -565,10 +565,6 @@ fn s6_3_a_codeql_result_of_medium_severity_fails_and_can_be_accepted() {
         out.contains("note: src/lib.rs:1 rust/fake-note (low 3.1): A note."),
         "{out}"
     );
-    assert!(
-        out.contains("python: no .py file in crates/core/src/precise, nothing to analyse"),
-        "{out}"
-    );
     assert!(verified.results.join("codeql-rust.sarif").is_file());
 
     let calls = repository.codeql_calls();

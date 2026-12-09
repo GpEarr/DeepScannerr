@@ -104,7 +104,7 @@
       }
     },
     "calls": {
-      "description": "The calls from one function of the project to another, sorted by file and line. A function that calls another several times gives one entry, at the first call. They are linked from the syntax of each file; with --precise the calls of Go are also linked by the Go type checker, those of Java by the Java compiler, those of C# by the C# compiler, those of JavaScript and TypeScript by the TypeScript compiler and those of Python by mypy (see precise).",
+      "description": "The calls from one function of the project to another, sorted by file and line. A function that calls another several times gives one entry, at the first call. They are linked from the syntax of each file: no compiler is run.",
       "type": "array",
       "items": {
         "type": "object",
@@ -124,53 +124,10 @@
           "callee_file": { "type": "string" },
           "callee_line": { "$ref": "#/$defs/line" },
           "certainty": {
-            "description": "exact: the function is in the same file or type, or the call names the type or the module that declares it. likely: the type was followed through a variable, or the name of the object recalls the type. possible: the name alone. For a call a compiler linked: exact when it reaches a function or the method the compiler binds the call to; likely when it reaches a method through an interface that at most four types of the module can stand for (Go), a method that overrides or implements the one called in at most four places of the project (Java, C#; in JavaScript and TypeScript the methods of the classes that say they extend or implement the type of the object, the methods of the types of a union, and the function a variable or a property holds, known by its type; in Python the methods of the classes of the project that override the one called, the methods of the types of a union, and the constructors of the classes derived from a class known by its type only), or a function named without being called (passed, stored or returned; a method reference; in C# a method used as a value; in Python also a decorator written without arguments); possible when there are more than four.",
+            "description": "exact: the function is in the same file or type, or the call names the type or the module that declares it. likely: the type was followed through a variable, or the name of the object recalls the type. possible: the name alone.",
             "enum": ["exact", "likely", "possible"]
-          },
-          "resolved_by": {
-            "description": "Present, as compiler, when the compiler of the language linked the call (the Go type checker, the Java compiler, the C# compiler, the TypeScript compiler, mypy for Python): the precise level, asked for with --precise. Absent when the call was linked from the syntax.",
-            "enum": ["compiler"]
           }
         }
-      }
-    },
-    "precise": {
-      "description": "What the precise level of the call graph did. Present only when it was asked for with --precise; without it every call is linked from the syntax. The result depends on the toolchains and the platform named here, besides the files.",
-      "type": "object",
-      "required": ["languages", "toolchains", "modules", "edges"],
-      "properties": {
-        "languages": { "description": "The languages of the scanned directory whose calls a compiler links, sorted: csharp, go, java, javascript (JavaScript and TypeScript together), python, powershell and sql (read by the parser of PowerShell and by ScriptDom, the T-SQL parser of Microsoft).", "type": "array", "items": { "type": "string" } },
-        "toolchains": {
-          "description": "What linked the calls of each language, in the order of languages.",
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": ["language", "version", "platform", "edges"],
-            "properties": {
-              "language": { "description": "csharp, go, java, javascript, powershell, python or sql.", "type": "string" },
-              "version": { "description": "The version of the toolchain, as it names itself (go1.22.3; for Java the version of the JDK, 21.0.2+13; for C# the version of the .NET SDK and of the runtime it ran on, 10.0.400 (runtime 10.0.11); for JavaScript and TypeScript the version of the typescript package and of the Node.js it ran on, 6.0.3 (node 24.18.0); for Python the version of mypy and of the Python it ran on, 2.4.1 (python 3.13.1)); null when it gave no answer.", "type": ["string", "null"] },
-              "platform": { "description": "Go only: the platform the files were chosen for (linux/amd64); files built only for another one keep the links read from the syntax. Null for Java, C#, JavaScript, TypeScript and Python, and when Go gave no answer.", "type": ["string", "null"] },
-              "edges": { "description": "The calls of this language in the graph that its compiler linked.", "type": "integer" }
-            }
-          }
-        },
-        "modules": {
-          "description": "The Go modules, the Java projects, the C# projects, the JavaScript/TypeScript projects and the Python projects found, by language, then by directory. A Java project is the Java files under the outermost directory of a chain of directories that each hold a build file (pom.xml, settings.gradle, build.gradle, build.xml), or those under no build file. A C# project is the C# files under the nearest directory with a project file (.csproj), those under its bin and obj left out, or those under no project file; the projects that use one another (ProjectReference) are read together. A JavaScript/TypeScript project is the JavaScript and TypeScript files under the nearest directory with a tsconfig.json or, without one, a jsconfig.json, or those under neither; node_modules is never read. A Python project is the Python files under the nearest directory with a pyproject.toml, a setup.py or a setup.cfg (none of them is read), or those under none; the files under a site-packages or a dist-packages directory, or under a directory with a pyvenv.cfg (a virtual environment), are in no project and are never given to mypy. The SQL files are one module of language sql, and the PowerShell files one of language powershell, with an empty directory and module: its packages are the files given to the parser, its failed_packages those it could not read.",
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": ["language", "directory", "module", "checked", "packages", "failed_packages"],
-            "properties": {
-              "language": { "description": "go for a Go module, java for a Java project, csharp for a C# project, javascript for a JavaScript/TypeScript project, python for a Python project, sql for the SQL files, powershell for the PowerShell files.", "type": "string" },
-              "directory": { "description": "The directory of go.mod, of the build file of the Java project, of the project file of the C# project, of the tsconfig.json or jsconfig.json of the JavaScript/TypeScript project, or of the pyproject.toml, setup.py or setup.cfg of the Python project, relative to the scanned directory; empty for the directory itself.", "type": "string" },
-              "module": { "description": "The module path go.mod declares; for Java, the name of the build file that marks the project (pom.xml), empty when there is none; for C#, the name of the project file (App.csproj), empty when there is none; for JavaScript and TypeScript, tsconfig.json or jsconfig.json, empty when there is none; for Python, pyproject.toml, setup.py or setup.cfg, the first found in this order, empty when there is none.", "type": "string" },
-              "checked": { "description": "Whether the compiler ran on the module or project and gave an answer. When false every call of it is linked from the syntax, and a warning says why.", "type": "boolean" },
-              "packages": { "description": "The packages checked; for C#, the namespaces; for JavaScript, TypeScript and Python, the files.", "type": "integer" },
-              "failed_packages": { "description": "Sorted. Go: the packages that do not type-check; their calls keep the links read from the syntax. Java: the packages where the compiler reported an error; the calls it could not resolve keep them. C#: the namespaces of the files where the compiler reported an error; the calls it could not resolve keep them. JavaScript and TypeScript: the files the compiler could not read, whose calls are all linked from the syntax, and those with a call it could not resolve (a value with no type, a package of node_modules); those calls keep them. Python: the files mypy was not given (a syntax it does not read, as that of Python 2; a carriage return that ends no line; a relative import that leaves every package; the name of a module of Python that mypy needs, as types.py), whose calls are all linked from the syntax, and those with a call the types do not settle (a value with no type, a package that is not among the sources); those calls keep them.", "type": "array", "items": { "type": "string" } }
-            }
-          }
-        },
-        "edges": { "description": "The calls in the graph that a compiler linked.", "type": "integer" }
       }
     },
     "entrypoints": {
@@ -403,7 +360,6 @@
         "symbols": { "type": "integer" },
         "imports": { "type": "integer" },
         "calls": { "description": "Calls from one function of the project to another.", "type": "integer" },
-        "calls_from_compiler": { "description": "How many of the calls a compiler linked. Present only when the precise level was asked for with --precise.", "type": "integer" },
         "entrypoints": { "description": "Places where the program is entered from outside.", "type": "integer" },
         "data_access": { "description": "Reads and writes of tables, files and datasets.", "type": "integer" },
         "external_calls": { "type": "integer" },

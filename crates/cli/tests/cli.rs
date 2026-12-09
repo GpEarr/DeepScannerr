@@ -1,3 +1,6 @@
+// The tests start the executable, which the product itself never does.
+#![allow(clippy::disallowed_types)]
+
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
@@ -1095,697 +1098,157 @@ fn copy_tree(from: &Path, to: &Path) {
     }
 }
 
-/// A copy of the Go module the precise level is tried on: never the
-/// fixture itself, which a scan would leave a `.deepscannerr` in.
-fn precise_copy() -> tempfile::TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    copy_tree(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/tests/fixtures/precise_go"),
-        dir.path(),
-    );
-    dir
-}
-
-fn go_is_there() -> bool {
-    let found = std::env::var_os("PATH")
-        .map(|path| std::env::split_paths(&path).any(|directory| directory.join("go").is_file()))
-        .unwrap_or(false);
-    if !found {
-        eprintln!("skipped: no `go` program in PATH");
-    }
-    found
-}
-
-#[test]
-fn scan_json_with_precise_names_what_the_compiler_linked() {
-    if !go_is_there() {
-        return;
-    }
-    let dir = precise_copy();
-    let path = dir.path().to_str().unwrap();
-
-    let output = run(&["scan", path, "--precise", "--no-graph", "--format", "json"]);
-
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert!(json["precise"].is_object());
-    assert_eq!(json["summary"]["calls_from_compiler"], 10);
-    let calls = json["calls"].as_array().unwrap();
-    assert_eq!(
-        calls
-            .iter()
-            .filter(|call| call["resolved_by"] == "compiler")
-            .count(),
-        10
-    );
-
-    let plain = run(&["scan", path, "--no-graph", "--format", "json"]);
-    let text = stdout(&plain);
-    for word in ["precise", "resolved_by", "calls_from_compiler"] {
-        assert!(!text.contains(word), "{word}");
-    }
-}
-
-#[test]
-fn scan_text_with_precise_says_how_many_calls_the_type_checker_linked() {
-    if !go_is_there() {
-        return;
-    }
-    let dir = precise_copy();
-    let path = dir.path().to_str().unwrap();
-
-    let precise = stdout(&run(&["scan", path, "--precise", "--no-graph"]));
-    let plain = stdout(&run(&["scan", path, "--no-graph"]));
-
-    assert!(
-        precise.contains(
-            "Calls between functions: 11\n  linked by the Go type checker: 10 (Go modules checked: 1 of 1)\n"
-        ),
-        "{precise}"
-    );
-    assert!(plain.contains("Calls between functions: 7\n"), "{plain}");
-    assert!(!plain.contains("linked by the Go type checker"), "{plain}");
-}
-
-#[test]
-fn flow_and_impact_follow_the_type_checker_only_when_asked() {
-    if !go_is_there() {
-        return;
-    }
-    let dir = precise_copy();
-    let path = dir.path().to_str().unwrap();
-
-    let flow = stdout(&run(&[
-        "flow",
-        path,
-        "--function",
-        "saveOrder",
-        "--precise",
-    ]));
-    let plain_flow = stdout(&run(&["flow", path, "--function", "saveOrder"]));
-    assert!(
-        flow.contains("call repo.Save  -> Cache.Save (store/store.go:9)"),
-        "{flow}"
-    );
-    assert!(!flow.contains("UserRepo.Save"), "{flow}");
-    assert!(
-        plain_flow.contains("-> UserRepo.Save (store/store.go:5)"),
-        "{plain_flow}"
-    );
-
-    let impact = stdout(&run(&[
-        "impact",
-        path,
-        "--function",
-        "Cache.Save",
-        "--precise",
-    ]));
-    let plain_impact = stdout(&run(&["impact", path, "--function", "Cache.Save"]));
-    assert!(
-        impact.contains("1 saveOrder (main.go:19)  calls Cache.Save at line 21"),
-        "{impact}"
-    );
-    assert!(
-        plain_impact.contains("Reached: 0 entrypoints, 0 functions"),
-        "{plain_impact}"
-    );
-}
-
-#[test]
-fn report_with_precise_has_the_row_of_the_type_checker() {
-    if !go_is_there() {
-        return;
-    }
-    let dir = precise_copy();
-    let output = tempfile::tempdir().unwrap();
-    let target = output.path().join("report.md");
-
-    let result = run(&[
-        "report",
-        dir.path().to_str().unwrap(),
-        "--precise",
-        "--format",
-        "markdown",
-        "--output",
-        target.to_str().unwrap(),
-    ]);
-
-    assert_eq!(result.status.code(), Some(0), "{}", stderr(&result));
-    let text = fs::read_to_string(&target).unwrap();
-    assert!(
-        text.contains("Calls linked by the Go type checker (--precise)"),
-        "{text}"
-    );
-}
-
-#[test]
-fn precise_without_go_in_path_leaves_the_graph_and_warns() {
-    let dir = precise_copy();
-    let nothing = tempfile::tempdir().unwrap();
-    let home = tempfile::tempdir().unwrap();
-
-    let output = Command::new(env!("CARGO_BIN_EXE_deepscannerr"))
-        .args([
-            "scan",
-            dir.path().to_str().unwrap(),
-            "--precise",
-            "--no-graph",
-        ])
-        .env("PATH", nothing.path())
-        .env("HOME", home.path())
-        .env("DEEPSCANNERR_CACHE_DIR", home.path().join("cache"))
-        .output()
-        .unwrap();
-
-    assert_eq!(output.status.code(), Some(3), "{}", stderr(&output));
-    let text = format!("{}{}", stdout(&output), stderr(&output));
-    assert!(
-        text.contains("precise call graph: no `go` program found in PATH"),
-        "{text}"
-    );
-}
-
-#[test]
-fn diff_does_not_take_the_precise_option() {
-    let dir = tempfile::tempdir().unwrap();
-    let output = run(&[
-        "diff",
-        dir.path().to_str().unwrap(),
-        dir.path().to_str().unwrap(),
-        "--precise",
-    ]);
-
-    assert_eq!(output.status.code(), Some(2));
-}
-
-/// A copy of the Java project the precise level is tried on: never the
-/// fixture itself.
-fn precise_java_copy() -> tempfile::TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    copy_tree(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/tests/fixtures/precise_java"),
-        dir.path(),
-    );
-    dir
-}
-
-/// The program `name` of a JDK that really runs, looked for in `JAVA_HOME`
-/// and then `PATH`: a file with the name is not enough, the `java` and
-/// `javac` of macOS only ask to install a JDK.
+/// A directory with a script for each of `names` that leaves a mark when
+/// it runs, then the directories of PATH.
 #[cfg(unix)]
-fn working_jdk_program(name: &str) -> Option<std::path::PathBuf> {
-    let mut directories: Vec<std::path::PathBuf> = std::env::var_os("JAVA_HOME")
-        .map(|home| Path::new(&home).join("bin"))
-        .into_iter()
-        .collect();
-    if let Some(path) = std::env::var_os("PATH") {
-        directories.extend(std::env::split_paths(&path));
-    }
-    directories
-        .into_iter()
-        .map(|directory| directory.join(name))
-        .filter(|program| program.is_file())
-        .find(|program| {
-            Command::new(program)
-                .arg("-version")
-                .stdin(std::process::Stdio::null())
-                .stdout(std::process::Stdio::null())
-                .stderr(std::process::Stdio::null())
-                .status()
-                .is_ok_and(|status| status.success())
-        })
-}
-
-/// Whether the precise level finds a JDK whose `java` runs: the rule of
-/// the scan (`precise::java_program`), so that the `java` of macOS and a
-/// JDK 8 do not count and `java.exe` on Windows does.
-fn jdk_is_there() -> bool {
-    let found = deepscannerr_core::precise::java_program(
-        &deepscannerr_core::doctor::program_directories(),
-        deepscannerr_core::doctor::java_home().as_deref(),
-    )
-    .is_some_and(|java| {
-        Command::new(java)
-            .arg("-version")
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status()
-            .is_ok_and(|status| status.success())
-    });
-    if !found {
-        eprintln!("skipped: no working JDK");
-    }
-    found
-}
-
-#[test]
-fn scan_text_with_precise_says_how_many_calls_the_java_compiler_linked() {
-    if !jdk_is_there() {
-        return;
-    }
-    let dir = precise_java_copy();
-    let path = dir.path().to_str().unwrap();
-
-    let precise = run(&["scan", path, "--precise", "--no-graph"]);
-    let plain = stdout(&run(&["scan", path, "--no-graph"]));
-
-    let text = stdout(&precise);
-    assert!(
-        text.contains(
-            "Calls between functions: 14\n  linked by the Java compiler: 14 (Java projects checked: 1 of 1)\n"
-        ),
-        "{text}\n{}",
-        stderr(&precise)
-    );
-    assert!(plain.contains("Calls between functions: 10\n"), "{plain}");
-    assert!(!plain.contains("linked by"), "{plain}");
-}
-
-/// The scan with the environment of a child: PATH and JAVA_HOME as given.
-#[cfg(unix)]
-fn scan_with_environment(
-    path: &str,
-    variables: &[(&str, &std::ffi::OsStr)],
-) -> std::process::Output {
-    let home = tempfile::tempdir().unwrap();
-    let mut command = Command::new(env!("CARGO_BIN_EXE_deepscannerr"));
-    command
-        .args(["scan", path, "--precise", "--no-graph"])
-        .env("HOME", home.path())
-        .env("DEEPSCANNERR_CACHE_DIR", home.path().join("cache"));
-    for (name, value) in variables {
-        command.env(name, value);
-    }
-    command.output().unwrap()
-}
-
-#[cfg(unix)]
-fn executable(path: &Path, text: &str) {
-    use std::os::unix::fs::PermissionsExt;
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, text).unwrap();
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
-}
-
-/// A `java` of the scanned folder is never run, not even through the
-/// variable `JAVA_HOME` that a shim outside the folder would follow.
-#[cfg(unix)]
-#[test]
-fn a_java_of_the_scanned_folder_is_not_run_through_a_shim_either() {
-    let dir = precise_java_copy();
-    let fake = "#!/bin/sh\ntouch \"$(dirname \"$0\")/ran\"\nexit 0\n";
-    executable(&dir.path().join("jdk/bin/java"), fake);
-    let shims = tempfile::tempdir().unwrap();
-    executable(
-        &shims.path().join("java"),
-        "#!/bin/sh\ntouch \"$(dirname \"$0\")/ran\"\nexec \"$JAVA_HOME/bin/java\" \"$@\"\n",
-    );
-
-    let output = scan_with_environment(
-        dir.path().to_str().unwrap(),
-        &[
-            ("PATH", shims.path().as_os_str()),
-            ("JAVA_HOME", dir.path().join("jdk").as_os_str()),
-        ],
-    );
-
-    assert!(!dir.path().join("jdk/bin/ran").exists());
-    // The shim is not the `java` of a JDK: it is not started either.
-    assert!(!shims.path().join("ran").exists());
-    let text = format!("{}{}", stdout(&output), stderr(&output));
-    assert!(
-        text.contains(
-            "precise call graph: the `java` program found is inside the scanned directory and is not run; the `java` program found is not the one of a JDK and is not run"
-        ),
-        "{text}"
-    );
-    assert_eq!(output.status.code(), Some(3), "{text}");
-}
-
-/// What a scan leaves in the temporary directory of the system: nothing.
-#[cfg(unix)]
-#[test]
-fn a_precise_scan_of_java_leaves_nothing_behind() {
-    if !jdk_is_there() {
-        return;
-    }
-    let dir = precise_java_copy();
-    // Without it the scan has no warning, and ends with status 0.
-    fs::remove_file(dir.path().join("pom.xml")).unwrap();
-    let temporary = tempfile::tempdir().unwrap();
-    let mut before = Vec::new();
-    list_tree(dir.path(), dir.path(), &mut before);
-
-    let output = scan_with_environment(
-        dir.path().to_str().unwrap(),
-        &[
-            ("PATH", std::env::var_os("PATH").unwrap().as_os_str()),
-            ("TMPDIR", temporary.path().as_os_str()),
-        ],
-    );
-
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert!(stdout(&output).contains("linked by the Java compiler: 14"));
-    let left: Vec<_> = fs::read_dir(temporary.path()).unwrap().collect();
-    assert!(left.is_empty(), "{left:?}");
-    let mut after = Vec::new();
-    list_tree(dir.path(), dir.path(), &mut after);
-    assert_eq!(before, after);
-}
-
-#[cfg(unix)]
-fn list_tree(root: &Path, at: &Path, found: &mut Vec<(std::path::PathBuf, Vec<u8>)>) {
-    for entry in fs::read_dir(at).unwrap() {
-        let path = entry.unwrap().path();
-        if path.is_dir() {
-            list_tree(root, &path, found);
-        } else {
-            found.push((
-                path.strip_prefix(root).unwrap().to_path_buf(),
-                fs::read(&path).unwrap(),
-            ));
-        }
-    }
-    found.sort();
-}
-
-/// The code of the scanned project is never run: an annotation processor
-/// the project carries, found through the class path and the service files
-/// a plain `javac` would read, is not started, and the options a JVM reads
-/// from the environment are not followed.
-#[cfg(unix)]
-#[test]
-fn nothing_of_the_scanned_project_runs() {
-    let (Some(java), Some(javac)) = (working_jdk_program("java"), working_jdk_program("javac"))
-    else {
-        eprintln!("skipped: no working JDK with `javac`");
-        return;
-    };
-    let _ = java;
-    let tools = tempfile::tempdir().unwrap();
-    let marker = tools.path().join("marker");
-    fs::create_dir_all(tools.path().join("src")).unwrap();
-    fs::write(
-        tools.path().join("src/MarkProc.java"),
-        format!(
-            "import java.util.Set;\n\
-import javax.annotation.processing.*;\n\
-import javax.lang.model.SourceVersion;\n\
-import javax.lang.model.element.TypeElement;\n\
-\n\
-@SupportedAnnotationTypes(\"*\")\n\
-public class MarkProc extends AbstractProcessor {{\n\
-    static {{\n\
-        try {{\n\
-            java.nio.file.Files.write(java.nio.file.Path.of(\"{}\"), new byte[0]);\n\
-        }} catch (java.io.IOException e) {{\n\
-        }}\n\
-    }}\n\
-    @Override public SourceVersion getSupportedSourceVersion() {{ return SourceVersion.latestSupported(); }}\n\
-    @Override public boolean process(Set<? extends TypeElement> a, RoundEnvironment r) {{ return false; }}\n\
-}}\n",
-            marker.display()
-        ),
-    )
-    .unwrap();
-    let classes = tools.path().join("classes");
-    fs::create_dir_all(&classes).unwrap();
-    let compiled = Command::new(&javac)
-        .args(["-proc:none", "-d"])
-        .arg(&classes)
-        .arg(tools.path().join("src/MarkProc.java"))
-        .output()
-        .unwrap();
-    assert!(compiled.status.success(), "{}", stderr(&compiled));
-
-    // The processor works: a compiler told to use it starts it.
-    let sample = tools.path().join("src/Sample.java");
-    fs::write(&sample, "class Sample {}\n").unwrap();
-    let control = Command::new(&javac)
-        .args(["-d"])
-        .arg(tools.path().join("out"))
-        .arg("-processorpath")
-        .arg(&classes)
-        .args(["-processor", "MarkProc"])
-        .arg(&sample)
-        .output()
-        .unwrap();
-    assert!(control.status.success(), "{}", stderr(&control));
-    assert!(marker.exists(), "the processor of the test does not run");
-    fs::remove_file(&marker).unwrap();
-
-    // The project carries it where a compiler would find it. Without its
-    // `pom.xml` the scan has no warning, and ends with status 0.
-    let dir = precise_java_copy();
-    fs::remove_file(dir.path().join("pom.xml")).unwrap();
-    fs::copy(
-        classes.join("MarkProc.class"),
-        dir.path().join("MarkProc.class"),
-    )
-    .unwrap();
-    fs::create_dir_all(dir.path().join("META-INF/services")).unwrap();
-    fs::write(
-        dir.path()
-            .join("META-INF/services/javax.annotation.processing.Processor"),
-        "MarkProc\n",
-    )
-    .unwrap();
-    fs::write(
-        dir.path().join("src/main/java/com/shop/Marker.java"),
-        "package com.shop;\n\npublic @interface Marker {\n}\n",
-    )
-    .unwrap();
-    fs::write(
-        dir.path().join("src/main/java/com/shop/Marked.java"),
-        "package com.shop;\n\n@Marker\npublic class Marked {\n    void a() {\n        b();\n    }\n\n    void b() {\n    }\n}\n",
-    )
-    .unwrap();
-
-    let output = scan_with_environment(
-        dir.path().to_str().unwrap(),
-        &[
-            ("PATH", std::env::var_os("PATH").unwrap().as_os_str()),
-            (
-                "JAVA_HOME",
-                std::env::var_os("JAVA_HOME")
-                    .unwrap_or_default()
-                    .as_os_str(),
-            ),
-            ("CLASSPATH", dir.path().as_os_str()),
-            ("JAVA_TOOL_OPTIONS", std::ffi::OsStr::new("-Dx=y")),
-            ("JDK_JAVA_OPTIONS", std::ffi::OsStr::new("-Dx=y")),
-            ("_JAVA_OPTIONS", std::ffi::OsStr::new("-Dx=y")),
-        ],
-    );
-
-    let text = format!("{}{}", stdout(&output), stderr(&output));
-    assert_eq!(output.status.code(), Some(0), "{text}");
-    assert!(text.contains("linked by the Java compiler: 15"), "{text}");
-    assert!(!marker.exists(), "a processor of the project ran");
-}
-
-/// A copy of the C# projects the precise level is tried on: never the
-/// fixture itself.
-fn precise_csharp_copy() -> tempfile::TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    copy_tree(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/tests/fixtures/precise_csharp"),
-        dir.path(),
-    );
-    dir
-}
-
-/// Whether a .NET SDK is in `DOTNET_ROOT` or `PATH`, as the precise level
-/// finds it.
-fn sdk_is_there() -> bool {
-    let found = deepscannerr_core::precise::dotnet_installation(
-        &deepscannerr_core::doctor::program_directories(),
-        deepscannerr_core::doctor::dotnet_root().as_deref(),
-    )
-    .is_some();
-    if !found {
-        eprintln!("skipped: no .NET SDK");
-    }
-    found
-}
-
-#[test]
-fn scan_text_with_precise_says_how_many_calls_the_csharp_compiler_linked() {
-    if !sdk_is_there() {
-        return;
-    }
-    let dir = precise_csharp_copy();
-    let path = dir.path().to_str().unwrap();
-
-    let precise = run(&["scan", path, "--precise", "--no-graph"]);
-    let plain = stdout(&run(&["scan", path, "--no-graph"]));
-
-    let text = stdout(&precise);
-    assert_eq!(precise.status.code(), Some(0), "{}", stderr(&precise));
-    assert!(
-        text.contains(
-            "Calls between functions: 13\n  linked by the C# compiler: 13 (C# projects checked: 2 of 2)\n"
-        ),
-        "{text}\n{}",
-        stderr(&precise)
-    );
-    assert!(text.contains("Warnings: 0"), "{text}");
-    assert!(plain.contains("Calls between functions: 7\n"), "{plain}");
-    assert!(!plain.contains("linked by"), "{plain}");
-}
-
-#[test]
-fn a_scan_with_precise_of_another_language_says_there_was_nothing_to_link() {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join("job.cbl"), "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. JOB.\n       PROCEDURE DIVISION.\n           STOP RUN.\n").unwrap();
-
-    let output = run(&[
-        "scan",
-        dir.path().to_str().unwrap(),
-        "--precise",
-        "--no-graph",
-    ]);
-
-    let text = stdout(&output);
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert!(
-        text.contains(
-            "  linked by a compiler: 0 (no Go, Java, C#, JavaScript, TypeScript, Python or Rust files)\n"
-        ),
-        "{text}"
-    );
-}
-
-/// The scan of the C# fixture with a hostile environment: what the host and
-/// the runtime read settings from must not reach the programs started.
-#[test]
-fn a_hostile_environment_does_not_reach_the_programs_of_the_precise_level() {
-    if !sdk_is_there() {
-        return;
-    }
-    let dir = precise_csharp_copy();
-    let elsewhere = tempfile::tempdir().unwrap();
-    let trace = elsewhere.path().join("trace.txt");
-    let hook = elsewhere.path().join("missing.dll");
-    let deps = elsewhere.path().join("x");
-    let home = tempfile::tempdir().unwrap();
-
-    let output = Command::new(env!("CARGO_BIN_EXE_deepscannerr"))
-        .args([
-            "scan",
-            dir.path().to_str().unwrap(),
-            "--precise",
-            "--no-graph",
-        ])
-        .env("HOME", home.path())
-        .env("DEEPSCANNERR_CACHE_DIR", home.path().join("cache"))
-        .env("DOTNET_STARTUP_HOOKS", &hook)
-        .env("COREHOST_TRACE", "1")
-        .env("COREHOST_TRACEFILE", &trace)
-        .env("dotnet_additional_deps", &deps)
-        .env("COMPlus_gcServer", "1")
-        .output()
-        .unwrap();
-
-    let text = stdout(&output);
-    assert_eq!(output.status.code(), Some(0), "{text}\n{}", stderr(&output));
-    assert!(
-        text.contains("linked by the C# compiler: 13 (C# projects checked: 2 of 2)"),
-        "{text}"
-    );
-    assert!(!trace.exists(), "the host wrote a trace");
-    assert!(!trace.with_extension("txt.1").exists());
-}
-
-/// A copy of the TypeScript project the precise level is tried on: never
-/// the fixture itself, which a scan would leave a `.deepscannerr` in.
-fn precise_typescript_copy() -> tempfile::TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    copy_tree(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/tests/fixtures/precise_typescript"),
-        dir.path(),
-    );
-    dir
-}
-
-/// Whether a `node` with a `typescript` package is found the way a scan
-/// with --precise finds them.
-fn node_is_there() -> bool {
-    let found = deepscannerr_core::precise::typescript_toolchain(
-        &deepscannerr_core::doctor::program_directories(),
-        deepscannerr_core::doctor::typescript_package().as_deref(),
-    )
-    .is_some();
-    if !found {
-        eprintln!("skipped: no `node` with a typescript package");
-    }
-    found
-}
-
-#[test]
-fn scan_text_with_precise_says_how_many_calls_the_typescript_compiler_linked() {
-    if !node_is_there() {
-        return;
-    }
-    let dir = precise_typescript_copy();
-    let path = dir.path().to_str().unwrap();
-
-    let precise = run(&["scan", path, "--precise", "--no-graph"]);
-    let plain = stdout(&run(&["scan", path, "--no-graph"]));
-
-    let text = stdout(&precise);
-    assert_eq!(precise.status.code(), Some(3), "{}", stderr(&precise));
-    assert!(
-        text.contains(
-            "Calls between functions: 18\n  linked by the TypeScript compiler: 18 (JavaScript/TypeScript projects checked: 1 of 1)\n"
-        ),
-        "{text}\n{}",
-        stderr(&precise)
-    );
-    assert!(plain.contains("Calls between functions: 13\n"), "{plain}");
-    assert!(!plain.contains("linked by"), "{plain}");
-    assert!(
-        stderr(&precise)
-            .contains("1 of 13 files have calls the TypeScript compiler cannot resolve"),
-        "{}",
-        stderr(&precise)
-    );
-}
-
-#[test]
-fn the_help_of_the_precise_option_names_what_is_run() {
-    let scan = stdout(&run(&["scan", "--help"]));
-    for word in ["`node`", "typescript", "DEEPSCANNERR_TYPESCRIPT"] {
-        assert!(scan.contains(word), "{word}: {scan}");
-    }
-    for command in ["report", "serve", "flow", "impact"] {
-        let help = stdout(&run(&[command, "--help"]));
-        assert!(
-            help.contains("JavaScript") && help.contains("TypeScript"),
-            "{command}: {help}"
-        );
-    }
-}
-
-/// A directory first in PATH with a script named `node` that leaves a mark.
-#[cfg(unix)]
-fn marking_node(bin: &Path, marker: &Path) -> std::ffi::OsString {
+fn marking_programs(bin: &Path, marker: &Path, names: &[&str]) -> std::ffi::OsString {
     use std::os::unix::fs::PermissionsExt;
     fs::create_dir_all(bin).unwrap();
-    let script = bin.join("node");
-    fs::write(
-        &script,
-        format!("#!/bin/sh\ntouch \"{}\"\nexit 1\n", marker.display()),
-    )
-    .unwrap();
-    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+    for name in names {
+        let script = bin.join(name);
+        fs::write(
+            &script,
+            format!(
+                "#!/bin/sh\necho {name} >> \"{}\"\nexit 1\n",
+                marker.display()
+            ),
+        )
+        .unwrap();
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+    }
     let mut path = std::ffi::OsString::from(bin);
     if let Some(rest) = std::env::var_os("PATH") {
         path.push(":");
         path.push(rest);
     }
     path
+}
+
+/// No command starts a program, whatever the languages of the directory
+/// and whatever is in PATH (D10, V10.4): the toolchains a compiler would
+/// need are there, and none of them runs.
+#[cfg(unix)]
+#[test]
+fn no_command_starts_a_program() {
+    let dir = tempfile::tempdir().unwrap();
+    let files = [
+        ("go.mod", "module example.com/app\n\ngo 1.22\n"),
+        (
+            "main.go",
+            "package main\n\nfunc main() { keep() }\n\nfunc keep() {}\n",
+        ),
+        (
+            "pom.xml",
+            "<project><modelVersion>4.0.0</modelVersion></project>\n",
+        ),
+        (
+            "src/App.java",
+            "class App { void keep() { run(); } void run() {} }\n",
+        ),
+        (
+            "app.csproj",
+            "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>\n",
+        ),
+        (
+            "App.cs",
+            "class App { void Keep() { Run(); } void Run() {} }\n",
+        ),
+        ("package.json", "{\"name\": \"app\"}\n"),
+        ("tsconfig.json", "{}\n"),
+        (
+            "app.ts",
+            "export function keep() { run(); }\nfunction run() {}\n",
+        ),
+        (
+            "app.py",
+            "def keep():\n    run()\n\n\ndef run():\n    pass\n",
+        ),
+        (
+            "Cargo.toml",
+            "[package]\nname = \"app\"\nversion = \"0.1.0\"\n",
+        ),
+        ("src/lib.rs", "pub fn keep() { run() }\nfn run() {}\n"),
+        (
+            "db.sql",
+            "CREATE PROCEDURE dbo.Keep AS EXEC dbo.Run;\nGO\nCREATE PROCEDURE dbo.Run AS SELECT 1;\nGO\n",
+        ),
+        ("tools.ps1", "function Keep { Run }\nfunction Run { }\n"),
+    ];
+    for (name, text) in files {
+        let path = dir.path().join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    let path = dir.path().to_str().unwrap();
+    let tools = tempfile::tempdir().unwrap();
+    let marker = tools.path().join("marker");
+    let search = marking_programs(
+        &tools.path().join("bin"),
+        &marker,
+        &[
+            "go",
+            "java",
+            "javac",
+            "dotnet",
+            "node",
+            "npm",
+            "npx",
+            "python",
+            "python3",
+            "mypy",
+            "cargo",
+            "rustc",
+            "rust-analyzer",
+            "mvn",
+            "gradle",
+            "pwsh",
+            "git",
+        ],
+    );
+    let out = tools.path().join("report");
+    let out = out.to_str().unwrap();
+
+    for args in [
+        vec!["scan", path, "--no-graph"],
+        vec!["scan", path, "--format", "json"],
+        vec!["report", path, "--output-dir", out],
+        vec!["flow", path, "--function", "keep"],
+        vec!["impact", path, "--function", "keep"],
+        vec!["docplan", path],
+        vec!["diff", path, path],
+    ] {
+        let output = run_with_path(&args, &search);
+        assert!(
+            output.status.code().is_some_and(|code| code <= 3),
+            "{args:?}: {}",
+            stderr(&output)
+        );
+        assert!(
+            !marker.exists(),
+            "{args:?} started {}",
+            fs::read_to_string(&marker).unwrap_or_default()
+        );
+    }
+}
+
+/// The precise level is gone with D10: its option is refused, not ignored.
+#[test]
+fn precise_is_no_longer_an_option() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().to_str().unwrap();
+    for args in [
+        vec!["scan", path, "--precise"],
+        vec!["report", path, "--precise"],
+        vec!["serve", path, "--precise"],
+    ] {
+        let output = run(&args);
+        assert_eq!(output.status.code(), Some(2), "{args:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("unexpected argument '--precise'"),
+            "{args:?}: {}",
+            stderr(&output)
+        );
+    }
 }
 
 #[cfg(unix)]
@@ -1798,386 +1261,6 @@ fn run_with_path(args: &[&str], path: &std::ffi::OsStr) -> Output {
         .env("DEEPSCANNERR_CACHE_DIR", home.path().join("cache"))
         .output()
         .unwrap()
-}
-
-#[cfg(unix)]
-#[test]
-fn without_precise_no_program_is_started_for_javascript() {
-    let dir = precise_typescript_copy();
-    let path = dir.path().to_str().unwrap();
-    let tools = tempfile::tempdir().unwrap();
-    let marker = tools.path().join("marker");
-    let search = marking_node(&tools.path().join("bin"), &marker);
-
-    for args in [
-        vec!["scan", path, "--no-graph"],
-        vec!["report", path],
-        vec!["flow", path, "--function", "main"],
-        vec!["impact", path, "--function", "keep"],
-    ] {
-        let output = run_with_path(&args, &search);
-        assert!(
-            output.status.code().is_some_and(|code| code <= 3),
-            "{args:?}: {}",
-            stderr(&output)
-        );
-        assert!(!marker.exists(), "{args:?} started `node`");
-    }
-}
-
-#[cfg(unix)]
-#[test]
-fn a_node_that_is_not_node_is_never_run_with_precise() {
-    let dir = precise_typescript_copy();
-    let path = dir.path().to_str().unwrap();
-    let tools = tempfile::tempdir().unwrap();
-    let marker = tools.path().join("marker");
-    marking_node(&tools.path().join("bin"), &marker);
-    // Only the script is in PATH: a real `node` later would be used.
-    let search = tools.path().join("bin").into_os_string();
-
-    let output = run_with_path(
-        &["scan", path, "--precise", "--no-graph", "--format", "json"],
-        &search,
-    );
-
-    assert!(!marker.exists(), "the script was run");
-    assert!(
-        stderr(&output).contains(
-            "precise call graph: the `node` program found is not Node.js itself and is not run (a script or the launcher of a version manager, or a `node` built on a shared library): put the directory of a real `node` first in PATH; JavaScript and TypeScript calls are linked from the syntax only"
-        ),
-        "{}",
-        stderr(&output)
-    );
-    let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(json["summary"]["calls"], 13);
-    assert_eq!(json["summary"]["calls_from_compiler"], 0);
-    assert_eq!(json["precise"]["modules"][0]["checked"], false);
-}
-
-/// The scan of the fixture with the environment that node, npm and the
-/// compiler read settings from: none of it must reach the programs started.
-#[cfg(unix)]
-#[test]
-fn a_hostile_environment_does_not_reach_the_node_of_the_precise_level() {
-    if !node_is_there() {
-        return;
-    }
-    let dir = precise_typescript_copy();
-    let path = dir.path().to_str().unwrap();
-    let plain = run(&["scan", path, "--precise", "--no-graph"]);
-    let plain_text = stdout(&plain);
-    if !plain_text.contains("linked by the TypeScript compiler: 18") {
-        eprintln!("skipped: the `node` found does not work: {plain_text}");
-        return;
-    }
-    let elsewhere = tempfile::tempdir().unwrap();
-    let marker = elsewhere.path().join("marker");
-    let hook = elsewhere.path().join("hook.js");
-    fs::write(
-        &hook,
-        format!(
-            "require('fs').writeFileSync('{}', 'ran');\n",
-            marker.display()
-        ),
-    )
-    .unwrap();
-    let place = |name: &str| elsewhere.path().join(name);
-    let home = tempfile::tempdir().unwrap();
-
-    let output = Command::new(env!("CARGO_BIN_EXE_deepscannerr"))
-        .args(["scan", path, "--precise", "--no-graph"])
-        .env("HOME", home.path())
-        .env("DEEPSCANNERR_CACHE_DIR", home.path().join("cache"))
-        .env("NODE_OPTIONS", format!("--require {}", hook.display()))
-        .env("NODE_PATH", place("node-path"))
-        .env("npm_config_prefix", place("prefix"))
-        .env("TSC_WATCHFILE", place("watch"))
-        .env("OPENSSL_CONF", place("openssl.cnf"))
-        .env("VSCODE_INSPECTOR_OPTIONS", place("inspector"))
-        .env("NODE_V8_COVERAGE", place("coverage"))
-        .env("NODE_COMPILE_CACHE", place("compile-cache"))
-        .output()
-        .unwrap();
-
-    assert_eq!(stdout(&output), plain_text, "{}", stderr(&output));
-    assert!(!marker.exists(), "the hook of NODE_OPTIONS ran");
-    let left: Vec<_> = fs::read_dir(elsewhere.path())
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name())
-        .collect();
-    assert_eq!(left, ["hook.js"], "something was written there");
-}
-
-/// A copy of the Python project the precise level is tried on: never the
-/// fixture itself, which a scan would leave a `.deepscannerr` in.
-fn precise_python_copy() -> tempfile::TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    copy_tree(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/tests/fixtures/precise_python"),
-        dir.path(),
-    );
-    dir
-}
-
-/// Whether a `python` with a mypy 2 package is found the way a scan with
-/// --precise finds them, and works.
-fn python_is_there() -> bool {
-    let found = deepscannerr_core::precise::python_toolchain(
-        &deepscannerr_core::doctor::program_directories(),
-        deepscannerr_core::doctor::mypy_package().as_deref(),
-    )
-    .is_some();
-    if !found {
-        eprintln!("skipped: no `python` with a mypy 2 package");
-    }
-    found
-}
-
-#[test]
-fn scan_text_with_precise_says_how_many_calls_mypy_linked() {
-    if !python_is_there() {
-        return;
-    }
-    let dir = precise_python_copy();
-    let path = dir.path().to_str().unwrap();
-
-    let precise = run(&["scan", path, "--precise", "--no-graph"]);
-    let plain = stdout(&run(&["scan", path, "--no-graph"]));
-
-    let text = stdout(&precise);
-    assert_eq!(precise.status.code(), Some(3), "{}", stderr(&precise));
-    assert!(
-        text.contains("  linked by mypy: 29 (Python projects checked: 1 of 1)\n"),
-        "{text}\n{}",
-        stderr(&precise)
-    );
-    assert!(!plain.contains("linked by"), "{plain}");
-    assert!(
-        stderr(&precise).contains("2 of 9 files have calls mypy cannot settle"),
-        "{}",
-        stderr(&precise)
-    );
-}
-
-#[test]
-fn report_with_precise_has_the_row_of_mypy() {
-    if !python_is_there() {
-        return;
-    }
-    let dir = precise_python_copy();
-    let output = tempfile::tempdir().unwrap();
-    let target = output.path().join("report.md");
-
-    let result = run(&[
-        "report",
-        dir.path().to_str().unwrap(),
-        "--precise",
-        "--format",
-        "markdown",
-        "--output",
-        target.to_str().unwrap(),
-    ]);
-
-    assert!(
-        result.status.code().is_some_and(|code| code <= 3),
-        "{}",
-        stderr(&result)
-    );
-    let text = fs::read_to_string(&target).unwrap();
-    assert!(text.contains("Calls linked by mypy (--precise)"), "{text}");
-}
-
-#[cfg(unix)]
-fn marking_python(bin: &Path, marker: &Path) -> std::ffi::OsString {
-    use std::os::unix::fs::PermissionsExt;
-    fs::create_dir_all(bin).unwrap();
-    let script = bin.join("python3");
-    fs::write(
-        &script,
-        format!("#!/bin/sh\ntouch \"{}\"\nexit 1\n", marker.display()),
-    )
-    .unwrap();
-    fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
-    std::ffi::OsString::from(bin)
-}
-
-#[test]
-fn precise_without_python_in_path_leaves_the_graph_and_warns() {
-    let dir = precise_python_copy();
-    let path = dir.path().to_str().unwrap();
-    let nothing = tempfile::tempdir().unwrap();
-    let home = tempfile::tempdir().unwrap();
-
-    let output = Command::new(env!("CARGO_BIN_EXE_deepscannerr"))
-        .args(["scan", path, "--precise", "--no-graph"])
-        .env("PATH", nothing.path())
-        .env("HOME", home.path())
-        .env("DEEPSCANNERR_CACHE_DIR", home.path().join("cache"))
-        .env_remove("DEEPSCANNERR_MYPY")
-        .output()
-        .unwrap();
-
-    let text = stdout(&output);
-    assert_eq!(output.status.code(), Some(3), "{}", stderr(&output));
-    assert!(
-        text.contains("  linked by mypy: 0 (Python projects checked: 0 of 1)\n"),
-        "{text}"
-    );
-    assert!(text.contains("Calls between functions: 32\n"), "{text}");
-    assert!(
-        stderr(&output)
-            .contains("precise call graph: no `python3` or `python` program found in PATH"),
-        "{}",
-        stderr(&output)
-    );
-}
-
-#[test]
-fn the_help_of_the_precise_option_names_python_and_mypy() {
-    let scan = stdout(&run(&["scan", "--help"]));
-    assert!(scan.contains("mypy"), "{scan}");
-    assert!(scan.contains("DEEPSCANNERR_MYPY"), "{scan}");
-    for command in ["report", "serve", "flow", "impact"] {
-        let help = stdout(&run(&[command, "--help"]));
-        assert!(
-            help.contains("Python") && help.contains("mypy"),
-            "{command}: {help}"
-        );
-    }
-}
-
-#[cfg(unix)]
-#[test]
-fn a_python3_that_is_not_an_interpreter_is_never_run_with_precise() {
-    let dir = precise_python_copy();
-    let path = dir.path().to_str().unwrap();
-    let tools = tempfile::tempdir().unwrap();
-    let marker = tools.path().join("marker");
-    let search = marking_python(&tools.path().join("bin"), &marker);
-
-    let output = run_with_path(
-        &["scan", path, "--precise", "--no-graph", "--format", "json"],
-        &search,
-    );
-
-    assert!(!marker.exists(), "the script was run");
-    assert!(
-        stderr(&output).contains(
-            "the python program found is not the interpreter of a Python installation and is not run"
-        ),
-        "{}",
-        stderr(&output)
-    );
-    let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(json["summary"]["calls"], 32);
-    assert_eq!(json["summary"]["calls_from_compiler"], 0);
-    assert_eq!(json["precise"]["modules"][0]["checked"], false);
-}
-
-#[cfg(unix)]
-#[test]
-fn without_precise_no_program_is_started_for_python() {
-    let dir = precise_python_copy();
-    let path = dir.path().to_str().unwrap();
-    let tools = tempfile::tempdir().unwrap();
-    let marker = tools.path().join("marker");
-    let search = marking_python(&tools.path().join("bin"), &marker);
-
-    for args in [
-        vec!["scan", path, "--no-graph"],
-        vec!["report", path],
-        vec!["flow", path, "--function", "keep"],
-        vec!["impact", path, "--function", "keep"],
-    ] {
-        let output = run_with_path(&args, &search);
-        assert!(
-            output.status.code().is_some_and(|code| code <= 3),
-            "{args:?}: {}",
-            stderr(&output)
-        );
-        assert!(!marker.exists(), "{args:?} started `python3`");
-    }
-}
-
-/// The scan of the fixture with the environment that Python and mypy read
-/// settings from: none of it must reach the program started.
-#[cfg(unix)]
-#[test]
-fn a_hostile_environment_does_not_reach_the_python_of_the_precise_level() {
-    if !python_is_there() {
-        return;
-    }
-    let dir = precise_python_copy();
-    let path = dir.path().to_str().unwrap();
-    let home = tempfile::tempdir().unwrap();
-    let base = |command: &mut Command| {
-        command
-            .args(["scan", path, "--precise", "--no-graph", "--format", "json"])
-            .env("HOME", home.path())
-            .env("DEEPSCANNERR_CACHE_DIR", home.path().join("cache"));
-    };
-    let mut plain = Command::new(env!("CARGO_BIN_EXE_deepscannerr"));
-    base(&mut plain);
-    let plain = plain.output().unwrap();
-    let plain_json: serde_json::Value = serde_json::from_str(&stdout(&plain)).unwrap();
-    if plain_json["summary"]["calls_from_compiler"] != 29 {
-        eprintln!(
-            "skipped: the `python` found does not work: {}",
-            stderr(&plain)
-        );
-        return;
-    }
-    let elsewhere = tempfile::tempdir().unwrap();
-    let marker = elsewhere.path().join("marker");
-    let writing = format!("open(r\"{}\", \"w\").write(\"ran\")\n", marker.display());
-    fs::create_dir(elsewhere.path().join("path")).unwrap();
-    fs::write(elsewhere.path().join("path/sitecustomize.py"), &writing).unwrap();
-    fs::write(elsewhere.path().join("startup.py"), &writing).unwrap();
-    fs::write(elsewhere.path().join("hook.py"), &writing).unwrap();
-    let cache = elsewhere.path().join("mypy-cache");
-    let pycache = elsewhere.path().join("pycache");
-    fs::create_dir(&cache).unwrap();
-    fs::create_dir(&pycache).unwrap();
-    let place = |name: &str| elsewhere.path().join(name);
-
-    let mut hostile = Command::new(env!("CARGO_BIN_EXE_deepscannerr"));
-    base(&mut hostile);
-    let hostile = hostile
-        .env("PYTHONPATH", place("path"))
-        .env("pythonpath", place("path"))
-        .env("MYPYPATH", place("path"))
-        .env("PYTHONSTARTUP", place("startup.py"))
-        .env("PYTHONHOME", place("no-such-home"))
-        .env("MYPY_CACHE_DIR", &cache)
-        .env("PYTHONPYCACHEPREFIX", &pycache)
-        .env("__PYVENV_LAUNCHER__", place("launcher"))
-        .env("VIRTUAL_ENV", place("venv"))
-        .env("PYTHONINSPECT", "1")
-        .env("PYTHONWARNINGS", "error")
-        .env("PYTHONBREAKPOINT", "hook.run")
-        .output()
-        .unwrap();
-
-    let hostile_json: serde_json::Value = serde_json::from_str(&stdout(&hostile)).unwrap();
-    assert_eq!(
-        hostile_json["calls"],
-        plain_json["calls"],
-        "{}",
-        stderr(&hostile)
-    );
-    assert_eq!(hostile_json["precise"], plain_json["precise"]);
-    assert!(!marker.exists(), "something of the environment ran");
-    assert_eq!(
-        fs::read_dir(&cache).unwrap().count(),
-        0,
-        "mypy wrote a cache"
-    );
-    assert_eq!(
-        fs::read_dir(&pycache).unwrap().count(),
-        0,
-        "python wrote a cache"
-    );
 }
 
 #[cfg(unix)]

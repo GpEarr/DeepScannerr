@@ -1,8 +1,0 @@
-{
-  // The alias the stores are imported by.
-  "compilerOptions": {
-    "baseUrl": ".",
-    "paths": { "@shapes/*": ["src/shapes/*"] },
-    "allowJs": true
-  }
-}

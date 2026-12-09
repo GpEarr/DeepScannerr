@@ -68,10 +68,6 @@ pub struct Summary {
     pub imports: usize,
     /// Calls from one function of the project to another.
     pub calls: usize,
-    /// How many of them a compiler linked. Left out when the calls were
-    /// linked from the syntax only: the precise level was not asked for.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub calls_from_compiler: Option<usize>,
     /// Places where the program is entered from outside.
     pub entrypoints: usize,
     /// Reads and writes of tables, files and datasets (K5).
@@ -188,7 +184,6 @@ pub fn summary(scan: &Scan) -> Summary {
         symbols: scan.symbols.len(),
         imports: scan.imports.len(),
         calls: scan.calls.len(),
-        calls_from_compiler: scan.precise.as_ref().map(|run| run.edges),
         entrypoints: scan.entrypoints.len(),
         data_access: scan.data_access.len(),
         external_calls: scan.external_calls.len(),

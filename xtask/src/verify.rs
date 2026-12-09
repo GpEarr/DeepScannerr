@@ -458,7 +458,7 @@ pub fn verify(options: &Options, out: &mut dyn Write) -> Result<Verified, String
         let mut skipped_tests = Vec::new();
         for (test, line) in report.skipped_tests {
             if options.level == Level::Full {
-                // S3.5: at the full level every toolchain must be there.
+                // S3.5: at the full level every tool a test needs must be there.
                 failures.push(Finding {
                     fingerprint: format!("skipped:{test}"),
                     text: format!("{test} skipped itself at the full level: {line}"),

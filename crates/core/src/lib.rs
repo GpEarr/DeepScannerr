@@ -2,17 +2,9 @@
 //!
 //! Everything here runs locally and deterministically: the same input tree
 //! produces the same output, byte for byte. Nothing in this crate opens a
-//! network connection.
-//!
-//! Nothing starts a program either, but for [`precise`], which a scan
-//! reaches only when it is asked for the precise level of the call graph
-//! ([`CallLevel::Precise`]): it runs the Go toolchain, kept from the
-//! network, the Java compiler of a JDK, the C# compiler of a .NET SDK,
-//! the TypeScript compiler on Node.js and mypy on a Python installation,
-//! which open no connection, and its result also depends on those
-//! toolchains.
+//! network connection or starts a program: the code analysed is only read.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::Serialize;
 
@@ -26,7 +18,6 @@ pub mod dependencies;
 pub mod diff;
 pub mod discovery;
 pub mod docplan;
-pub mod doctor;
 pub mod entrypoints;
 pub mod external;
 pub mod flows;
@@ -34,7 +25,6 @@ pub mod impact;
 pub mod licenses;
 pub mod output;
 pub mod policy;
-pub mod precise;
 mod purl;
 pub mod query;
 pub mod report;
@@ -51,39 +41,6 @@ use entrypoints::Entrypoint;
 use external::{Catalog, ExternalCall, Import, SkippedFile, Symbol};
 use flows::FunctionFlow;
 use licenses::Caches;
-
-/// How the calls between functions are linked.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub enum CallLevel {
-    /// From the syntax of each file only. No program is started.
-    #[default]
-    Syntax,
-    /// Also by the compiler of the languages that have one here: the calls
-    /// of Go, by the Go type checker, those of Java, by the Java compiler
-    /// of a JDK, those of C#, by the C# compiler of a .NET SDK, those of
-    /// JavaScript and TypeScript, by the TypeScript compiler, and those of
-    /// Python, by mypy. This starts the `go` program, looked for in
-    /// `programs`, the directories programs are run from, the `java`
-    /// program, looked for in the JDK
-    /// `java_home` names and then in `programs`, the `dotnet` program,
-    /// looked for in the .NET installation `dotnet_root` names and then in
-    /// `programs`, and the `node` program, looked for in `programs`, on the
-    /// `typescript` package of the directory `typescript` names or else
-    /// the one installed globally beside that `node`: never one of the
-    /// scanned directory; and the `python3` or `python` program, looked
-    /// for in `programs`, with the mypy package of the directory `mypy`
-    /// names or else the one installed for that python: never one of the
-    /// scanned directory. Only for an explicit request of the person who
-    /// runs the tool: never by default, and never for a client of the MCP
-    /// server.
-    Precise {
-        programs: Vec<PathBuf>,
-        java_home: Option<PathBuf>,
-        dotnet_root: Option<PathBuf>,
-        typescript: Option<PathBuf>,
-        mypy: Option<PathBuf>,
-    },
-}
 
 /// The result of scanning a directory.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -107,10 +64,6 @@ pub struct Scan {
     /// The calls from one function of the project to another, sorted by
     /// file and line.
     pub calls: Vec<CallEdge>,
-    /// What the precise level of the call graph did; `None`, and left out
-    /// of the JSON, when the calls were linked from the syntax only.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub precise: Option<precise::PreciseRun>,
     /// Where the program is entered from outside, sorted by file and line.
     pub entrypoints: Vec<Entrypoint>,
     /// The tables, files and datasets each function reads or writes, sorted by file and line (K5).
@@ -161,7 +114,6 @@ pub fn scan_dependencies(root: &Path, caches: &Caches) -> Result<Scan, Discovery
         imports: Vec::new(),
         external_calls: Vec::new(),
         calls: Vec::new(),
-        precise: None,
         entrypoints: Vec::new(),
         data_access: Vec::new(),
         flows: Vec::new(),
@@ -181,20 +133,6 @@ pub fn scan_cached(
     catalog: &Catalog,
     cache: Option<&mut Cache>,
 ) -> Result<(Scan, CacheUse), DiscoveryError> {
-    scan_at_level(root, caches, catalog, cache, &CallLevel::Syntax)
-}
-
-/// Scans `root` like [`scan_cached`], linking the calls at `level`. Only
-/// [`CallLevel::Precise`] starts a program; what it cannot link stays as
-/// the syntax gives it, with a warning. What the precise level finds is
-/// not kept in the cache: it is worked out again at each scan.
-pub fn scan_at_level(
-    root: &Path,
-    caches: &Caches,
-    catalog: &Catalog,
-    cache: Option<&mut Cache>,
-    level: &CallLevel,
-) -> Result<(Scan, CacheUse), DiscoveryError> {
     let discovery = discovery::discover(root)?;
     let mut inventory = dependencies::inventory(root, &discovery.files);
     licenses::annotate(root, &mut inventory.projects, caches);
@@ -210,31 +148,7 @@ pub fn scan_at_level(
         &analysis.reexports,
     );
     let calls = resolver.edges(&analysis.calls);
-    let mut flows = flows::resolve(&analysis.flows, &resolver);
-    // The one place of a scan that may start a program, and only when the
-    // precise level is asked for.
-    let (calls, precise, precise_warnings) = match level {
-        CallLevel::Syntax => (calls, None, Vec::new()),
-        CallLevel::Precise {
-            programs,
-            java_home,
-            dotnet_root,
-            typescript,
-            mypy,
-        } => {
-            let toolchains = precise::Toolchains {
-                programs,
-                java_home: java_home.as_deref(),
-                dotnet_root: dotnet_root.as_deref(),
-                nuget_packages: caches.nuget_packages.as_deref(),
-                typescript: typescript.as_deref(),
-                mypy: mypy.as_deref(),
-            };
-            let refined = precise::refine(root, &discovery.files, &resolver, calls, &toolchains);
-            flows::relink(&mut flows, &refined.settled, &refined.read);
-            (refined.calls, Some(refined.run), refined.warnings)
-        }
-    };
+    let flows = flows::resolve(&analysis.flows, &resolver);
     let mut entrypoints = entrypoints::resolve(&analysis.entrypoints, &resolver);
     entrypoints::settle(&mut entrypoints, &calls);
 
@@ -245,7 +159,6 @@ pub fn scan_at_level(
     let mut warnings = discovery.warnings;
     warnings.extend(inventory.warnings);
     warnings.extend(analysis.warnings);
-    warnings.extend(precise_warnings);
     warnings.sort();
 
     let mut scan = Scan {
@@ -257,7 +170,6 @@ pub fn scan_at_level(
         imports: analysis.imports,
         external_calls: analysis.external_calls,
         calls,
-        precise,
         entrypoints,
         data_access: Vec::new(),
         flows,

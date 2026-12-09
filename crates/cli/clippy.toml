@@ -1,0 +1,13 @@
+# The product never starts a program and never opens a connection (D10,
+# V10.4 of docs/spec.md): what does either is refused here, so that
+# `cargo xtask verify` fails on it (S3.2). The tests, which start the
+# executable, allow it file by file.
+disallowed-types = [
+    { path = "std::process::Command", reason = "DeepScannerr starts no program (V10.4)" },
+    { path = "std::net::TcpStream", reason = "DeepScannerr opens no connection (V10.1)" },
+    { path = "std::net::TcpListener", reason = "DeepScannerr accepts no connection (V10.1)" },
+    { path = "std::net::UdpSocket", reason = "DeepScannerr opens no connection (V10.1)" },
+    { path = "std::os::unix::net::UnixStream", reason = "DeepScannerr opens no connection (V10.1)" },
+    { path = "std::os::unix::net::UnixListener", reason = "DeepScannerr accepts no connection (V10.1)" },
+    { path = "std::os::unix::net::UnixDatagram", reason = "DeepScannerr opens no connection (V10.1)" },
+]

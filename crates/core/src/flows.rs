@@ -16,9 +16,8 @@ use std::fmt::Write;
 use serde::Serialize;
 
 use crate::Scan;
-use crate::calls::{Certainty, Resolver, relative, without_extension};
+use crate::calls::{Certainty, Resolver};
 use crate::external::ExternalCall;
-use crate::precise::{ReadFunctions, SettledFunctions};
 use crate::syntax::flow::Flow;
 pub use crate::syntax::flow::{Arm, ExitKind, Step};
 
@@ -135,95 +134,6 @@ pub(crate) fn resolve(files: &[(String, Vec<Flow>)], resolver: &Resolver) -> Vec
         ))
     });
     flows
-}
-
-/// Gives the flows of the functions a compiler read in full what it says
-/// their calls reach. For a call whose name the types settle, that takes
-/// the place of what the syntax suggested; for the others it is added.
-/// Functions without a name and the code outside functions stay as they
-/// are. A reach the syntax gave to a function the compiler did not read
-/// (one left out by a build constraint, for instance) stays as well.
-pub(crate) fn relink(flows: &mut [FunctionFlow], settled: &SettledFunctions, read: &ReadFunctions) {
-    for flow in flows.iter_mut().filter(|flow| flow.function.is_some()) {
-        let Some(function) = settled.get(&(flow.file.clone(), flow.line)) else {
-            continue;
-        };
-        let mut written = Vec::new();
-        calls(&flow.steps, &mut written);
-        written.sort_unstable();
-        written.dedup();
-        let mut reaches = std::mem::take(&mut flow.reaches);
-        // The name a call ends with is the function or the method called.
-        let name = |callee: &str| {
-            let last = callee.rsplit('.').next().unwrap_or(callee);
-            last.trim_end_matches("()").to_string()
-        };
-        // The open names are the declared names of the functions the
-        // scan linked, as the call graph matches them: a constructor is
-        // open as `__init__`, whatever the class is called.
-        reaches.retain(|reach| {
-            function.open.contains(&name(&reach.callee))
-                || function.open.contains(&name(&reach.function))
-                || read.get(&(reach.file.clone(), reach.line)) != Some(&function.unit)
-        });
-        let alone = |line: u32| written.iter().filter(|(_, at)| *at == line).count() == 1;
-        for (callee, line) in &written {
-            let (callee, line) = (*callee, *line);
-            let mut found: Vec<_> = function
-                .reached
-                .get(&(line, name(callee)))
-                .into_iter()
-                .flatten()
-                .collect();
-            // A JavaScript module called as a whole, its default export, is
-            // written by the path of its file: what the compiler says the
-            // call at that line reaches in that file.
-            if found.is_empty()
-                && callee.starts_with('.')
-                && let Some(target) = relative(&flow.file, without_extension(callee))
-            {
-                found = function
-                    .reached
-                    .iter()
-                    .filter(|((at, _), _)| *at == line)
-                    .flat_map(|(_, reached)| reached)
-                    .filter(|reached| {
-                        let path = without_extension(&reached.file);
-                        path == target || path.strip_suffix("/index") == Some(target.as_str())
-                    })
-                    .collect();
-            }
-            // `super()`, or a call written by another name than the compiler
-            // gives: what it says the only call of the line reaches.
-            if found.is_empty() && alone(line) {
-                found = function
-                    .reached
-                    .iter()
-                    .filter(|((at, _), _)| *at == line)
-                    .flat_map(|(_, reached)| reached)
-                    .collect();
-            }
-            for reached in found {
-                let known = reaches.iter_mut().find(|reach| {
-                    reach.callee == callee
-                        && reach.file == reached.file
-                        && reach.line == reached.line
-                });
-                match known {
-                    Some(reach) => reach.certainty = reach.certainty.min(reached.certainty),
-                    None => reaches.push(Reach {
-                        callee: callee.to_string(),
-                        function: reached.function.clone(),
-                        file: reached.file.clone(),
-                        line: reached.line,
-                        certainty: reached.certainty,
-                    }),
-                }
-            }
-        }
-        reaches.sort();
-        flow.reaches = reaches;
-    }
 }
 
 /// The flow of the function declared at a line of a file; of what runs

@@ -37,10 +37,10 @@ levels = ["quick", "full"]
 [tools.codeql]
 version = "2.27.6"
 command = ["codeql", "version", "--format=terse"]
-install = "the release 2.27.6 of https://github.com/github/codeql-cli-binaries/releases in PATH, then: codeql pack download codeql/rust-queries@0.1.48 codeql/python-queries@1.9.2 codeql/javascript-queries@2.5.2 codeql/java-queries@1.12.2 codeql/csharp-queries@1.11.2 && codeql pack install verify/codeql/rust"
+install = "the release 2.27.6 of https://github.com/github/codeql-cli-binaries/releases in PATH, then: codeql pack download codeql/rust-queries@0.1.48 && codeql pack install verify/codeql/rust"
 levels = ["full"]
 use = "open-source"
-packs = ["codeql/rust-queries@0.1.48", "codeql/python-queries@1.9.2", "codeql/javascript-queries@2.5.2", "codeql/java-queries@1.12.2", "codeql/csharp-queries@1.11.2"]
+packs = ["codeql/rust-queries@0.1.48"]
 
 # The Rust toolchain whose standard library the Rust extractor of CodeQL
 # 2.27.6 reads. When it is not there, the extractor installs it with rustup;

@@ -10,12 +10,11 @@ use deepscannerr_core::dependencies::Relation;
 use deepscannerr_core::diff::{self, Diff, Snapshot};
 use deepscannerr_core::discovery::{Ecosystem, FileKind, Format as SourceFormat};
 use deepscannerr_core::docplan;
-use deepscannerr_core::doctor;
 use deepscannerr_core::entrypoints::EntrypointKind;
 use deepscannerr_core::external::{Catalog, Category, DestinationState, Evidence, Origin};
 use deepscannerr_core::impact::Impact;
 use deepscannerr_core::licenses::{Caches, License, LicenseSource};
-use deepscannerr_core::{CallLevel, Scan, policy, query, report, sbom, store};
+use deepscannerr_core::{Scan, policy, query, report, sbom, store};
 
 mod incremental;
 mod reports;
@@ -62,23 +61,6 @@ enum Command {
         /// scan; the result is the same
         #[arg(long)]
         no_cache: bool,
-        /// Link the calls of Go also with the Go type checker, those of
-        /// Java with the Java compiler, those of C# with the C# compiler,
-        /// those of JavaScript and TypeScript with the TypeScript
-        /// compiler and those of Python with mypy: runs the `go` program
-        /// found in PATH on each Go module, the `java` of a JDK
-        /// (JAVA_HOME, then PATH) on each Java project, the `dotnet` of a
-        /// .NET SDK (DOTNET_ROOT, then PATH) on the C# projects, the
-        /// `node` found in PATH, with the `typescript` package installed
-        /// beside it or named by DEEPSCANNERR_TYPESCRIPT (never the one
-        /// of the project), on the JavaScript and TypeScript projects,
-        /// and the `python3` or `python` found in PATH, with the mypy
-        /// package installed for it or in the directory DEEPSCANNERR_MYPY
-        /// names (never one of the project), on the Python projects,
-        /// without the network, without building or running the code and
-        /// without writing in the directory
-        #[arg(long)]
-        precise: bool,
     },
     /// Print the default catalog of rules for external calls
     Rules,
@@ -106,13 +88,6 @@ enum Command {
         /// Analyse every file again, even those unchanged since the last scan
         #[arg(long)]
         no_cache: bool,
-        /// Link the calls of Go, Java, C#, JavaScript, TypeScript and
-        /// Python also with their compilers (for Python, mypy), which
-        /// runs the `go` program found in PATH, the `java` of a JDK, the
-        /// `dotnet` of a .NET SDK, the `node` found in PATH and the
-        /// `python3` or `python` found in PATH (see `scan --precise`)
-        #[arg(long)]
-        precise: bool,
         /// End the report with what agents wrote about the code, in a
         /// section of its own: those neither stale nor rejected
         #[arg(long)]
@@ -139,14 +114,6 @@ enum Command {
         /// Analyse every file again at each scan, even those unchanged
         #[arg(long)]
         no_cache: bool,
-        /// Link the calls of Go, Java, C#, JavaScript, TypeScript and
-        /// Python also with their compilers (for Python, mypy) at every
-        /// scan, which runs the `go` program found in PATH, the `java` of
-        /// a JDK, the `dotnet` of a .NET SDK, the `node` found in PATH
-        /// and the `python3` or `python` found in PATH (see `scan
-        /// --precise`). Only this option turns it on: no client can
-        #[arg(long)]
-        precise: bool,
         /// Offer the tools annotate and list_annotations: an agent records
         /// what it writes about the code in <PATH>/.deepscannerr/annotations.json,
         /// which the scan leaves out, and reads it back
@@ -199,13 +166,6 @@ enum Command {
         /// Analyse every file again, even those unchanged
         #[arg(long)]
         no_cache: bool,
-        /// Link the calls of Go, Java, C#, JavaScript, TypeScript and
-        /// Python also with their compilers (for Python, mypy), which
-        /// runs the `go` program found in PATH, the `java` of a JDK, the
-        /// `dotnet` of a .NET SDK, the `node` found in PATH and the
-        /// `python3` or `python` found in PATH (see `scan --precise`)
-        #[arg(long)]
-        precise: bool,
     },
     /// Show what a change reaches: the entrypoints that run what changes
     /// and the functions that call it, directly or through others; with
@@ -245,13 +205,6 @@ enum Command {
         /// Analyse every file again, even those unchanged
         #[arg(long)]
         no_cache: bool,
-        /// Link the calls of Go, Java, C#, JavaScript, TypeScript and
-        /// Python also with their compilers (for Python, mypy), which
-        /// runs the `go` program found in PATH, the `java` of a JDK, the
-        /// `dotnet` of a .NET SDK, the `node` found in PATH and the
-        /// `python3` or `python` found in PATH (see `scan --precise`)
-        #[arg(long)]
-        precise: bool,
     },
     /// Print the units of the code in the order to document them, from
     /// the bottom up: functions, then types, then files, then folders and
@@ -275,9 +228,6 @@ enum Command {
         /// Analyse every file again, even those unchanged
         #[arg(long)]
         no_cache: bool,
-        /// Link the calls also with the compilers (see `scan --precise`)
-        #[arg(long)]
-        precise: bool,
     },
     /// Review what agents wrote about the code (with `serve --annotations`),
     /// and export it
@@ -431,10 +381,9 @@ fn main() -> ExitCode {
             no_graph,
             rules,
             no_cache,
-            precise,
         } => {
             let graph = (!no_graph).then(|| graph.unwrap_or_else(|| store::default_path(&path)));
-            scan(&path, format, graph.as_deref(), &rules, no_cache, precise)
+            scan(&path, format, graph.as_deref(), &rules, no_cache)
         }
         Command::Rules => {
             print!("{}", Catalog::builtin_text());
@@ -451,7 +400,6 @@ fn main() -> ExitCode {
             output_dir,
             rules,
             no_cache,
-            precise,
             annotations,
             all,
             annotations_file,
@@ -467,14 +415,13 @@ fn main() -> ExitCode {
                 file: annotations_file,
                 all,
             });
-            write_report(&path, target, &rules, no_cache, precise, knowledge)
+            write_report(&path, target, &rules, no_cache, knowledge)
         }
         Command::Serve {
             paths,
             output_dir,
             rules,
             no_cache,
-            precise,
             annotations,
             annotations_file,
         } => serve::run(&serve::Options {
@@ -482,7 +429,6 @@ fn main() -> ExitCode {
             rules,
             output_dir,
             no_cache,
-            precise,
             annotations,
             annotations_file,
         }),
@@ -508,7 +454,6 @@ fn main() -> ExitCode {
             format,
             rules,
             no_cache,
-            precise,
         } => {
             let key = query::FlowKey {
                 entrypoint,
@@ -520,7 +465,7 @@ fn main() -> ExitCode {
                     FlowFormat::Mermaid => query::FlowFormat::Mermaid,
                 },
             };
-            flow(&path, &key, &rules, no_cache, precise)
+            flow(&path, &key, &rules, no_cache)
         }
         Command::Impact {
             path,
@@ -534,7 +479,6 @@ fn main() -> ExitCode {
             format,
             rules,
             no_cache,
-            precise,
         } => {
             let key = query::ImpactKey {
                 path: within.or(file),
@@ -545,7 +489,7 @@ fn main() -> ExitCode {
                 include_possible,
                 ..query::ImpactKey::default()
             };
-            impact(&path, &key, format, &rules, no_cache, precise)
+            impact(&path, &key, format, &rules, no_cache)
         }
         Command::Docplan {
             path,
@@ -554,10 +498,9 @@ fn main() -> ExitCode {
             format,
             rules,
             no_cache,
-            precise,
         } => {
             let options = docplan::PlanOptions { scope, budget };
-            plan_command(&path, &options, format, &rules, no_cache, precise)
+            plan_command(&path, &options, format, &rules, no_cache)
         }
         Command::Annotations { action } => match action {
             AnnotationsAction::Confirm {
@@ -646,7 +589,7 @@ fn literals(path: &Path, values: &[String], hide: bool) -> ExitCode {
 /// date with a scan of it.
 fn review(path: &Path, given: Option<&Path>, ids: &[u32], decision: &Decision) -> ExitCode {
     let reviewed = load_annotations(path, given).and_then(|(mut kept, file)| {
-        let scan = run_scan(path, &[], false, false)?;
+        let scan = run_scan(path, &[], false)?;
         kept.refresh(&scan, path);
         kept.review(&scan, path, ids, decision)?;
         kept.save(&file)
@@ -666,9 +609,8 @@ fn plan_command(
     format: PlainFormat,
     rules: &[PathBuf],
     no_cache: bool,
-    precise: bool,
 ) -> ExitCode {
-    let result = match run_scan(path, rules, no_cache, precise) {
+    let result = match run_scan(path, rules, no_cache) {
         Ok(result) => result,
         Err(error) => {
             eprintln!("error: {error}");
@@ -763,9 +705,8 @@ fn impact(
     format: PlainFormat,
     rules: &[PathBuf],
     no_cache: bool,
-    precise: bool,
 ) -> ExitCode {
-    let result = match run_scan(path, rules, no_cache, precise) {
+    let result = match run_scan(path, rules, no_cache) {
         Ok(result) => result,
         Err(error) => {
             eprintln!("error: {error}");
@@ -937,14 +878,8 @@ fn impact_text(impact: &Impact) -> String {
 const MAX_FLOW_BYTES: usize = 4 * 1024 * 1024;
 const MAX_FLOW_NODES: usize = 600;
 
-fn flow(
-    path: &Path,
-    key: &query::FlowKey,
-    rules: &[PathBuf],
-    no_cache: bool,
-    precise: bool,
-) -> ExitCode {
-    let result = match run_scan(path, rules, no_cache, precise) {
+fn flow(path: &Path, key: &query::FlowKey, rules: &[PathBuf], no_cache: bool) -> ExitCode {
+    let result = match run_scan(path, rules, no_cache) {
         Ok(result) => result,
         Err(error) => {
             eprintln!("error: {error}");
@@ -982,40 +917,17 @@ fn catalog(files: &[PathBuf]) -> Result<Catalog, String> {
 
 /// Scans `path` with the default rules and those of `rules`. Unless
 /// `no_cache`, only the source files that changed since the last scan are
-/// analysed again; the result is the same either way. With `precise` the
-/// calls of Go are also linked by the Go type checker, which runs the `go`
-/// program found in `PATH`, those of Java by the Java compiler, which runs
-/// the `java` of the JDK `JAVA_HOME` names or of `PATH`, those of C# by
-/// the C# compiler, which runs the `dotnet` of the .NET SDK `DOTNET_ROOT`
-/// names or of `PATH`, those of JavaScript and TypeScript by the
-/// TypeScript compiler, which runs the `node` of `PATH` on the `typescript`
-/// package `DEEPSCANNERR_TYPESCRIPT` names or the one installed beside that
-/// `node`, those of Rust by the rust-analyzer of the toolchain of the
-/// `rustc` of `PATH`, and those of Python by mypy, which runs the
-/// `python3` or `python` of `PATH` with the mypy package of the directory
-/// `DEEPSCANNERR_MYPY` names or the one installed for that python: only
-/// the option `--precise` asks for it.
-fn run_scan(path: &Path, rules: &[PathBuf], no_cache: bool, precise: bool) -> Result<Scan, String> {
+/// analysed again; the result is the same either way. No program is
+/// started.
+fn run_scan(path: &Path, rules: &[PathBuf], no_cache: bool) -> Result<Scan, String> {
     let catalog = catalog(rules)?;
     let caches = Caches::from_environment();
     // Without a cache the scan is merely slower: that is not worth a word.
     let mut cache = (!no_cache)
         .then(|| incremental::open(path, &catalog).ok())
         .flatten();
-    let level = if precise {
-        CallLevel::Precise {
-            programs: doctor::program_directories(),
-            java_home: doctor::java_home(),
-            dotnet_root: doctor::dotnet_root(),
-            typescript: doctor::typescript_package(),
-            mypy: doctor::mypy_package(),
-        }
-    } else {
-        CallLevel::Syntax
-    };
-    let (scan, reuse) =
-        deepscannerr_core::scan_at_level(path, &caches, &catalog, cache.as_mut(), &level)
-            .map_err(|error| error.to_string())?;
+    let (scan, reuse) = deepscannerr_core::scan_cached(path, &caches, &catalog, cache.as_mut())
+        .map_err(|error| error.to_string())?;
     if let Some(note) = incremental::note(&reuse) {
         eprintln!("note: {note}");
     }
@@ -1052,7 +964,7 @@ fn knowledge_of(
 
 /// Prints the knowledge base of `path` in the order of its plan.
 fn export(path: &Path, file: Option<PathBuf>, all: bool, format: ExportFormat) -> ExitCode {
-    let exported = run_scan(path, &[], false, false).and_then(|scan| {
+    let exported = run_scan(path, &[], false).and_then(|scan| {
         let mut shown = knowledge_of(path, &scan, &Knowledge { file, all })?;
         let plan = docplan::plan(&scan, path, &docplan::PlanOptions::default())
             .map_err(|error| error.0)?;
@@ -1087,10 +999,9 @@ fn write_report(
     target: ReportTarget,
     rules: &[PathBuf],
     no_cache: bool,
-    precise: bool,
     knowledge: Option<Knowledge>,
 ) -> ExitCode {
-    let scanned = run_scan(path, rules, no_cache, precise).and_then(|result| {
+    let scanned = run_scan(path, rules, no_cache).and_then(|result| {
         let shown = match &knowledge {
             Some(knowledge) => Some(knowledge_of(path, &result, knowledge)?),
             None => None,
@@ -1142,9 +1053,8 @@ fn scan(
     graph: Option<&Path>,
     rules: &[PathBuf],
     no_cache: bool,
-    precise: bool,
 ) -> ExitCode {
-    let result = match run_scan(path, rules, no_cache, precise) {
+    let result = match run_scan(path, rules, no_cache) {
         Ok(result) => result,
         Err(error) => {
             eprintln!("error: {error}");
@@ -1276,53 +1186,6 @@ fn print_symbols(result: &Scan) {
         println!("  {:<13} {count}", kind.name());
     }
     println!("Calls between functions: {}", result.calls.len());
-    if let Some(run) = &result.precise {
-        if run.toolchains.is_empty() {
-            println!(
-                "  linked by a compiler: 0 (no Go, Java, C#, JavaScript, TypeScript, Python or \
-                 Rust files)"
-            );
-        }
-        for toolchain in &run.toolchains {
-            let modules: Vec<_> = run
-                .modules
-                .iter()
-                .filter(|module| module.language == toolchain.language)
-                .collect();
-            let checked = modules.iter().filter(|module| module.checked).count();
-            // The SQL files are read together, as one; so are the
-            // PowerShell files.
-            let parser = match toolchain.language.as_str() {
-                "sql" => Some(("the T-SQL parser", "SQL")),
-                "powershell" => Some(("the PowerShell parser", "PowerShell")),
-                _ => None,
-            };
-            if let Some((by, of)) = parser {
-                let (given, unread) = modules.first().map_or((0, 0), |module| {
-                    (module.packages, module.failed_packages.len())
-                });
-                println!(
-                    "  linked by {by}: {} ({of} files read: {} of {given})",
-                    toolchain.edges,
-                    given - unread
-                );
-                continue;
-            }
-            let (by, of) = match toolchain.language.as_str() {
-                "go" => ("the Go type checker", "Go modules"),
-                "java" => ("the Java compiler", "Java projects"),
-                "javascript" => ("the TypeScript compiler", "JavaScript/TypeScript projects"),
-                "python" => ("mypy", "Python projects"),
-                "rust" => ("rust-analyzer", "Rust workspaces"),
-                _ => ("the C# compiler", "C# projects"),
-            };
-            println!(
-                "  linked by {by}: {} ({of} checked: {checked} of {})",
-                toolchain.edges,
-                modules.len()
-            );
-        }
-    }
     println!("Entrypoints: {}", result.entrypoints.len());
     for kind in EntrypointKind::ALL {
         let count = result
@@ -1487,8 +1350,7 @@ fn check(path: Option<&Path>, file: Option<&Path>, format: PlainFormat, example:
 fn snapshot(path: &Path, rules: &[PathBuf], no_cache: bool) -> Result<(Snapshot, bool), String> {
     let named = |error: &dyn std::fmt::Display| format!("{}: {error}", path.display());
     if path.is_dir() {
-        // A comparison looks at nothing the precise level changes.
-        let result = run_scan(path, rules, no_cache, false)?;
+        let result = run_scan(path, rules, no_cache)?;
         print_warnings(&result);
         let snapshot = Snapshot::from_report(&report::json(&result)).map_err(|e| named(&e))?;
         return Ok((snapshot, !result.warnings.is_empty()));

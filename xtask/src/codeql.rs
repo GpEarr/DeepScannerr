@@ -1,4 +1,4 @@
-//! CodeQL in the verification (docs/spec-verification.md, S6): the databases of Rust and of the helpers of the precise level, analysed with the CLI on this machine only, never downloading or uploading anything.
+//! CodeQL in the verification (docs/spec-verification.md, S6): the database of Rust, analysed with the CLI on this machine only, never downloading or uploading anything. The helpers in other languages went with the precise level (V10.4).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::{OsStr, OsString};
@@ -26,45 +26,13 @@ pub struct Language {
     pub suite: &'static str,
 }
 
-const PRECISE: &str = "crates/core/src/precise";
-
-pub const LANGUAGES: [Language; 5] = [
-    Language {
-        name: "rust",
-        source: "",
-        extensions: &["rs"],
-        pack: "codeql/rust-queries",
-        suite: "codeql-suites/rust-security-extended.qls",
-    },
-    Language {
-        name: "python",
-        source: PRECISE,
-        extensions: &["py"],
-        pack: "codeql/python-queries",
-        suite: "codeql-suites/python-security-extended.qls",
-    },
-    Language {
-        name: "javascript",
-        source: PRECISE,
-        extensions: &["js", "mjs", "cjs", "ts"],
-        pack: "codeql/javascript-queries",
-        suite: "codeql-suites/javascript-security-extended.qls",
-    },
-    Language {
-        name: "java",
-        source: PRECISE,
-        extensions: &["java"],
-        pack: "codeql/java-queries",
-        suite: "codeql-suites/java-security-extended.qls",
-    },
-    Language {
-        name: "csharp",
-        source: PRECISE,
-        extensions: &["cs"],
-        pack: "codeql/csharp-queries",
-        suite: "codeql-suites/csharp-security-extended.qls",
-    },
-];
+pub const LANGUAGES: [Language; 1] = [Language {
+    name: "rust",
+    source: "",
+    extensions: &["rs"],
+    pack: "codeql/rust-queries",
+    suite: "codeql-suites/rust-security-extended.qls",
+}];
 
 /// Our own queries (S6.6): a pack whose queries are in queries/.
 pub const OWN_PACK: &str = "verify/codeql/rust";
@@ -426,14 +394,6 @@ pub fn check(context: &Context) -> Report {
             ));
             continue;
         };
-        // Without it, the extractor would download one.
-        if name == "csharp" && tools::program("dotnet", &context.env.path).is_none() {
-            report.failures.push(Finding::new(
-                "codeql:csharp",
-                "csharp: CodeQL needs the .NET SDK (dotnet) in PATH to read the C# helpers without compiling them; at the full level it must be there (S3.5)",
-            ));
-            continue;
-        }
         let database = context.databases.join(name);
         let log = context.log(&format!("codeql-{name}.log"));
         let started = Instant::now();
@@ -582,8 +542,8 @@ mod tests {
             "src/lib.rs:2 rust/fake-injection (high 7.5): Path from a user-provided value."
         );
 
-        let alerts = read_sarif(SARIF, "crates/core/src/precise", tree).unwrap();
-        assert_eq!(alerts[0].file, "crates/core/src/precise/src/lib.rs");
+        let alerts = read_sarif(SARIF, "plugins/helper", tree).unwrap();
+        assert_eq!(alerts[0].file, "plugins/helper/src/lib.rs");
 
         assert!(read_sarif("{}", "", tree).is_err());
         assert!(read_sarif("not json", "", tree).is_err());

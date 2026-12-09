@@ -10,6 +10,7 @@ DeepScannerr now covers the gaps other tools leave, instead of replacing them (d
 
 - **`serve --http`**, with `--token-file` and `DEEPSCANNERR_TOKEN`. The MCP server speaks only over standard input and output, and the executable contains no network code.
 - **`doctor`**. It checked the licence caches and the toolchains of `--precise`, which are on their way out too.
+- **The precise call graph** (`--precise` in `scan`, `report`, `flow`, `impact`, `docplan` and `serve`), with its helpers for Go, Java, C# and .NET Framework, TypeScript, Python, Rust, T-SQL and PowerShell, `precise` and `summary.calls_from_compiler` in the JSON report, and `resolved_by` on the calls. The calls are linked from the syntax only, and DeepScannerr starts no program: not the toolchains of the machine, not anything of the project. The compilers and their SCIP indexers do the precise graph better.
 
 ## [0.1.0] — 2026-12-08
 

@@ -7,8 +7,9 @@ Usage:
     python3 -I benchmarks/mcp_bench.py <mcp-dir> run [--parallel N] [--arms a,b]
     python3 -I benchmarks/mcp_bench.py <mcp-dir> table
 
-<mcp-dir> holds `truth/<repo>.json`, the output of `deepscannerr scan <repo>
---precise --format json` for each repository, and `repos.txt`, one
+<mcp-dir> holds `truth/<repo>.json`, the output of `scip_truth.py` for each
+repository (the scan with the calls the SCIP index of the compiler resolves),
+and `repos.txt`, one
 `<repo>` per line, with the clone in `<bench-dir>/repos/<repo>` (the parent
 of <mcp-dir>). The answers to the questions about calls are the pairs a
 compiler bound exactly; the answers about dependencies are read from the
@@ -35,7 +36,9 @@ DEEPSCANNERR = REPO / "target" / "release" / "deepscannerr"
 MODEL = "claude-sonnet-5-5"
 BUDGET_USD = "2"
 TIMEOUT = 20 * 60
-ARMS = ("grep", "deepscannerr", "deepscannerr_precise", "graphify", "codegraph")
+# `deepscannerr_precise`, the server with --precise, went with the precise level
+# (V10.4): its answers measured before stay in docs/mcp-benchmark.md.
+ARMS = ("grep", "deepscannerr", "graphify", "codegraph")
 NAMES = {"grep": "grep only", "deepscannerr": "+ DeepScannerr",
          "deepscannerr_precise": "+ DeepScannerr --precise", "graphify": "+ Graphify",
          "codegraph": "+ CodeGraph"}
@@ -287,8 +290,6 @@ def mcp_config(mcp, arm, copy):
     tools = mcp.parent / "tools"
     if arm == "deepscannerr":
         server = {"command": str(DEEPSCANNERR), "args": ["serve", str(copy)]}
-    elif arm == "deepscannerr_precise":
-        server = {"command": str(DEEPSCANNERR), "args": ["serve", "--precise", str(copy)]}
     elif arm == "graphify":
         server = {"command": str(tools / "bin" / "graphify-mcp"),
                   "args": [str(copy / "graphify-out" / "graph.json")]}
@@ -313,19 +314,6 @@ a JSON code block, and nothing after it, of the form:
 {format}"""
 
 
-def precise_env():
-    """The toolchains of the precise level, as the comparison benchmark finds them."""
-    env = dict(os.environ)
-    env["DEEPSCANNERR_MYPY"] = str(Path.home() / ".local/share/deepscannerr/mypy")
-    env["JAVA_HOME"] = "/opt/homebrew/opt/openjdk"
-    env["PATH"] = ":".join(
-        ["/opt/homebrew/opt/openjdk/bin", "/usr/local/go/bin", "/opt/homebrew/bin", env.get("PATH", "")]
-    )
-    # The compilers run when the server starts: give it the time they take.
-    env["MCP_TIMEOUT"] = "300000"
-    return env
-
-
 def ask(mcp, repo, arm, question):
     target = mcp / "answers" / arm / f"{question['id'].replace('#', '_')}.json"
     if target.exists():
@@ -344,9 +332,8 @@ def ask(mcp, repo, arm, question):
         allowed += f",mcp__{arm}"
     command += ["--allowedTools", allowed]
     try:
-        env = precise_env() if arm == "deepscannerr_precise" else None
         done = subprocess.run(command, cwd=copy, capture_output=True, text=True, timeout=TIMEOUT,
-                              stdin=subprocess.DEVNULL, env=env)
+                              stdin=subprocess.DEVNULL)
         output, used = {"error": done.stderr[-2000:] or done.stdout[-2000:]}, defaultdict(int)
         for line in done.stdout.splitlines():
             try:

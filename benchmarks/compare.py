@@ -25,10 +25,13 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import scip_truth  # noqa: E402
+
 REPO = Path(__file__).resolve().parent.parent
 DEEPSCANNERR = REPO / "target" / "release" / "deepscannerr"
 TIMEOUT = 30 * 60
-PRECISE_LANGUAGES = {"go", "java", "csharp", "typescript", "javascript", "python"}
+SCIP_LANGUAGES = set(scip_truth.INDEXERS)
 SOURCE_EXTENSIONS = {
     ".rs", ".go", ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs",
     ".cs", ".java", ".py", ".cbl", ".cob", ".cpy", ".sql", ".sh", ".bash",
@@ -108,14 +111,11 @@ class Definitions:
         return None
 
 
-def deepscannerr(bench, name, work, precise=False):
+def deepscannerr(bench, name, work):
     copy = work / "ds" / name
     fresh_copy(bench / "repos" / name, copy)
-    env = precise_env() if precise else dict(os.environ)
     argv = [str(DEEPSCANNERR), "scan", str(copy), "--no-cache", "--graph", str(work / "ds.db"), "--format", "json"]
-    if precise:
-        argv.append("--precise")
-    measure, out = run(bench, argv, work, env)
+    measure, out = run(bench, argv, work, dict(os.environ))
     (work / "ds.db").unlink(missing_ok=True)
     shutil.rmtree(copy, ignore_errors=True)
     if measure["exit"] not in (0, 3):
@@ -231,10 +231,10 @@ def pairs_of(edges, definitions):
 def agreement(pairs, reference):
     """Compare caller-callee pairs with those a compiler linked.
 
-    reference is (exact, linked, unsettled): the pairs the compiler bound exactly,
-    those it linked at all (also the overriding methods it allows), and those the
-    precise run kept from the syntax because the compiler could not settle the
-    call (a package not there, a value without a type). Recall counts the exact
+    reference is (exact, linked, unsettled): the pairs the SCIP index of the
+    compiler resolves (scip_truth.py), those it links at all (the same, for an
+    index), and those of DeepScannerr in files the index does not cover, which
+    it cannot settle. Recall counts the exact
     pairs found. Precision looks only at callers the compiler linked, leaves out
     the unsettled pairs, and counts as wrong a pair the compiler did not link.
     """
@@ -249,16 +249,6 @@ def agreement(pairs, reference):
         "precision": len(scoped & linked) / len(scoped) if scoped else None,
         "scoped_pairs": len(scoped),
     }
-
-
-def precise_env():
-    env = dict(os.environ)
-    env["DEEPSCANNERR_MYPY"] = str(Path.home() / ".local/share/deepscannerr/mypy")
-    env["JAVA_HOME"] = "/opt/homebrew/opt/openjdk"
-    env["PATH"] = ":".join(
-        ["/opt/homebrew/opt/openjdk/bin", "/usr/local/go/bin", "/opt/homebrew/bin", env.get("PATH", "")]
-    )
-    return env
 
 
 def benchmark(bench, language, repository):
@@ -306,14 +296,22 @@ def measure_deepscannerr(bench, language, name, work, record):
 
     reference = (set(), set(), set())
     record.pop("precise", None)
-    if language in PRECISE_LANGUAGES:
-        measure, exact = deepscannerr(bench, name, work, precise=True)
-        record["precise"] = {"run": measure}
-        if exact is not None:
+    record.pop("reference", None)
+    if language in SCIP_LANGUAGES:
+        # The indexer of the compiler, outside the sandbox: it may fetch what
+        # the build needs. DeepScannerr itself never runs it (V10.4).
+        started = time.monotonic()
+        try:
+            index = scip_truth.index(bench / "repos" / name, language)
+        except (OSError, subprocess.CalledProcessError) as error:
+            record["reference"] = {"error": str(error)}
+        else:
+            exact = scip_truth.truth(json.loads(json.dumps(data)), index)
             linked = ds_pairs(exact, "any")
             reference = (ds_pairs(exact, "exact"), linked, ds_pairs(exact) - linked)
-            record["precise"]["toolchains"] = (exact.get("precise") or {}).get("toolchains")
-            record["precise"]["compiler_pairs"] = len(reference[0])
+            record["reference"] = {"indexer": exact["scip"]["tool"],
+                                   "seconds": time.monotonic() - started,
+                                   "compiler_pairs": len(reference[0])}
     record["tools"]["deepscannerr"]["agreement"] = agreement(pairs, reference)
     return reference
 
@@ -346,9 +344,9 @@ def rerun_deepscannerr(bench, wanted):
         name = record["repository"].replace("/", "_")
         if wanted and name not in wanted and record["repository"] not in wanted:
             continue
-        before = (record.get("precise") or {}).get("compiler_pairs")
+        before = (record.get("reference") or {}).get("compiler_pairs")
         reference = measure_deepscannerr(bench, record["language"], name, work, record)
-        after = (record.get("precise") or {}).get("compiler_pairs")
+        after = (record.get("reference") or {}).get("compiler_pairs")
         definitions = record.pop("definitions", None)
         if reference is not None and before != after:
             for tool, function in (("graphify", graphify), ("codegraph", codegraph)):
@@ -433,8 +431,7 @@ def table(bench):
     totals = {t: [0, 0, 0, 0] for t in TOOLS}
     means = {t: ([], []) for t in TOOLS}
     for row in rows:
-        precise = row.get("precise") or {}
-        reference = precise.get("compiler_pairs")
+        reference = (row.get("reference") or {}).get("compiler_pairs")
         if not reference:
             continue
         cells_recall, cells_precision = [], []

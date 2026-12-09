@@ -101,24 +101,6 @@ fn summary_blocks(scan: &Scan, blocks: &mut Vec<Block>) {
         row("Symbols declared", summary.symbols),
         row("Calls between functions of the project", summary.calls),
     ];
-    // Only when the precise level was asked for.
-    if let Some(run) = &scan.precise {
-        if run.toolchains.is_empty() {
-            rows.push(row("Calls linked by a compiler (--precise)", run.edges));
-        }
-        for toolchain in &run.toolchains {
-            let name = match toolchain.language.as_str() {
-                "go" => "Calls linked by the Go type checker (--precise)",
-                "java" => "Calls linked by the Java compiler (--precise)",
-                "javascript" => "Calls linked by the TypeScript compiler (--precise)",
-                "python" => "Calls linked by mypy (--precise)",
-                "sql" => "Calls linked by the T-SQL parser (--precise)",
-                "powershell" => "Calls linked by the PowerShell parser (--precise)",
-                _ => "Calls linked by the C# compiler (--precise)",
-            };
-            rows.push(row(name, toolchain.edges));
-        }
-    }
     rows.push(row("Entrypoints", summary.entrypoints));
     rows.push(row(
         "Data accesses (tables, files, datasets)",

@@ -17,7 +17,7 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use serde::Serialize;
 
 use crate::Scan;
-use crate::calls::{CallEdge, Certainty, Resolution};
+use crate::calls::{CallEdge, Certainty};
 use crate::data::DataAccess;
 use crate::discovery::{FileKind, Format};
 use crate::entrypoints::{Entrypoint, EntrypointKind};
@@ -229,7 +229,6 @@ fn inclusions(scan: &Scan) -> Vec<CallEdge> {
                 } else {
                     Certainty::Possible
                 },
-                resolved_by: Resolution::Syntax,
             });
         }
     }
@@ -264,7 +263,6 @@ fn held(scan: &Scan) -> Vec<CallEdge> {
                     callee_file: symbol.file.clone(),
                     callee_line: symbol.line,
                     certainty: Certainty::Exact,
-                    resolved_by: Resolution::Syntax,
                 });
             }
         }

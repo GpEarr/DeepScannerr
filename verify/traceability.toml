@@ -183,13 +183,8 @@ tests = [
     "crates/core/tests/calls.rs::rust_calls_follow_paths_impls_and_self",
     "crates/core/tests/calls.rs::a_method_on_an_object_of_unknown_type_is_linked_by_name_and_says_so",
     "crates/core/tests/calls.rs::a_name_too_many_functions_share_gives_no_edge",
-    "crates/core/tests/precise.rs::the_type_checker_links_what_the_syntax_cannot_and_drops_the_wrong_guess",
-    "crates/core/tests/precise_java.rs::the_compiler_links_what_the_syntax_cannot_and_drops_the_wrong_guess",
-    "crates/core/tests/precise_csharp.rs::the_compiler_links_what_the_syntax_cannot_and_drops_the_wrong_guess",
-    "crates/core/tests/precise_typescript.rs::the_compiler_links_what_the_syntax_cannot_and_drops_the_wrong_guess",
-    "crates/core/tests/precise_python.rs::mypy_links_what_the_syntax_cannot_and_drops_the_wrong_guess",
-    "crates/core/tests/precise_rust.rs::calls_through_a_trait_and_among_the_arguments_of_a_macro_are_linked",
-    "crates/cli/tests/serve.rs::no_client_can_turn_the_precise_level_on",
+    "crates/cli/tests/cli.rs::no_command_starts_a_program",
+    "crates/cli/tests/cli.rs::precise_is_no_longer_an_option",
 ]
 
 [requirement."V2.2"]
@@ -251,11 +246,7 @@ tests = [
 
 [requirement."V3.2"]
 text = "Helper .NET opzionale per l'analisi precisa di .NET Framework, T-SQL e PowerShell."
-tests = [
-    "crates/core/tests/precise_csharp.rs::projects_of_dotnet_framework_are_given_its_reference_assemblies",
-    "crates/core/tests/precise_tsql.rs::the_tsql_parser_links_the_calls_of_dynamic_sql_and_of_table_functions",
-    "crates/core/tests/precise_powershell.rs::the_powershell_parser_links_commands_and_runs_nothing",
-]
+removed = "V10.4"
 
 [requirement."V3.3"]
 text = "Entrypoint legacy: programmi COBOL, transazioni CICS, job batch."
@@ -673,7 +664,7 @@ tests = []
 tests = ["xtask/tests/verify.rs::s6_3_real_codeql_fails_on_a_vulnerable_example_outside_the_product"]
 
 [requirement."S6.2"]
-tests = []
+removed = "V10.4"
 
 [requirement."S6.3"]
 tests = [
@@ -699,7 +690,7 @@ tests = [
 tests = [
     "verify/codeql/rust/test/UncheckedPathRead",
     "verify/codeql/rust/test/UnboundedSizeFromContent",
-    "verify/codeql/rust/test/ProcessOutsidePrecise",
+    "verify/codeql/rust/test/ProcessStarted",
 ]
 
 [requirement."S6.7"]
@@ -707,7 +698,7 @@ tests = [
     "xtask/tests/verify.rs::s6_7_each_query_of_verify_codeql_has_tests_that_pass",
     "verify/codeql/rust/test/UncheckedPathRead",
     "verify/codeql/rust/test/UnboundedSizeFromContent",
-    "verify/codeql/rust/test/ProcessOutsidePrecise",
+    "verify/codeql/rust/test/ProcessStarted",
 ]
 
 [requirement."S7.1"]

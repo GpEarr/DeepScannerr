@@ -1,3 +1,6 @@
+// The tests start the executable, which the product itself never does.
+#![allow(clippy::disallowed_types)]
+
 use std::fs;
 use std::path::Path;
 

@@ -311,12 +311,7 @@ pub fn definitions(annotations: bool) -> Vec<Value> {
              call names the type or module), likely (the type was followed through a \
              variable, or the object is named like the type), possible (the name alone). \
              Read from the syntax, without a compiler: a call through an interface, a \
-             callback or reflection is not seen. Only when the server was started with \
-             --precise, the calls of Go are also linked by the Go type checker, those of \
-             Java by the Java compiler, those of C# by the C# compiler, those of \
-             JavaScript and TypeScript by the TypeScript compiler, those of Python by \
-             mypy and those of Rust by rust-analyzer: those links carry resolved_by: \
-             compiler.",
+             callback or reflection is not seen.",
             Effect::Reads,
             true,
             json!({

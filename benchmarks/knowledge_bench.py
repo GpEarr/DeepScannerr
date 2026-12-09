@@ -12,7 +12,8 @@ Usage:
     python3 -I benchmarks/knowledge_bench.py <k7-dir> table
 
 <k7-dir> holds `repos.txt`, one `<repo>` per line, `truth/<repo>.json`, the
-output of `deepscannerr scan <repo> --precise --format json`, and
+output of `scip_truth.py` for each repository (the scan with the calls the
+SCIP index of the compiler resolves), and
 `bin/deepscannerr-v3`, a build of V3; the clones are in `<bench-dir>/repos`,
 the parent of <k7-dir>.
 
@@ -81,13 +82,12 @@ mcp_bench.FORMATS["summary"] = '{"answer": {"summary": "<text>", "claims": [<cla
 # ---------------------------------------------------------------- the server
 
 class Server:
-    """`deepscannerr serve --precise <root>`, spoken to over stdio."""
+    """`deepscannerr serve <root>`, spoken to over stdio."""
 
     def __init__(self, binary, root):
         self.process = subprocess.Popen(
-            [str(binary), "serve", "--precise", str(root)], stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-            env=mcp_bench.precise_env())
+            [str(binary), "serve", str(root)], stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         self.next = 0
         self.request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
                                     "clientInfo": {"name": "knowledge_bench", "version": "1"}})
@@ -798,7 +798,7 @@ def mcp_config(k7, arm, copy):
     path = k7 / "configs" / f"{arm}.{copy.name}.json"
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps({"mcpServers": {arm: {
-        "command": str(binary), "args": ["serve", "--precise", str(copy)]}}}))
+        "command": str(binary), "args": ["serve", str(copy)]}}}))
     return path
 
 
@@ -810,11 +810,6 @@ def spent(k7):
 
 
 def run(k7, cap, parallel, arms=ARMS):
-    # The servers inherit the toolchains of the precise level through `claude`; nothing
-    # of the environment is written to disk.
-    toolchains = mcp_bench.precise_env()
-    for name in ("DEEPSCANNERR_MYPY", "JAVA_HOME", "PATH", "MCP_TIMEOUT"):
-        os.environ[name] = toolchains[name]
     mcp_bench.mcp_config = mcp_config
     questions = json.loads((k7 / "questions.json").read_text())
     jobs = [(repo, arm, question) for repo, listed in questions.items()

@@ -31,7 +31,7 @@
 //! | `performs`       | file → external_call | none                                        |
 //! | `targets`        | external_call → destination | `state`                              |
 //!
-//! | `calls`          | symbol → symbol     | `certainty`; `resolved_by` when a compiler linked it |
+//! | `calls`          | symbol → symbol     | `certainty`                                         |
 //! | `exposes`        | file → entrypoint   | none                                         |
 //! | `enters`         | entrypoint → symbol | none                                         |
 //! | `reads`          | symbol or file → resource | `operations`, `via`                    |
@@ -78,7 +78,7 @@ use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 
 use crate::Scan;
-use crate::calls::{Certainty, Resolution};
+use crate::calls::Certainty;
 use crate::data::Operation;
 use crate::discovery::{Ecosystem, FileKind, Format};
 use crate::external::Origin;
@@ -385,13 +385,7 @@ fn add_code(scan: &Scan, graph: &mut Graph) {
             &call.file,
             Some(call.line),
             origin,
-            match call.resolved_by {
-                Resolution::Syntax => json!({"certainty": call.certainty.name()}),
-                Resolution::Compiler => json!({
-                    "certainty": call.certainty.name(),
-                    "resolved_by": call.resolved_by.name(),
-                }),
-            },
+            json!({"certainty": call.certainty.name()}),
         );
     }
 
