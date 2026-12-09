@@ -6,6 +6,10 @@ Every release of DeepScannerr, newest first. The format follows [Keep a Changelo
 
 DeepScannerr now covers the gaps other tools leave, instead of replacing them (decision D10 in the [specification](docs/spec.md)): what other tools do better is removed.
 
+### Added
+
+- **SQL routines called without a schema**: `PERFORM name(...)` in PL/pgSQL, and a function or procedure written with its arguments (`touch(2)` in a query, `bill_one(42);` as a PL/SQL statement), are linked to the routine of the project with that name, as `likely` since a function of the database could have the same name. `EXEC`, `EXECUTE` and `CALL` were already linked.
+
 ### Removed
 
 - **`serve --http`**, with `--token-file` and `DEEPSCANNERR_TOKEN`. The MCP server speaks only over standard input and output, and the executable contains no network code.

@@ -321,6 +321,52 @@ fn sql_routines_are_linked_by_exec_call_and_schema_qualified_functions() {
 }
 
 #[test]
+fn v10_5_sql_routines_called_without_a_schema_are_linked_in_every_dialect() {
+    let found = edges(&[
+        (
+            "pg/functions.sql",
+            "CREATE FUNCTION refresh_totals() RETURNS void AS $$\nBEGIN\n  PERFORM touch(1);\n  \
+             PERFORM pg_sleep(1);\n  SELECT count(*), touch(2) FROM orders;\nEND;\n$$ LANGUAGE plpgsql;\n\
+             CREATE FUNCTION touch(n int) RETURNS int AS $$ SELECT n $$ LANGUAGE sql;\n",
+        ),
+        (
+            "mysql/procs.sql",
+            "CREATE PROCEDURE close_month()\nBEGIN\n  CALL archive_orders(2026);\nEND;\n\
+             CREATE PROCEDURE archive_orders(IN y INT)\nBEGIN\n  DELETE FROM orders;\nEND;\n",
+        ),
+        (
+            "oracle/billing.sql",
+            "CREATE OR REPLACE PROCEDURE bill_all IS\nBEGIN\n  bill_one(42);\n  \
+             EXECUTE IMMEDIATE 'BEGIN bill_one(1); END;';\nEND;\n/\n\
+             CREATE OR REPLACE PROCEDURE bill_one(p_id NUMBER) IS\nBEGIN\n  NULL;\nEND;\n/\n",
+        ),
+        (
+            "tsql/procs.sql",
+            "CREATE PROCEDURE dbo.Nightly\nAS\n    EXEC Cleanup;\n    \
+             DECLARE @n VARCHAR(10) = CONVERT(VARCHAR(10), 1);\nGO\n\
+             CREATE PROCEDURE dbo.Cleanup\nAS\n    DELETE FROM dbo.Work;\nGO\n",
+        ),
+    ]);
+
+    assert_eq!(
+        found,
+        [
+            // `CALL` in MySQL and DB2.
+            "mysql/procs.sql:3 CLOSE_MONTH -> ARCHIVE_ORDERS (mysql/procs.sql:5) exact",
+            // A PL/SQL procedure called as a statement: a function of the
+            // language could have the name, so it is likely; the text given
+            // to `EXECUTE IMMEDIATE` is not read.
+            "oracle/billing.sql:3 BILL_ALL -> BILL_ONE (oracle/billing.sql:7) likely",
+            // `PERFORM` in PL/pgSQL, and a function in a query. `pg_sleep`
+            // and `count` are no routine of the project: no edge.
+            "pg/functions.sql:3 REFRESH_TOTALS -> TOUCH (pg/functions.sql:8) exact",
+            // `EXEC` without the schema; `VARCHAR(10)` and `CONVERT` are not calls.
+            "tsql/procs.sql:3 DBO.NIGHTLY -> DBO.CLEANUP (tsql/procs.sql:6) exact",
+        ]
+    );
+}
+
+#[test]
 fn powershell_commands_are_linked_to_the_functions_of_the_project() {
     let found = edges(&[
         (

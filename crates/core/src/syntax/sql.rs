@@ -251,6 +251,55 @@ const NOT_CALLED_AFTER: &[&str] = &[
     "FROM",
 ];
 
+/// The words a routine called comes after, read by their own statement.
+const CALLED_AFTER: &[&str] = &["EXEC", "EXECUTE", "CALL", "PERFORM"];
+
+/// Words written before a parenthesis that are never a routine called:
+/// keywords, types with a length, and casts.
+const NEVER_CALLED: &[&str] = &[
+    "AND",
+    "ANY",
+    "AS",
+    "BINARY",
+    "CAST",
+    "CHAR",
+    "CHARACTER",
+    "CHECK",
+    "CONVERT",
+    "DATETIME2",
+    "DATETIMEOFFSET",
+    "DECIMAL",
+    "DEFAULT",
+    "EXISTS",
+    "FLOAT",
+    "IDENTITY",
+    "IN",
+    "KEY",
+    "NCHAR",
+    "NOT",
+    "NUMBER",
+    "NUMERIC",
+    "NVARCHAR",
+    "NVARCHAR2",
+    "OR",
+    "OVER",
+    "RAW",
+    "RETURNS",
+    "SELECT",
+    "TIME",
+    "TIMESTAMP",
+    "TRY_CAST",
+    "TRY_CONVERT",
+    "UNIQUE",
+    "USING",
+    "VALUES",
+    "VARBINARY",
+    "VARCHAR",
+    "VARCHAR2",
+    "WHERE",
+    "WITH",
+];
+
 /// The name written from `position`: words joined by `.`, as
 /// `DB.DBO.NAME`, with the position after it.
 fn dotted(tokens: &[Lexed], mut position: usize) -> Option<(String, usize)> {
@@ -874,10 +923,12 @@ pub(super) fn analyse(source: &str, patterns: &[String]) -> Facts {
             facts.symbols.push(symbol);
             starts.push(position);
         }
-        // A routine of the database called: `EXEC name`, `CALL name`, and a
-        // function named with its schema, `dbo.Total(...)`. A function
-        // named alone is too often one of the language's own. One the
-        // patterns name is already a call of its own.
+        // A routine of the database called: `EXEC name`, `CALL name`,
+        // `PERFORM name(...)`, and a function written with its arguments,
+        // `dbo.Total(...)` or `total(...)`. A function named alone may be
+        // one of the language's own (`COUNT(*)`, `DECIMAL(10, 2)`): it is
+        // linked only to a routine of the project of that name, and only
+        // as likely. One the patterns name is already a call of its own.
         let named = |callee: &str| {
             let tail = callee.rsplit("..").next().unwrap_or(callee);
             patterns
@@ -896,14 +947,9 @@ pub(super) fn analyse(source: &str, patterns: &[String]) -> Facts {
                     });
                 }
             }
-            Some(_) => {
-                let after_dot =
-                    position > 0 && tokens[position - 1].token == Token::Punctuation('.');
-                let before = position.checked_sub(1).and_then(word);
-                if !after_dot
-                    && !before.is_some_and(|before| NOT_CALLED_AFTER.contains(&before))
-                    && let Some((callee, next)) = dotted(&tokens, position)
-                    && callee.contains('.')
+            // PL/pgSQL: `PERFORM name(...)` runs a function and drops its result.
+            Some("PERFORM") => {
+                if let Some((callee, next)) = dotted(&tokens, position + 1)
                     && !named(&callee)
                     && tokens.get(next).map(|lexed| &lexed.token) == Some(&Token::Punctuation('('))
                 {
@@ -911,6 +957,29 @@ pub(super) fn analyse(source: &str, patterns: &[String]) -> Facts {
                         line: tokens[position].line,
                         callee,
                         inferred: false,
+                        enclosed_by: Vec::new(),
+                        arguments: Vec::new(),
+                    });
+                }
+            }
+            Some(first) => {
+                let after_dot =
+                    position > 0 && tokens[position - 1].token == Token::Punctuation('.');
+                let before = position.checked_sub(1).and_then(word);
+                if !after_dot
+                    && !first.starts_with('@')
+                    && !NEVER_CALLED.contains(&first)
+                    && !before.is_some_and(|before| {
+                        NOT_CALLED_AFTER.contains(&before) || CALLED_AFTER.contains(&before)
+                    })
+                    && let Some((callee, next)) = dotted(&tokens, position)
+                    && !named(&callee)
+                    && tokens.get(next).map(|lexed| &lexed.token) == Some(&Token::Punctuation('('))
+                {
+                    facts.calls.push(Call {
+                        line: tokens[position].line,
+                        inferred: !callee.contains('.'),
+                        callee,
                         enclosed_by: Vec::new(),
                         arguments: Vec::new(),
                     });
