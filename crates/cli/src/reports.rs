@@ -14,14 +14,21 @@ pub enum ReportFormat {
     Html,
     /// The full result, under the schema that --schema prints
     Json,
+    /// The external calls as CycloneDX 1.6 services, to merge into the bill
+    /// of materials of another tool
+    Cyclonedx,
+    /// The external calls as SARIF 2.1.0, for code scanning dashboards
+    Sarif,
 }
 
 impl ReportFormat {
     /// Every form, with the name of the file it is written to.
-    pub const FILES: [(&'static str, ReportFormat); 3] = [
+    pub const FILES: [(&'static str, ReportFormat); 5] = [
         ("report.md", ReportFormat::Markdown),
         ("report.html", ReportFormat::Html),
         ("report.json", ReportFormat::Json),
+        ("services.cdx.json", ReportFormat::Cyclonedx),
+        ("report.sarif", ReportFormat::Sarif),
     ];
 }
 
@@ -40,6 +47,9 @@ pub fn render(result: &Scan, format: ReportFormat, knowledge: Option<&[Annotatio
         (ReportFormat::Markdown, None) => report::markdown(result),
         (ReportFormat::Html, None) => report::html(result),
         (ReportFormat::Json, None) => pretty(&report::json(result)),
+        // Annotations are knowledge for people and agents, not findings.
+        (ReportFormat::Cyclonedx, _) => pretty(&report::cyclonedx(result)),
+        (ReportFormat::Sarif, _) => pretty(&report::sarif(result)),
     }
 }
 

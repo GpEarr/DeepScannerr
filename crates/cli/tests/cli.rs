@@ -178,16 +178,31 @@ fn scan_fails_when_the_graph_cannot_be_written() {
 }
 
 #[test]
-fn scan_no_longer_prints_a_bill_of_materials() {
+fn scan_prints_external_calls_for_other_tools_and_no_bill_of_components() {
     let dir = tempfile::tempdir().unwrap();
     write_npm_project(dir.path());
+    fs::write(dir.path().join("app.py"), REPORT_SOURCE).unwrap();
+    let path = dir.path().to_str().unwrap();
 
-    for format in ["cyclonedx", "spdx"] {
-        let output = run(&["scan", dir.path().to_str().unwrap(), "--format", format]);
+    let cyclonedx = run(&["scan", path, "--format", "cyclonedx", "--no-graph"]);
+    assert_eq!(cyclonedx.status.code(), Some(0));
+    let json: serde_json::Value = serde_json::from_str(&stdout(&cyclonedx)).unwrap();
+    assert_eq!(json["bomFormat"], "CycloneDX");
+    assert!(json.get("components").is_none());
+    assert_eq!(
+        json["services"][0]["endpoints"][0],
+        "https://api.example.com/users"
+    );
 
-        assert_eq!(output.status.code(), Some(2), "{format}");
-        assert!(stderr(&output).contains("invalid value"), "{format}");
-    }
+    let sarif = run(&["scan", path, "--format", "sarif", "--no-graph"]);
+    assert_eq!(sarif.status.code(), Some(0));
+    let json: serde_json::Value = serde_json::from_str(&stdout(&sarif)).unwrap();
+    assert_eq!(json["version"], "2.1.0");
+    assert_eq!(json["runs"][0]["results"][0]["ruleId"], "python-requests");
+
+    let spdx = run(&["scan", path, "--format", "spdx"]);
+    assert_eq!(spdx.status.code(), Some(2));
+    assert!(stderr(&spdx).contains("invalid value"));
 }
 
 #[test]
@@ -482,10 +497,14 @@ fn report_prints_each_format() {
     let scan = run(&["scan", path, "--format", "json"]);
     assert_eq!(scan.stdout, json.stdout);
 
-    for gone in ["cyclonedx", "spdx"] {
-        let output = run(&["report", path, "--format", gone]);
-        assert_eq!(output.status.code(), Some(2), "{gone}");
+    for (format, scanned) in [("cyclonedx", "cyclonedx"), ("sarif", "sarif")] {
+        let output = run(&["report", path, "--format", format]);
+        assert_eq!(output.status.code(), Some(0), "{format}");
+        let scan = run(&["scan", path, "--format", scanned, "--no-graph"]);
+        assert_eq!(output.stdout, scan.stdout, "{format}");
     }
+    let gone = run(&["report", path, "--format", "spdx"]);
+    assert_eq!(gone.status.code(), Some(2));
 }
 #[test]
 fn report_writes_to_a_file() {
@@ -526,7 +545,13 @@ fn report_directory_holds_every_format_and_the_time_of_the_run_apart() {
     run(&["report", path, "--output-dir", nested.to_str().unwrap()]);
 
     assert_eq!(output.status.code(), Some(0));
-    let names = ["report.md", "report.html", "report.json"];
+    let names = [
+        "report.md",
+        "report.html",
+        "report.json",
+        "services.cdx.json",
+        "report.sarif",
+    ];
     for name in names {
         let one = fs::read(first.path().join(name)).unwrap();
         assert!(!one.is_empty(), "{name}");
@@ -546,7 +571,7 @@ fn report_directory_holds_every_format_and_the_time_of_the_run_apart() {
         run["scanned"],
         fs::canonicalize(dir.path()).unwrap().to_str().unwrap()
     );
-    assert_eq!(stdout(&output).lines().count(), 4);
+    assert_eq!(stdout(&output).lines().count(), 6);
     let mut written = fs::read_dir(first.path())
         .unwrap()
         .map(|entry| entry.unwrap().file_name().into_string().unwrap())
@@ -554,7 +579,14 @@ fn report_directory_holds_every_format_and_the_time_of_the_run_apart() {
     written.sort();
     assert_eq!(
         written,
-        ["report.html", "report.json", "report.md", "run.json"]
+        [
+            "report.html",
+            "report.json",
+            "report.md",
+            "report.sarif",
+            "run.json",
+            "services.cdx.json"
+        ]
     );
 }
 

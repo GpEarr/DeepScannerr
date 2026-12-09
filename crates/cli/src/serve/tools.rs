@@ -562,8 +562,9 @@ pub fn definitions(annotations: bool) -> Vec<Value> {
         tool(
             "generate_report",
             "Write the audit report",
-            "Write the audit report of a directory to disk as Markdown, HTML, JSON and \
-             CycloneDX, and return the paths of the files. They go to the report directory \
+            "Write the audit report of a directory to disk as Markdown, HTML and JSON, \
+             and its external calls as CycloneDX services and SARIF, and return the paths \
+             of the files. They go to the report directory \
              fixed when the server was started, which scan_status names.",
             Effect::Writes,
             false,

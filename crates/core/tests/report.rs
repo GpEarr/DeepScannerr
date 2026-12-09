@@ -458,3 +458,116 @@ fn the_report_of_a_syntactic_scan_does_not_mention_the_type_checker() {
     assert!(!report::markdown(&scan).contains("Java compiler"));
     assert!(!report::html(&scan).contains("Java compiler"));
 }
+
+#[test]
+fn v10_6_external_calls_are_cyclonedx_services_grouped_by_destination() {
+    let scan = sample_scan();
+
+    let document = report::cyclonedx(&scan);
+
+    assert_eq!(document["bomFormat"], "CycloneDX");
+    assert_eq!(document["specVersion"], "1.6");
+    assert!(document.get("components").is_none());
+    assert!(document.get("serialNumber").is_none());
+    // A file was too large to analyse: the list may miss a service.
+    assert_eq!(document["compositions"][0]["aggregate"], "incomplete");
+    let services = document["services"].as_array().unwrap();
+    let names = services
+        .iter()
+        .map(|service| service["name"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    // Two calls to the same destination are one service; one written in
+    // full has its endpoint; the rest is named after the library.
+    assert_eq!(
+        names,
+        [
+            "requests",
+            "https://api.example.com/users",
+            "https://api.example.com/users/",
+            "postgres://app:***@db.internal:5432/orders",
+            "smtplib",
+        ],
+        "{document:#}"
+    );
+    let full = &services[1];
+    assert_eq!(
+        full["endpoints"],
+        serde_json::json!(["https://api.example.com/users"])
+    );
+    assert_eq!(full["x-trust-boundary"], true);
+    assert!(services[2].get("endpoints").is_none());
+    let occurrences = |service: &serde_json::Value| {
+        service["properties"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|property| property["name"] == "deepscannerr:occurrence")
+            .map(|property| property["value"].as_str().unwrap().to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(occurrences(full), ["app.py:6 requests.get"]);
+    let references = services
+        .iter()
+        .map(|service| service["bom-ref"].as_str().unwrap())
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(references.len(), services.len());
+    assert!(!document.to_string().contains("s3cr3t-pw"));
+}
+
+#[test]
+fn v10_6_external_calls_are_sarif_notes_with_a_fingerprint_that_survives_moved_lines() {
+    let scan = sample_scan();
+
+    let log = report::sarif(&scan);
+
+    assert_eq!(log["version"], "2.1.0");
+    let run = &log["runs"][0];
+    assert_eq!(run["tool"]["driver"]["name"], "DeepScannerr");
+    let rules = run["tool"]["driver"]["rules"].as_array().unwrap();
+    let results = run["results"].as_array().unwrap();
+    assert_eq!(results.len(), scan.external_calls.len());
+    for result in results {
+        assert_eq!(result["level"], "note");
+        let index = result["ruleIndex"].as_u64().unwrap() as usize;
+        assert_eq!(rules[index]["id"], result["ruleId"]);
+    }
+    let post = results
+        .iter()
+        .find(|result| {
+            result["message"]["text"]
+                .as_str()
+                .unwrap()
+                .contains("requests.post")
+        })
+        .unwrap();
+    let location = &post["locations"][0]["physicalLocation"];
+    assert_eq!(location["artifactLocation"]["uri"], "app.py");
+    assert_eq!(location["region"]["startLine"], 8);
+    assert_eq!(
+        post["message"]["text"],
+        "HTTP call requests.post (destination computed at run time), through requests"
+    );
+    assert!(!log.to_string().contains("s3cr3t-pw"));
+
+    // The same calls two lines lower keep their fingerprints.
+    let dir = tempfile::tempdir().unwrap();
+    sample(dir.path());
+    let text = fs::read_to_string(dir.path().join("app.py")).unwrap();
+    write(dir.path(), "app.py", &format!("\n\n{text}"));
+    let moved = report::sarif(&scan_of(dir.path()));
+    let fingerprints = |log: &serde_json::Value| {
+        let mut found = log["runs"][0]["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|result| result["partialFingerprints"]["deepscannerr/v1"].to_string())
+            .collect::<Vec<_>>();
+        found.sort();
+        found
+    };
+    assert_eq!(fingerprints(&log), fingerprints(&moved));
+}
+
+fn scan_of(root: &Path) -> Scan {
+    scan(root).unwrap()
+}

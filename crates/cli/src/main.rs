@@ -334,6 +334,11 @@ enum Format {
     Summary,
     /// The full result, under the schema that `report --schema` prints
     Json,
+    /// The external calls as CycloneDX 1.6 services, to merge into the bill
+    /// of materials of another tool
+    Cyclonedx,
+    /// The external calls as SARIF 2.1.0, for code scanning dashboards
+    Sarif,
 }
 
 /// Makes a closed output end the program quietly: whoever reads the output
@@ -1051,6 +1056,8 @@ fn scan(
             }
         }
         Format::Json => print_json(&report::json(&result)),
+        Format::Cyclonedx => print_json(&report::cyclonedx(&result)),
+        Format::Sarif => print_json(&report::sarif(&result)),
     }
     print_warnings(&result);
 

@@ -545,14 +545,28 @@ fn generate_report_writes_next_to_the_code_and_leaves_the_scan_as_it_was() {
     let directory = fs::canonicalize(project.path())
         .unwrap()
         .join("deepscannerr-report");
-    let expected = ["report.md", "report.html", "report.json", "run.json"]
-        .map(|name| json!(directory.join(name)));
+    let expected = [
+        "report.md",
+        "report.html",
+        "report.json",
+        "services.cdx.json",
+        "report.sarif",
+        "run.json",
+    ]
+    .map(|name| json!(directory.join(name)));
     assert_eq!(answer["files"], json!(expected));
     assert_eq!(answer["summary"]["external_calls"], 2);
     let mut after = before.clone();
     after.extend(
-        ["report.html", "report.json", "report.md", "run.json"]
-            .map(|name| format!("deepscannerr-report/{name}")),
+        [
+            "report.html",
+            "report.json",
+            "report.md",
+            "report.sarif",
+            "run.json",
+            "services.cdx.json",
+        ]
+        .map(|name| format!("deepscannerr-report/{name}")),
     );
     after.sort();
     assert_eq!(files_under(project.path()), after);
@@ -583,7 +597,14 @@ fn generate_report_writes_only_where_the_server_was_told() {
     assert_eq!(files_under(project.path()), before);
     assert_eq!(
         files_under(reports.path()),
-        ["report.html", "report.json", "report.md", "run.json",]
+        [
+            "report.html",
+            "report.json",
+            "report.md",
+            "report.sarif",
+            "run.json",
+            "services.cdx.json"
+        ]
     );
 }
 
@@ -636,7 +657,7 @@ fn several_directories_are_served_apart() {
         .call("generate_report", json!({"root": names[1]}))
         .unwrap();
     let written = files_under(reports.path());
-    assert_eq!(written.len(), 8, "{written:?}");
+    assert_eq!(written.len(), 12, "{written:?}");
     let directory = |path: &Path| path.file_name().unwrap().to_str().unwrap().to_string();
     assert!(written.contains(&format!("{}/report.md", directory(first.path()))));
     assert!(written.contains(&format!("{}/report.md", directory(second.path()))));

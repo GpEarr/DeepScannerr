@@ -9,6 +9,7 @@ DeepScannerr now covers the gaps other tools leave, instead of replacing them (d
 ### Added
 
 - **SQL routines called without a schema**: `PERFORM name(...)` in PL/pgSQL, and a function or procedure written with its arguments (`touch(2)` in a query, `bill_one(42);` as a PL/SQL statement), are linked to the routine of the project with that name, as `likely` since a function of the database could have the same name. `EXEC`, `EXECUTE` and `CALL` were already linked.
+- **External calls for other tools**: `--format cyclonedx` gives them as CycloneDX 1.6 `services` (one per category, library and destination, with every place in the code it is reached from), to merge into the SBOM of Syft or Trivy; `--format sarif` gives them as SARIF 2.1.0 notes for code scanning dashboards, with fingerprints that survive moved lines. `report --output-dir` and the MCP tool `generate_report` also write `services.cdx.json` and `report.sarif`.
 
 ### Removed
 

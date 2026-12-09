@@ -14,7 +14,10 @@ use crate::annotations::Annotation;
 use crate::discovery::FileKind;
 use crate::external::{Category, DestinationState, Evidence, ExternalCall};
 
+mod exchange;
 mod render;
+
+pub use exchange::{cyclonedx, sarif};
 
 /// Changes whenever a field of the JSON report is removed, renamed or
 /// changes meaning. Adding a field does not change it.
