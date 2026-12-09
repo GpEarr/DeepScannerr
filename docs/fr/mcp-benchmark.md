@@ -8,6 +8,8 @@ nav_order: 8
 
 L'[estimation des gains](benefits.md) repose sur les études d'autres auteurs. Cette page les mesure directement : un agent IA répond aux mêmes questions sur des dépôts réels, une fois avec seulement la lecture de fichiers et la recherche, et une fois avec en plus le serveur MCP de chaque outil de graphe de code.
 
+**Mesuré avec la 0.1.0.** Deux éléments mesurés ici ont disparu dans la 0.2.0 : la configuration `--precise`, dont le niveau a été retiré de l'exécutable, et les deux questions de dépendances par dépôt, puisque DeepScannerr ne lit plus les dépendances (le script [`benchmarks/mcp_bench.py`](https://github.com/GpEarr/DeepScannerr/blob/main/benchmarks/mcp_bench.py) ne les pose plus). Les chiffres ci-dessous sont ceux de la mesure ; la prochaine exécution n'aura ni l'un ni l'autre.
+
 1. TOC
 {:toc}
 
@@ -105,6 +107,92 @@ Ce que l'agent a appelé, sur les 36 exécutions de chaque configuration :
 - Les réponses de référence partent de la passe compilateur de DeepScannerr. La vérification à la main supprime le biais qu'elle a trouvé, mais un appel qu'aucun agent ni aucun compilateur n'a trouvé manquerait encore dans toutes les configurations à l'identique.
 - Un modèle, un agent. Les prix sont ceux de Claude Sonnet 5.5 au moment de l'exécution.
 
+## Questions de connaissance (V4)
+
+Les questions ci-dessus demandent des choses que grep trouve bien. La [base de connaissances](../spec-knowledge-base.md) de la V4 promet autre chose : des réponses sur la façon dont le code s'exécute, et des résumés dont on peut tenir un agent responsable. Cette seconde mesure (K7 dans cette spécification) pose ces questions avec les fichiers seuls, avec DeepScannerr V3 et avec DeepScannerr V4.
+
+### Réponse courte
+
+| Configuration | Exécutions | Score moyen | Coût moyen (USD) | Tours moyens | Secondes moyennes |
+|---|---:|---:|---:|---:|---:|
+| Read, Grep et Glob seuls | 53 | 77 % | 0,029 | 3,7 | 12 |
+| + DeepScannerr V3 `--precise` | 53 | 74 % | 0,024 | 2,5 | 13 |
+| + DeepScannerr V4 `--precise` | 53 | 80 % | 0,023 | 2,5 | 13 |
+
+- **Les résumés de la V4 sont les plus fidèles, et les moins chers.** 90 % des affirmations que son agent a faites sur une fonction sont confirmées par `check_claims`, contre 77 % et 78 % ; dans l'échantillon lu à la main, 15 de ses 17 résumés ne contiennent aucune affirmation fausse, contre 13 sur 18 avec les fichiers seuls et 12 sur 15 avec la V3. L'agent a lu la fonction avec `get_source` (18 appels) plutôt que des fichiers entiers, et a coûté 21 % de moins qu'avec les fichiers seuls.
+- **Aucune configuration n'a inventé de noms.** La moitié des noms de chaque résumé ne sont pas des symboles du projet, mais les 460 de l'échantillon sont tous dans le code : variables locales, champs, constantes, membres de bibliothèques. `check_mentions` mesure donc la part d'un résumé que le graphe couvre, pas la part inventée ; sur ces résumés, les deux agents avec DeepScannerr et celui sans ont écrit la même part de noms qu'il reconnaît (49 % à 51 %).
+- **Sur les points d'entrée qui atteignent une fonction, les lacunes du graphe coûtent plus que celles de grep.** 88 % avec les fichiers seuls, 79 % avec la V3 et la V4. DeepScannerr ne relie pas à leurs handlers les routes gin d'ollama, enveloppées dans une fonction de journalisation, ni les commandes cobra dont le `PreRunE` fait le travail : un agent qui liste les points d'entrée via le serveur se fie à cette liste, un agent qui utilise grep les trouve. Avant que ceux-ci soient vérifiés à la main, la référence favorisait les configurations DeepScannerr : 66 % contre 93 %.
+- **Les questions sur les systèmes externes et sur l'ordre de documentation ont été faciles pour tous** : 100 % dans chaque configuration, sauf une question d'ordre avec la V3. Le `get_doc_plan` de la V4 a été appelé deux fois.
+- **L'agent se vérifie rarement lui-même.** La V4 offre `check_claims` ; l'agent l'a appelé une fois en 53 exécutions. Le gain sur les résumés vient de la lecture du code à travers le graphe, pas d'une vérification de la réponse.
+
+### Méthode
+
+**Dépôts.** Les trois ci-dessus, un dépôt privé que le modèle ne peut pas avoir vu ([GpEarr/home-managerr](https://github.com/GpEarr/home-managerr), TypeScript, à `17ab0d7`) et un dépôt COBOL ([aws-samples/carddemo](https://github.com/aws-samples/carddemo), à `59cc6c2`).
+
+**Questions.** 53, générées par `benchmarks/knowledge_bench.py` à partir du graphe d'appels que les compilateurs ont résolu avec la certitude `exact` (pour le COBOL, qui n'a pas de compilateur, les liens exacts lus dans la syntaxe). Une question n'est gardée que si tous les liens, sauf les `possible`, donnent la même réponse.
+
+| Type | Questions | Exemple | Score |
+|---|---:|---|---|
+| Points d'entrée qui atteignent une fonction | 9 | Quels points d'entrée atteignent `GetCompatibility` ? Chacun par le fichier et le nom de son handler | F1 |
+| Systèmes externes d'un flux | 4 | Quels types de systèmes externes la transaction `CP00` touche-t-elle ? | F1 sur les catégories |
+| Ordre de documentation | 10 | Dans quel ordre documenter les fonctions de `Program.cs`, les appelées d'abord ? | part des paires d'appels dans le bon ordre |
+| Résumé d'une fonction | 30 | Expliquer `PostCapabilities` en 100 à 200 mots, puis lister 5 à 15 faits sous forme d'affirmations | pour moitié les noms que reconnaît `check_mentions`, pour moitié les affirmations que confirme `check_claims` |
+
+excalidraw et home-managerr n'ont aucun point d'entrée dont l'analyse connaisse le handler, et dans jellyfin chaque flux qui touche un système externe atteint plus de 40 fonctions ou change avec les liens `likely` : ces dépôts ont donc moins de questions. « Qui écrit une ressource » attend K5.
+
+**Agent.** Comme ci-dessus : Claude Code 2.1.328, `claude -p`, Claude Sonnet 5.5, le même prompt dans chaque configuration, Read, Grep et Glob, au plus 2 USD par exécution. La V3 est la version compilée de `f1dcd22`, avant la base de connaissances ; la V4 celle de `21bbc34`. Les deux serveurs tournent avec `--precise`. Une exécution par question et par configuration : 159 exécutions, 4,01 USD en tout.
+
+**Vérification des réponses de référence.** Comme ci-dessus, chaque point d'entrée cité par un agent et absent de la référence (35) a été vérifié dans le source : 24 sont des points d'entrée dont l'exécution atteint la fonction et ont été ajoutés à la référence ; 8 ne le sont pas (des fonctions qui construisent l'arbre des commandes ou une route, une commande nommée par son texte, un point d'entrée d'un fichier de test) et 3 sont des fonctions qui ne font que contenir le handler, comptées comme fausses. Les décisions sont dans `benchmarks/knowledge_bench.py`. Aucune réponse de catégorie ou d'ordre n'en a eu besoin.
+
+**Notation des résumés.** Après l'exécution, avec la version qui inclut les deux corrections ci-dessous, `check_mentions` et `check_claims` ont lu les résumés de toutes les configurations de la même façon. Puis 50 résumés, 10 par dépôt, tirés au hasard parmi les configurations et donnés sans la configuration, ont été lus face au code : chaque affirmation fausse, chaque nom que `check_mentions` n'a pas reconnu, chaque affirmation que `check_claims` n'a pas confirmée. Cette relecture a été faite par Claude (Claude Opus 5.5 et Claude Sonnet 5.5, en sous-agents), pas par une personne.
+
+### Résultats
+
+| Questions | Fichiers seuls | + V3 | + V4 |
+|---|---:|---:|---:|
+| ollama | 75 % | 68 % | 72 % |
+| jellyfin | 72 % | 74 % | 80 % |
+| excalidraw | 75 % | 61 % | 77 % |
+| home-managerr | 75 % | 73 % | 84 % |
+| CardDemo | 85 % | 89 % | 87 % |
+| Points d'entrée qui atteignent une fonction | 88 % | 79 % | 79 % |
+| Systèmes externes d'un flux | 100 % | 100 % | 100 % |
+| Ordre de documentation | 100 % | 90 % | 100 % |
+| Résumés | 63 % | 64 % | 71 % |
+
+| Configuration | Résumés | Noms reconnus | Affirmations confirmées | Affirmations contredites | Noms par résumé | Affirmations par résumé |
+|---|---:|---:|---:|---:|---:|---:|
+| Fichiers seuls | 30 | 49 % | 77 % | 0 | 19,5 | 8,6 |
+| + V3 | 30 | 49 % | 78 % | 0 | 17,6 | 7,5 |
+| + V4 | 30 | 51 % | 90 % | 0 | 18,6 | 7,6 |
+
+Une réponse de la V3 à un résumé est arrivée sans son bloc JSON et obtient 0.
+
+La relecture de l'échantillon, par configuration :
+
+| Configuration | Résumés | Fidèles | Erreurs mineures | Trompeurs | Affirmations fausses | Noms non reconnus présents dans le code | Noms inventés | Affirmations non confirmées vraies / fausses / incertaines |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| Fichiers seuls | 18 | 13 | 5 | 0 | 5 | 167 | 0 | 23 / 1 / 1 |
+| + V3 | 15 | 12 | 2 | 0 | 3 | 123 | 0 | 18 / 0 / 0 |
+| + V4 | 17 | 15 | 2 | 0 | 2 | 170 | 0 | 16 / 0 / 0 |
+
+Les affirmations fausses sont mineures : un champ dont on dit qu'il porte une confiance qu'il n'a pas (trois résumés de la même fonction), des erreurs dites enveloppées alors que certaines sont renvoyées telles quelles, un `WRITE` placé hors du test qui le contient. 57 des 59 affirmations que `check_claims` n'a pas confirmées sont vraies : des appels que le graphe ne relie pas (des fonctions Emscripten déclarées avec `var`, des fonctions utilitaires importées), une constante. La seule fausse dit qu'un paragraphe en appelle un autre et fait un transfert de fichier.
+
+Outils appelés sur les 53 exécutions : fichiers seuls, Read 76 et Grep 69 ; V3, Read 40, `get_callees` 13, `get_impact` 9, `get_callers` 6, Grep 5, `get_flow` 3, `list_external_calls` 2 ; V4, Read 19, `get_source` 18, `get_callees` 14, `get_impact` 9, Grep 5, `get_callers` 5, `get_doc_plan` 2, `list_external_calls` 2, `get_flow` 2, `check_claims` 1.
+
+### Ce que cela a révélé
+
+- **`check_claims` déclarait faux des noms réels.** La première notation a donné `contradicted` à 11 affirmations des agents, toutes `exists`, et chacune nomme quelque chose qui existe : `COTRN01C` demandé comme fichier, le programme de `COTRN01C.cbl` ; quatre classes données avec le chemin d'un fichier qui les utilise plutôt que de celui qui les déclare ; des constantes (`restartDelay`), un alias de type et un `ENTRY` COBOL, que l'analyse ne liste pas parmi ses symboles. `exists` ne dit désormais `contradicted` que lorsque rien dans le projet ne porte ce nom et qu'aucun fichier analysé ne l'écrit ; sinon `not_found`, avec l'endroit où se trouve le nom.
+- **`check_mentions` prenait un nom contenant une destination pour cette destination.** La mesure sans agent a trouvé `withHermesOllamaURLHelper` reconnu comme la destination `ollama` ; une destination ne correspond désormais qu'à des mots entiers.
+- **Des points d'entrée que DeepScannerr ne relie pas.** Des routes gin dont le handler est enveloppé dans un autre appel, des commandes cobra dont le `PreRunE` fait le travail, les tâches planifiées de jellyfin. Un agent avec le serveur liste ceux qu'on lui donne.
+
+### Limites
+
+- Une exécution par question et par configuration, 53 questions : une seule réponse déplace une ligne de deux points, un type de question de jusqu'à dix.
+- Les réponses de référence et les affirmations vérifiées viennent du propre graphe de DeepScannerr. La vérification à la main des points d'entrée a supprimé le biais qu'elle a trouvé ; les résumés sont notés avec les vérifications de la V4, que l'agent de la V4 pouvait appeler (il l'a fait une fois).
+- K7.2 demande une relecture par une personne ; celle-ci a été faite par Claude, donc K7.2 reste partiel tant qu'une personne n'a pas vérifié l'échantillon.
+- Les questions sur les systèmes externes et sur l'ordre étaient trop faciles pour distinguer les configurations.
+
 ## Reproduction
 
 ```bash
@@ -115,6 +203,17 @@ python3 -I benchmarks/mcp_bench.py <bench>/mcp questions   # writes questions.js
 python3 -I benchmarks/mcp_bench.py <bench>/mcp prepare     # one copy per setting, with indexes
 python3 -I benchmarks/mcp_bench.py <bench>/mcp run --parallel 4
 python3 -I benchmarks/mcp_bench.py <bench>/mcp table
+```
+
+Les questions de connaissance, depuis un dossier `<bench>/k7` contenant `repos.txt`, `truth/<repo>.json` et `bin/deepscannerr-v3` (une version compilée de la V3) :
+
+```bash
+python3 -I benchmarks/knowledge_bench.py <bench>/k7 verify      # K2 without agent: claims and names
+python3 -I benchmarks/knowledge_bench.py <bench>/k7 questions   # writes questions.json
+python3 -I benchmarks/knowledge_bench.py <bench>/k7 prepare     # one copy per setting
+python3 -I benchmarks/knowledge_bench.py <bench>/k7 run --cap 100 --parallel 3
+python3 -I benchmarks/knowledge_bench.py <bench>/k7 score       # check_mentions and check_claims on the summaries
+python3 -I benchmarks/knowledge_bench.py <bench>/k7 table
 ```
 
 `run` appelle la ligne de commande `claude`, qui envoie les prompts à l'API d'Anthropic : contrairement à DeepScannerr lui-même, ce benchmark a besoin d'une connexion réseau et d'un compte.

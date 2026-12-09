@@ -8,6 +8,8 @@ nav_order: 9
 
 Le propre code de DeepScannerr, mesuré avec SonarQube, Clippy, `cargo audit` et un indice de maintenabilité. Mesures du 4 décembre 2026 au commit `9701f04`, après que le graphe d'appels a appris à relier les paquets d'un workspace JavaScript ; une première mesure plus tôt le même jour avait donné les mêmes notes.
 
+**Depuis la 0.2.0**, le code mesuré ici est plus petit : le niveau précis (`crates/core/src/precise/` et ses programmes auxiliaires), les dépendances, les licences et les SBOM, `doctor` et le serveur HTTP ont été supprimés. Cinq des fonctions listées ci-dessous comme à retravailler ont disparu avec eux. Les chiffres sont ceux de la mesure et n'ont pas été repris.
+
 1. TOC
 {:toc}
 
