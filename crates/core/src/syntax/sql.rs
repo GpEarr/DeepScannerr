@@ -1014,11 +1014,20 @@ pub(super) fn analyse(source: &str, patterns: &[String]) -> Facts {
             }
             let mut arguments = Vec::new();
             let mut last_word: Option<&str> = None;
+            let mut set = false;
             for lexed in &tokens[position + wanted.len()..] {
                 match &lexed.token {
                     Token::Punctuation(';') => break,
                     // The batch separator of T-SQL.
                     Token::Word(word) if word == "GO" => break,
+                    // An option set to a word: WITH (connect = false).
+                    Token::Word(word) if set && last_word.is_some() => {
+                        arguments.push(Argument {
+                            name: last_word.take().map(str::to_lowercase),
+                            value: Value::Text(word.to_lowercase()),
+                            inferred: false,
+                        });
+                    }
                     Token::Word(word) => last_word = Some(word),
                     Token::Text(text) => arguments.push(Argument {
                         name: last_word.take().map(str::to_lowercase),
@@ -1027,6 +1036,7 @@ pub(super) fn analyse(source: &str, patterns: &[String]) -> Facts {
                     }),
                     Token::Punctuation(_) => {}
                 }
+                set = lexed.token == Token::Punctuation('=');
             }
             facts.calls.push(Call {
                 line: tokens[position].line,

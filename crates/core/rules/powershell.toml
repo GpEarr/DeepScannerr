@@ -118,7 +118,7 @@ category = "process"
 library = "process cmdlets"
 call = [
   { names = ["start-process", "saps", "start", "invoke-item", "ii", "start-job", "cmd", "cmd.exe", "powershell", "powershell.exe", "pwsh", "pwsh.exe", "wscript", "wscript.exe", "cscript", "cscript.exe", "mshta", "mshta.exe", "rundll32", "rundll32.exe", "regsvr32", "regsvr32.exe", "msiexec", "msiexec.exe", "schtasks", "schtasks.exe", "wmic", "wmic.exe", "bash", "wsl", "wsl.exe"], keyword = ["filepath", "command", "path", "file", "scriptblock", "c", "encodedcommand"], argument = 0 },
-  { names = ["system.diagnostics.process.start", "diagnostics.process.start", "system.diagnostics.processstartinfo", "diagnostics.processstartinfo", "system.reflection.assembly.load", "reflection.assembly.load", "system.reflection.assembly.loadfrom", "reflection.assembly.loadfile"], argument = 0, keyword = ["path", "assemblyname"] },
+  { names = ["system.diagnostics.process.start", "diagnostics.process.start", "system.diagnostics.processstartinfo", "diagnostics.processstartinfo", "system.reflection.assembly.loadfrom", "reflection.assembly.loadfile"], argument = 0, keyword = ["path", "assemblyname"] },
   { names = ["register-scheduledtask", "new-scheduledtaskaction", "new-service", "invoke-ssmcommand"], keyword = ["execute", "binarypathname", "taskname"] },
 ]
 

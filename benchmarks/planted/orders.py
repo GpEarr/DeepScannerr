@@ -124,6 +124,10 @@ def store_invoice(body):
 
 
 # Nothing below talks to anything outside the program.
+def in_process(app):
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://orders.example.com")
+
+
 def not_external(settings, registry):
     timeout = settings.get("timeout")
     registry.connect("orders", fetch_orders)

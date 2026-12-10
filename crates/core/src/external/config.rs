@@ -624,7 +624,7 @@ const LINKS: [&str; 31] = [
 
 /// The key shapes that name where the service itself answers. `true` means
 /// the words must be the whole key, `false` that they may end a longer one.
-const SELF_ADDRESSES: [(&[&str], bool); 8] = [
+const SELF_ADDRESSES: [(&[&str], bool); 9] = [
     (&["virtual", "host"], false),
     (&["letsencrypt", "host"], false),
     (&["application", "url"], false),
@@ -633,14 +633,20 @@ const SELF_ADDRESSES: [(&[&str], bool); 8] = [
     (&["external", "url"], true),
     (&["public", "url"], true),
     (&["site", "url"], true),
+    (&["client", "url"], true),
 ];
 
 /// True when the own key names where the service itself answers
-/// (`VIRTUAL_HOST`, `applicationUrl`, `GF_SERVER_ROOT_URL`, `site_url`): its
+/// (`VIRTUAL_HOST`, `applicationUrl`, `GF_SERVER_ROOT_URL`, `site_url`, the
+/// `client_url` an alert links back to, the `hostname` of a Compose service): its
 /// address is not a place the program connects to. The generic shapes must
 /// be the whole key, as `KEYCLOAK_PUBLIC_URL` may name another service.
 fn is_self_address(context: &str) -> bool {
     let last = context.rsplit('.').next().unwrap_or(context);
+    // The name a Compose service gives its own container.
+    if context.starts_with("services.") && matches!(last, "hostname" | "domainname") {
+        return true;
+    }
     let own = words(last);
     SELF_ADDRESSES.iter().any(|(shape, whole)| {
         if *whole {
@@ -654,10 +660,11 @@ fn is_self_address(context: &str) -> bool {
 /// True for the key of text for people, which holds links to follow.
 fn is_link_key(context: &str) -> bool {
     let last = context.rsplit('.').next().unwrap_or(context);
+    let own = words(last);
     matches!(last, "$id" | "$ref")
-        || words(last)
-            .iter()
-            .any(|word| LINKS.contains(&word.as_str()))
+        || own.iter().any(|word| LINKS.contains(&word.as_str()))
+        // The text a bot posts: stale-issue-message, commit_message.
+        || own.last().is_some_and(|word| word == "message")
 }
 
 /// True for a line of a script: no key, or a key that holds a command.
@@ -783,14 +790,12 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
             .as_ref()
             .map(|(key, _)| key.as_str())
             .unwrap_or_default();
-        let lowered = key.to_ascii_lowercase();
-        if lowered.starts_with("xmlns") || lowered.contains("schema") || lowered == "doctype" {
-            continue;
-        }
         if yaml
             && !in_block
             && let Some((_, value)) = &set
-            && is_block_indicator(value)
+            // A block of text, or plain text that may go on over the lines
+            // indented under its key.
+            && (is_block_indicator(value) || !value.is_empty())
             && is_link_key(&context)
         {
             let mut own = line.trim_start();
@@ -798,6 +803,10 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
                 own = inner.trim_start();
             }
             block = Some(line.len() - own.len());
+        }
+        let lowered = key.to_ascii_lowercase();
+        if lowered.starts_with("xmlns") || lowered.contains("schema") || lowered == "doctype" {
+            continue;
         }
         let mut add =
             |category: Category, shape: &'static str, value: &str, partial: bool, printed: bool| {
@@ -855,6 +864,10 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
                 };
                 let command = is_command_context(&context);
                 for (category, url, partial, offset) in &urls {
+                    // The target of a Markdown link: [contact us](https://..).
+                    if line[..*offset].ends_with("](") {
+                        continue;
+                    }
                     let printed = command
                         && *category == Category::Http
                         && offset
@@ -1119,6 +1132,9 @@ mod tests {
             "GF_SERVER_ROOT_URL",
             "site_url",
             "profiles.web.applicationUrl",
+            "receivers.pagerduty_configs.client_url",
+            "services.orders.hostname",
+            "services.orders.domainname",
         ] {
             assert!(is_self_address(key), "{key}");
         }
@@ -1127,6 +1143,8 @@ mod tests {
             "upstream_url",
             "api_url",
             "KEYCLOAK_PUBLIC_URL",
+            "auth_client_url",
+            "database.hostname",
         ] {
             assert!(!is_self_address(key), "{key}");
         }
@@ -1174,5 +1192,30 @@ mod tests {
             found("releases.yml", dash),
             ["4 http url releases.url=https://deploy.example.com/hook"]
         );
+    }
+
+    #[test]
+    fn a_message_a_description_and_a_markdown_link_are_text_for_people() {
+        let message = "jobs:\n  stale:\n    with:\n      stale-issue-message: |-\n        Ask on the [forum](https://forum.example.com/c/help).\n      close-issue-message: See https://forum.example.com/rules\n    url: https://deploy.example.com/hook\n";
+        assert_eq!(
+            found("stale.yml", message),
+            ["7 http url jobs.stale.url=https://deploy.example.com/hook"]
+        );
+        // Plain text goes on over the lines indented under its key, also
+        // inside a schema, whose keys are otherwise not read.
+        let crd = "spec:\n  openAPIV3Schema:\n    kind:\n      description: 'Kind is a string. Cannot\n        be updated. More info: https://docs.example.com/conventions'\n      type: string\n  server:\n    url: https://api.example.com/v1\n";
+        assert_eq!(
+            found("crd.yaml", crd),
+            ["8 http url spec.server.url=https://api.example.com/v1"]
+        );
+        // A Markdown link in a script is printed text too; a fetched URL is not.
+        let script = "steps:\n  - run: |\n      echo \"[run](https://ci.example.com/run/1)\" >> $GITHUB_STEP_SUMMARY\n      curl https://v.example.com/health\n";
+        assert_eq!(
+            found("ci.yml", script),
+            ["4 http url =https://v.example.com/health"]
+        );
+        // A key whose last word is not message stays a destination.
+        let hook = "alert:\n  message_url: https://hooks.example.com/send\n";
+        assert_eq!(found("hook.yml", hook).len(), 1);
     }
 }

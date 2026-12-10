@@ -54,7 +54,7 @@ library = "Spring RestTemplate, RestClient or WebClient"
 modules = ["org.springframework.web.client", "org.springframework.web.reactive.function.client", "org.springframework.boot.web.client"]
 call = [
   { names = ["RestTemplate.getForObject", "RestTemplate.getForEntity", "RestTemplate.postForObject", "RestTemplate.postForEntity", "RestTemplate.postForLocation", "RestTemplate.put", "RestTemplate.delete", "RestTemplate.exchange", "RestTemplate.execute", "RestTemplate.patchForObject", "WebClient.create", "RestClient.create", "RestTemplateBuilder.rootUri"], argument = 0 },
-  { names = ["RestTemplate", "WebClient.builder", "RestClient.builder", "RestTemplateBuilder"] },
+  { names = ["RestTemplate", "WebClient.builder", "RestClient.builder", "RestTemplateBuilder"], unless_imports = ["org.springframework.test.web.client.MockRestServiceServer"] },
 ]
 
 [[rule]]
@@ -247,7 +247,8 @@ category = "process"
 library = "java.lang"
 modules = ["java.lang"]
 call = [
-  { names = ["Runtime.getRuntime().exec", "Runtime.exec", "ProcessBuilder", "ProcessBuilder.command"], argument = 0 },
+  { names = ["Runtime.getRuntime().exec", "Runtime.exec", "ProcessBuilder"], argument = 0 },
+  { names = ["ProcessBuilder.command"], argument = 0, min_arguments = 1 },
   { names = ["ProcessBuilder.start", "Runtime.load", "Runtime.loadLibrary", "System.load", "System.loadLibrary"], argument = 0 },
 ]
 

@@ -152,6 +152,13 @@ pub(super) trait Language {
     fn result_type(&self, _callee: &str) -> Option<String> {
         None
     }
+
+    /// False where a name called bare is always a function or a method and
+    /// never a variable: in Java, `url()` calls the method `url`, whatever
+    /// type a variable `url` holds elsewhere in the file.
+    fn calls_variables(&self) -> bool {
+        true
+    }
 }
 
 struct Bound {
@@ -563,7 +570,21 @@ impl<L: Language> Analysis<'_, L> {
         else {
             return None;
         };
-        let named = self.name_of(*function, 0)?;
+        let named = match *function {
+            Shape::Name(name) if !self.language.calls_variables() => {
+                match self.scope.names.get(&name) {
+                    Some(Some(bound)) if !bound.inferred => Named {
+                        text: bound.name.clone(),
+                        inferred: false,
+                    },
+                    _ => Named {
+                        text: name,
+                        inferred: false,
+                    },
+                }
+            }
+            shape => self.name_of(shape, 0)?,
+        };
         let mut hook = Hook {
             line: arguments.map_or(line(node), line),
             call: line(node),

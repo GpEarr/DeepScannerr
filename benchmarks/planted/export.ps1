@@ -45,3 +45,6 @@ Restart-Computer -Force
 Stop-Computer -ComputerName localhost
 New-PSDrive -Name Local -PSProvider FileSystem -Root 'C:\Orders'
 New-PSDrive -Name Hive -PSProvider Registry -Root HKLM:\Software\Orders
+Restart-Computer -ComputerName 'app03.example.com' -WhatIf
+{ Test-Connection 'app04.example.com' -BufferSize -1 } | Should -Throw -ErrorId "ParameterArgumentValidationError,Microsoft.PowerShell.Commands.TestConnectionCommand"
+[System.Reflection.Assembly]::Load($bytes) | Out-Null

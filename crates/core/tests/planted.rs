@@ -78,10 +78,24 @@ fn planted_external_calls_are_found() {
     let mut missed = Vec::new();
     let mut wrong = Vec::new();
     let mut reported = 0;
-    let mut files: Vec<_> = fs::read_dir(&root)
-        .unwrap()
-        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-        .collect();
+    let mut files = Vec::new();
+    let mut directories = vec![String::new()];
+    while let Some(directory) = directories.pop() {
+        for entry in fs::read_dir(root.join(&directory)).unwrap() {
+            let entry = entry.unwrap();
+            let name = entry.file_name().into_string().unwrap();
+            let relative = if directory.is_empty() {
+                name
+            } else {
+                format!("{directory}/{name}")
+            };
+            if entry.file_type().unwrap().is_dir() {
+                directories.push(relative);
+            } else {
+                files.push(relative);
+            }
+        }
+    }
     files.sort();
     for file in files {
         let text = fs::read_to_string(root.join(&file)).unwrap();

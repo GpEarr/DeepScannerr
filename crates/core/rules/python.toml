@@ -23,7 +23,7 @@ call = [
   { names = ["get", "post", "put", "delete", "head", "patch", "options", "stream"], argument = 0, keyword = ["url"] },
   { names = ["Client.get", "Client.post", "Client.put", "Client.delete", "Client.head", "Client.patch", "AsyncClient.get", "AsyncClient.post", "AsyncClient.put", "AsyncClient.delete", "AsyncClient.head", "AsyncClient.patch"], argument = 0, keyword = ["url"] },
   { names = ["request", "Client.request", "AsyncClient.request"], argument = 1, keyword = ["url"] },
-  { names = ["Client", "AsyncClient"], keyword = ["base_url"] },
+  { names = ["Client", "AsyncClient"], keyword = ["base_url"], unless_argument = ["ASGITransport", "WSGITransport"] },
 ]
 
 [[rule]]

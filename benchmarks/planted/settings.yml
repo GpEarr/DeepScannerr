@@ -29,3 +29,20 @@ release:
     body: |
       Full changelog: https://github.com/example/app/compare/v1...v2
       Download from https://downloads.example.com/v2
+# The container's own name, and the link an alert points people to.
+services:
+  orders:
+    hostname: orders.example.com
+receivers:
+  - pagerduty_configs:
+      - client_url: https://grafana.example.com/alerting
+# A bot's message and a description are text for people.
+stale:
+  with:
+    stale-issue-message: |-
+      Questions? Use one of several ways to [contact us](https://www.example.com/contact).
+spec:
+  openAPIV3Schema:
+    kind:
+      description: 'Kind is a string value. Cannot
+        be updated. More info: https://docs.example.com/api-conventions.md#kinds'

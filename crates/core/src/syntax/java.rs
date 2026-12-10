@@ -24,6 +24,10 @@ impl Language for Java {
         tree_sitter_java::LANGUAGE.into()
     }
 
+    fn calls_variables(&self) -> bool {
+        false
+    }
+
     fn controls(&self) -> &'static Controls {
         static CONTROLS: Controls = Controls {
             branches: &["if_statement"],

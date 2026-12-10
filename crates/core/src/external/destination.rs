@@ -89,7 +89,8 @@ pub(crate) fn embedded(text: &str) -> bool {
             return true;
         }
     }
-    text.contains(":memory:") || text.contains("mode=memory")
+    // A URI file name of SQLite or DuckDB: a file of this machine.
+    text.starts_with("file:") || text.contains(":memory:") || text.contains("mode=memory")
 }
 
 /// What a value tells about the destination.
@@ -432,6 +433,8 @@ mod tests {
             require_keyword: false,
             except: Vec::new(),
             unless_imports: Vec::new(),
+            unless_argument: Vec::new(),
+            unless_set: Vec::new(),
             in_process: false,
             unless_local: false,
             min_arguments: None,

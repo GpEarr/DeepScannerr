@@ -15,6 +15,7 @@ import (
 	"github.com/go-resty/resty/v2"
 	"github.com/jackc/pgx/v5"
 	_ "github.com/lib/pq"
+	natsserver "github.com/nats-io/nats-server/v2/server"
 	"github.com/nats-io/nats.go"
 	"github.com/redis/go-redis/v9"
 	"github.com/segmentio/kafka-go"
@@ -117,4 +118,16 @@ func testClient() *fake.Clientset {
 
 func podBody() *corev1.PodApplyConfiguration {
 	return corev1.Pod("orders", "default")
+}
+
+func gitPath() (string, error) {
+	return exec.LookPath("git")
+}
+
+func localDB() (*sql.DB, error) {
+	return sql.Open("sqlite3", "orders.db")
+}
+
+func embedded(server *natsserver.Server) (*nats.Conn, error) {
+	return nats.Connect("", nats.InProcessServer(server))
 }

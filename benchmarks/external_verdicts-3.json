@@ -1,0 +1,704 @@
+{
+ "1": {
+  "right": true
+ },
+ "2": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "3": {
+  "right": false,
+  "why": "http.Client{} handed to a mock provider, never used"
+ },
+ "4": {
+  "right": false,
+  "why": "window.fetch replaced by a jest mock in this file"
+ },
+ "5": {
+  "right": true
+ },
+ "6": {
+  "right": false,
+  "why": "client of the in-memory WebApplicationFactory (through the fixture)"
+ },
+ "7": {
+  "right": true
+ },
+ "8": {
+  "right": true
+ },
+ "9": {
+  "right": false,
+  "why": "new URL(...) of a jar entry as an expected value"
+ },
+ "10": {
+  "right": false,
+  "why": "URI.create of the incoming request, recorded, not contacted"
+ },
+ "11": {
+  "right": true
+ },
+ "12": {
+  "right": true
+ },
+ "13": {
+  "right": false,
+  "why": "new URI(...) as a value for a ProxySelector test"
+ },
+ "14": {
+  "right": true
+ },
+ "15": {
+  "right": false,
+  "why": "RestClient.builder() bound to MockRestServiceServer"
+ },
+ "16": {
+  "right": false,
+  "why": "compose hostname: the container's own name, not a destination"
+ },
+ "17": {
+  "right": true
+ },
+ "18": {
+  "right": true
+ },
+ "19": {
+  "right": true
+ },
+ "20": {
+  "right": true
+ },
+ "21": {
+  "right": true
+ },
+ "22": {
+  "right": true
+ },
+ "23": {
+  "right": true
+ },
+ "24": {
+  "right": true
+ },
+ "25": {
+  "right": true
+ },
+ "26": {
+  "right": true
+ },
+ "27": {
+  "right": true
+ },
+ "28": {
+  "right": false,
+  "why": "NATS Connect with InProcessServer: no socket"
+ },
+ "29": {
+  "right": true
+ },
+ "30": {
+  "right": false,
+  "why": "Start-Process -Verb runas expected to throw before starting"
+ },
+ "31": {
+  "right": true
+ },
+ "32": {
+  "right": true
+ },
+ "33": {
+  "right": true
+ },
+ "34": {
+  "right": true
+ },
+ "35": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "36": {
+  "right": true
+ },
+ "37": {
+  "right": true
+ },
+ "38": {
+  "right": true
+ },
+ "39": {
+  "right": true
+ },
+ "40": {
+  "right": true
+ },
+ "41": {
+  "right": true
+ },
+ "42": {
+  "right": true
+ },
+ "43": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "44": {
+  "right": false,
+  "why": "Invoke-RestMethod expected to throw before sending (token missing)"
+ },
+ "45": {
+  "right": true
+ },
+ "46": {
+  "right": true
+ },
+ "47": {
+  "right": false,
+  "why": "StackExchange.Redis only for a substituted IConnectionMultiplexer",
+  "criterion": "usage"
+ },
+ "48": {
+  "right": true
+ },
+ "49": {
+  "right": true
+ },
+ "50": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "51": {
+  "right": true
+ },
+ "52": {
+  "right": true
+ },
+ "53": {
+  "right": true
+ },
+ "54": {
+  "right": true
+ },
+ "55": {
+  "right": true
+ },
+ "56": {
+  "right": false,
+  "why": "new URI(...) handed to a Mockito given()"
+ },
+ "57": {
+  "right": false,
+  "why": "DataSource types in an auto-configuration test, no connection in the file",
+  "criterion": "usage"
+ },
+ "58": {
+  "right": true
+ },
+ "59": {
+  "right": false,
+  "why": "grpc only for CallOption of a fake client",
+  "criterion": "usage"
+ },
+ "60": {
+  "right": true
+ },
+ "61": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "62": {
+  "right": false,
+  "why": "URLConnection of a jar stream handler, local"
+ },
+ "63": {
+  "right": true
+ },
+ "64": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "65": {
+  "right": true
+ },
+ "66": {
+  "right": true
+ },
+ "67": {
+  "right": false,
+  "why": "new URI(...) of a nested jar path"
+ },
+ "68": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "69": {
+  "right": true
+ },
+ "70": {
+  "right": false,
+  "why": "Stripe model types in a unit test, no client",
+  "criterion": "usage"
+ },
+ "71": {
+  "right": true
+ },
+ "72": {
+  "right": true
+ },
+ "73": {
+  "right": false,
+  "why": "RestClient.builder() bound to MockRestServiceServer"
+ },
+ "74": {
+  "right": true
+ },
+ "75": {
+  "right": true
+ },
+ "76": {
+  "right": true
+ },
+ "77": {
+  "right": true
+ },
+ "78": {
+  "right": true
+ },
+ "79": {
+  "right": true
+ },
+ "80": {
+  "right": true
+ },
+ "81": {
+  "right": true
+ },
+ "82": {
+  "right": false,
+  "why": "EF Core entity type configuration: model only",
+  "criterion": "usage"
+ },
+ "83": {
+  "right": false,
+  "why": "client of the in-memory WebApplicationFactory"
+ },
+ "84": {
+  "right": true
+ },
+ "85": {
+  "right": false,
+  "why": "Stripe event types only, no client call",
+  "criterion": "usage"
+ },
+ "86": {
+  "right": false,
+  "why": "import of the AddressInfo type only"
+ },
+ "87": {
+  "right": true
+ },
+ "88": {
+  "right": true
+ },
+ "89": {
+  "right": true
+ },
+ "90": {
+  "right": true
+ },
+ "91": {
+  "right": true
+ },
+ "92": {
+  "right": false,
+  "why": "InetAddress.getByName of an IP literal held in a variable, no lookup"
+ },
+ "93": {
+  "right": true
+ },
+ "94": {
+  "right": false,
+  "why": "EF Core entity type configuration: model only",
+  "criterion": "usage"
+ },
+ "95": {
+  "right": true
+ },
+ "96": {
+  "right": false,
+  "why": "client-go listers read a local cache, no client"
+ },
+ "97": {
+  "right": false,
+  "why": "net.Socket constructed and never connected"
+ },
+ "98": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "99": {
+  "right": true
+ },
+ "100": {
+  "right": true
+ },
+ "101": {
+  "right": true
+ },
+ "102": {
+  "right": false,
+  "why": "StripeException type only",
+  "criterion": "usage"
+ },
+ "103": {
+  "right": true
+ },
+ "104": {
+  "right": false,
+  "why": "Stripe model types in a unit test, no client",
+  "criterion": "usage"
+ },
+ "105": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "106": {
+  "right": true
+ },
+ "107": {
+  "right": true
+ },
+ "108": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "109": {
+  "right": true
+ },
+ "110": {
+  "right": true
+ },
+ "111": {
+  "right": false,
+  "why": "database/sql types in interface declarations only",
+  "criterion": "usage"
+ },
+ "112": {
+  "right": true
+ },
+ "113": {
+  "right": true
+ },
+ "114": {
+  "right": true
+ },
+ "115": {
+  "right": true
+ },
+ "116": {
+  "right": true
+ },
+ "117": {
+  "right": false,
+  "why": "New-Object System.Uri as a value to serialize"
+ },
+ "118": {
+  "right": true
+ },
+ "119": {
+  "right": false,
+  "why": "client of the in-memory WebApplicationFactory"
+ },
+ "120": {
+  "right": true
+ },
+ "121": {
+  "right": true
+ },
+ "122": {
+  "right": true
+ },
+ "123": {
+  "right": true
+ },
+ "124": {
+  "right": false,
+  "why": "os/exec only for the ExitError type",
+  "criterion": "usage"
+ },
+ "125": {
+  "right": true
+ },
+ "126": {
+  "right": true
+ },
+ "127": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION rejected before connecting (slot_name = NONE with enabled)"
+ },
+ "128": {
+  "right": true
+ },
+ "129": {
+  "right": true
+ },
+ "130": {
+  "right": true
+ },
+ "131": {
+  "right": true
+ },
+ "132": {
+  "right": false,
+  "why": "httpx AsyncClient over ASGITransport: in-process"
+ },
+ "133": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "134": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "135": {
+  "right": true
+ },
+ "136": {
+  "right": false,
+  "why": "new HikariDataSource() without configuration, never connects"
+ },
+ "137": {
+  "right": true
+ },
+ "138": {
+  "right": true
+ },
+ "139": {
+  "right": true
+ },
+ "140": {
+  "right": false,
+  "why": "Stripe model types in a unit test, no client",
+  "criterion": "usage"
+ },
+ "141": {
+  "right": false,
+  "why": "URLConnection.connect delegating to a jar connection, local"
+ },
+ "142": {
+  "right": false,
+  "why": "Invoke-RestMethod expected to throw before sending (conflicting options)"
+ },
+ "143": {
+  "right": true
+ },
+ "144": {
+  "right": true
+ },
+ "145": {
+  "right": true
+ },
+ "146": {
+  "right": true
+ },
+ "147": {
+  "right": true
+ },
+ "148": {
+  "right": false,
+  "why": "Start-Process -WhatIf: nothing is started"
+ },
+ "149": {
+  "right": true
+ },
+ "150": {
+  "right": false,
+  "why": "pgxpool only for pool statistics",
+  "criterion": "usage"
+ },
+ "151": {
+  "right": true
+ },
+ "152": {
+  "right": true
+ },
+ "153": {
+  "right": true
+ },
+ "154": {
+  "right": false,
+  "why": "exec.LookPath only searches PATH, starts nothing"
+ },
+ "155": {
+  "right": true
+ },
+ "156": {
+  "right": true
+ },
+ "157": {
+  "right": true
+ },
+ "158": {
+  "right": false,
+  "why": "client of the in-memory WebApplicationFactory"
+ },
+ "159": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "160": {
+  "right": true
+ },
+ "161": {
+  "right": false,
+  "why": "client of the in-memory WebApplicationFactory"
+ },
+ "162": {
+  "right": true
+ },
+ "163": {
+  "right": false,
+  "why": "PagerDuty client_url is a back-link shown in the incident, not contacted"
+ },
+ "164": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "165": {
+  "right": true
+ },
+ "166": {
+  "right": true
+ },
+ "167": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "168": {
+  "right": false,
+  "why": "new URI(...) as a value in a test"
+ },
+ "169": {
+  "right": true
+ },
+ "170": {
+  "right": false,
+  "why": "new HikariDataSource() without URL, never connects"
+ },
+ "171": {
+  "right": false,
+  "why": "client of the in-memory WebApplicationFactory"
+ },
+ "172": {
+  "right": true
+ },
+ "173": {
+  "right": true
+ },
+ "174": {
+  "right": false,
+  "why": "client-go dynamic only for the interface of a mock",
+  "criterion": "usage"
+ },
+ "175": {
+  "right": true
+ },
+ "176": {
+  "right": true
+ },
+ "177": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "178": {
+  "right": false,
+  "why": "SQLite in a temporary file: same process"
+ },
+ "179": {
+  "right": true
+ },
+ "180": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "181": {
+  "right": true
+ },
+ "182": {
+  "right": true
+ },
+ "183": {
+  "right": true
+ },
+ "184": {
+  "right": true
+ },
+ "185": {
+  "right": true
+ },
+ "186": {
+  "right": true
+ },
+ "187": {
+  "right": true
+ },
+ "188": {
+  "right": true
+ },
+ "189": {
+  "right": true
+ },
+ "190": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access",
+  "criterion": "usage"
+ },
+ "191": {
+  "right": true
+ },
+ "192": {
+  "right": true
+ },
+ "193": {
+  "right": true
+ },
+ "194": {
+  "right": true
+ },
+ "195": {
+  "right": true
+ },
+ "196": {
+  "right": true
+ },
+ "197": {
+  "right": true
+ },
+ "198": {
+  "right": true
+ },
+ "199": {
+  "right": false,
+  "why": "client-go rest only for the interface of a mock",
+  "criterion": "usage"
+ },
+ "200": {
+  "right": true
+ }
+}

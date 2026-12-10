@@ -523,4 +523,83 @@ mod tests {
         assert_eq!(facts.error_line, Some(2));
         assert!(facts.calls.iter().any(|call| call.callee == "requests.get"));
     }
+
+    #[test]
+    fn a_java_method_called_bare_is_not_the_type_a_variable_of_its_name_holds() {
+        let source = "import java.net.URL;\nimport static java.util.Objects.requireNonNull;\nclass T {\n  URL url() { URL url = loader.getResource(name); return url; }\n  Object a() { return Resources.asByteSource(url()); }\n  Object b(Object o) { return requireNonNull(o); }\n}\n";
+        let facts = analyse(Format::Java, "T.java", source, &[]);
+        let callees: Vec<_> = facts
+            .calls
+            .iter()
+            .map(|call| call.callee.as_str())
+            .collect();
+        assert!(callees.contains(&"url"), "{callees:?}");
+        assert!(!callees.contains(&"java.net.URL"), "{callees:?}");
+        // A name an import brings in is still followed.
+        assert!(
+            callees.contains(&"java.util.Objects.requireNonNull"),
+            "{callees:?}"
+        );
+    }
+
+    #[test]
+    fn powershell_commands_refused_while_their_parameters_are_bound_never_run() {
+        let source = "{ Test-Connection $h -BufferSize -1 } |\n    Should -Throw -ErrorId \"ParameterArgumentValidationError,X\"\n{ Start-Job -PSVersion 2.0 } | Should -Throw -ErrorId 'ParameterBindingFailed,X'\n{ Invoke-WebRequest $u } | Should -Throw -ErrorId 'WebCmdletWebResponseException,X'\n{ Invoke-WebRequest $u; Test-Connection $h -Count -1 } | Should -Throw -ErrorId 'ParameterArgumentValidationError'\nIt 'x' { Test-Connection $h -Count -1 }\n";
+        let facts = analyse(Format::PowerShell, "a.Tests.ps1", source, &[]);
+        let calls: Vec<_> = facts
+            .calls
+            .iter()
+            .filter(|call| call.callee != "should" && call.callee != "it")
+            .map(|call| (call.line, call.callee.as_str()))
+            .collect();
+        assert_eq!(
+            calls,
+            [
+                (4, "invoke-webrequest"),
+                (5, "invoke-webrequest"),
+                (5, "test-connection"),
+                (6, "test-connection"),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_sql_option_set_to_a_word_is_an_argument() {
+        let facts = analyse(
+            Format::Sql,
+            "s.sql",
+            "CREATE SUBSCRIPTION s CONNECTION 'host=db' PUBLICATION p WITH (connect = false, slot_name = NONE);\n",
+            &["CREATE SUBSCRIPTION".to_string()],
+        );
+        let call = &facts.calls[0];
+        let arguments: Vec<_> = call
+            .arguments
+            .iter()
+            .map(|argument| match &argument.value {
+                Value::Text(text) => format!("{}={text}", argument.name.as_deref().unwrap_or("")),
+                _ => String::new(),
+            })
+            .collect();
+        assert_eq!(
+            arguments,
+            ["connection=host=db", "connect=false", "slot_name=none"]
+        );
+    }
+
+    #[test]
+    fn a_bare_whatif_switch_is_given_as_true() {
+        let facts = analyse(
+            Format::PowerShell,
+            "a.ps1",
+            "Restart-Computer -ComputerName srv -WhatIf\n",
+            &[],
+        );
+        let call = &facts.calls[0];
+        assert!(
+            call.arguments
+                .iter()
+                .any(|argument| argument.name.as_deref() == Some("whatif")
+                    && matches!(&argument.value, Value::Text(text) if text == "$true"))
+        );
+    }
 }

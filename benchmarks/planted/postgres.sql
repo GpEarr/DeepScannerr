@@ -10,3 +10,4 @@ SELECT id, total FROM orders WHERE total > 100;
 ALTER FUNCTION dblink_connect_u(text) OWNER TO orders_admin;
 CREATE SERVER files FOREIGN DATA WRAPPER file_fdw;
 CREATE FOREIGN TABLE imported_words (word text) SERVER files OPTIONS (filename '/srv/imports/words.txt');
+CREATE SUBSCRIPTION offline CONNECTION 'host=replica.example.com dbname=orders' PUBLICATION orders WITH (connect = false);

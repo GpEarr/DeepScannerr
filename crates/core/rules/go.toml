@@ -132,7 +132,7 @@ category = "queue"
 library = "NATS, MQTT or NSQ"
 modules = ["github.com/nats-io/nats.go", "github.com/eclipse/paho.mqtt.golang", "github.com/nsqio/go-nsq", "github.com/hibiken/asynq", "github.com/pebbe/zmq4", "github.com/apache/pulsar-client-go/pulsar"]
 call = [
-  { names = ["Connect", "NewClientOptions().AddBroker", "NewProducer", "RedisClientOpt", "NewClient", "ClientOptions"], argument = 0, keyword = ["Addr", "URL"] },
+  { names = ["Connect", "NewClientOptions().AddBroker", "NewProducer", "RedisClientOpt", "NewClient", "ClientOptions"], argument = 0, keyword = ["Addr", "URL"], unless_argument = ["InProcessServer"] },
 ]
 
 [[rule]]
@@ -202,7 +202,7 @@ category = "process"
 library = "os/exec"
 modules = ["os/exec"]
 call = [
-  { names = ["Command", "LookPath"], argument = 0 },
+  { names = ["Command"], argument = 0 },
   { names = ["CommandContext"], argument = 1 },
 ]
 
@@ -254,3 +254,4 @@ languages = ["go"]
 category = "cloud"
 library = "hosted service SDK"
 modules = ["github.com/sashabaranov/go-openai", "github.com/openai/openai-go*", "github.com/anthropics/anthropic-sdk-go*", "github.com/stripe/stripe-go*", "github.com/twilio/twilio-go*", "github.com/slack-go/slack*", "github.com/getsentry/sentry-go*", "github.com/google/go-github*", "k8s.io/client-go*", "github.com/docker/docker/client", "github.com/hashicorp/vault/api", "github.com/minio/minio-go*", "github.com/DataDog/datadog-go*"]
+not_in = ["listers/"]

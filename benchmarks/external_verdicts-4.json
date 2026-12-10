@@ -1,0 +1,679 @@
+{
+ "1": {
+  "right": false,
+  "why": "StackExchange.Redis only for a substituted multiplexer",
+  "criterion": "usage"
+ },
+ "2": {
+  "right": true
+ },
+ "3": {
+  "right": true
+ },
+ "4": {
+  "right": true
+ },
+ "5": {
+  "right": false,
+  "why": "JNDI Context constants for an in-memory test context factory",
+  "criterion": "usage"
+ },
+ "6": {
+  "right": true
+ },
+ "7": {
+  "right": true
+ },
+ "8": {
+  "right": true
+ },
+ "9": {
+  "right": true
+ },
+ "10": {
+  "right": true
+ },
+ "11": {
+  "right": true
+ },
+ "12": {
+  "right": false,
+  "why": "HikariDataSource() for an in-memory HSQL database, never connects"
+ },
+ "13": {
+  "right": true
+ },
+ "14": {
+  "right": false,
+  "why": "TypeORM entity decorators: model only",
+  "criterion": "usage"
+ },
+ "15": {
+  "right": true
+ },
+ "16": {
+  "right": true
+ },
+ "17": {
+  "right": true
+ },
+ "18": {
+  "right": true
+ },
+ "19": {
+  "right": false,
+  "why": "in-memory WebApplicationFactory client"
+ },
+ "20": {
+  "right": true
+ },
+ "21": {
+  "right": true
+ },
+ "22": {
+  "right": true
+ },
+ "23": {
+  "right": true
+ },
+ "24": {
+  "right": false,
+  "why": "rest.Config type in an interface only",
+  "criterion": "usage"
+ },
+ "25": {
+  "right": true
+ },
+ "26": {
+  "right": true
+ },
+ "27": {
+  "right": true
+ },
+ "28": {
+  "right": true
+ },
+ "29": {
+  "right": false,
+  "why": "informer cache types only, the list function is given",
+  "criterion": "usage"
+ },
+ "30": {
+  "right": true
+ },
+ "31": {
+  "right": true
+ },
+ "32": {
+  "right": true
+ },
+ "33": {
+  "right": true
+ },
+ "34": {
+  "right": false,
+  "why": "informer cache type in a test helper",
+  "criterion": "usage"
+ },
+ "35": {
+  "right": true
+ },
+ "36": {
+  "right": true
+ },
+ "37": {
+  "right": false,
+  "why": "BasicDataSource() in an annotation-processor sample, never runs"
+ },
+ "38": {
+  "right": true
+ },
+ "39": {
+  "right": true
+ },
+ "40": {
+  "right": false,
+  "why": "client-go listers read a local cache, no client"
+ },
+ "41": {
+  "right": true
+ },
+ "42": {
+  "right": true
+ },
+ "43": {
+  "right": true
+ },
+ "44": {
+  "right": true
+ },
+ "45": {
+  "right": true
+ },
+ "46": {
+  "right": false,
+  "why": "grpc server info types for an interceptor test",
+  "criterion": "usage"
+ },
+ "47": {
+  "right": true
+ },
+ "48": {
+  "right": true
+ },
+ "49": {
+  "right": true
+ },
+ "50": {
+  "right": true
+ },
+ "51": {
+  "right": true
+ },
+ "52": {
+  "right": true
+ },
+ "53": {
+  "right": true
+ },
+ "54": {
+  "right": false,
+  "why": "CqlSession for a mock configuration",
+  "criterion": "usage"
+ },
+ "55": {
+  "right": false,
+  "why": "DataSource of an embedded database in an auto-configuration test",
+  "criterion": "usage"
+ },
+ "56": {
+  "right": false,
+  "why": "Assembly.Load of bytes: loads code, starts no process"
+ },
+ "57": {
+  "right": true
+ },
+ "58": {
+  "right": false,
+  "why": "EF Core entity type configuration: model only",
+  "criterion": "usage"
+ },
+ "59": {
+  "right": true
+ },
+ "60": {
+  "right": true
+ },
+ "61": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false), refused before it connects"
+ },
+ "62": {
+  "right": true
+ },
+ "63": {
+  "right": true
+ },
+ "64": {
+  "right": true
+ },
+ "65": {
+  "right": true
+ },
+ "66": {
+  "right": false,
+  "why": "System.Net.Http only for HttpRequestException",
+  "criterion": "usage"
+ },
+ "67": {
+  "right": true
+ },
+ "68": {
+  "right": true
+ },
+ "69": {
+  "right": false,
+  "why": "DataSource replaced by an embedded test database",
+  "criterion": "usage"
+ },
+ "70": {
+  "right": true
+ },
+ "71": {
+  "right": false,
+  "why": "grpc CallOption types of a gomock mock",
+  "criterion": "usage"
+ },
+ "72": {
+  "right": true
+ },
+ "73": {
+  "right": false,
+  "why": "getConnection on an in-memory HSQL database"
+ },
+ "74": {
+  "right": false,
+  "why": "Stripe event types only, calls go through an adapter",
+  "criterion": "usage"
+ },
+ "75": {
+  "right": true
+ },
+ "76": {
+  "right": true
+ },
+ "77": {
+  "right": false,
+  "why": "ProcessBuilder.command() with no arguments reads the command list"
+ },
+ "78": {
+  "right": false,
+  "why": "DataSource type in a configuration test",
+  "criterion": "usage"
+ },
+ "79": {
+  "right": true
+ },
+ "80": {
+  "right": true
+ },
+ "81": {
+  "right": true
+ },
+ "82": {
+  "right": true
+ },
+ "83": {
+  "right": false,
+  "why": "RabbitMQ.Client types for NSubstitute doubles",
+  "criterion": "usage"
+ },
+ "84": {
+  "right": true
+ },
+ "85": {
+  "right": false,
+  "why": "oauth2.Config built here, exchanged elsewhere",
+  "criterion": "usage"
+ },
+ "86": {
+  "right": true
+ },
+ "87": {
+  "right": false,
+  "why": "oauth2.Token type only",
+  "criterion": "usage"
+ },
+ "88": {
+  "right": false,
+  "why": "IPAddress.Parse of a range literal in an SSRF block list"
+ },
+ "89": {
+  "right": true
+ },
+ "90": {
+  "right": true
+ },
+ "91": {
+  "right": false,
+  "why": "EF Core in an integration test on in-memory SQLite",
+  "criterion": "usage"
+ },
+ "92": {
+  "right": true
+ },
+ "93": {
+  "right": true
+ },
+ "94": {
+  "right": false,
+  "why": "in-memory WebApplicationFactory client"
+ },
+ "95": {
+  "right": true
+ },
+ "96": {
+  "right": true
+ },
+ "97": {
+  "right": true
+ },
+ "98": {
+  "right": true
+ },
+ "99": {
+  "right": true
+ },
+ "100": {
+  "right": true
+ },
+ "101": {
+  "right": true
+ },
+ "102": {
+  "right": true
+ },
+ "103": {
+  "right": true
+ },
+ "104": {
+  "right": true
+ },
+ "105": {
+  "right": true
+ },
+ "106": {
+  "right": true
+ },
+ "107": {
+  "right": false,
+  "why": "EF Core entity type configuration: model only",
+  "criterion": "usage"
+ },
+ "108": {
+  "right": true
+ },
+ "109": {
+  "right": true
+ },
+ "110": {
+  "right": true
+ },
+ "111": {
+  "right": true
+ },
+ "112": {
+  "right": true
+ },
+ "113": {
+  "right": true
+ },
+ "114": {
+  "right": true
+ },
+ "115": {
+  "right": true
+ },
+ "116": {
+  "right": true
+ },
+ "117": {
+  "right": false,
+  "why": "grpc types for a fake stream client",
+  "criterion": "usage"
+ },
+ "118": {
+  "right": true
+ },
+ "119": {
+  "right": true
+ },
+ "120": {
+  "right": true
+ },
+ "121": {
+  "right": true
+ },
+ "122": {
+  "right": true
+ },
+ "123": {
+  "right": true
+ },
+ "124": {
+  "right": true
+ },
+ "125": {
+  "right": true
+ },
+ "126": {
+  "right": true
+ },
+ "127": {
+  "right": false,
+  "why": "Stripe model types in a unit test",
+  "criterion": "usage"
+ },
+ "128": {
+  "right": true
+ },
+ "129": {
+  "right": false,
+  "why": "URLConnection subclass for nested jar entries, no network",
+  "criterion": "usage"
+ },
+ "130": {
+  "right": true
+ },
+ "131": {
+  "right": false,
+  "why": "socket.has_ipv6 only",
+  "criterion": "usage"
+ },
+ "132": {
+  "right": true
+ },
+ "133": {
+  "right": true
+ },
+ "134": {
+  "right": true
+ },
+ "135": {
+  "right": true
+ },
+ "136": {
+  "right": true
+ },
+ "137": {
+  "right": true
+ },
+ "138": {
+  "right": true
+ },
+ "139": {
+  "right": true
+ },
+ "140": {
+  "right": true
+ },
+ "141": {
+  "right": true
+ },
+ "142": {
+  "right": true
+ },
+ "143": {
+  "right": true
+ },
+ "144": {
+  "right": false,
+  "why": "MongoClient type in a context assertion",
+  "criterion": "usage"
+ },
+ "145": {
+  "right": true
+ },
+ "146": {
+  "right": true
+ },
+ "147": {
+  "right": true
+ },
+ "148": {
+  "right": true
+ },
+ "149": {
+  "right": true
+ },
+ "150": {
+  "right": false,
+  "why": "Markdown link in a bot message for people"
+ },
+ "151": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false)"
+ },
+ "152": {
+  "right": true
+ },
+ "153": {
+  "right": true
+ },
+ "154": {
+  "right": true
+ },
+ "155": {
+  "right": true
+ },
+ "156": {
+  "right": true
+ },
+ "157": {
+  "right": true
+ },
+ "158": {
+  "right": true
+ },
+ "159": {
+  "right": true
+ },
+ "160": {
+  "right": true
+ },
+ "161": {
+  "right": true
+ },
+ "162": {
+  "right": false,
+  "why": "parameter refused while bound: Should -Throw ParameterArgumentValidationError"
+ },
+ "163": {
+  "right": true
+ },
+ "164": {
+  "right": false,
+  "why": "link in a CRD description for people"
+ },
+ "165": {
+  "right": true
+ },
+ "166": {
+  "right": true
+ },
+ "167": {
+  "right": true
+ },
+ "168": {
+  "right": false,
+  "why": "ActiveMQConnectionFactory() configured in a properties test, never connects"
+ },
+ "169": {
+  "right": true
+ },
+ "170": {
+  "right": true
+ },
+ "171": {
+  "right": true
+ },
+ "172": {
+  "right": false,
+  "why": "EF Core in an integration test on in-memory SQLite",
+  "criterion": "usage"
+ },
+ "173": {
+  "right": false,
+  "why": "call of the method url(), taken for new URL"
+ },
+ "174": {
+  "right": true
+ },
+ "175": {
+  "right": true
+ },
+ "176": {
+  "right": true
+ },
+ "177": {
+  "right": false,
+  "why": "DataSource of an embedded HSQL test database",
+  "criterion": "usage"
+ },
+ "178": {
+  "right": true
+ },
+ "179": {
+  "right": true
+ },
+ "180": {
+  "right": true
+ },
+ "181": {
+  "right": true
+ },
+ "182": {
+  "right": true
+ },
+ "183": {
+  "right": true
+ },
+ "184": {
+  "right": true
+ },
+ "185": {
+  "right": true
+ },
+ "186": {
+  "right": true
+ },
+ "187": {
+  "right": false,
+  "why": "in-memory WebApplicationFactory client"
+ },
+ "188": {
+  "right": true
+ },
+ "189": {
+  "right": true
+ },
+ "190": {
+  "right": true
+ },
+ "191": {
+  "right": true
+ },
+ "192": {
+  "right": false,
+  "why": "informer cache type in a test with a fake clientset",
+  "criterion": "usage"
+ },
+ "193": {
+  "right": true
+ },
+ "194": {
+  "right": true
+ },
+ "195": {
+  "right": false,
+  "why": "InetAddress.getByName of a variable holding an IP literal, no DNS"
+ },
+ "196": {
+  "right": true
+ },
+ "197": {
+  "right": false,
+  "why": "SqlConnectionStringBuilder writes a connection string to a file, no connection"
+ },
+ "198": {
+  "right": true
+ },
+ "199": {
+  "right": false,
+  "why": "Hikari pool metadata: statistics only",
+  "criterion": "usage"
+ },
+ "200": {
+  "right": true
+ }
+}

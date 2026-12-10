@@ -1,0 +1,202 @@
+{
+ "1": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "2": {
+  "right": false,
+  "why": "client of the in-memory WebApplicationFactory or TestServer"
+ },
+ "3": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "4": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "5": {
+  "right": false,
+  "why": "a value built in a test, never sent"
+ },
+ "6": {
+  "right": false,
+  "why": "a request built in a test; the call that sends it is still reported"
+ },
+ "7": {
+  "right": false,
+  "why": "a value built in a test, never sent"
+ },
+ "8": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "9": {
+  "right": false,
+  "why": "client of the in-memory WebApplicationFactory or TestServer"
+ },
+ "10": {
+  "right": false,
+  "why": "a value built in a test, never sent"
+ },
+ "11": {
+  "right": false,
+  "why": "a value built in a test, never sent"
+ },
+ "12": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "13": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "14": {
+  "right": false,
+  "why": "a request built in a test; the call that sends it is still reported"
+ },
+ "15": {
+  "right": false,
+  "why": "a value built in a test, never sent"
+ },
+ "16": {
+  "right": false,
+  "why": "a value built in a test, never sent"
+ },
+ "17": {
+  "right": false,
+  "why": "a value built in a test, never sent"
+ },
+ "18": {
+  "right": false,
+  "why": "a request built in a test; the call that sends it is still reported"
+ },
+ "19": {
+  "right": false,
+  "why": "a request built in a test; the call that sends it is still reported"
+ },
+ "20": {
+  "right": false,
+  "why": "a value built in a test, never sent"
+ },
+ "21": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "22": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "23": {
+  "right": false,
+  "why": "a value built in a test, never sent"
+ },
+ "24": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "25": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "26": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "27": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "28": {
+  "right": false,
+  "why": "a value built in a test, never sent"
+ },
+ "29": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "30": {
+  "right": false,
+  "why": "a value built in a test, never sent"
+ },
+ "31": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "32": {
+  "right": false,
+  "why": "a value built in a test, never sent"
+ },
+ "33": {
+  "right": false,
+  "why": "client of the in-memory WebApplicationFactory or TestServer"
+ },
+ "34": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "35": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "36": {
+  "right": false,
+  "why": "SQLite: a file in the same process"
+ },
+ "37": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "38": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "39": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "40": {
+  "right": false,
+  "why": "client of the in-memory WebApplicationFactory or TestServer"
+ },
+ "41": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "42": {
+  "right": false,
+  "why": "client of the in-memory WebApplicationFactory or TestServer"
+ },
+ "43": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "44": {
+  "right": false,
+  "why": "client of the in-memory WebApplicationFactory or TestServer"
+ },
+ "45": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "46": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "47": {
+  "right": false,
+  "why": "a request built in a test; the call that sends it is still reported"
+ },
+ "48": {
+  "right": false,
+  "why": "client of the in-memory WebApplicationFactory or TestServer"
+ },
+ "49": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ },
+ "50": {
+  "right": false,
+  "why": "EF Core migration designer: model snapshot, no database access"
+ }
+}

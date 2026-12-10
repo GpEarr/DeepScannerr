@@ -82,6 +82,84 @@ pub(super) fn analyse(source: &str) -> Facts {
     facts
 }
 
+/// Error ids of PowerShell that stop a command while its parameters are
+/// bound, before it runs.
+const BINDING_ERRORS: &[&str] = &[
+    "parameterargument",
+    "parameterbinding",
+    "missingargument",
+    "missingmandatoryparameter",
+    "namedparameternotfound",
+    "positionalparameternotfound",
+    "ambiguousparameter",
+    "cannotconvertargument",
+];
+
+/// True for the only command of a script block piped to `Should -Throw`
+/// with the error id of a parameter refused while it is bound:
+/// `{ Test-Connection $h -BufferSize -1 } | Should -Throw -ErrorId
+/// "ParameterArgumentValidationError,.."`. The command never runs.
+fn refused_by_binding(node: Node, source: &str) -> bool {
+    let mut block = node;
+    loop {
+        match block.parent() {
+            Some(parent) if parent.kind() == "script_block_expression" => {
+                block = parent;
+                break;
+            }
+            Some(parent) if parent.kind() == "function_statement" => return false,
+            Some(parent) => block = parent,
+            None => return false,
+        }
+    }
+    let mut commands = 0;
+    let mut stack = vec![block];
+    while let Some(next) = stack.pop() {
+        if next.kind() == "command" {
+            commands += 1;
+        }
+        stack.extend(children(next));
+    }
+    if commands != 1 {
+        return false;
+    }
+    // The script block is the first element of a pipeline chain.
+    let mut chain = block;
+    while let Some(parent) = chain.parent() {
+        chain = parent;
+        if chain.kind() == "pipeline_chain" {
+            break;
+        }
+    }
+    if chain.kind() != "pipeline_chain"
+        || children(chain).first().is_none_or(|first| {
+            !(first.start_byte() <= block.start_byte() && block.end_byte() <= first.end_byte())
+        })
+    {
+        return false;
+    }
+    children(chain).into_iter().any(|stage| {
+        if stage.kind() != "command" {
+            return false;
+        }
+        let written = text(stage, source).to_ascii_lowercase();
+        let mut words = written.split_whitespace();
+        if words.next() != Some("should") || !written.contains("-throw") {
+            return false;
+        }
+        let Some((_, after)) = written.split_once("-errorid") else {
+            return false;
+        };
+        let id = after
+            .trim_start()
+            .trim_start_matches(['"', '\'', '*'])
+            .split([',', '"', '\'', ' '])
+            .next()
+            .unwrap_or_default();
+        BINDING_ERRORS.iter().any(|error| id.starts_with(error))
+    })
+}
+
 /// `$name` or `${name}` as a lower-case name, when the text is only that.
 fn variable_name(written: &str) -> Option<String> {
     let name = written.strip_prefix('$')?;
@@ -122,6 +200,9 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
         // The command itself is computed: nothing can be said about it.
         return;
     }
+    if refused_by_binding(node, source) {
+        return;
+    }
 
     let mut arguments = Vec::new();
     // The text of each argument as written, for a path built on
@@ -146,6 +227,13 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
                     Some((name, rest)) if !rest.is_empty() => arguments.push(Argument {
                         name: Some(name.to_lowercase()),
                         value: Value::Text(rest.to_string()),
+                        inferred: false,
+                    }),
+                    // A switch that takes no value: kept, since -WhatIf
+                    // means the command only says what it would do.
+                    _ if written.eq_ignore_ascii_case("whatif") => arguments.push(Argument {
+                        name: Some("whatif".to_string()),
+                        value: Value::Text("$true".to_string()),
                         inferred: false,
                     }),
                     _ => parameter = Some(written.trim_end_matches(':').to_lowercase()),

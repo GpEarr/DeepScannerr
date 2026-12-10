@@ -21,6 +21,32 @@ DeepScannerr now covers the gaps other tools leave, instead of replacing them (d
 ### Changed
 
 - **The JSON report follows version 2 of its schema** (`urn:deepscannerr:report:2`): `projects` and `summary.projects`, `summary.packages` and `summary.licenses` are gone. `diff` reads only reports of version 2: scan the older state again to compare it.
+- **Fewer external calls reported wrongly**, measured by hand on 200 entries drawn from the 33 comparison repositories. With the criterion of the earlier rounds the rate goes from 25.0% to 9.5%. With a stricter one, where an import counts only if the file uses the library to communicate, it goes from 34.5% to 24.0%. Samples of what is no longer reported hold no real call. Fixes in this round:
+  - **PowerShell.**
+    - `-WhatIf` only simulates.
+    - A command whose parameters are refused while being bound (`{ .. } | Should -Throw -ErrorId ParameterArgumentValidationError`) never runs.
+    - `[Assembly]::Load` is not a process.
+  - **Go.**
+    - `exec.LookPath` is not a process.
+    - `sql.Open("sqlite3", ..)`, and any database entry whose driver is `sqlite`, `sqlite3` or `duckdb`, stays inside the program.
+    - `nats.Connect` with `InProcessServer` stays inside the program.
+    - Generated `client-go` listers read a local cache.
+  - **Python.** `httpx` clients on `ASGITransport` or `WSGITransport` stay inside the program.
+  - **Java.**
+    - `RestTemplate` builders in a file that imports `MockRestServiceServer` stay inside the program.
+    - A bare method call such as `url()` is no longer taken for the type a variable of the same name holds.
+    - `ProcessBuilder.command()` with no arguments only reads the list.
+  - **Entity Framework.** Generated migrations (`.Designer.cs`, `ModelSnapshot.cs`) are not evidence.
+  - **SQL.** `CREATE SUBSCRIPTION .. WITH (connect = false)` does not connect.
+  - **Test files.**
+    - A constructed request or address is a value the test checks.
+    - An HTTP request to a path with no host (`/orders/1`, `"Items"`) goes to the application under test. This does not apply to PowerShell and Bash, where such a word names a package.
+  - **Configuration.**
+    - The `hostname` of a Compose service, an alert's `client_url`, Markdown links, keys ending in `message`, and plain text continued under a `description` are not destinations.
+  - **Rule catalog.** Three new fields:
+    - `unless_argument`: calls among the arguments that keep the connection in-process.
+    - `unless_set`: `name=value` options that stop the call from connecting.
+    - `not_in`: file endings, or directories with a final `/`, where an import is not evidence.
 
 ## [0.1.0] — 2026-12-08
 

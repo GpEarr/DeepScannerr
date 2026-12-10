@@ -30,7 +30,7 @@ Lo script usa solo la libreria standard di Python e la build di release; lavora 
 | Determinismo | 100% identico | Scansione in JSON e i cinque file del report, due esecuzioni: identici | Raggiunto |
 | Formati coperti | 10 su 10 | 10 su 10, nessun file non analizzato | Raggiunto |
 | Chiamate esterne trovate | ≥ 90% | 158 su 174 (90,8%) localizzate sulla riga; altre 10 con la libreria segnalata per il file ma la chiamata non localizzata (96,6% in tutto) | Raggiunto, di poco |
-| Chiamate esterne segnalate a torto | ≤ 10% | 0 su 183 segnalazioni sui file con chiamate inserite apposta; nel campione manuale su codice reale **50 su 200 (25,0%)** dopo BUG3, 33 su 170 (19,4%) senza le costruzioni; 77 su 200 (38,5%) alla prima misura (vedi sotto) | Non raggiunto su codice reale |
+| Chiamate esterne segnalate a torto | ≤ 10% | 0 su 183 segnalazioni sui file con chiamate inserite apposta; nel campione manuale su codice reale, quarto giro dopo BUG5: **19 su 200 (9,5%)** con il criterio dei primi giri, **48 su 200 (24,0%)** con il criterio stretto, per cui un import è giusto solo se il file usa la libreria per comunicare; 25,0% al secondo giro, 38,5% al primo (vedi sotto) | Raggiunto con il criterio dei primi giri, non con quello stretto |
 | Completezza delle dipendenze rispetto a syft | ≥ 98% di quelle nei lockfile | 23.515 su 23.516 (100%), dopo BUG2; alla prima misura 37,9%, perché `yarn.lock` e `pnpm-lock.yaml` non erano letti (vedi sotto) | Raggiunto |
 | Token per domanda di audit | ≥ 10 volte meno | 1,7 volte meno token letti per la prima volta (4.604 contro 7.700); in totale, contando la cache, il 3% in più; costo il 43% in meno (vedi sotto) | Non raggiunto |
 | Velocità di scansione | < 5 minuti e < 5 secondi | 1.028.766 righe in 2.573 file: prima scansione 1,5 s; dopo la modifica di 10 file 0,9 s (con grafo delle chiamate, entrypoint e flussi; con il solo grafo erano 1,0 s e 0,6 s, senza 0,7 s e 0,3 s) | Raggiunto |
@@ -167,10 +167,10 @@ Restano irrisolti:
 - Una sottoclasse di `WebApplicationFactory` dichiarata in un altro file, con un file di test che non importa Mvc.Testing; un `global using` in un altro file è lo stesso caso.
 - Una richiesta costruita solo per leggere gli header impostati: l'uso non si vede alla chiamata.
 - Un URL in memoria letto da una chiave di configurazione scritta in un altro file: la chiave si risolve, ma la destinazione trovata nel codice non lo dice.
-- Un motore nominato fuori dalla destinazione: `sql.Open("sqlite3", "app.db")` in Go, `knex({ client: 'sqlite3' })`.
+- Un motore nominato fuori dalla destinazione: `knex({ client: 'sqlite3' })` (`sql.Open("sqlite3", ..)` in Go è corretto da BUG5).
 - Un client o un pool creato senza indirizzo e puntato altrove a un motore incorporato: `gorm.Open(sqlite.Open(..))`, `new HikariConfig()` seguito da `setJdbcUrl("jdbc:h2:mem:..")`.
 - Un wrapper di Mockito raggiunto con un metodo di supporto dichiarato in un altro file, e un `when` o `given` senza prefisso che viene da un altro import statico con asterisco in un file Mockito, che è preso per quello di Mockito.
-- Un `Invoke-WebRequest` in un test di errore che fallisce nel legare i parametri prima di partire: il livello sintattico non può saperlo.
+- Un `Invoke-WebRequest` in un test di errore che fallisce prima di partire per un motivo diverso dal binding dei parametri (corretto da BUG6), o in un blocco con altri comandi.
 - Una radice o un nome di computer tenuti in una variabile impostata in un altro file, o in `$TestDrive` o `$PSScriptRoot`: restano segnalati.
 - Un runspace remoto la cui informazione di connessione è costruita in un altro file: non è segnalato.
 - (125) Un `URI` scritto come valore di prova il cui uso è in un altro file: resta segnalato.
@@ -178,14 +178,81 @@ Restano irrisolti:
 - Una chiave dell'indirizzo del servizio con un prefisso che può nominare un altro servizio (`APP_PUBLIC_URL`, `KEYCLOAK_PUBLIC_URL`) resta segnalata: distinguerla richiede di conoscere il programma.
 - Gli URL degli endpoint di Kestrel (`Kestrel:Endpoints:*:Url`) restano segnalati.
 - Un URL stampato con `echo` e poi passato in pipe o rediretto resta segnalato.
-- Il testo di una release sotto altre chiavi (`footer`, `header`, `message`) resta segnalato.
+- Il testo di una release sotto altre chiavi (`footer`, `header`) resta segnalato; sotto `message` è corretto da BUG6.
 - Un import TypeScript senza `type` i cui nomi sono usati solo come tipi resta segnalato: distinguerlo richiede di seguire l'uso dei nomi.
-- I tipi di altri pacchetti di `client-go` che non aprono nulla (diversi da `fake`, `testing` e `applyconfigurations`) restano segnalati.
+- I tipi di altri pacchetti di `client-go` che non aprono nulla (diversi da `fake`, `testing`, `applyconfigurations` e `listers`) restano segnalati.
 - Un caricatore di file `.proto` di un'altra libreria resta segnalato.
 
-Il terzo giro sul corpus è ancora da fare: le cifre sopra sono quelle del secondo giro e non sono cambiate.
+**Terzo giro.** Le scansioni dopo BUG4 riportano 9.909 voci. Estratte 200 con il seme `20261209` e giudicate con un criterio più stretto dei primi due giri. Una chiamata è giusta solo se comunica davvero: un server di test vero su loopback conta, un `WebApplicationFactory` o un `TestServer` in memoria, un doppio, SQLite o una chiamata che fallisce prima di partire no. Un import è giusto solo se il file usa la libreria per comunicare; le voci sbagliate solo per questo hanno `"criterion": "usage"` nei giudizi. Con il criterio dei primi giri un import si giudica dal pacchetto e non dall'uso. **Risultato: 69 voci sbagliate su 200 (34,5%) con il criterio stretto, 36 su 200 (18,0%) con quello dei primi giri.** Per tipo di prova: chiamate 24 su 112, import 35 su 51, configurazioni 2 su 21, costruzioni 8 su 16. Giudizi in `benchmarks/external_verdicts-3.json`.
 
-Le chiamate inserite apposta in `benchmarks/planted` (0 errori su 183) non rappresentano il codice reale: lì non ci sono file di dati né tipi usati come valori, e gli unici test sono i file trappola. Dopo BUG3 contengono anche righe trappola per ogni correzione (`Get-Process` locale, `Add-Type`, `gh auth token`, `ALTER FUNCTION dblink_connect_u`, una tabella `file_fdw`, un client `fake` di Kubernetes, avatar e homepage in un YAML). Dopo BUG4 ci sono anche file trappola: un test Go che importa `httptest`, un test C# con `WebApplicationFactory` e `TestServer`, un test Java con `when`, `given`, `verify` e `doReturn` di Mockito attorno a un `RestTemplate` e a un `new URI`, H2 in memoria in `OrderGateway.java` e in `settings.yml`, SQLite e SQLAlchemy in `orders.py`; `rusqlite` in `gateway.rs` non è più atteso. Dopo la terza correzione ci sono anche `Restart-Computer` locale e remoto, `Stop-Computer -ComputerName localhost` e `New-PSDrive` su un percorso locale e su uno UNC in `export.ps1`, e `PowerShell.Create().AddCommand` e `WSManConnectionInfo` in `OrderGateway.cs`. Dopo la quarta correzione ci sono anche, in `OrderGateway.java`, un URL `file:`, un `URI` su un percorso, `InetSocketAddress` su una porta e su `0.0.0.0`, `InetAddress.getByName` di `0.0.0.0` e di un indirizzo IP scritto, e `InetSocketAddress` verso un nome di host. Dopo la sesta correzione ci sono anche `import static java.lang.System.arraycopy` in `OrderGateway.java`, un `import type` e `protoLoader.loadSync` in `gateway.ts`, e un import `applyconfigurations` di `client-go` con una chiamata di un suo costruttore in `main.go`.
+**Correzioni (BUG5).** Gli errori del terzo giro che il livello sintattico può riconoscere:
+
+- PowerShell: un comando con `-WhatIf` (e non `-WhatIf:$false`) dice solo cosa farebbe.
+- Go: `exec.LookPath` cerca un file e non avvia nulla. `sql.Open("sqlite3", ..)`, e ogni voce di database il cui primo argomento è `sqlite`, `sqlite3` o `duckdb`, resta nel processo. `nats.Connect(.., nats.InProcessServer(s))` non esce dal processo: una voce del catalogo può nominare le chiamate che, scritte tra gli argomenti, tengono la connessione nel processo (`unless_argument`).
+- Python: un `httpx.Client` o `AsyncClient` con `ASGITransport` o `WSGITransport` resta nel processo.
+- Java: il builder di `RestTemplate` in un file che importa `MockRestServiceServer` non esce.
+- Entity Framework: le migrazioni generate (`.Designer.cs`, `ModelSnapshot.cs`) descrivono il modello e non si collegano. Una regola può nominare le terminazioni dei file in cui il suo import non è prova (`not_in`).
+- Test: in un file di test, una costruzione è un valore che il test controlla. Ciò che lo invia è riportato dove lo fa. Una richiesta HTTP verso un percorso del server, senza schema né host (`/organizations/1`, `ciphers/{id}`), va all'applicazione sotto test, servita nel processo.
+- Configurazione: `hostname` e `domainname` di un servizio Compose sono il nome del contenitore stesso; `client_url` di un allarme è il link mostrato alle persone. `file:` è un indirizzo locale.
+- client-go: i `listers` leggono una cache locale.
+
+**Che cosa tolgono.** Il quarto giro (`dropped 3 4`) non riporta più 1.599 voci del terzo: 580 import di Entity Framework, 328 costruzioni Go, 206 `java.net.URL`, 169 richieste relative in test C#, 77 socket Java, 56 `LookPath`, 47 socket C#, 40 `httpx`, 30 Spring e altre minori. Su 50 estratte a caso nessuna era una chiamata vera: tra le voci tolte c'erano file di design di EF, client in memoria, valori costruiti nei test, richieste costruite nei test il cui invio resta riportato, e SQLite. Giudizi in `benchmarks/external_verdicts-dropped-4.json` (`right` vero vuol dire una voce giusta persa).
+
+**Quarto giro.** Le scansioni dopo BUG5 riportano 8.319 voci. Estratte 200 con il seme `20261210` e giudicate con il criterio stretto. **Risultato: 48 voci sbagliate su 200 (24,0%) con il criterio stretto; 19 su 200 (9,5%) con quello dei primi giri.** Le altre 29 sono import di tipi senza comunicazione. Per tipo di prova: chiamate 13 su 113, import 30 su 58, configurazioni 2 su 23, costruzioni 3 su 6. Giudizi in `benchmarks/external_verdicts-4.json`.
+
+| Causa | Voci | Esempi |
+|---|---:|---|
+| Import usati solo per i tipi | 29 | tipi di Stripe, gRPC, `client-go`, `DataSource` nei test e nelle configurazioni; configurazioni di entità di EF; doppi di NSubstitute |
+| Database o client che non si collegano | 6 | `HikariDataSource()`, `BasicDataSource()` e `ActiveMQConnectionFactory()` senza indirizzo; HSQL in memoria; `CREATE SUBSCRIPTION .. WITH (connect = false)` (2) |
+| Client di test in memoria | 3 | `WebApplicationFactory` con un percorso senza `/` (`"Items"`, `"collect"`) o calcolato |
+| Testo per le persone in configurazione | 2 | link Markdown nel messaggio di un bot; link nella `description` di un CRD |
+| Nomi presi per altro | 3 | il metodo Java `url()` preso per `new URL`; `ProcessBuilder.command()` senza argomenti, che legge la lista; `Assembly.Load` di byte |
+| Altro | 5 | un lister di `client-go`; un parametro rifiutato prima di partire (`Should -Throw -ErrorId ParameterArgumentValidationError`); `IPAddress.Parse` di un intervallo; `InetAddress.getByName` di un IP scritto in una variabile; `SqlConnectionStringBuilder` scritto in un file |
+
+**Correzioni (BUG6).**
+
+- Java: un nome chiamato da solo (`url()`) è sempre un metodo. Non si segue più una variabile con quel nome, che altrove nel file contiene un `URL` o un `ProcessBuilder`. `ProcessBuilder.command()` senza argomenti legge la lista e non è riportato.
+- PowerShell: un comando unico in un blocco passato a `Should -Throw -ErrorId` con un errore di binding dei parametri (`ParameterArgumentValidationError`, `ParameterBindingFailed`, `CannotConvertArgument`, `MissingArgument` e simili) non parte. `[Assembly]::Load`, che carica byte o un nome, non è un processo; `LoadFrom` e `LoadFile` restano.
+- SQL: un'opzione scritta come parola (`WITH (connect = false)`) è un argomento. Una voce del catalogo può nominare le opzioni che la tengono dal collegarsi (`unless_set`); `CREATE SUBSCRIPTION` con `connect = false` non si collega.
+- Test: un percorso di una sola parola senza punti né due punti (`"Items"`, `"collect"`) è relativo come uno con `/`. La regola non vale per PowerShell e Bash, dove la stessa parola nomina un pacchetto o un modulo (`Install-Module Pester`). Non vale nemmeno quando la prima parte è un segnaposto (`${base}/items`).
+- Configurazione: il destinatario di un link Markdown (`[testo](https://..)`) è testo per le persone, anche in uno script. Una chiave il cui ultimo nome è `message` (`stale-issue-message`, `commit_message`) ha testo per le persone. Il testo semplice sotto una chiave di link (`description: 'Kind is ..`) continua sulle righe più rientrate, anche dentro uno schema.
+- client-go: una regola può escludere una cartella (`not_in = ["listers/"]`): i lister generati leggono una cache locale. L'import di `tools/cache` resta altrove: gli informer generati elencano e osservano tramite un client.
+
+**Che cosa tolgono.** Le scansioni dopo BUG6 riportano 8.200 voci; `dropped 4 5` ne trova 119 non più riportate:
+
+- 39 `CREATE SUBSCRIPTION` con `connect = false`;
+- 29 link in messaggi e descrizioni;
+- 26 richieste relative in test C#;
+- 9 comandi di rete in `Should -Throw`;
+- 5 `ProcessBuilder`;
+- 5 lister;
+- 4 `url()`;
+- 2 processi di PowerShell.
+
+Su 60 estratte a caso nessuna era una chiamata vera. Giudizi in `benchmarks/external_verdicts-dropped-5.json`. Delle 48 voci sbagliate del quarto giro ne tolgono 11, e nessuna giusta: sullo stesso campione restano 37 su 200 (18,5%) con il criterio stretto e 8 su 200 (4,0%) con quello dei primi giri. La cifra è ottimistica, perché le correzioni vengono da quel campione. La misura onesta è un quinto giro con un seme nuovo (`draw 5`, seme `20261211`), ancora da giudicare.
+
+**Restano, per non perdere chiamate vere.**
+
+- Un import usato solo per i tipi (`using Stripe;` per i modelli, `javax.sql.DataSource` in una configurazione di test): distinguerlo richiede di seguire l'uso dei nomi. Togliere l'import come prova perderebbe le chiamate che il catalogo non riconosce, come le query di un `DbContext`.
+- Un pool o una fabbrica costruiti senza indirizzo (`new HikariDataSource()`, `new ActiveMQConnectionFactory()`): spesso l'indirizzo arriva dopo con un setter.
+- Un database in memoria nominato altrove (HSQL, H2 incorporati da Spring).
+- Un client di `WebApplicationFactory` verso un percorso calcolato.
+- `IPAddress.Parse` di un intervallo; `InetAddress.getByName` di una variabile che contiene un IP; `SqlConnectionStringBuilder` che finisce in un file.
+
+
+Le chiamate inserite apposta in `benchmarks/planted` (0 errori su 183) non rappresentano il codice reale: lì non ci sono file di dati né tipi usati come valori, e gli unici test sono i file trappola. Dopo BUG3 contengono anche righe trappola per ogni correzione (`Get-Process` locale, `Add-Type`, `gh auth token`, `ALTER FUNCTION dblink_connect_u`, una tabella `file_fdw`, un client `fake` di Kubernetes, avatar e homepage in un YAML). Dopo BUG4 ci sono anche file trappola: un test Go che importa `httptest`, un test C# con `WebApplicationFactory` e `TestServer`, un test Java con `when`, `given`, `verify` e `doReturn` di Mockito attorno a un `RestTemplate` e a un `new URI`, H2 in memoria in `OrderGateway.java` e in `settings.yml`, SQLite e SQLAlchemy in `orders.py`; `rusqlite` in `gateway.rs` non è più atteso. Dopo la terza correzione ci sono anche `Restart-Computer` locale e remoto, `Stop-Computer -ComputerName localhost` e `New-PSDrive` su un percorso locale e su uno UNC in `export.ps1`, e `PowerShell.Create().AddCommand` e `WSManConnectionInfo` in `OrderGateway.cs`. Dopo la quarta correzione ci sono anche, in `OrderGateway.java`, un URL `file:`, un `URI` su un percorso, `InetSocketAddress` su una porta e su `0.0.0.0`, `InetAddress.getByName` di `0.0.0.0` e di un indirizzo IP scritto, e `InetSocketAddress` verso un nome di host. Dopo la sesta correzione ci sono anche `import static java.lang.System.arraycopy` in `OrderGateway.java`, un `import type` e `protoLoader.loadSync` in `gateway.ts`, e un import `applyconfigurations` di `client-go` con una chiamata di un suo costruttore in `main.go`. Dopo BUG5 e BUG6 ci sono anche:
+
+- in `export.ps1`, `Restart-Computer -WhatIf`, un `Test-Connection` in un `Should -Throw` con un errore di binding e `[System.Reflection.Assembly]::Load`;
+- in `main.go`, `exec.LookPath`, `sql.Open("sqlite3", ..)` e `nats.Connect` con `InProcessServer`; in `main_test.go`, una richiesta a `"orders"`;
+- in `orders.py`, un `httpx.AsyncClient` con `ASGITransport`;
+- in `OrderGateway.java`, il metodo `url()` accanto a una variabile `URL url` e `ProcessBuilder.command()` senza argomenti;
+- in `OrderGatewayTests.cs`, una richiesta a `"items"`;
+- in `postgres.sql`, `CREATE SUBSCRIPTION .. WITH (connect = false)`;
+- in `settings.yml`, il `hostname` di un servizio Compose, un `client_url`, un link Markdown in `stale-issue-message` e un link nella `description` di uno schema;
+- il file `20260101120000_Init.Designer.cs`, una migrazione di EF;
+- il file `listers/order.go`, un lister di `client-go`.
+
+Il test `planted` legge anche le sottocartelle.
 
 ## Come è stata fatta ogni misura
 
@@ -193,7 +260,7 @@ Le chiamate inserite apposta in `benchmarks/planted` (0 errori su 183) non rappr
 
 **Determinismo.** Due esecuzioni di `scan --format json` e di `report --output-dir` sugli stessi file, confronto degli hash. `run.json` è escluso perché contiene per scelta l'ora dell'esecuzione.
 
-**Chiamate esterne.** La cartella `benchmarks/planted` contiene sedici file, uno o più per ciascuno dei dieci formati e un file di configurazione, con 174 chiamate verso l'esterno scritte come le scriverebbe uno sviluppatore, per le librerie a catalogo. Ogni riga che comunica con l'esterno è marcata `EXPECT <categoria>`; le righe che preparano o usano una connessione già contata (un client costruito, una query su una connessione aperta) sono marcate `ALLOW`: una segnalazione lì non è né richiesta né sbagliata. Una segnalazione su una riga senza marca conta come errata; ogni file contiene anche righe che somigliano a una chiamata e non lo sono. Il file `settings.yml` contiene anche le trappole del BUG4: `VIRTUAL_HOST`, `LETSENCRYPT_HOST`, `GF_SERVER_ROOT_URL`, `ASPNETCORE_URLS` e `site_url` (non segnalati), un `echo` e un `Write-Host` con un URL (non segnalati), un blocco `body: |` con due link (non segnalati), e tra le chiamate vere un `INVENTORY_URL` e un `curl`. Il test `planted` fallisce se la quota trovata scende sotto il 90% o le segnalazioni errate superano il 10%.
+**Chiamate esterne.** La cartella `benchmarks/planted` contiene diciotto file, uno o più per ciascuno dei dieci formati e un file di configurazione, con 174 chiamate verso l'esterno scritte come le scriverebbe uno sviluppatore, per le librerie a catalogo. Ogni riga che comunica con l'esterno è marcata `EXPECT <categoria>`; le righe che preparano o usano una connessione già contata (un client costruito, una query su una connessione aperta) sono marcate `ALLOW`: una segnalazione lì non è né richiesta né sbagliata. Una segnalazione su una riga senza marca conta come errata; ogni file contiene anche righe che somigliano a una chiamata e non lo sono. Il file `settings.yml` contiene anche le trappole del BUG4: `VIRTUAL_HOST`, `LETSENCRYPT_HOST`, `GF_SERVER_ROOT_URL`, `ASPNETCORE_URLS` e `site_url` (non segnalati), un `echo` e un `Write-Host` con un URL (non segnalati), un blocco `body: |` con due link (non segnalati), e tra le chiamate vere un `INVENTORY_URL` e un `curl`. Il test `planted` fallisce se la quota trovata scende sotto il 90% o le segnalazioni errate superano il 10%.
 
 Avvertenze su questa misura:
 

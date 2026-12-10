@@ -23,6 +23,12 @@ namespace Example.Orders.Tests
             return await client.SendAsync(request);
         }
 
+        public async Task<HttpResponseMessage> Items()
+        {
+            var client = factory.CreateClient();
+            return await client.GetAsync("items");
+        }
+
         public HttpClient Plain() => new HttpClient();
     }
 }

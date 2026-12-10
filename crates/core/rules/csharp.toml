@@ -77,6 +77,7 @@ languages = ["csharp"]
 category = "database"
 library = "Entity Framework"
 modules = ["Microsoft.EntityFrameworkCore", "System.Data.Entity", "Dapper", "NHibernate.Cfg", "LinqToDB"]
+not_in = [".Designer.cs", "ModelSnapshot.cs"]
 call = [
   { names = ["UseSqlServer", "UseNpgsql", "UseMySql", "UseMySQL", "UseOracle", "UseCosmos", "UseAzureSql"], argument = 0, keyword = ["connectionString"], any_receiver = true },
   { names = ["UseSqlite", "UseInMemoryDatabase"], any_receiver = true, in_process = true },

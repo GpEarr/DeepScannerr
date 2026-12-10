@@ -32,7 +32,7 @@ use crate::data::{self, Dataset, Seen};
 use crate::discovery::{DiscoveredFile, FileKind, Format, Warning};
 use crate::entrypoints::{self, Found};
 use crate::syntax::flow::Flow;
-use crate::syntax::{self, MAX_SOURCE_BYTES, SymbolKind, Value};
+use crate::syntax::{self, Call, MAX_SOURCE_BYTES, SymbolKind, Value};
 
 /// What shows that a file reaches outside.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -315,10 +315,16 @@ fn source(
         format,
         Format::PowerShell | Format::Sql | Format::Cobol | Format::Jcl | Format::Csd
     );
+    let test = crate::impact::is_test(path);
     let mut matched = Vec::new();
     for call in &facts.calls {
         let mut sql_read = false;
         let matches = catalog.matches(format, call, &facts.wildcards, &facts.imports);
+        // -WhatIf: the command only says what it would do.
+        if format == Format::PowerShell && simulated(call) {
+            matched.extend(matches.iter().map(|found| found.rule));
+            continue;
+        }
         // A call written among the arguments of a stub or a verification
         // never runs: not reported, and it gives no data access, but its
         // rules are matched, so the import is not reported in its place.
@@ -349,6 +355,29 @@ fn source(
             // A test server inside the process: not reported, but the rule
             // is matched, so the import is not reported in its place.
             if call_rule.silenced_by(format, &facts.imports) {
+                matched.push(found.rule);
+                continue;
+            }
+            // A transport or a server inside the process, given among the
+            // arguments: nothing leaves it.
+            if in_process_argument(call, &call_rule.unless_argument, &facts.calls) {
+                matched.push(found.rule);
+                continue;
+            }
+            // An option that keeps the call from connecting.
+            if is_set(call, &call_rule.unless_set) {
+                matched.push(found.rule);
+                continue;
+            }
+            // The driver of an engine inside the process: sql.Open("sqlite3", ..).
+            if rule.category == Category::Database
+                && first.is_some_and(|first| {
+                    matches!(
+                        first.to_ascii_lowercase().as_str(),
+                        "sqlite" | "sqlite3" | "duckdb"
+                    )
+                })
+            {
                 matched.push(found.rule);
                 continue;
             }
@@ -392,6 +421,22 @@ fn source(
             }
             let construction = call_rule.construction
                 || (call_rule.construction_if_address && destination::is_address(&destination));
+            // In a test, a request or an address that is built and not sent
+            // is a value the test checks: what sends it is reported where it
+            // does.
+            if construction && test {
+                continue;
+            }
+            // In a test, a request to a path of the server, with no host, goes
+            // to the application under test, served inside the process. A
+            // command line names a package or a module there, not a path.
+            if test
+                && rule.category == Category::Http
+                && !matches!(format, Format::Bash | Format::PowerShell)
+                && destination.text.as_deref().is_some_and(server_relative)
+            {
+                continue;
+            }
             // A listening address is not a peer.
             if call_rule.unless_wildcard && destination::is_wildcard(&destination) {
                 continue;
@@ -459,6 +504,9 @@ fn source(
         if shown.contains(&(rule.category, rule.library.as_str())) {
             continue;
         }
+        if rule.not_in.iter().any(|ending| excluded_by(path, ending)) {
+            continue;
+        }
         result.pending.push(Pending {
             call: ExternalCall {
                 file: path.to_string(),
@@ -480,6 +528,84 @@ fn source(
     }
     data::redacted(&mut result.accesses, &mut result.datasets);
     result
+}
+
+/// True when a PowerShell command is given -WhatIf, not turned off with
+/// `-WhatIf:$false`: it only says what it would do.
+fn simulated(call: &Call) -> bool {
+    call.arguments.iter().any(|argument| {
+        argument.name.as_deref() == Some("whatif")
+            && !matches!(&argument.value, Value::Text(text) if text.eq_ignore_ascii_case("$false"))
+    })
+}
+
+/// True when `path` ends with `ending`, or, for an ending with a final `/`,
+/// lies under a directory of that name: `listers/`.
+fn excluded_by(path: &str, ending: &str) -> bool {
+    if ending.ends_with('/') {
+        let path = path.replace('\\', "/");
+        return path.starts_with(ending) || path.contains(&format!("/{ending}"));
+    }
+    path.ends_with(ending)
+}
+
+/// True when `call` is given one of `options`, written `name=value`:
+/// `WITH (connect = false)`. Names and values ignore case.
+fn is_set(call: &Call, options: &[String]) -> bool {
+    options.iter().any(|option| {
+        let Some((name, value)) = option.split_once('=') else {
+            return false;
+        };
+        call.arguments.iter().any(|argument| {
+            argument
+                .name
+                .as_deref()
+                .is_some_and(|given| given.eq_ignore_ascii_case(name.trim()))
+                && matches!(&argument.value, Value::Text(text) if text.eq_ignore_ascii_case(value.trim()))
+        })
+    })
+}
+
+/// True when one of `names` is called among the arguments of `call`:
+/// `natsclient.Connect(url, natsclient.InProcessServer(s))`. A call is
+/// told by the name its enclosing call has and by its line, which is not
+/// before the line of `call` and not far after it.
+fn in_process_argument(call: &Call, names: &[String], calls: &[Call]) -> bool {
+    const SPAN: u32 = 50;
+    !names.is_empty()
+        && calls.iter().any(|inner| {
+            inner.enclosed_by.first() == Some(&call.callee)
+                && inner.line >= call.line
+                && inner.line <= call.line + SPAN
+                && names.iter().any(|name| {
+                    inner.callee == *name
+                        || inner
+                            .callee
+                            .strip_suffix(name.as_str())
+                            .is_some_and(|qualifier| qualifier.ends_with(['.', ':', '/']))
+                })
+        })
+}
+
+/// True for a destination written as a path of the server it is sent to,
+/// with no scheme and no host: `/organizations/1`, `ciphers/{id}`.
+fn server_relative(text: &str) -> bool {
+    if text.contains("://") || text.starts_with("//") || text.starts_with('\\') {
+        return false;
+    }
+    let first = text.trim_start_matches('/').split('/').next().unwrap_or("");
+    if text.starts_with('/') {
+        return true;
+    }
+    // `Items`, `collect`: one segment, which no client sends without a base.
+    let word = !text.is_empty()
+        && text
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '_'));
+    // A first part left to a placeholder may be a whole address.
+    (text.contains('/') || word)
+        && !first.contains(['.', ':', '$', '{', '%', '<', '@'])
+        && !first.eq_ignore_ascii_case("localhost")
 }
 
 fn configuration(path: &str, text: &str) -> FileResult {
@@ -758,7 +884,133 @@ pub(crate) fn analyse(
 
 #[cfg(test)]
 mod tests {
-    use super::decode;
+    use super::{decode, excluded_by, in_process_argument, is_set, server_relative, simulated};
+    use crate::syntax::{Argument, Call, Value};
+
+    fn call(callee: &str, line: u32, arguments: &[(Option<&str>, &str)]) -> Call {
+        Call {
+            line,
+            callee: callee.to_string(),
+            inferred: false,
+            arguments: arguments
+                .iter()
+                .map(|(name, value)| Argument {
+                    name: name.map(str::to_string),
+                    value: Value::Text((*value).to_string()),
+                    inferred: false,
+                })
+                .collect(),
+            enclosed_by: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_path_of_the_server_has_no_scheme_and_no_host() {
+        for relative in [
+            "/orders/1",
+            "ciphers/{id}",
+            "api/v1/items",
+            "Items",
+            "collect",
+            "my-route_2",
+        ] {
+            assert!(server_relative(relative), "{relative}");
+        }
+        for absolute in [
+            "https://api.example.com/items",
+            "//cdn.example.com/a",
+            "\\\\files\\share",
+            "api.example.com/items",
+            "localhost/items",
+            "LOCALHOST",
+            "localhost:8080",
+            "db:5432/orders",
+            "",
+            "two words",
+            "${base}/items",
+            "{{host}}/items",
+            "%BASE%/items",
+            "@scope/package",
+        ] {
+            assert!(!server_relative(absolute), "{absolute}");
+        }
+    }
+
+    #[test]
+    fn whatif_simulates_unless_it_is_turned_off() {
+        assert!(simulated(&call(
+            "restart-computer",
+            1,
+            &[(Some("whatif"), "$true")]
+        )));
+        assert!(!simulated(&call(
+            "restart-computer",
+            1,
+            &[(Some("whatif"), "$False")]
+        )));
+        assert!(!simulated(&call(
+            "restart-computer",
+            1,
+            &[(Some("force"), "$true")]
+        )));
+    }
+
+    #[test]
+    fn an_option_set_to_its_value_keeps_the_call_from_connecting() {
+        let options = ["connect=false".to_string()];
+        let off = call(
+            "CREATE SUBSCRIPTION",
+            1,
+            &[(Some("connection"), "host=db"), (Some("connect"), "FALSE")],
+        );
+        let on = call(
+            "CREATE SUBSCRIPTION",
+            1,
+            &[(Some("connection"), "host=db"), (Some("connect"), "true")],
+        );
+        assert!(is_set(&off, &options));
+        assert!(!is_set(&on, &options));
+        assert!(!is_set(&off, &[]));
+    }
+
+    #[test]
+    fn a_server_inside_the_process_is_told_by_the_call_that_encloses_it() {
+        let connect = call("nats.Connect", 10, &[]);
+        let mut inner = call("github.com/nats-io/nats.go.InProcessServer", 11, &[]);
+        inner.enclosed_by = vec!["nats.Connect".to_string()];
+        let names = ["InProcessServer".to_string()];
+        assert!(in_process_argument(
+            &connect,
+            &names,
+            std::slice::from_ref(&inner)
+        ));
+        // Another call of the same name, far below, is not an argument.
+        inner.line = 200;
+        assert!(!in_process_argument(
+            &connect,
+            &names,
+            std::slice::from_ref(&inner)
+        ));
+        // A name that only ends the same way is another function.
+        let mut other = call("MyInProcessServer", 11, &[]);
+        other.enclosed_by = vec!["nats.Connect".to_string()];
+        assert!(!in_process_argument(&connect, &names, &[other]));
+        assert!(!in_process_argument(&connect, &[], &[]));
+    }
+
+    #[test]
+    fn a_file_is_left_out_by_its_ending_or_by_a_directory() {
+        assert!(excluded_by(
+            "Migrations/20240101_Init.Designer.cs",
+            ".Designer.cs"
+        ));
+        assert!(!excluded_by("Migrations/Designer.cs.bak", ".Designer.cs"));
+        assert!(excluded_by("listers/job.go", "listers/"));
+        assert!(excluded_by("pkg/generated/listers/v1/job.go", "listers/"));
+        assert!(excluded_by("pkg\\generated\\listers\\job.go", "listers/"));
+        assert!(!excluded_by("pkg/mylisters/job.go", "listers/"));
+        assert!(!excluded_by("pkg/listers.go", "listers/"));
+    }
 
     #[test]
     fn files_saved_as_utf16_or_with_a_byte_order_mark_are_read() {

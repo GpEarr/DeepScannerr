@@ -21,4 +21,5 @@ func TestOrders(t *testing.T) {
 	http.DefaultServeMux.ServeHTTP(recorder, other)
 	client := &http.Client{Transport: fakeTransport{}}
 	_ = client
+	_, _ = client.Get("orders")
 }

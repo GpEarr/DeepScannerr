@@ -51,6 +51,12 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 #                   is the first such value (Get-Process -ComputerName srv01)
 #     except        commands with their first word that are not reported,
 #                   such as "gh auth"
+#     unless_argument  calls that, written among the arguments, keep the
+#                   connection inside the process: natsclient.InProcessServer,
+#                   httpx.ASGITransport; the entry is not reported
+#     unless_set    options, written name=value, that keep the call from
+#                   connecting: CREATE SUBSCRIPTION .. WITH (connect = false);
+#                   the entry is not reported
 #     unless_imports  modules whose import in the file means the entry is not
 #                   reported, such as net/http/httptest, where requests are
 #                   served inside the test itself; a trailing * is a prefix
@@ -75,6 +81,11 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 #                   construction if the destination is written as an IP literal,
 #                   because nothing is looked up (InetAddress.getByName("10.0.0.5"));
 #                   with a name or a computed value it stays a call
+#   not_in     endings of the file names where an import of the rule is not
+#              evidence: the generated migrations of Entity Framework
+#              (.Designer.cs, ModelSnapshot.cs) describe the model and never
+#              connect; an ending with a final / names a directory, as the
+#              listers/ that client-go generates to read a local cache
 #   values     value types among the modules (URI, InetAddress): importing one
 #              of them is not evidence by itself; also a part of a library
 #              that only reaches an engine inside the program (sqlx::sqlite)
@@ -218,6 +229,15 @@ pub struct CallRule {
     /// the requests of a test are served inside the process.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unless_imports: Vec<String>,
+    /// Calls that, written among the arguments, keep the connection inside
+    /// the process (`InProcessServer`, `ASGITransport`): the entry is not
+    /// reported.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unless_argument: Vec<String>,
+    /// Options, written `name=value`, that keep the call from connecting
+    /// (`connect=false`): the entry is not reported.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unless_set: Vec<String>,
     /// The engine runs inside the program (SQLite, an in-memory database):
     /// the entry is not reported, nor its import in its place, and its
     /// names are not evidence for an import. Its SQL is still read.
@@ -273,6 +293,10 @@ pub struct Rule {
     pub modules: Vec<String>,
     #[serde(default = "yes")]
     pub import_is_evidence: bool,
+    /// Endings of the file names where an import of the rule shows nothing;
+    /// one with a final `/` names a directory (`listers/`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub not_in: Vec<String>,
     /// Value types of the modules: importing one of them shows nothing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub values: Vec<String>,
@@ -415,6 +439,16 @@ fn parse(text: &str) -> Result<(Vec<Rule>, Vec<Stub>), CatalogError> {
                 .any(|module| module.trim_end_matches('*').is_empty())
             {
                 return fail("an unless_imports module is empty");
+            }
+            if call.unless_argument.iter().any(|name| name.is_empty()) {
+                return fail("an unless_argument name is empty");
+            }
+            if call.unless_set.iter().any(|option| {
+                option
+                    .split_once('=')
+                    .is_none_or(|(name, value)| name.trim().is_empty() || value.trim().is_empty())
+            }) {
+                return fail("an unless_set option is not name=value");
             }
             if call.any_receiver && rule.modules.is_empty() {
                 return fail("any_receiver needs modules");
@@ -573,13 +607,15 @@ impl Catalog {
     fn brings(&self, rule: &Rule, format: Format, import: &str, any_part: bool) -> bool {
         let join = separator(format);
         let import = fold(format, import);
-        // The fakes and doubles a library ships for tests, and the apply
-        // configurations of client-go (builders of request bodies), reach
-        // nothing.
-        if import
-            .split(['/', '.'])
-            .any(|part| matches!(part, "fake" | "fakes" | "testing" | "applyconfigurations"))
-        {
+        // The fakes and doubles a library ships for tests, the apply
+        // configurations of client-go (builders of request bodies) and its
+        // listers (readers of a local cache) reach nothing.
+        if import.split(['/', '.']).any(|part| {
+            matches!(
+                part,
+                "fake" | "fakes" | "testing" | "applyconfigurations" | "listers"
+            )
+        }) {
             return false;
         }
         rule.modules.iter().any(|module| {
@@ -1335,6 +1371,22 @@ mod tests {
         assert_eq!(call.min_arguments, Some(2));
         assert!(call.unless_wildcard && call.construction_if_address);
         assert!(catalog.extended_with(&rule("min_argument = 2")).is_err());
+        let used = catalog
+            .extended_with(&rule(
+                "unless_set = [\"connect=false\"], unless_argument = [\"Inner\"]",
+            ))
+            .unwrap();
+        let call = &used.rules().iter().find(|r| r.id == "x-y").unwrap().calls[0];
+        assert_eq!(call.unless_set, ["connect=false"]);
+        assert_eq!(call.unless_argument, ["Inner"]);
+        for wrong in [
+            "unless_set = [\"connect\"]",
+            "unless_set = [\"=false\"]",
+            "unless_set = [\"connect=\"]",
+            "unless_argument = [\"\"]",
+        ] {
+            assert!(catalog.extended_with(&rule(wrong)).is_err(), "{wrong}");
+        }
     }
 
     #[test]

@@ -1,0 +1,242 @@
+{
+ "1": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "2": {
+  "right": false,
+  "why": "Markdown link or URL in a message for people"
+ },
+ "3": {
+  "right": false,
+  "why": "call of the method url(), not new URL"
+ },
+ "4": {
+  "right": false,
+  "why": "in-memory WebApplicationFactory client, path relative to the test host"
+ },
+ "5": {
+  "right": false,
+  "why": "Should -Throw on a parameter refused while bound: the command never runs"
+ },
+ "6": {
+  "right": false,
+  "why": "Markdown link or URL in a message for people"
+ },
+ "7": {
+  "right": false,
+  "why": "in-memory WebApplicationFactory client, path relative to the test host"
+ },
+ "8": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "9": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "10": {
+  "right": false,
+  "why": "Markdown link or URL in a message for people"
+ },
+ "11": {
+  "right": false,
+  "why": "generated lister: reads a local cache"
+ },
+ "12": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "13": {
+  "right": false,
+  "why": "Markdown link or URL in a message for people"
+ },
+ "14": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "15": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "16": {
+  "right": false,
+  "why": "generated lister: reads a local cache"
+ },
+ "17": {
+  "right": false,
+  "why": "Markdown link or URL in a message for people"
+ },
+ "18": {
+  "right": false,
+  "why": "Assembly.Load of bytes: no process"
+ },
+ "19": {
+  "right": false,
+  "why": "generated lister: reads a local cache"
+ },
+ "20": {
+  "right": false,
+  "why": "Markdown link or URL in a message for people"
+ },
+ "21": {
+  "right": false,
+  "why": "Markdown link or URL in a message for people"
+ },
+ "22": {
+  "right": false,
+  "why": "in-memory WebApplicationFactory client, path relative to the test host"
+ },
+ "23": {
+  "right": false,
+  "why": "Should -Throw on a parameter refused while bound: the command never runs"
+ },
+ "24": {
+  "right": false,
+  "why": "Should -Throw on a parameter refused while bound: the command never runs"
+ },
+ "25": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "26": {
+  "right": false,
+  "why": "in-memory WebApplicationFactory client, path relative to the test host"
+ },
+ "27": {
+  "right": false,
+  "why": "link in a CRD description"
+ },
+ "28": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "29": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "30": {
+  "right": false,
+  "why": "ProcessBuilder.command() with no arguments reads the list"
+ },
+ "31": {
+  "right": false,
+  "why": "in-memory WebApplicationFactory client, path relative to the test host"
+ },
+ "32": {
+  "right": false,
+  "why": "in-memory WebApplicationFactory client, path relative to the test host"
+ },
+ "33": {
+  "right": false,
+  "why": "link in a CRD description"
+ },
+ "34": {
+  "right": false,
+  "why": "Should -Throw on a parameter refused while bound: the command never runs"
+ },
+ "35": {
+  "right": false,
+  "why": "Markdown link or URL in a message for people"
+ },
+ "36": {
+  "right": false,
+  "why": "in-memory WebApplicationFactory client, path relative to the test host"
+ },
+ "37": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "38": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "39": {
+  "right": false,
+  "why": "Markdown link or URL in a message for people"
+ },
+ "40": {
+  "right": false,
+  "why": "Markdown link or URL in a message for people"
+ },
+ "41": {
+  "right": false,
+  "why": "link in a CRD description"
+ },
+ "42": {
+  "right": false,
+  "why": "Markdown link or URL in a message for people"
+ },
+ "43": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "44": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "45": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "46": {
+  "right": false,
+  "why": "in-memory WebApplicationFactory client, path relative to the test host"
+ },
+ "47": {
+  "right": false,
+  "why": "Should -Throw on a parameter refused while bound: the command never runs"
+ },
+ "48": {
+  "right": false,
+  "why": "in-memory WebApplicationFactory client, path relative to the test host"
+ },
+ "49": {
+  "right": false,
+  "why": "link in a CRD description"
+ },
+ "50": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "51": {
+  "right": false,
+  "why": "Should -Throw on a parameter refused while bound: the command never runs"
+ },
+ "52": {
+  "right": false,
+  "why": "in-memory WebApplicationFactory client, path relative to the test host"
+ },
+ "53": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "54": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "55": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "56": {
+  "right": false,
+  "why": "in-memory WebApplicationFactory client, path relative to the test host"
+ },
+ "57": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "58": {
+  "right": false,
+  "why": "CREATE SUBSCRIPTION WITH (connect = false): never connects"
+ },
+ "59": {
+  "right": false,
+  "why": "Markdown link or URL in a message for people"
+ },
+ "60": {
+  "right": false,
+  "why": "link in a CRD description"
+ }
+}

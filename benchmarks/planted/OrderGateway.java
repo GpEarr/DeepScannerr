@@ -14,6 +14,7 @@ import java.net.http.HttpResponse;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
@@ -134,6 +135,19 @@ public class OrderGateway {
     }
 
     // Nothing below talks to anything outside the program.
+    public URL resource(ClassLoader loader) {
+        URL url = loader.getResource("orders.properties");
+        return url;
+    }
+
+    public Object resourceSource() {
+        return Resources.asByteSource(url());
+    }
+
+    public List<String> command(ProcessBuilder builder) {
+        return builder.command();
+    }
+
     public String notExternal(Map<String, String> settings) {
         String name = settings.get("name");
         return name == null ? "" : name.trim();
