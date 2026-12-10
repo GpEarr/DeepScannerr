@@ -56,7 +56,9 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 #                   httpx.ASGITransport; the entry is not reported
 #     unless_set    options, written name=value, that keep the call from
 #                   connecting: CREATE SUBSCRIPTION .. WITH (connect = false);
-#                   the entry is not reported
+#                   a name alone stands for the option given with any value:
+#                   Update-Help -SourcePath reads a folder; the entry is not
+#                   reported
 #     unless_imports  modules whose import in the file means the entry is not
 #                   reported, such as net/http/httptest, where requests are
 #                   served inside the test itself; a trailing * is a prefix
@@ -443,12 +445,15 @@ fn parse(text: &str) -> Result<(Vec<Rule>, Vec<Stub>), CatalogError> {
             if call.unless_argument.iter().any(|name| name.is_empty()) {
                 return fail("an unless_argument name is empty");
             }
-            if call.unless_set.iter().any(|option| {
-                option
-                    .split_once('=')
-                    .is_none_or(|(name, value)| name.trim().is_empty() || value.trim().is_empty())
-            }) {
-                return fail("an unless_set option is not name=value");
+            if call
+                .unless_set
+                .iter()
+                .any(|option| match option.split_once('=') {
+                    Some((name, value)) => name.trim().is_empty() || value.trim().is_empty(),
+                    None => option.trim().is_empty(),
+                })
+            {
+                return fail("an unless_set option is not a name or name=value");
             }
             if call.any_receiver && rule.modules.is_empty() {
                 return fail("any_receiver needs modules");
@@ -1373,14 +1378,14 @@ mod tests {
         assert!(catalog.extended_with(&rule("min_argument = 2")).is_err());
         let used = catalog
             .extended_with(&rule(
-                "unless_set = [\"connect=false\"], unless_argument = [\"Inner\"]",
+                "unless_set = [\"connect=false\", \"sourcepath\"], unless_argument = [\"Inner\"]",
             ))
             .unwrap();
         let call = &used.rules().iter().find(|r| r.id == "x-y").unwrap().calls[0];
-        assert_eq!(call.unless_set, ["connect=false"]);
+        assert_eq!(call.unless_set, ["connect=false", "sourcepath"]);
         assert_eq!(call.unless_argument, ["Inner"]);
         for wrong in [
-            "unless_set = [\"connect\"]",
+            "unless_set = [\" \"]",
             "unless_set = [\"=false\"]",
             "unless_set = [\"connect=\"]",
             "unless_argument = [\"\"]",

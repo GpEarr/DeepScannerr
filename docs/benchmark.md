@@ -29,8 +29,8 @@ Lo script usa solo la libreria standard di Python e la build di release; lavora 
 | Connessioni in uscita durante l'analisi | 0 | Scansione e report eseguiti con ogni operazione di rete negata dal sistema: stesso risultato, byte per byte, che con la rete | Raggiunto |
 | Determinismo | 100% identico | Scansione in JSON e i cinque file del report, due esecuzioni: identici | Raggiunto |
 | Formati coperti | 10 su 10 | 10 su 10, nessun file non analizzato | Raggiunto |
-| Chiamate esterne trovate | ≥ 90% | 158 su 174 (90,8%) localizzate sulla riga; altre 10 con la libreria segnalata per il file ma la chiamata non localizzata (96,6% in tutto) | Raggiunto, di poco |
-| Chiamate esterne segnalate a torto | ≤ 10% | 0 su 183 segnalazioni sui file con chiamate inserite apposta; nel campione manuale su codice reale, quarto giro dopo BUG5: **19 su 200 (9,5%)** con il criterio dei primi giri, **48 su 200 (24,0%)** con il criterio stretto, per cui un import è giusto solo se il file usa la libreria per comunicare; 25,0% al secondo giro, 38,5% al primo (vedi sotto) | Raggiunto con il criterio dei primi giri, non con quello stretto |
+| Chiamate esterne trovate | ≥ 90% | 159 su 175 (90,9%) localizzate sulla riga; altre 10 con la libreria segnalata per il file ma la chiamata non localizzata (96,6% in tutto) | Raggiunto, di poco |
+| Chiamate esterne segnalate a torto | ≤ 10% | 0 su 184 segnalazioni sui file con chiamate inserite apposta; nel campione manuale su codice reale, quinto giro dopo BUG6 con un seme nuovo: **26 su 200 (13,0%)** con il criterio dei primi giri, **59 su 200 (29,5%)** con il criterio stretto, per cui un import è giusto solo se il file usa la libreria per comunicare; 9,5% e 24,0% al quarto giro, 25,0% al secondo, 38,5% al primo (vedi sotto) | Non raggiunto: il quarto giro era sotto la soglia con il criterio dei primi giri, il quinto no |
 | Completezza delle dipendenze rispetto a syft | ≥ 98% di quelle nei lockfile | 23.515 su 23.516 (100%), dopo BUG2; alla prima misura 37,9%, perché `yarn.lock` e `pnpm-lock.yaml` non erano letti (vedi sotto) | Raggiunto |
 | Token per domanda di audit | ≥ 10 volte meno | 1,7 volte meno token letti per la prima volta (4.604 contro 7.700); in totale, contando la cache, il 3% in più; costo il 43% in meno (vedi sotto) | Non raggiunto |
 | Velocità di scansione | < 5 minuti e < 5 secondi | 1.028.766 righe in 2.573 file: prima scansione 1,5 s; dopo la modifica di 10 file 0,9 s (con grafo delle chiamate, entrypoint e flussi; con il solo grafo erano 1,0 s e 0,6 s, senza 0,7 s e 0,3 s) | Raggiunto |
@@ -229,7 +229,28 @@ Restano irrisolti:
 - 4 `url()`;
 - 2 processi di PowerShell.
 
-Su 60 estratte a caso nessuna era una chiamata vera. Giudizi in `benchmarks/external_verdicts-dropped-5.json`. Delle 48 voci sbagliate del quarto giro ne tolgono 11, e nessuna giusta: sullo stesso campione restano 37 su 200 (18,5%) con il criterio stretto e 8 su 200 (4,0%) con quello dei primi giri. La cifra è ottimistica, perché le correzioni vengono da quel campione. La misura onesta è un quinto giro con un seme nuovo (`draw 5`, seme `20261211`), ancora da giudicare.
+Su 60 estratte a caso nessuna era una chiamata vera. Giudizi in `benchmarks/external_verdicts-dropped-5.json`. Delle 48 voci sbagliate del quarto giro ne tolgono 11, e nessuna giusta: sullo stesso campione restano 37 su 200 (18,5%) con il criterio stretto e 8 su 200 (4,0%) con quello dei primi giri. La cifra è ottimistica, perché le correzioni vengono da quel campione; il quinto giro lo conferma.
+
+**Quinto giro.** Le scansioni dopo BUG6 riportano 8.200 voci. Estratte 200 con il seme `20261211`, su un campione che non ha ispirato le correzioni, e giudicate con il criterio stretto. **Risultato: 59 voci sbagliate su 200 (29,5%) con il criterio stretto; 26 su 200 (13,0%) con quello dei primi giri.** Le altre 33 sono import senza comunicazione. Per tipo di prova: chiamate 21 su 102, import 33 su 63, configurazioni 3 su 25, costruzioni 2 su 10. La stima del quarto giro dopo BUG6 (18,5% e 4,0%) era ottimistica come previsto: la differenza tra il quarto e il quinto giro è anche la variabilità di un campione di 200 voci, in cui le voci di un solo file di test possono pesare più punti. Giudizi in `benchmarks/external_verdicts-5.json`.
+
+| Causa | Voci | Esempi |
+|---|---:|---|
+| Import usati solo per i tipi | 33 | tipi di Stripe, gRPC nei doppi, `client-go`, `DataSource` nei test; configurazioni di entità di EF; EF e PGlite su database nel processo |
+| Client di test in memoria o con un gestore finto | 7 | `WebApplicationFactory` raggiunto da una classe base (4); `HttpClient` su un `HttpMessageHandler` di Moq o finto (3) |
+| gRPC su `bufconn` | 3 | client in memoria nei test e nel server di plugin nel processo |
+| Nomi presi per altro | 7 | `URL` di una voce di un jar; `HttpUrl.get` in un'asserzione; un `GetAsync` di una cache; `IPAddress.Parse` di un intervallo; `getByName("localhost")` in un test; un `Socket` mai collegato; una `Session` di posta per JNDI |
+| Configurazione che non è una destinazione | 3 | `instance_addr` di un anello; il nome di una CA in una matrice; un link in `publiccode.yml` |
+| Comandi locali | 2 | `npm run build`; `Update-Help -SourcePath` |
+| Errori prima di partire | 2 | `Invoke-RestMethod` in `Should -Throw` con `WebCmdletAllowUnencryptedAuthenticationRequiredException` |
+| Database che non si collegano | 2 | URL segnaposto di un `DataSource` Tomcat; `DataSourceBuilder` su H2 in memoria in una variabile |
+
+**Correzioni (BUG7).**
+
+- Go: un client gRPC (`Dial`, `NewClient`, `DialContext`) in un file che importa `google.golang.org/grpc/test/bufconn` resta nel processo.
+- PowerShell: anche gli errori dei parametri di autenticazione dei cmdlet web (`WebCmdletAllowUnencryptedAuthenticationRequired`, `WebCmdletAuthentication*`) fermano un comando unico di un blocco `Should -Throw -ErrorId` prima che invii. `npm run`, `npm test` e `npm start` eseguono uno script locale. `Update-Help -SourcePath` legge una cartella: `unless_set` accetta anche un nome solo, per un'opzione data con qualsiasi valore.
+- Configurazione: `instance_addr` è l'indirizzo con cui un membro di un anello (Loki, Cortex, Mimir) si presenta agli altri. `publiccode.yml` descrive il progetto a un catalogo.
+
+**Che cosa tolgono.** Le scansioni dopo BUG7 (`draw 6`, seme `20261212`) riportano 8.145 voci; `dropped 5 6` ne trova 55 non più riportate, tutte giudicate: 32 client gRPC su `bufconn`, 14 cmdlet web in `Should -Throw`, 4 righe di `publiccode.yml`, 3 `npm run`, un `Update-Help -SourcePath` e un `instance_addr`. Nessuna è una chiamata vera. Giudizi in `benchmarks/external_verdicts-dropped-6.json`. Delle 59 voci sbagliate del quinto giro ne tolgono 9, e nessuna giusta: sullo stesso campione restano 50 su 200 (25,0%) con il criterio stretto e 17 su 200 (8,5%) con quello dei primi giri, cifra ottimistica per la stessa ragione del quarto giro.
 
 **Restano, per non perdere chiamate vere.**
 
@@ -238,9 +259,12 @@ Su 60 estratte a caso nessuna era una chiamata vera. Giudizi in `benchmarks/exte
 - Un database in memoria nominato altrove (HSQL, H2 incorporati da Spring).
 - Un client di `WebApplicationFactory` verso un percorso calcolato.
 - `IPAddress.Parse` di un intervallo; `InetAddress.getByName` di una variabile che contiene un IP; `SqlConnectionStringBuilder` che finisce in un file.
+- Un `HttpClient` su un gestore finto (`new HttpClient(mock.Object)`) o un client di `WebApplicationFactory` ereditato da una classe base: il tipo del gestore o del client è dichiarato altrove.
+- `HttpUrl.get` e `HttpUrl.parse` di OkHttp danno la destinazione di una richiesta e restano, anche quando il valore è solo confrontato.
+- Un metodo con il nome di una chiamata HTTP su un oggetto qualsiasi (`_lineupCache.GetAsync(..)`) con lo stesso numero di argomenti.
 
 
-Le chiamate inserite apposta in `benchmarks/planted` (0 errori su 183) non rappresentano il codice reale: lì non ci sono file di dati né tipi usati come valori, e gli unici test sono i file trappola. Dopo BUG3 contengono anche righe trappola per ogni correzione (`Get-Process` locale, `Add-Type`, `gh auth token`, `ALTER FUNCTION dblink_connect_u`, una tabella `file_fdw`, un client `fake` di Kubernetes, avatar e homepage in un YAML). Dopo BUG4 ci sono anche file trappola: un test Go che importa `httptest`, un test C# con `WebApplicationFactory` e `TestServer`, un test Java con `when`, `given`, `verify` e `doReturn` di Mockito attorno a un `RestTemplate` e a un `new URI`, H2 in memoria in `OrderGateway.java` e in `settings.yml`, SQLite e SQLAlchemy in `orders.py`; `rusqlite` in `gateway.rs` non è più atteso. Dopo la terza correzione ci sono anche `Restart-Computer` locale e remoto, `Stop-Computer -ComputerName localhost` e `New-PSDrive` su un percorso locale e su uno UNC in `export.ps1`, e `PowerShell.Create().AddCommand` e `WSManConnectionInfo` in `OrderGateway.cs`. Dopo la quarta correzione ci sono anche, in `OrderGateway.java`, un URL `file:`, un `URI` su un percorso, `InetSocketAddress` su una porta e su `0.0.0.0`, `InetAddress.getByName` di `0.0.0.0` e di un indirizzo IP scritto, e `InetSocketAddress` verso un nome di host. Dopo la sesta correzione ci sono anche `import static java.lang.System.arraycopy` in `OrderGateway.java`, un `import type` e `protoLoader.loadSync` in `gateway.ts`, e un import `applyconfigurations` di `client-go` con una chiamata di un suo costruttore in `main.go`. Dopo BUG5 e BUG6 ci sono anche:
+Le chiamate inserite apposta in `benchmarks/planted` (0 errori su 184) non rappresentano il codice reale: lì non ci sono file di dati né tipi usati come valori, e gli unici test sono i file trappola. Dopo BUG3 contengono anche righe trappola per ogni correzione (`Get-Process` locale, `Add-Type`, `gh auth token`, `ALTER FUNCTION dblink_connect_u`, una tabella `file_fdw`, un client `fake` di Kubernetes, avatar e homepage in un YAML). Dopo BUG4 ci sono anche file trappola: un test Go che importa `httptest`, un test C# con `WebApplicationFactory` e `TestServer`, un test Java con `when`, `given`, `verify` e `doReturn` di Mockito attorno a un `RestTemplate` e a un `new URI`, H2 in memoria in `OrderGateway.java` e in `settings.yml`, SQLite e SQLAlchemy in `orders.py`; `rusqlite` in `gateway.rs` non è più atteso. Dopo la terza correzione ci sono anche `Restart-Computer` locale e remoto, `Stop-Computer -ComputerName localhost` e `New-PSDrive` su un percorso locale e su uno UNC in `export.ps1`, e `PowerShell.Create().AddCommand` e `WSManConnectionInfo` in `OrderGateway.cs`. Dopo la quarta correzione ci sono anche, in `OrderGateway.java`, un URL `file:`, un `URI` su un percorso, `InetSocketAddress` su una porta e su `0.0.0.0`, `InetAddress.getByName` di `0.0.0.0` e di un indirizzo IP scritto, e `InetSocketAddress` verso un nome di host. Dopo la sesta correzione ci sono anche `import static java.lang.System.arraycopy` in `OrderGateway.java`, un `import type` e `protoLoader.loadSync` in `gateway.ts`, e un import `applyconfigurations` di `client-go` con una chiamata di un suo costruttore in `main.go`. Dopo BUG5 e BUG6 ci sono anche:
 
 - in `export.ps1`, `Restart-Computer -WhatIf`, un `Test-Connection` in un `Should -Throw` con un errore di binding e `[System.Reflection.Assembly]::Load`;
 - in `main.go`, `exec.LookPath`, `sql.Open("sqlite3", ..)` e `nats.Connect` con `InProcessServer`; in `main_test.go`, una richiesta a `"orders"`;
@@ -252,6 +276,13 @@ Le chiamate inserite apposta in `benchmarks/planted` (0 errori su 183) non rappr
 - il file `20260101120000_Init.Designer.cs`, una migrazione di EF;
 - il file `listers/order.go`, un lister di `client-go`.
 
+Dopo BUG7 ci sono anche:
+
+- in `export.ps1`, un `Invoke-RestMethod` in un `Should -Throw` con `WebCmdletAllowUnencryptedAuthenticationRequiredException`, `npm run build` e `Update-Help -SourcePath`, e un `Update-Help -Module` che resta;
+- in `settings.yml`, un `instance_addr`;
+- il file `publiccode.yml`;
+- il file `inprocess/plugin.go`, un client gRPC su `bufconn`.
+
 Il test `planted` legge anche le sottocartelle.
 
 ## Come è stata fatta ogni misura
@@ -260,7 +291,7 @@ Il test `planted` legge anche le sottocartelle.
 
 **Determinismo.** Due esecuzioni di `scan --format json` e di `report --output-dir` sugli stessi file, confronto degli hash. `run.json` è escluso perché contiene per scelta l'ora dell'esecuzione.
 
-**Chiamate esterne.** La cartella `benchmarks/planted` contiene diciotto file, uno o più per ciascuno dei dieci formati e un file di configurazione, con 174 chiamate verso l'esterno scritte come le scriverebbe uno sviluppatore, per le librerie a catalogo. Ogni riga che comunica con l'esterno è marcata `EXPECT <categoria>`; le righe che preparano o usano una connessione già contata (un client costruito, una query su una connessione aperta) sono marcate `ALLOW`: una segnalazione lì non è né richiesta né sbagliata. Una segnalazione su una riga senza marca conta come errata; ogni file contiene anche righe che somigliano a una chiamata e non lo sono. Il file `settings.yml` contiene anche le trappole del BUG4: `VIRTUAL_HOST`, `LETSENCRYPT_HOST`, `GF_SERVER_ROOT_URL`, `ASPNETCORE_URLS` e `site_url` (non segnalati), un `echo` e un `Write-Host` con un URL (non segnalati), un blocco `body: |` con due link (non segnalati), e tra le chiamate vere un `INVENTORY_URL` e un `curl`. Il test `planted` fallisce se la quota trovata scende sotto il 90% o le segnalazioni errate superano il 10%.
+**Chiamate esterne.** La cartella `benchmarks/planted` contiene venti file, uno o più per ciascuno dei dieci formati e un file di configurazione, con 175 chiamate verso l'esterno scritte come le scriverebbe uno sviluppatore, per le librerie a catalogo. Ogni riga che comunica con l'esterno è marcata `EXPECT <categoria>`; le righe che preparano o usano una connessione già contata (un client costruito, una query su una connessione aperta) sono marcate `ALLOW`: una segnalazione lì non è né richiesta né sbagliata. Una segnalazione su una riga senza marca conta come errata; ogni file contiene anche righe che somigliano a una chiamata e non lo sono. Il file `settings.yml` contiene anche le trappole del BUG4: `VIRTUAL_HOST`, `LETSENCRYPT_HOST`, `GF_SERVER_ROOT_URL`, `ASPNETCORE_URLS` e `site_url` (non segnalati), un `echo` e un `Write-Host` con un URL (non segnalati), un blocco `body: |` con due link (non segnalati), e tra le chiamate vere un `INVENTORY_URL` e un `curl`. Il test `planted` fallisce se la quota trovata scende sotto il 90% o le segnalazioni errate superano il 10%.
 
 Avvertenze su questa misura:
 

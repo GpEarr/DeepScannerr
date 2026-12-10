@@ -1,0 +1,222 @@
+{
+ "1": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "2": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "3": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "4": {
+  "right": false,
+  "why": "publiccode.yml describes the project"
+ },
+ "5": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "6": {
+  "right": false,
+  "why": "web cmdlet refused its authentication parameters before sending"
+ },
+ "7": {
+  "right": false,
+  "why": "web cmdlet refused its authentication parameters before sending"
+ },
+ "8": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "9": {
+  "right": false,
+  "why": "web cmdlet refused its authentication parameters before sending"
+ },
+ "10": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "11": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "12": {
+  "right": false,
+  "why": "web cmdlet refused its authentication parameters before sending"
+ },
+ "13": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "14": {
+  "right": false,
+  "why": "publiccode.yml describes the project"
+ },
+ "15": {
+  "right": false,
+  "why": "publiccode.yml describes the project"
+ },
+ "16": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "17": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "18": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "19": {
+  "right": false,
+  "why": "web cmdlet refused its authentication parameters before sending"
+ },
+ "20": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "21": {
+  "right": false,
+  "why": "web cmdlet refused its authentication parameters before sending"
+ },
+ "22": {
+  "right": false,
+  "why": "web cmdlet refused its authentication parameters before sending"
+ },
+ "23": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "24": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "25": {
+  "right": false,
+  "why": "Update-Help -SourcePath reads a local folder"
+ },
+ "26": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "27": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "28": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "29": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "30": {
+  "right": false,
+  "why": "web cmdlet refused its authentication parameters before sending"
+ },
+ "31": {
+  "right": false,
+  "why": "web cmdlet refused its authentication parameters before sending"
+ },
+ "32": {
+  "right": false,
+  "why": "ring instance_addr: the instance's own address"
+ },
+ "33": {
+  "right": false,
+  "why": "web cmdlet refused its authentication parameters before sending"
+ },
+ "34": {
+  "right": false,
+  "why": "npm run: a local script"
+ },
+ "35": {
+  "right": false,
+  "why": "npm run: a local script"
+ },
+ "36": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "37": {
+  "right": false,
+  "why": "web cmdlet refused its authentication parameters before sending"
+ },
+ "38": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "39": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "40": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "41": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "42": {
+  "right": false,
+  "why": "web cmdlet refused its authentication parameters before sending"
+ },
+ "43": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "44": {
+  "right": false,
+  "why": "web cmdlet refused its authentication parameters before sending"
+ },
+ "45": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "46": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "47": {
+  "right": false,
+  "why": "web cmdlet refused its authentication parameters before sending"
+ },
+ "48": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "49": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "50": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "51": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "52": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "53": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "54": {
+  "right": false,
+  "why": "publiccode.yml describes the project"
+ },
+ "55": {
+  "right": false,
+  "why": "npm run: a local script"
+ }
+}

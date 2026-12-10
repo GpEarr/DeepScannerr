@@ -46,3 +46,7 @@ spec:
     kind:
       description: 'Kind is a string value. Cannot
         be updated. More info: https://docs.example.com/api-conventions.md#kinds'
+# The address a ring member gives the others for itself.
+common:
+  ring:
+    instance_addr: 10.0.0.5

@@ -83,7 +83,8 @@ pub(super) fn analyse(source: &str) -> Facts {
 }
 
 /// Error ids of PowerShell that stop a command while its parameters are
-/// bound, before it runs.
+/// bound, before it runs, and those the web cmdlets raise when they check
+/// their authentication parameters, before they send anything.
 const BINDING_ERRORS: &[&str] = &[
     "parameterargument",
     "parameterbinding",
@@ -93,6 +94,8 @@ const BINDING_ERRORS: &[&str] = &[
     "positionalparameternotfound",
     "ambiguousparameter",
     "cannotconvertargument",
+    "webcmdletallowunencryptedauthenticationrequired",
+    "webcmdletauthentication",
 ];
 
 /// True for the only command of a script block piped to `Should -Throw`

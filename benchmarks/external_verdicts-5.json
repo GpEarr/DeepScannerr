@@ -1,0 +1,694 @@
+{
+ "1": {
+  "right": false,
+  "why": "Invoke-RestMethod expected to throw before sending (unencrypted authentication)"
+ },
+ "2": {
+  "right": false,
+  "why": "test autoconfiguration DataSource only",
+  "criterion": "usage"
+ },
+ "3": {
+  "right": true
+ },
+ "4": {
+  "right": true
+ },
+ "5": {
+  "right": false,
+  "why": "Azure QueueClient substituted",
+  "criterion": "usage"
+ },
+ "6": {
+  "right": true
+ },
+ "7": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "8": {
+  "right": true
+ },
+ "9": {
+  "right": true
+ },
+ "10": {
+  "right": true
+ },
+ "11": {
+  "right": true
+ },
+ "12": {
+  "right": false,
+  "why": "Invoke-RestMethod expected to throw before sending (unencrypted authentication)"
+ },
+ "13": {
+  "right": true
+ },
+ "14": {
+  "right": true
+ },
+ "15": {
+  "right": false,
+  "why": "Hikari in a lazy-connection unit test",
+  "criterion": "usage"
+ },
+ "16": {
+  "right": true
+ },
+ "17": {
+  "right": false,
+  "why": "client-go rest.Config in a mock",
+  "criterion": "usage"
+ },
+ "18": {
+  "right": false,
+  "why": "Tomcat DataSource URL placeholder in a test"
+ },
+ "19": {
+  "right": true
+ },
+ "20": {
+  "right": false,
+  "why": "handler driven by MockHttpMessageHandler"
+ },
+ "21": {
+  "right": true
+ },
+ "22": {
+  "right": false,
+  "why": "client-go rest.Config in a mock",
+  "criterion": "usage"
+ },
+ "23": {
+  "right": false,
+  "why": "Stripe behind a substituted adapter",
+  "criterion": "usage"
+ },
+ "24": {
+  "right": true
+ },
+ "25": {
+  "right": false,
+  "why": "ring instance_addr: the instance's own address"
+ },
+ "26": {
+  "right": true
+ },
+ "27": {
+  "right": false,
+  "why": "WebApplicationFactory client, in memory"
+ },
+ "28": {
+  "right": false,
+  "why": "URL of a jar entry"
+ },
+ "29": {
+  "right": false,
+  "why": "Hikari runtime hints test",
+  "criterion": "usage"
+ },
+ "30": {
+  "right": true
+ },
+ "31": {
+  "right": true
+ },
+ "32": {
+  "right": false,
+  "why": "Stripe types in a unit test",
+  "criterion": "usage"
+ },
+ "33": {
+  "right": false,
+  "why": "Update-Help -SourcePath reads a local folder"
+ },
+ "34": {
+  "right": true
+ },
+ "35": {
+  "right": true
+ },
+ "36": {
+  "right": true
+ },
+ "37": {
+  "right": true
+ },
+ "38": {
+  "right": true
+ },
+ "39": {
+  "right": true
+ },
+ "40": {
+  "right": true
+ },
+ "41": {
+  "right": true
+ },
+ "42": {
+  "right": true
+ },
+ "43": {
+  "right": false,
+  "why": "NotificationHubs substituted",
+  "criterion": "usage"
+ },
+ "44": {
+  "right": true
+ },
+ "45": {
+  "right": true
+ },
+ "46": {
+  "right": false,
+  "why": "Stripe option models only",
+  "criterion": "usage"
+ },
+ "47": {
+  "right": true
+ },
+ "48": {
+  "right": true
+ },
+ "49": {
+  "right": true
+ },
+ "50": {
+  "right": true
+ },
+ "51": {
+  "right": true
+ },
+ "52": {
+  "right": true
+ },
+ "53": {
+  "right": true
+ },
+ "54": {
+  "right": true
+ },
+ "55": {
+  "right": false,
+  "why": "WebApplicationFactory client, in memory"
+ },
+ "56": {
+  "right": true
+ },
+ "57": {
+  "right": false,
+  "why": "EF on in-process SQLite",
+  "criterion": "usage"
+ },
+ "58": {
+  "right": true
+ },
+ "59": {
+  "right": true
+ },
+ "60": {
+  "right": false,
+  "why": "gRPC client over bufconn, in memory"
+ },
+ "61": {
+  "right": true
+ },
+ "62": {
+  "right": true
+ },
+ "63": {
+  "right": false,
+  "why": "OkHttp HttpUrl.get parses a URL in an assertion"
+ },
+ "64": {
+  "right": true
+ },
+ "65": {
+  "right": true
+ },
+ "66": {
+  "right": true
+ },
+ "67": {
+  "right": true
+ },
+ "68": {
+  "right": true
+ },
+ "69": {
+  "right": false,
+  "why": "Stripe alias in a unit test",
+  "criterion": "usage"
+ },
+ "70": {
+  "right": true
+ },
+ "71": {
+  "right": true
+ },
+ "72": {
+  "right": true
+ },
+ "73": {
+  "right": true
+ },
+ "74": {
+  "right": true
+ },
+ "75": {
+  "right": true
+ },
+ "76": {
+  "right": true
+ },
+ "77": {
+  "right": true
+ },
+ "78": {
+  "right": true
+ },
+ "79": {
+  "right": true
+ },
+ "80": {
+  "right": true
+ },
+ "81": {
+  "right": true
+ },
+ "82": {
+  "right": true
+ },
+ "83": {
+  "right": true
+ },
+ "84": {
+  "right": false,
+  "why": "npm run build: a local script, not a download"
+ },
+ "85": {
+  "right": true
+ },
+ "86": {
+  "right": true
+ },
+ "87": {
+  "right": false,
+  "why": "socket created in a unit test, never connected"
+ },
+ "88": {
+  "right": true
+ },
+ "89": {
+  "right": true
+ },
+ "90": {
+  "right": true
+ },
+ "91": {
+  "right": true
+ },
+ "92": {
+  "right": true
+ },
+ "93": {
+  "right": true
+ },
+ "94": {
+  "right": false,
+  "why": "handler with a mocked inner handler"
+ },
+ "95": {
+  "right": true
+ },
+ "96": {
+  "right": true
+ },
+ "97": {
+  "right": false,
+  "why": "gRPC fake in an instrumentation test",
+  "criterion": "usage"
+ },
+ "98": {
+  "right": true
+ },
+ "99": {
+  "right": false,
+  "why": "OAuth token fake",
+  "criterion": "usage"
+ },
+ "100": {
+  "right": true
+ },
+ "101": {
+  "right": false,
+  "why": "test database autoconfiguration DataSource",
+  "criterion": "usage"
+ },
+ "102": {
+  "right": true
+ },
+ "103": {
+  "right": false,
+  "why": "gRPC types in a mock",
+  "criterion": "usage"
+ },
+ "104": {
+  "right": false,
+  "why": "HttpClient over a mocked handler"
+ },
+ "105": {
+  "right": true
+ },
+ "106": {
+  "right": false,
+  "why": "WebApplicationFactory client, in memory"
+ },
+ "107": {
+  "right": true
+ },
+ "108": {
+  "right": false,
+  "why": "CA name for the test matrix, not an address"
+ },
+ "109": {
+  "right": true
+ },
+ "110": {
+  "right": true
+ },
+ "111": {
+  "right": true
+ },
+ "112": {
+  "right": true
+ },
+ "113": {
+  "right": true
+ },
+ "114": {
+  "right": true
+ },
+ "115": {
+  "right": true
+ },
+ "116": {
+  "right": true
+ },
+ "117": {
+  "right": true
+ },
+ "118": {
+  "right": true
+ },
+ "119": {
+  "right": true
+ },
+ "120": {
+  "right": false,
+  "why": "Stripe types only",
+  "criterion": "usage"
+ },
+ "121": {
+  "right": true
+ },
+ "122": {
+  "right": true
+ },
+ "123": {
+  "right": true
+ },
+ "124": {
+  "right": true
+ },
+ "125": {
+  "right": false,
+  "why": "publiccode funder link, metadata"
+ },
+ "126": {
+  "right": false,
+  "why": "lineup cache lookup, not HTTP"
+ },
+ "127": {
+  "right": true
+ },
+ "128": {
+  "right": true
+ },
+ "129": {
+  "right": true
+ },
+ "130": {
+  "right": true
+ },
+ "131": {
+  "right": true
+ },
+ "132": {
+  "right": true
+ },
+ "133": {
+  "right": false,
+  "why": "WebApplicationFactory client, in memory"
+ },
+ "134": {
+  "right": false,
+  "why": "EF entity type configuration, model only",
+  "criterion": "usage"
+ },
+ "135": {
+  "right": true
+ },
+ "136": {
+  "right": true
+ },
+ "137": {
+  "right": true
+ },
+ "138": {
+  "right": true
+ },
+ "139": {
+  "right": true
+ },
+ "140": {
+  "right": false,
+  "why": "IPAddress.Parse of a blocked range"
+ },
+ "141": {
+  "right": true
+ },
+ "142": {
+  "right": false,
+  "why": "mail Session created for a JNDI test, never sends"
+ },
+ "143": {
+  "right": false,
+  "why": "database/sql option types in a test",
+  "criterion": "usage"
+ },
+ "144": {
+  "right": true
+ },
+ "145": {
+  "right": true
+ },
+ "146": {
+  "right": true
+ },
+ "147": {
+  "right": true
+ },
+ "148": {
+  "right": false,
+  "why": "InetAddress.getByName of localhost and IP literals in a test"
+ },
+ "149": {
+  "right": true
+ },
+ "150": {
+  "right": true
+ },
+ "151": {
+  "right": true
+ },
+ "152": {
+  "right": false,
+  "why": "PGlite, Postgres in process",
+  "criterion": "usage"
+ },
+ "153": {
+  "right": false,
+  "why": "DataSource metrics unit test",
+  "criterion": "usage"
+ },
+ "154": {
+  "right": true
+ },
+ "155": {
+  "right": true
+ },
+ "156": {
+  "right": true
+ },
+ "157": {
+  "right": false,
+  "why": "in-process gRPC channel",
+  "criterion": "usage"
+ },
+ "158": {
+  "right": true
+ },
+ "159": {
+  "right": false,
+  "why": "Stripe types with NSubstitute",
+  "criterion": "usage"
+ },
+ "160": {
+  "right": true
+ },
+ "161": {
+  "right": false,
+  "why": "ws used for a local debug server, not a client",
+  "criterion": "usage"
+ },
+ "162": {
+  "right": true
+ },
+ "163": {
+  "right": true
+ },
+ "164": {
+  "right": false,
+  "why": "gRPC CallOption on a fake index",
+  "criterion": "usage"
+ },
+ "165": {
+  "right": true
+ },
+ "166": {
+  "right": true
+ },
+ "167": {
+  "right": true
+ },
+ "168": {
+  "right": false,
+  "why": "empty rest.Config placeholder",
+  "criterion": "usage"
+ },
+ "169": {
+  "right": true
+ },
+ "170": {
+  "right": true
+ },
+ "171": {
+  "right": true
+ },
+ "172": {
+  "right": true
+ },
+ "173": {
+  "right": false,
+  "why": "gRPC client over bufconn, in process"
+ },
+ "174": {
+  "right": false,
+  "why": "EF entity type configuration, model only",
+  "criterion": "usage"
+ },
+ "175": {
+  "right": true
+ },
+ "176": {
+  "right": true
+ },
+ "177": {
+  "right": true
+ },
+ "178": {
+  "right": true
+ },
+ "179": {
+  "right": true
+ },
+ "180": {
+  "right": true
+ },
+ "181": {
+  "right": false,
+  "why": "go-github types in a test",
+  "criterion": "usage"
+ },
+ "182": {
+  "right": true
+ },
+ "183": {
+  "right": true
+ },
+ "184": {
+  "right": false,
+  "why": "test autoconfiguration DataSource",
+  "criterion": "usage"
+ },
+ "185": {
+  "right": true
+ },
+ "186": {
+  "right": false,
+  "why": "net AddressInfo type only",
+  "criterion": "usage"
+ },
+ "187": {
+  "right": true
+ },
+ "188": {
+  "right": true
+ },
+ "189": {
+  "right": false,
+  "why": "gRPC CallOption on a fake client",
+  "criterion": "usage"
+ },
+ "190": {
+  "right": true
+ },
+ "191": {
+  "right": true
+ },
+ "192": {
+  "right": true
+ },
+ "193": {
+  "right": true
+ },
+ "194": {
+  "right": false,
+  "why": "DataSourceBuilder on in-memory H2"
+ },
+ "195": {
+  "right": true
+ },
+ "196": {
+  "right": false,
+  "why": "annotation referencing RestClient.Builder",
+  "criterion": "usage"
+ },
+ "197": {
+  "right": true
+ },
+ "198": {
+  "right": false,
+  "why": "EF on in-process SQLite",
+  "criterion": "usage"
+ },
+ "199": {
+  "right": true
+ },
+ "200": {
+  "right": true
+ }
+}

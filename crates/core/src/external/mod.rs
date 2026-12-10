@@ -549,19 +549,23 @@ fn excluded_by(path: &str, ending: &str) -> bool {
     path.ends_with(ending)
 }
 
-/// True when `call` is given one of `options`, written `name=value`:
-/// `WITH (connect = false)`. Names and values ignore case.
+/// True when `call` is given one of `options`, written `name=value`
+/// (`WITH (connect = false)`) or `name` for any value
+/// (`Update-Help -SourcePath .\help`). Names and values ignore case.
 fn is_set(call: &Call, options: &[String]) -> bool {
     options.iter().any(|option| {
-        let Some((name, value)) = option.split_once('=') else {
-            return false;
+        let (name, value) = match option.split_once('=') {
+            Some((name, value)) => (name, Some(value.trim())),
+            None => (option.as_str(), None),
         };
         call.arguments.iter().any(|argument| {
             argument
                 .name
                 .as_deref()
                 .is_some_and(|given| given.eq_ignore_ascii_case(name.trim()))
-                && matches!(&argument.value, Value::Text(text) if text.eq_ignore_ascii_case(value.trim()))
+                && value.is_none_or(|value| {
+                    matches!(&argument.value, Value::Text(text) if text.eq_ignore_ascii_case(value))
+                })
         })
     })
 }
@@ -971,6 +975,10 @@ mod tests {
         assert!(is_set(&off, &options));
         assert!(!is_set(&on, &options));
         assert!(!is_set(&off, &[]));
+        let local = call("update-help", 1, &[(Some("SourcePath"), "./help")]);
+        let online = call("update-help", 1, &[(Some("module"), "PSReadLine")]);
+        assert!(is_set(&local, &["sourcepath".to_string()]));
+        assert!(!is_set(&online, &["sourcepath".to_string()]));
     }
 
     #[test]

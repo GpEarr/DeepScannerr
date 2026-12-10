@@ -40,7 +40,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 DEEPSCANNERR = REPO / "target" / "release" / "deepscannerr"
 # One seed per round, so that a new round is not the old sample again.
-SEEDS = {"1": 20261205, "2": 20261206, "3": 20261209, "4": 20261210, "5": 20261211}
+SEEDS = {"1": 20261205, "2": 20261206, "3": 20261209, "4": 20261210, "5": 20261211, "6": 20261212}
 EXIT_WARNINGS = 3
 BENCH_SANDBOX = None
 

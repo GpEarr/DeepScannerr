@@ -544,7 +544,7 @@ mod tests {
 
     #[test]
     fn powershell_commands_refused_while_their_parameters_are_bound_never_run() {
-        let source = "{ Test-Connection $h -BufferSize -1 } |\n    Should -Throw -ErrorId \"ParameterArgumentValidationError,X\"\n{ Start-Job -PSVersion 2.0 } | Should -Throw -ErrorId 'ParameterBindingFailed,X'\n{ Invoke-WebRequest $u } | Should -Throw -ErrorId 'WebCmdletWebResponseException,X'\n{ Invoke-WebRequest $u; Test-Connection $h -Count -1 } | Should -Throw -ErrorId 'ParameterArgumentValidationError'\nIt 'x' { Test-Connection $h -Count -1 }\n";
+        let source = "{ Test-Connection $h -BufferSize -1 } |\n    Should -Throw -ErrorId \"ParameterArgumentValidationError,X\"\n{ Start-Job -PSVersion 2.0 } | Should -Throw -ErrorId 'ParameterBindingFailed,X'\n{ Invoke-WebRequest $u } | Should -Throw -ErrorId 'WebCmdletWebResponseException,X'\n{ Invoke-WebRequest $u; Test-Connection $h -Count -1 } | Should -Throw -ErrorId 'ParameterArgumentValidationError'\nIt 'x' { Test-Connection $h -Count -1 }\n{ Invoke-RestMethod @params } | Should -Throw -ErrorId \"WebCmdletAllowUnencryptedAuthenticationRequiredException,X\"\n{ Invoke-RestMethod -Uri $u -Token $t } | Should -Throw -ErrorId 'WebCmdletAuthenticationConflictException,X'\n";
         let facts = analyse(Format::PowerShell, "a.Tests.ps1", source, &[]);
         let calls: Vec<_> = facts
             .calls

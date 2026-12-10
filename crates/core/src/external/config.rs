@@ -496,11 +496,13 @@ fn dotnet_settings(text: &str, settings: &mut Vec<Setting>) {
 }
 
 /// True for the files that describe or document rather than configure: the
-/// documentation folders, issue templates and JSON schemas.
+/// documentation folders, issue templates, JSON schemas and the
+/// `publiccode.yml` that describes the project to a catalog.
 fn is_documentation(lowered: &str) -> bool {
     let name = lowered.rsplit('/').next().unwrap_or(lowered);
     lowered.contains(".github/issue_template/")
         || name.ends_with("schema.json")
+        || matches!(name, "publiccode.yml" | "publiccode.yaml")
         || lowered
             .split('/')
             .rev()
@@ -624,7 +626,7 @@ const LINKS: [&str; 31] = [
 
 /// The key shapes that name where the service itself answers. `true` means
 /// the words must be the whole key, `false` that they may end a longer one.
-const SELF_ADDRESSES: [(&[&str], bool); 9] = [
+const SELF_ADDRESSES: [(&[&str], bool); 10] = [
     (&["virtual", "host"], false),
     (&["letsencrypt", "host"], false),
     (&["application", "url"], false),
@@ -634,6 +636,7 @@ const SELF_ADDRESSES: [(&[&str], bool); 9] = [
     (&["public", "url"], true),
     (&["site", "url"], true),
     (&["client", "url"], true),
+    (&["instance", "addr"], true),
 ];
 
 /// True when the own key names where the service itself answers
@@ -1135,6 +1138,7 @@ mod tests {
             "receivers.pagerduty_configs.client_url",
             "services.orders.hostname",
             "services.orders.domainname",
+            "common.ring.instance_addr",
         ] {
             assert!(is_self_address(key), "{key}");
         }
@@ -1145,9 +1149,17 @@ mod tests {
             "KEYCLOAK_PUBLIC_URL",
             "auth_client_url",
             "database.hostname",
+            "ingester.join_addr",
         ] {
             assert!(!is_self_address(key), "{key}");
         }
+    }
+
+    #[test]
+    fn a_publiccode_file_describes_the_project() {
+        assert!(is_documentation("tauri/publiccode.yml"));
+        assert!(is_documentation("publiccode.yaml"));
+        assert!(!is_documentation("deploy/code.yml"));
     }
 
     #[test]

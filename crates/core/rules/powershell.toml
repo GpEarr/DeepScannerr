@@ -33,7 +33,8 @@ languages = ["powershell"]
 category = "http"
 library = "package manager"
 call = [
-  { names = ["install-module", "install-package", "install-script", "find-module", "update-module", "save-module", "register-psrepository", "install-packageprovider", "choco", "winget", "scoop", "nuget", "nuget.exe", "install-windowsfeature", "add-windowscapability", "update-help", "pip", "npm", "dotnet restore"], keyword = ["name", "sourcelocation", "source", "repository"] },
+  { names = ["install-module", "install-package", "install-script", "find-module", "update-module", "save-module", "register-psrepository", "install-packageprovider", "choco", "winget", "scoop", "nuget", "nuget.exe", "install-windowsfeature", "add-windowscapability", "pip", "npm", "dotnet restore"], keyword = ["name", "sourcelocation", "source", "repository"], except = ["npm run", "npm test", "npm start", "npm.cmd run", "npm.cmd test", "npm.cmd start"] },
+  { names = ["update-help"], keyword = ["name", "sourcelocation", "source", "repository"], unless_set = ["sourcepath"] },
 ]
 
 [[rule]]

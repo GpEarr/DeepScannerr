@@ -48,3 +48,7 @@ New-PSDrive -Name Hive -PSProvider Registry -Root HKLM:\Software\Orders
 Restart-Computer -ComputerName 'app03.example.com' -WhatIf
 { Test-Connection 'app04.example.com' -BufferSize -1 } | Should -Throw -ErrorId "ParameterArgumentValidationError,Microsoft.PowerShell.Commands.TestConnectionCommand"
 [System.Reflection.Assembly]::Load($bytes) | Out-Null
+{ Invoke-RestMethod -Uri 'http://app05.example.com/orders' -Credential $credential } | Should -Throw -ErrorId "WebCmdletAllowUnencryptedAuthenticationRequiredException,Microsoft.PowerShell.Commands.InvokeRestMethodCommand"
+npm run build
+Update-Help -SourcePath .\help -Force
+Update-Help -Module SqlServer # EXPECT http

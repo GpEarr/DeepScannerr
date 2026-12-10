@@ -1,0 +1,6 @@
+# Trap file: a description of the project for a catalog. Nothing here is reported.
+publiccodeYmlVersion: '0.4'
+url: 'https://github.com/example/orders'
+fundedBy:
+  - name: Example
+    uri: 'https://funder.example.com'

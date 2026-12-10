@@ -21,15 +21,18 @@ DeepScannerr now covers the gaps other tools leave, instead of replacing them (d
 ### Changed
 
 - **The JSON report follows version 2 of its schema** (`urn:deepscannerr:report:2`): `projects` and `summary.projects`, `summary.packages` and `summary.licenses` are gone. `diff` reads only reports of version 2: scan the older state again to compare it.
-- **Fewer external calls reported wrongly**, measured by hand on 200 entries drawn from the 33 comparison repositories. With the criterion of the earlier rounds the rate goes from 25.0% to 9.5%. With a stricter one, where an import counts only if the file uses the library to communicate, it goes from 34.5% to 24.0%. Samples of what is no longer reported hold no real call. Fixes in this round:
+- **Fewer external calls reported wrongly**, measured by hand on 200 entries drawn from the 33 comparison repositories. With the criterion of the earlier rounds the rate goes from 25.0% to 9.5% in the fourth round, and is 13.0% in the fifth, drawn with a new seed. With a stricter one, where an import counts only if the file uses the library to communicate, it goes from 34.5% to 24.0%, and is 29.5% in the fifth round. Most of what remains are imports used only for their types. Samples of what is no longer reported hold no real call. Fixes in this round:
   - **PowerShell.**
     - `-WhatIf` only simulates.
     - A command whose parameters are refused while being bound (`{ .. } | Should -Throw -ErrorId ParameterArgumentValidationError`) never runs.
     - `[Assembly]::Load` is not a process.
+    - A web cmdlet expected to refuse its authentication parameters (`Should -Throw -ErrorId WebCmdletAllowUnencryptedAuthenticationRequiredException`) sends nothing.
+    - `npm run`, `npm test`, `npm start` and `Update-Help -SourcePath` download nothing.
   - **Go.**
     - `exec.LookPath` is not a process.
     - `sql.Open("sqlite3", ..)`, and any database entry whose driver is `sqlite`, `sqlite3` or `duckdb`, stays inside the program.
     - `nats.Connect` with `InProcessServer` stays inside the program.
+    - A gRPC client in a file that imports `bufconn` stays inside the program.
     - Generated `client-go` listers read a local cache.
   - **Python.** `httpx` clients on `ASGITransport` or `WSGITransport` stay inside the program.
   - **Java.**
@@ -42,7 +45,7 @@ DeepScannerr now covers the gaps other tools leave, instead of replacing them (d
     - A constructed request or address is a value the test checks.
     - An HTTP request to a path with no host (`/orders/1`, `"Items"`) goes to the application under test. This does not apply to PowerShell and Bash, where such a word names a package.
   - **Configuration.**
-    - The `hostname` of a Compose service, an alert's `client_url`, Markdown links, keys ending in `message`, and plain text continued under a `description` are not destinations.
+    - The `hostname` of a Compose service, an alert's `client_url`, a ring's `instance_addr`, Markdown links, keys ending in `message`, plain text continued under a `description`, and `publiccode.yml` are not destinations.
   - **Rule catalog.** Three new fields:
     - `unless_argument`: calls among the arguments that keep the connection in-process.
     - `unless_set`: `name=value` options that stop the call from connecting.
