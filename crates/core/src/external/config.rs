@@ -21,6 +21,8 @@ pub(crate) struct Found {
     pub value: String,
     /// True when the value holds a placeholder filled in elsewhere.
     pub partial: bool,
+    /// Why the value may not be a destination, when that is not certain.
+    pub note: Option<&'static str>,
 }
 
 /// A key and its value, kept to resolve what code reads by key.
@@ -808,7 +810,10 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
             block = Some(line.len() - own.len());
         }
         let lowered = key.to_ascii_lowercase();
-        if lowered.starts_with("xmlns") || lowered.contains("schema") || lowered == "doctype" {
+        let last = lowered.rsplit(['.', ':']).next().unwrap_or(&lowered);
+        if lowered.starts_with("xmlns")
+            || matches!(last, "$schema" | "schema" | "schemalocation" | "doctype")
+        {
             continue;
         }
         let mut add =
@@ -820,17 +825,19 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
                 {
                     return;
                 }
-                // A web address is often a link for people to follow: it is a
-                // destination only under a key or in a command that says so.
-                let link = category == Category::Http
-                    && shape == "url"
-                    && !environment
-                    && (in_block || printed || !is_destination_context(&context));
+                // A web address under a key for people, in their text or
+                // printed for them is a link to follow, not a destination.
+                let web = category == Category::Http && shape == "url" && !environment;
+                let link = web && (in_block || printed || is_link_key(&context));
                 // A database that runs inside the program is not a destination.
                 let inside = category == Category::Database && embedded(value);
                 if documentation || link || inside {
                     return;
                 }
+                // Under a key that names no destination it may still be one.
+                let note = (web && !is_destination_context(&context)).then_some(
+                    "a web address under a key that names no destination: it may be a link",
+                );
                 read.found.push(Found {
                     line: line_number,
                     category,
@@ -838,6 +845,7 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
                     key: key.to_string(),
                     value: value.to_string(),
                     partial,
+                    note,
                 });
             };
         match &set {
@@ -1153,6 +1161,27 @@ mod tests {
         ] {
             assert!(!is_self_address(key), "{key}");
         }
+    }
+
+    #[test]
+    fn a_web_address_under_a_key_that_names_no_destination_is_kept_with_a_note() {
+        let read = read(
+            "app.yml",
+            "auth:\n  issuer: https://accounts.example.com\n  homepage: https://www.example.com\nkafka:\n  schema_registry_url: http://registry.example.com:8081\n  endpoint: https://api.example.com\n",
+        );
+        let found = read
+            .found
+            .iter()
+            .map(|found| (found.line, found.value.as_str(), found.note.is_some()))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            found,
+            [
+                (2, "https://accounts.example.com", true),
+                (5, "http://registry.example.com:8081", false),
+                (6, "https://api.example.com", false),
+            ]
+        );
     }
 
     #[test]

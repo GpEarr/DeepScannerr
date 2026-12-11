@@ -1,4 +1,4 @@
-// Trap lines: a test host that serves its requests inside the process. Nothing here is reported.
+// Trap lines: a test host that serves its requests inside the process. Its clients are reported with a note.
 using System.Net.Http;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -13,22 +13,22 @@ namespace Example.Orders.Tests
         public async Task<string> Orders()
         {
             var client = factory.CreateClient();
-            return await client.GetStringAsync("/orders");
+            return await client.GetStringAsync("/orders"); // ALLOW
         }
 
         public async Task<HttpResponseMessage> Request(TestServer server)
         {
             var client = server.CreateClient();
-            var request = new HttpRequestMessage(HttpMethod.Get, "/orders");
+            var request = new HttpRequestMessage(HttpMethod.Get, "/orders"); // ALLOW
             return await client.SendAsync(request);
         }
 
         public async Task<HttpResponseMessage> Items()
         {
             var client = factory.CreateClient();
-            return await client.GetAsync("items");
+            return await client.GetAsync("items"); // ALLOW
         }
 
-        public HttpClient Plain() => new HttpClient();
+        public HttpClient Plain() => new HttpClient(); // ALLOW
     }
 }

@@ -10,10 +10,10 @@ modules = ["net/http"]
 # Requests and clients built in a file with httptest are served inside the test.
 call = [
   { names = ["Get", "Post", "PostForm", "Head", "Client.Get", "Client.Post", "Client.PostForm", "Client.Head", "DefaultClient.Get", "DefaultClient.Post"], argument = 0 },
-  { names = ["NewRequest"], argument = 1, construction = true, unless_imports = ["net/http/httptest"] },
-  { names = ["NewRequestWithContext"], argument = 2, construction = true, unless_imports = ["net/http/httptest"] },
+  { names = ["NewRequest"], argument = 1, construction = true, maybe_local_if_imports = ["net/http/httptest"] },
+  { names = ["NewRequestWithContext"], argument = 2, construction = true, maybe_local_if_imports = ["net/http/httptest"] },
   { names = ["Client.Do", "DefaultClient.Do", "Transport.RoundTrip", "DefaultTransport.RoundTrip"] },
-  { names = ["Client"], construction = true, unless_imports = ["net/http/httptest"] },
+  { names = ["Client"], construction = true, maybe_local_if_imports = ["net/http/httptest"] },
 ]
 
 [[rule]]
@@ -142,8 +142,8 @@ category = "rpc"
 library = "gRPC"
 modules = ["google.golang.org/grpc"]
 call = [
-  { names = ["Dial", "NewClient"], argument = 0, unless_imports = ["google.golang.org/grpc/test/bufconn"] },
-  { names = ["DialContext"], argument = 1, unless_imports = ["google.golang.org/grpc/test/bufconn"] },
+  { names = ["Dial", "NewClient"], argument = 0, maybe_local_if_imports = ["google.golang.org/grpc/test/bufconn"] },
+  { names = ["DialContext"], argument = 1, maybe_local_if_imports = ["google.golang.org/grpc/test/bufconn"] },
 ]
 
 [[rule]]

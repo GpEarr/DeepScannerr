@@ -1,0 +1,242 @@
+{
+ "1": {
+  "right": true,
+  "why": "postgres_fdw foreign table on the loopback server: queries another server; not reported before"
+ },
+ "2": {
+  "right": false,
+  "why": "CREATE PUBLICATION declares, connects nothing"
+ },
+ "3": {
+  "right": true,
+  "why": "postgres_fdw foreign table on a server with no password: real remote query; not reported before"
+ },
+ "4": {
+  "right": true,
+  "why": "request to the Grafana test server; its send (DefaultClient.Do) was already reported"
+ },
+ "5": {
+  "right": true,
+  "why": "request to the Grafana test server; its send (client.Do) was already reported"
+ },
+ "6": {
+  "right": false,
+  "why": "java.net.URL import in a mock"
+ },
+ "7": {
+  "right": true,
+  "why": "client of a test gateway on loopback; its send (client.Do) was already reported"
+ },
+ "8": {
+  "right": false,
+  "why": "CREATE PUBLICATION"
+ },
+ "9": {
+  "right": false,
+  "why": "WebApplicationFactory client, in memory"
+ },
+ "10": {
+  "right": false,
+  "why": "user mapping for a dummy wrapper"
+ },
+ "11": {
+  "right": false,
+  "why": "java.net.URL import for class path entries"
+ },
+ "12": {
+  "right": false,
+  "why": "WebApplicationFactory client, in memory"
+ },
+ "13": {
+  "right": false,
+  "why": "request built to test header handling"
+ },
+ "14": {
+  "right": false,
+  "why": "WebApplicationFactory client, in memory"
+ },
+ "15": {
+  "right": false,
+  "why": "URI of a nested jar"
+ },
+ "16": {
+  "right": false,
+  "why": "WebApplicationFactory client, in memory"
+ },
+ "17": {
+  "right": false,
+  "why": "CREATE PUBLICATION"
+ },
+ "18": {
+  "right": true,
+  "why": "request to an httptest server sent with local.Client().Do, which is not recognised: not reported before"
+ },
+ "19": {
+  "right": false,
+  "why": "CREATE PUBLICATION expected to fail"
+ },
+ "20": {
+  "right": true,
+  "why": "java.net.URI in the Docker transport; the requests (HttpGet, HttpPost) were already reported"
+ },
+ "21": {
+  "right": false,
+  "why": "IP literal for a mocked resolver"
+ },
+ "22": {
+  "right": true,
+  "why": "workflow matrix 'install' URL downloaded by a later step: not reported before"
+ },
+ "23": {
+  "right": false,
+  "why": "empty request built for a context"
+ },
+ "24": {
+  "right": false,
+  "why": "URI checked against a mocked client"
+ },
+ "25": {
+  "right": false,
+  "why": "CREATE PUBLICATION"
+ },
+ "26": {
+  "right": false,
+  "why": "java.net.URI import in a mock"
+ },
+ "27": {
+  "right": false,
+  "why": "WebApplicationFactory client, in memory"
+ },
+ "28": {
+  "right": false,
+  "why": "file: URL"
+ },
+ "29": {
+  "right": true,
+  "why": "workflow matrix 'install' URL downloaded by a later step: not reported before"
+ },
+ "30": {
+  "right": false,
+  "why": "httpx client on ASGITransport, in process"
+ },
+ "31": {
+  "right": false,
+  "why": "empty request built for a context"
+ },
+ "32": {
+  "right": false,
+  "why": "WebApplicationFactory client, in memory"
+ },
+ "33": {
+  "right": false,
+  "why": "client on a test transport"
+ },
+ "34": {
+  "right": true,
+  "why": "RFC 3161 timestamp server contacted when signing: not reported before"
+ },
+ "35": {
+  "right": false,
+  "why": "client on a fake round tripper"
+ },
+ "36": {
+  "right": true,
+  "why": "postgres_fdw server with no host: connects to the local server when used: not reported before"
+ },
+ "37": {
+  "right": false,
+  "why": "CREATE PUBLICATION"
+ },
+ "38": {
+  "right": false,
+  "why": "file_fdw reads a local file"
+ },
+ "39": {
+  "right": false,
+  "why": "issuer claim value"
+ },
+ "40": {
+  "right": false,
+  "why": "empty request built for a context"
+ },
+ "41": {
+  "right": false,
+  "why": "jar URL"
+ },
+ "42": {
+  "right": false,
+  "why": "request built to test header handling"
+ },
+ "43": {
+  "right": false,
+  "why": "client on a mock transport"
+ },
+ "44": {
+  "right": false,
+  "why": "java.net.URL for a class loader"
+ },
+ "45": {
+  "right": false,
+  "why": "server of a dummy wrapper"
+ },
+ "46": {
+  "right": false,
+  "why": "java.net.URI import for resources"
+ },
+ "47": {
+  "right": false,
+  "why": "client on a fake round tripper"
+ },
+ "48": {
+  "right": false,
+  "why": "java.net.URL for class path resources"
+ },
+ "49": {
+  "right": false,
+  "why": "request built for a handler test"
+ },
+ "50": {
+  "right": false,
+  "why": "WebApplicationFactory client, in memory"
+ },
+ "51": {
+  "right": false,
+  "why": "URI checked by a cookie handler"
+ },
+ "52": {
+  "right": false,
+  "why": "gRPC over bufconn"
+ },
+ "53": {
+  "right": false,
+  "why": "WebApplicationFactory client, in memory"
+ },
+ "54": {
+  "right": false,
+  "why": "CREATE PUBLICATION"
+ },
+ "55": {
+  "right": true,
+  "why": "request to the Grafana test server sent by a helper whose send is reported"
+ },
+ "56": {
+  "right": false,
+  "why": "request built to parse its path"
+ },
+ "57": {
+  "right": false,
+  "why": "WebApplicationFactory client, in memory"
+ },
+ "58": {
+  "right": false,
+  "why": "gRPC over bufconn"
+ },
+ "59": {
+  "right": false,
+  "why": "request built for a context"
+ },
+ "60": {
+  "right": false,
+  "why": "CREATE PUBLICATION"
+ }
+}

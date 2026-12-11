@@ -50,7 +50,7 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 #                   ::1 and $env:COMPUTERNAME count as not given. The destination
 #                   is the first such value (Get-Process -ComputerName srv01)
 #     except        commands with their first word that are not reported,
-#                   such as "gh auth"
+#                   such as "git status"
 #     unless_argument  calls that, written among the arguments, keep the
 #                   connection inside the process: natsclient.InProcessServer,
 #                   httpx.ASGITransport; the entry is not reported
@@ -59,9 +59,10 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 #                   a name alone stands for the option given with any value:
 #                   Update-Help -SourcePath reads a folder; the entry is not
 #                   reported
-#     unless_imports  modules whose import in the file means the entry is not
-#                   reported, such as net/http/httptest, where requests are
-#                   served inside the test itself; a trailing * is a prefix
+#     maybe_local_if_imports  modules whose import in the file means the
+#                   request may be served inside the process, such as
+#                   net/http/httptest: the entry is still reported, with a note
+#                   saying so; a trailing * is a prefix
 #     in_process    true when the engine runs inside the program (SQLite, an
 #                   in-memory database): the entry is not reported, its import
 #                   is not reported in its place, and its names are not evidence
@@ -88,9 +89,8 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 #              (.Designer.cs, ModelSnapshot.cs) describe the model and never
 #              connect; an ending with a final / names a directory, as the
 #              listers/ that client-go generates to read a local cache
-#   values     value types among the modules (URI, InetAddress): importing one
-#              of them is not evidence by itself; also a part of a library
-#              that only reaches an engine inside the program (sqlx::sqlite)
+#   values     parts of a library that only reach an engine inside the
+#              program (sqlx::sqlite): importing one is not evidence
 #
 # A [[stub]] says which calls only stub or verify what they enclose, so that a
 # call written among their arguments never runs (Mockito's when and verify):
@@ -224,13 +224,13 @@ pub struct CallRule {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub require_keyword: bool,
     /// Commands, with their first word, that the entry does not report:
-    /// `gh auth` reads a token kept on the machine.
+    /// `git status` reads only the working tree.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub except: Vec<String>,
-    /// Modules whose import in the file means the entry is not reported:
-    /// the requests of a test are served inside the process.
+    /// Modules whose import in the file means the requests may be served
+    /// inside the process: the entry is reported with a note saying so.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub unless_imports: Vec<String>,
+    pub maybe_local_if_imports: Vec<String>,
     /// Calls that, written among the arguments, keep the connection inside
     /// the process (`InProcessServer`, `ASGITransport`): the entry is not
     /// reported.
@@ -265,17 +265,24 @@ pub struct CallRule {
 }
 
 impl CallRule {
-    /// True when the file imports one of the modules of `unless_imports`.
-    pub(crate) fn silenced_by(&self, format: Format, imports: &[Imported]) -> bool {
-        self.unless_imports.iter().any(|listed| {
+    /// The first module of `maybe_local_if_imports` that the file imports.
+    pub(crate) fn maybe_local<'i>(
+        &self,
+        format: Format,
+        imports: &'i [Imported],
+    ) -> Option<&'i str> {
+        self.maybe_local_if_imports.iter().find_map(|listed| {
             let listed = fold(format, listed);
-            imports.iter().any(|import| {
-                let module = fold(format, &import.module);
-                match listed.strip_suffix('*') {
-                    Some(prefix) => module.starts_with(prefix),
-                    None => module == listed,
-                }
-            })
+            imports
+                .iter()
+                .find(|import| {
+                    let module = fold(format, &import.module);
+                    match listed.strip_suffix('*') {
+                        Some(prefix) => module.starts_with(prefix),
+                        None => module == listed,
+                    }
+                })
+                .map(|import| import.module.as_str())
         })
     }
 }
@@ -436,11 +443,11 @@ fn parse(text: &str) -> Result<(Vec<Rule>, Vec<Stub>), CatalogError> {
                 return fail("a call has no names");
             }
             if call
-                .unless_imports
+                .maybe_local_if_imports
                 .iter()
                 .any(|module| module.trim_end_matches('*').is_empty())
             {
-                return fail("an unless_imports module is empty");
+                return fail("a maybe_local_if_imports module is empty");
             }
             if call.unless_argument.iter().any(|name| name.is_empty()) {
                 return fail("an unless_argument name is empty");

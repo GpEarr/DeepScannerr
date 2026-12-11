@@ -620,6 +620,8 @@ fn bug3_b_building_a_request_or_an_address_is_a_weaker_evidence_than_sending_it(
             "Db.cs:5 database construction inferred SqlConnectionStringBuilder -> Server=db.internal;Database=app [resolved]",
             "Db.cs:6 socket construction extracted System.Net.IPAddress.Parse -> 10.0.0.1 [resolved]",
             "Links.java:4 http construction extracted java.net.URI.create -> https://example.com/home [resolved]",
+            "Values.java:1 http import extracted java.net.URL -> ? [unresolved]",
+            "Values.java:2 socket import extracted java.net.InetAddress -> ? [unresolved]",
             "main.go:6 http construction extracted net/http.NewRequest -> https://api.example.com/v1 [resolved]",
             "main.go:7 http call extracted net/http.DefaultClient.Do -> ? [unresolved]",
         ]
@@ -631,6 +633,7 @@ fn bug3_b_building_a_request_or_an_address_is_a_weaker_evidence_than_sending_it(
 
 #[test]
 fn bug3_c_powershell_commands_that_stay_on_the_machine_are_not_reported() {
+    // `gh auth` is reported again: `gh auth login` and `gh auth status` reach GitHub.
     let scan = scanned(&[
         (
             "Engine.cs",
@@ -646,6 +649,7 @@ fn bug3_c_powershell_commands_that_stay_on_the_machine_are_not_reported() {
         lines(&scan.external_calls),
         [
             "tasks.ps1:3 rpc call extracted get-process -> srv01.internal [resolved]",
+            "tasks.ps1:7 cloud call extracted gh -> auth [resolved]",
             "tasks.ps1:8 cloud call extracted gh -> release [resolved]",
         ]
     );
@@ -653,6 +657,8 @@ fn bug3_c_powershell_commands_that_stay_on_the_machine_are_not_reported() {
 
 #[test]
 fn bug3_d_sql_that_declares_or_reads_locally_is_not_a_call() {
+    // A foreign server or table with no host is reported again, its
+    // destination unknown: the server it names may be remote.
     let scan = scanned(&[(
         "setup.sql",
         "CREATE EXTENSION file_fdw;\n\
@@ -666,6 +672,8 @@ fn bug3_d_sql_that_declares_or_reads_locally_is_not_a_call() {
     assert_eq!(
         lines(&scan.external_calls),
         [
+            "setup.sql:2 database call extracted CREATE SERVER -> ? [unresolved]",
+            "setup.sql:3 database call extracted CREATE FOREIGN TABLE -> ? [unresolved]",
             "setup.sql:5 database call extracted CREATE SERVER -> db.internal [resolved]",
             "setup.sql:6 database call extracted DBLINK_CONNECT -> host=db2.internal dbname=app [resolved]",
         ]
@@ -673,7 +681,7 @@ fn bug3_d_sql_that_declares_or_reads_locally_is_not_a_call() {
 }
 
 #[test]
-fn bug4_a_go_requests_of_a_test_with_httptest_stay_in_the_process() {
+fn bug4_a_go_requests_of_a_test_with_httptest_are_reported_with_a_note() {
     let scan = scanned(&[
         (
             "handler_test.go",
@@ -688,14 +696,23 @@ fn bug4_a_go_requests_of_a_test_with_httptest_stay_in_the_process() {
     assert_eq!(
         lines(&scan.external_calls),
         [
+            "handler_test.go:12 http construction extracted net/http.Client -> ? [unresolved]",
             "handler_test.go:13 http call extracted net/http.Get -> https://api.example.com/health [resolved]",
             "main.go:6 http construction extracted net/http.NewRequest -> https://api.example.com/v1 [resolved]",
         ]
     );
+    let client = &scan.external_calls[0];
+    assert!(
+        client
+            .detail
+            .as_deref()
+            .is_some_and(|detail| detail.contains("net/http/httptest")),
+        "{client:?}"
+    );
 }
 
 #[test]
-fn bug4_b_csharp_clients_of_a_test_host_stay_in_the_process() {
+fn bug4_b_csharp_clients_of_a_test_host_are_reported_with_a_note() {
     let scan = scanned(&[
         (
             "OrdersTests.cs",
@@ -716,12 +733,23 @@ fn bug4_b_csharp_clients_of_a_test_host_stay_in_the_process() {
         [
             "Gateway.cs:5 http call inferred HttpClient -> ? [unresolved]",
             "Gateway.cs:5 http call inferred HttpClient.GetAsync -> https://api.example.com/x [resolved]",
+            "OrdersTests.cs:9 http call inferred client.GetAsync -> /orders [resolved]",
+            "OrdersTests.cs:10 http call inferred HttpRequestMessage -> /orders [resolved]",
+            "OrdersTests.cs:11 http call inferred HttpClient -> ? [unresolved]",
+            "ServerTests.cs:6 http call inferred TestServer.CreateClient().GetAsync -> /orders [resolved]",
         ]
     );
+    for call in &scan.external_calls {
+        let noted = call.detail.as_deref().is_some_and(|detail| {
+            detail.contains("Microsoft.AspNetCore.Mvc.Testing")
+                || detail.contains("Microsoft.AspNetCore.TestHost")
+        });
+        assert_eq!(noted, call.file != "Gateway.cs", "{call:?}");
+    }
 }
 
 #[test]
-fn bug4_c_a_rule_of_the_user_can_name_modules_that_silence_an_entry() {
+fn bug4_c_a_rule_of_the_user_can_name_modules_that_make_an_entry_doubtful() {
     let dir = tempfile::tempdir().unwrap();
     write(
         dir.path(),
@@ -735,7 +763,7 @@ fn bug4_c_a_rule_of_the_user_can_name_modules_that_silence_an_entry() {
     );
     let catalog = Catalog::builtin()
         .extended_with(
-            "[[rule]]\nid = \"acme-bus\"\nlanguages = [\"python\"]\ncategory = \"queue\"\nlibrary = \"Acme bus\"\nmodules = [\"acme.bus\"]\ncall = [{ names = [\"publish\"], keyword = [\"topic\"], unless_imports = [\"acme.testing\"] }]\n",
+            "[[rule]]\nid = \"acme-bus\"\nlanguages = [\"python\"]\ncategory = \"queue\"\nlibrary = \"Acme bus\"\nmodules = [\"acme.bus\"]\ncall = [{ names = [\"publish\"], keyword = [\"topic\"], maybe_local_if_imports = [\"acme.testing\"] }]\n",
         )
         .unwrap();
 
@@ -743,7 +771,15 @@ fn bug4_c_a_rule_of_the_user_can_name_modules_that_silence_an_entry() {
 
     assert_eq!(
         lines(&scan.external_calls),
-        ["a.py:2 queue call extracted acme.bus.publish -> orders.eu [resolved]"]
+        [
+            "a.py:2 queue call extracted acme.bus.publish -> orders.eu [resolved]",
+            "b.py:3 queue call extracted acme.bus.publish -> orders.us [resolved]",
+        ]
+    );
+    assert_eq!(scan.external_calls[0].detail, None);
+    assert_eq!(
+        scan.external_calls[1].detail.as_deref(),
+        Some("may stay inside the process: the file imports acme.testing")
     );
 }
 
@@ -790,6 +826,7 @@ fn bug4_d_calls_written_inside_a_mockito_stub_are_not_reported() {
     assert_eq!(
         lines(&scan.external_calls),
         [
+            "Assert.java:3 http import extracted java.net.URI -> ? [unresolved]",
             "Assert.java:9 http call inferred org.springframework.web.client.RestTemplate.getForObject -> https://api.example.com/z [resolved]",
             "Mixed.java:13 http call inferred org.springframework.web.client.RestTemplate.getForObject -> https://api.example.com/x [resolved]",
             "Own.java:6 http call inferred org.springframework.web.client.RestTemplate.getForObject -> https://api.example.com/y [resolved]",
@@ -963,7 +1000,8 @@ fn bug4_g_a_computer_cmdlet_needs_another_computer() {
         reported,
         [
             "secrets.ps1:1 database call extracted invoke-sqlcmd -> Server=db.internal;Password=*** [resolved]",
-            "setup.sql:2 database call extracted CREATE SERVER -> app [resolved]",
+            "setup.sql:1 database call extracted CREATE SERVER -> localhost [resolved]",
+            "setup.sql:2 database call extracted CREATE SERVER -> localhost [resolved]",
             "tasks.ps1:11 rpc call extracted restart-computer -> srv01 [resolved]",
             "tasks.ps1:12 rpc call extracted restart-computer -> srv02 [resolved]",
             "tasks.ps1:13 rpc call extracted restart-computer -> srv04.example.com [resolved]",

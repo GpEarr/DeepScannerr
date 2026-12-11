@@ -432,7 +432,7 @@ mod tests {
             construction: false,
             require_keyword: false,
             except: Vec::new(),
-            unless_imports: Vec::new(),
+            maybe_local_if_imports: Vec::new(),
             unless_argument: Vec::new(),
             unless_set: Vec::new(),
             in_process: false,

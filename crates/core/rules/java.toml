@@ -6,7 +6,6 @@ languages = ["java"]
 category = "http"
 library = "java.net"
 modules = ["java.net"]
-values = ["URI", "URL"]
 call = [
   { names = ["URL", "URI", "URI.create"], argument = 0, construction = true },
   { names = ["URL.openConnection", "URL.openStream", "URL.getContent", "HttpURLConnection.connect", "URLConnection.connect", "HttpURLConnection.getInputStream"] },
@@ -54,7 +53,7 @@ library = "Spring RestTemplate, RestClient or WebClient"
 modules = ["org.springframework.web.client", "org.springframework.web.reactive.function.client", "org.springframework.boot.web.client"]
 call = [
   { names = ["RestTemplate.getForObject", "RestTemplate.getForEntity", "RestTemplate.postForObject", "RestTemplate.postForEntity", "RestTemplate.postForLocation", "RestTemplate.put", "RestTemplate.delete", "RestTemplate.exchange", "RestTemplate.execute", "RestTemplate.patchForObject", "WebClient.create", "RestClient.create", "RestTemplateBuilder.rootUri"], argument = 0 },
-  { names = ["RestTemplate", "WebClient.builder", "RestClient.builder", "RestTemplateBuilder"], unless_imports = ["org.springframework.test.web.client.MockRestServiceServer"] },
+  { names = ["RestTemplate", "WebClient.builder", "RestClient.builder", "RestTemplateBuilder"], maybe_local_if_imports = ["org.springframework.test.web.client.MockRestServiceServer"] },
 ]
 
 [[rule]]
@@ -206,7 +205,6 @@ languages = ["java"]
 category = "socket"
 library = "java.net sockets"
 modules = ["java.net", "java.nio.channels", "javax.net.ssl", "javax.net"]
-values = ["InetAddress", "Inet4Address", "Inet6Address", "InetSocketAddress"]
 call = [
   { names = ["InetSocketAddress"], argument = 0, construction = true, min_arguments = 2, unless_wildcard = true },
   { names = ["InetAddress.getByName", "InetAddress.getAllByName"], argument = 0, construction_if_address = true, unless_wildcard = true },

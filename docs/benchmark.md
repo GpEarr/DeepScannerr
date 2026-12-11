@@ -30,7 +30,7 @@ Lo script usa solo la libreria standard di Python e la build di release; lavora 
 | Determinismo | 100% identico | Scansione in JSON e i cinque file del report, due esecuzioni: identici | Raggiunto |
 | Formati coperti | 10 su 10 | 10 su 10, nessun file non analizzato | Raggiunto |
 | Chiamate esterne trovate | ≥ 90% | 159 su 175 (90,9%) localizzate sulla riga; altre 10 con la libreria segnalata per il file ma la chiamata non localizzata (96,6% in tutto) | Raggiunto, di poco |
-| Chiamate esterne segnalate a torto | ≤ 10% | 0 su 184 segnalazioni sui file con chiamate inserite apposta; nel campione manuale su codice reale, quinto giro dopo BUG6 con un seme nuovo: **26 su 200 (13,0%)** con il criterio dei primi giri, **59 su 200 (29,5%)** con il criterio stretto, per cui un import è giusto solo se il file usa la libreria per comunicare; 9,5% e 24,0% al quarto giro, 25,0% al secondo, 38,5% al primo (vedi sotto) | Non raggiunto: il quarto giro era sotto la soglia con il criterio dei primi giri, il quinto no |
+| Chiamate esterne segnalate a torto | Nessun target dalla V10.9 (era ≤ 10%) | 0 su 195 segnalazioni sui file con chiamate inserite apposta; nel campione manuale su codice reale, quinto giro (prima di V10.9): **26 su 200 (13,0%)** con il criterio dei primi giri, **59 su 200 (29,5%)** con il criterio stretto. Dalla V10.9 il richiamo viene prima: i filtri euristici non tolgono più voci (vedi «Revisione dei filtri per il richiamo») | Obiettivo tolto: la priorità è non perdere chiamate |
 | Completezza delle dipendenze rispetto a syft | ≥ 98% di quelle nei lockfile | 23.515 su 23.516 (100%), dopo BUG2; alla prima misura 37,9%, perché `yarn.lock` e `pnpm-lock.yaml` non erano letti (vedi sotto) | Raggiunto |
 | Token per domanda di audit | ≥ 10 volte meno | 1,7 volte meno token letti per la prima volta (4.604 contro 7.700); in totale, contando la cache, il 3% in più; costo il 43% in meno (vedi sotto) | Non raggiunto |
 | Velocità di scansione | < 5 minuti e < 5 secondi | 1.028.766 righe in 2.573 file: prima scansione 1,5 s; dopo la modifica di 10 file 0,9 s (con grafo delle chiamate, entrypoint e flussi; con il solo grafo erano 1,0 s e 0,6 s, senza 0,7 s e 0,3 s) | Raggiunto |
@@ -284,6 +284,38 @@ Dopo BUG7 ci sono anche:
 - il file `inprocess/plugin.go`, un client gRPC su `bufconn`.
 
 Il test `planted` legge anche le sottocartelle.
+
+#### Revisione dei filtri per il richiamo (V10.9)
+
+La priorità è cambiata: trovare tutte le chiamate senza perderne nessuna, accettando voci in più. Ogni filtro dei giri precedenti è stato rivisto. Resta solo dove è certo che il codice a quella riga non comunica:
+
+- `-WhatIf` e i comandi rifiutati prima di partire in un `Should -Throw -ErrorId` (errori di binding o di autenticazione dei cmdlet web);
+- le chiamate scritte dentro uno stub o una verifica di Mockito;
+- i motori nel processo (SQLite, H2 e HSQL in memoria, `InProcessServer`, `ASGITransport`), `CREATE SUBSCRIPTION .. WITH (connect = false)`;
+- gli indirizzi di ascolto, i percorsi e gli schemi locali, le radici locali di `New-PSDrive`, i comandi `-Computer` senza un altro computer, `Update-Help -SourcePath`;
+- i nomi presi per altro (`exec.LookPath`, `[Assembly]::Load`, `url()` in Java, `ProcessBuilder.command()` senza argomenti);
+- in configurazione, gli indirizzi del servizio stesso e il testo per le persone (descrizioni, note, link Markdown, URL stampati, cartelle di documentazione, `publiccode.yml`);
+- gli import che non portano codice (`import type`, `java.lang`, i moduli `fake` e `testing`, i lister e le migrazioni generate).
+
+I filtri euristici non tolgono più la voce. La lasciano con una nota nel campo `detail`:
+
+- una chiamata in un file che importa un server di test o un trasporto in memoria (`httptest`, `Microsoft.AspNetCore.Mvc.Testing`, `TestHost`, `MockRestServiceServer`, `bufconn`): il campo del catalogo si chiama ora `maybe_local_if_imports`;
+- una costruzione in un file di test;
+- una richiesta HTTP di un test verso un percorso senza host;
+- un URL web di configurazione sotto una chiave che non nomina una destinazione.
+
+Tornano senza nota `npm run`, `gh auth` (`gh auth login` e `gh auth status` parlano con GitHub), le istruzioni SQL su server esterni senza host (`CREATE SERVER`, `CREATE FOREIGN TABLE`, `IMPORT FOREIGN SCHEMA`, `CREATE USER MAPPING`, `CREATE PUBLICATION`), e gli import di `java.net.URI`, `URL` e `InetAddress`. Una chiave di configurazione che contiene `schema` non nasconde più la riga: solo `$schema`, `schema` e `schemaLocation` lo fanno, così `schema_registry_url` è letta.
+
+**Che cosa torna.** Con `draw 7` (seme `20261213`) i 33 repository danno 10.209 voci, da 8.145. Nessuna voce va persa: le 5 che `dropped 6 7` non ritrova sono import spostati su un'altra riga dello stesso file. Il nuovo comando `restored 6 7` estrae le voci tornate: 2.069: 605 costruzioni `net/http`, 532 istruzioni SQL su server esterni, 351 `java.net.URL` (206 costruzioni nei test e 145 import), 185 socket Java, C# e PowerShell (costruzioni nei test e import), 209 chiamate `HttpClient` di C#, 92 URL di configurazione, 32 client gRPC, 30 client Spring, 19 `httpx`, 5 `fetch` e 9 altre. Su 60 estratte a caso, 12 sono comunicazioni vere. Di queste, 5 erano già riportate da un'altra voce (l'invio della stessa richiesta), e 7 non lo erano in nessun modo:
+
+- tre tabelle o server `postgres_fdw` senza host, che si collegano al server locale;
+- due URL di installazione nella matrice di un workflow, scaricati da un passo successivo;
+- il server di marca temporale RFC 3161 contattato durante la firma;
+- una richiesta a un server `httptest` inviata con `local.Client().Do`, che il catalogo non riconosce.
+
+Le altre 48 sono voci in più accettate: `CREATE PUBLICATION`, client di `WebApplicationFactory`, richieste costruite solo per i test, import di `java.net.URL`, trasporti finti. Sul totale, la stima è di circa 240 comunicazioni vere che i filtri nascondevano (7 su 60; con un campione così piccolo l'intervallo va da circa 100 a 470). Giudizi in `benchmarks/external_verdicts-restored-7.json`.
+
+Nei file con chiamate inserite apposta, le righe trappola dei filtri euristici sono ora marcate `ALLOW`: una segnalazione lì non è né richiesta né sbagliata.
 
 ## Come è stata fatta ogni misura
 

@@ -33,7 +33,7 @@ languages = ["powershell"]
 category = "http"
 library = "package manager"
 call = [
-  { names = ["install-module", "install-package", "install-script", "find-module", "update-module", "save-module", "register-psrepository", "install-packageprovider", "choco", "winget", "scoop", "nuget", "nuget.exe", "install-windowsfeature", "add-windowscapability", "pip", "npm", "dotnet restore"], keyword = ["name", "sourcelocation", "source", "repository"], except = ["npm run", "npm test", "npm start", "npm.cmd run", "npm.cmd test", "npm.cmd start"] },
+  { names = ["install-module", "install-package", "install-script", "find-module", "update-module", "save-module", "register-psrepository", "install-packageprovider", "choco", "winget", "scoop", "nuget", "nuget.exe", "install-windowsfeature", "add-windowscapability", "pip", "npm", "dotnet restore"], keyword = ["name", "sourcelocation", "source", "repository"] },
   { names = ["update-help"], keyword = ["name", "sourcelocation", "source", "repository"], unless_set = ["sourcepath"] },
 ]
 
@@ -148,7 +148,7 @@ category = "cloud"
 library = "cloud modules and command lines"
 call = [
   { names = ["connect-azaccount", "login-azaccount", "connect-azurermaccount", "connect-azuread", "connect-msolservice", "connect-mggraph", "connect-exchangeonline", "connect-microsoftteams", "connect-pnponline", "connect-sposervice", "connect-ippssession", "set-awscredential", "initialize-awsdefaultconfiguration", "connect-viserver", "connect-cisserver", "set-azcontext", "get-azaccesstoken"], keyword = ["tenantid", "tenant", "url", "server", "connectionuri", "subscription", "environment", "organization", "profilename", "region"], argument = 0 },
-  { names = ["az", "az.cmd", "aws", "aws.exe", "gcloud", "gcloud.cmd", "gsutil", "azcopy", "azcopy.exe", "kubectl", "kubectl.exe", "helm", "helm.exe", "terraform", "terraform.exe", "docker", "docker.exe", "gh", "gh.exe"], argument = 0, except = ["gh auth", "gh.exe auth"] },
+  { names = ["az", "az.cmd", "aws", "aws.exe", "gcloud", "gcloud.cmd", "gsutil", "azcopy", "azcopy.exe", "kubectl", "kubectl.exe", "helm", "helm.exe", "terraform", "terraform.exe", "docker", "docker.exe", "gh", "gh.exe"], argument = 0 },
 ]
 
 [[rule]]

@@ -15,8 +15,8 @@ call = [
   { names = ["OPENQUERY", "DBLINK", "DBLINK_CONNECT", "DBLINK_EXEC", "DBLINK_CONNECT_U"], argument = 0 },
   { names = ["SP_ADDLINKEDSERVER", "SP_ADDLINKEDSRVLOGIN", "SP_SERVEROPTION"], keyword = ["@datasrc", "@server", "@rmtsrvname"], argument = 0 },
   { names = ["CREATE DATABASE LINK", "CREATE PUBLIC DATABASE LINK", "CREATE SHARED DATABASE LINK"], keyword = ["using"] },
-  { names = ["CREATE SERVER", "CREATE FOREIGN DATA WRAPPER", "CREATE USER MAPPING", "CREATE FOREIGN TABLE", "IMPORT FOREIGN SCHEMA", "CREATE PUBLICATION"], keyword = ["host", "connection", "dbname"], require_keyword = true },
-  { names = ["CREATE SUBSCRIPTION"], keyword = ["host", "connection", "dbname"], require_keyword = true, unless_set = ["connect=false"] },
+  { names = ["CREATE SERVER", "CREATE FOREIGN DATA WRAPPER", "CREATE USER MAPPING", "CREATE FOREIGN TABLE", "IMPORT FOREIGN SCHEMA", "CREATE PUBLICATION"], keyword = ["host", "connection", "dbname"] },
+  { names = ["CREATE SUBSCRIPTION"], keyword = ["host", "connection", "dbname"], unless_set = ["connect=false"] },
   { names = ["CREATE EXTERNAL DATA SOURCE", "CREATE EXTERNAL TABLE", "CREATE EXTERNAL FILE FORMAT", "CREATE DATABASE SCOPED CREDENTIAL", "CREATE CREDENTIAL"], keyword = ["location", "identity"] },
   { names = ["CREATE NICKNAME", "CATALOG TCPIP NODE"], argument = 0 },
 ]

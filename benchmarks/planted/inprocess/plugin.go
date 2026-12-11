@@ -1,4 +1,4 @@
-// Trap file: a gRPC server and its client joined in memory. Nothing here is reported.
+// Trap file: a gRPC server and its client joined in memory. The client is reported with a note.
 package inprocess
 
 import (
@@ -13,7 +13,7 @@ import (
 func connect(server *grpc.Server) (*grpc.ClientConn, error) {
 	lis := bufconn.Listen(1 << 20)
 	go server.Serve(lis)
-	return grpc.NewClient("passthrough:///in-process",
+	return grpc.NewClient("passthrough:///in-process", // ALLOW
 		grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return lis.Dial() }),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)

@@ -1,4 +1,4 @@
-// Trap lines: a test that serves its requests inside the process. Nothing here is reported.
+// Trap lines: a test that serves its requests inside the process. Its fake client is reported.
 package main
 
 import (
@@ -19,7 +19,7 @@ func TestOrders(t *testing.T) {
 	http.DefaultServeMux.ServeHTTP(recorder, request)
 	other := httptest.NewRequest("GET", "/orders/42", nil)
 	http.DefaultServeMux.ServeHTTP(recorder, other)
-	client := &http.Client{Transport: fakeTransport{}}
+	client := &http.Client{Transport: fakeTransport{}} // ALLOW
 	_ = client
-	_, _ = client.Get("orders")
+	_, _ = client.Get("orders") // ALLOW
 }

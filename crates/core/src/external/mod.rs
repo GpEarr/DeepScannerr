@@ -352,12 +352,11 @@ fn source(
             if except {
                 continue;
             }
-            // A test server inside the process: not reported, but the rule
-            // is matched, so the import is not reported in its place.
-            if call_rule.silenced_by(format, &facts.imports) {
-                matched.push(found.rule);
-                continue;
-            }
+            // What may keep the call inside the process without making it
+            // certain: the entry is reported with a note that says why.
+            let mut note = call_rule
+                .maybe_local(format, &facts.imports)
+                .map(|module| format!("may stay inside the process: the file imports {module}"));
             // A transport or a server inside the process, given among the
             // arguments: nothing leaves it.
             if in_process_argument(call, &call_rule.unless_argument, &facts.calls) {
@@ -421,21 +420,24 @@ fn source(
             }
             let construction = call_rule.construction
                 || (call_rule.construction_if_address && destination::is_address(&destination));
-            // In a test, a request or an address that is built and not sent
-            // is a value the test checks: what sends it is reported where it
-            // does.
-            if construction && test {
-                continue;
+            // In a test, a request or an address that is built may be only a
+            // value the test checks.
+            if construction && test && note.is_none() {
+                note = Some("built in a test: it may be only a value the test checks".to_string());
             }
-            // In a test, a request to a path of the server, with no host, goes
-            // to the application under test, served inside the process. A
+            // In a test, a request to a path of the server, with no host, may
+            // go to the application under test, served inside the process. A
             // command line names a package or a module there, not a path.
             if test
+                && note.is_none()
                 && rule.category == Category::Http
                 && !matches!(format, Format::Bash | Format::PowerShell)
                 && destination.text.as_deref().is_some_and(server_relative)
             {
-                continue;
+                note = Some(
+                    "a path with no host, in a test: it may go to the application under test"
+                        .to_string(),
+                );
             }
             // A listening address is not a peer.
             if call_rule.unless_wildcard && destination::is_wildcard(&destination) {
@@ -478,7 +480,7 @@ fn source(
                     } else {
                         Origin::Extracted
                     },
-                    detail: None,
+                    detail: note,
                 },
                 key: destination.key,
             });
@@ -633,7 +635,7 @@ fn configuration(path: &str, text: &str) -> FileResult {
                     DestinationState::Resolved
                 },
                 origin: Origin::Extracted,
-                detail: None,
+                detail: found.note.map(str::to_string),
             },
             key: None,
         });
@@ -687,6 +689,7 @@ fn resolve(pending: Pending, settings: &HashMap<&str, Vec<&Setting>>) -> Externa
     let Some(key) = pending.key else {
         return call;
     };
+    let note = call.detail.take();
     let set = settings
         .get(key.as_str())
         .map(Vec::as_slice)
@@ -725,6 +728,12 @@ fn resolve(pending: Pending, settings: &HashMap<&str, Vec<&Setting>>) -> Externa
                 files.join(", ")
             ));
         }
+    }
+    if let Some(note) = note {
+        call.detail = Some(match call.detail.take() {
+            Some(detail) => format!("{detail}; {note}"),
+            None => note,
+        });
     }
     call
 }

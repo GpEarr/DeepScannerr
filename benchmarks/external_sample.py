@@ -4,6 +4,7 @@ by hand (docs/spec.md, section 9: "Chiamate esterne segnalate a torto").
 Usage:
     python3 -I benchmarks/external_sample.py <bench-dir> draw <round> [N]
     python3 -I benchmarks/external_sample.py <bench-dir> dropped <old-round> <new-round> [N]
+    python3 -I benchmarks/external_sample.py <bench-dir> restored <old-round> <new-round> [N]
     python3 -I benchmarks/external_sample.py <bench-dir> show <sample>
     python3 -I benchmarks/external_sample.py <bench-dir> table <sample>
 
@@ -17,7 +18,10 @@ the same chance. They go to `external/sample-<round>.json`.
 `dropped` compares two rounds: the entries of the old round that the new one
 no longer reports, and draws N of them (50 by default) into
 `external/sample-dropped-<new-round>.json`, to see whether a change of the
-rules also dropped real destinations.
+rules also dropped real destinations. `restored` does the reverse: the
+entries the new round reports and the old one did not, into
+`external/sample-restored-<new-round>.json`, to see how many real calls a
+change brings back.
 
 `show` prints each entry of a sample (`1`, `2`, `dropped-2`) with the lines
 around it, to judge it. The verdicts are written by hand in
@@ -40,7 +44,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 DEEPSCANNERR = REPO / "target" / "release" / "deepscannerr"
 # One seed per round, so that a new round is not the old sample again.
-SEEDS = {"1": 20261205, "2": 20261206, "3": 20261209, "4": 20261210, "5": 20261211, "6": 20261212}
+SEEDS = {"1": 20261205, "2": 20261206, "3": 20261209, "4": 20261210, "5": 20261211, "6": 20261212, "7": 20261213}
 EXIT_WARNINGS = 3
 BENCH_SANDBOX = None
 
@@ -101,6 +105,17 @@ def dropped(bench, old, new, size):
     save(bench, f"dropped-{new}", gone, sample)
 
 
+def restored(bench, old, new, size):
+    pool = lambda round_: json.loads((bench / "external" / f"pool-{round_}.json").read_text())
+    before = {key(entry) for entry in pool(old)}
+    back = [entry for entry in pool(new) if key(entry) not in before]
+    print(f"{len(back)} entries of round {new} were not reported in round {old}")
+    for (evidence, rule), count in Counter((e["evidence"], e["rule"]) for e in back).most_common():
+        print(f"  {count:6} {evidence} {rule}")
+    sample = random.Random(SEEDS[new]).sample(back, min(size, len(back)))
+    save(bench, f"restored-{new}", back, sample)
+
+
 def show(bench, name):
     sample = json.loads((bench / "external" / f"sample-{name}.json").read_text())["sample"]
     for entry in sample:
@@ -138,6 +153,8 @@ def main():
         draw(bench, rest[0], int(rest[1]) if len(rest) > 1 else 200)
     elif command == "dropped":
         dropped(bench, rest[0], rest[1], int(rest[2]) if len(rest) > 2 else 50)
+    elif command == "restored":
+        restored(bench, rest[0], rest[1], int(rest[2]) if len(rest) > 2 else 50)
     elif command == "show":
         show(bench, rest[0])
     elif command == "table":
