@@ -14,6 +14,8 @@ call = [
   { names = ["NewRequestWithContext"], argument = 2, construction = true, maybe_local_if_imports = ["net/http/httptest"] },
   { names = ["Client.Do", "DefaultClient.Do", "Transport.RoundTrip", "DefaultTransport.RoundTrip"] },
   { names = ["Client"], construction = true, maybe_local_if_imports = ["net/http/httptest"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Do", "Post", "PostForm", "Head", "RoundTrip"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -36,6 +38,8 @@ library = "database/sql"
 modules = ["database/sql", "github.com/jmoiron/sqlx"]
 call = [
   { names = ["Open", "Connect", "MustConnect", "MustOpen", "ConnectContext"], argument = 1 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Exec", "ExecContext", "Query", "QueryContext", "QueryRow", "QueryRowContext", "Begin", "BeginTx", "Prepare", "PrepareContext", "Ping", "PingContext", "Commit", "Rollback", "Conn", "NamedExec", "NamedExecContext", "NamedQuery", "NamedQueryContext", "Queryx", "QueryxContext", "QueryRowx", "QueryRowxContext", "MustExec", "MustExecContext", "Select", "SelectContext", "Get", "GetContext", "Beginx", "MustBegin"], any_receiver = true },
 ]
 
 [[rule]]
@@ -47,6 +51,8 @@ modules = ["github.com/jackc/pgx*", "github.com/jackc/pgconn", "github.com/go-pg
 call = [
   { names = ["Connect", "New", "NewWithConfig", "ParseConfig"], argument = 1 },
   { names = ["ParseURL"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Exec", "Query", "QueryRow", "Begin", "BeginTx", "SendBatch", "CopyFrom", "Ping", "Acquire", "Commit", "Rollback"], any_receiver = true },
 ]
 
 [[rule]]
@@ -67,6 +73,8 @@ library = "GORM"
 modules = ["gorm.io/gorm", "gorm.io/driver/postgres", "gorm.io/driver/mysql", "gorm.io/driver/sqlserver", "github.com/jinzhu/gorm", "xorm.io/xorm", "entgo.io/ent/dialect/sql"]
 call = [
   { names = ["Open", "NewEngine"], argument = 0, keyword = ["DSN"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Find", "First", "Last", "Take", "Create", "Save", "Updates", "Update", "UpdateColumn", "UpdateColumns", "Delete", "Exec", "Raw", "Scan", "Pluck", "Count", "FirstOrCreate", "FirstOrInit", "AutoMigrate", "Transaction", "Rows", "Row", "CreateInBatches", "FindInBatches"], any_receiver = true },
 ]
 
 [[rule]]
@@ -78,6 +86,8 @@ modules = ["go.mongodb.org/mongo-driver/mongo", "go.mongodb.org/mongo-driver/mon
 call = [
   { names = ["Client().ApplyURI", "Dial"], argument = 0 },
   { names = ["Connect", "NewClient"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["InsertOne", "InsertMany", "Find", "FindOne", "FindOneAndUpdate", "FindOneAndDelete", "FindOneAndReplace", "UpdateOne", "UpdateMany", "UpdateByID", "DeleteOne", "DeleteMany", "ReplaceOne", "Aggregate", "CountDocuments", "EstimatedDocumentCount", "Distinct", "BulkWrite", "Watch", "Ping", "Disconnect", "RunCommand", "CreateOne", "CreateMany", "Drop"], any_receiver = true },
 ]
 
 [[rule]]
@@ -90,6 +100,8 @@ call = [
   { names = ["NewClient", "NewClusterClient", "NewFailoverClient", "NewUniversalClient", "Options", "ClusterOptions", "ClientOption"], keyword = ["Addr", "Addrs", "InitAddress"] },
   { names = ["ParseURL", "DialURL"], argument = 0 },
   { names = ["Dial"], argument = 1 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Get", "Set", "SetNX", "SetEX", "Del", "Exists", "Expire", "TTL", "Incr", "IncrBy", "Decr", "HGet", "HSet", "HGetAll", "HDel", "HIncrBy", "LPush", "RPush", "LPop", "RPop", "LRange", "BLPop", "BRPop", "SAdd", "SMembers", "SRem", "SIsMember", "ZAdd", "ZRange", "ZRangeByScore", "ZRem", "Publish", "Subscribe", "PSubscribe", "Eval", "EvalSha", "Pipeline", "TxPipeline", "Pipelined", "TxPipelined", "Watch", "Scan", "Keys", "MGet", "MSet", "XAdd", "XRead", "XReadGroup", "Ping", "Do"], any_receiver = true },
 ]
 
 [[rule]]
@@ -100,6 +112,8 @@ library = "Elasticsearch, Cassandra or other store"
 modules = ["github.com/elastic/go-elasticsearch*", "github.com/olivere/elastic*", "github.com/gocql/gocql", "github.com/neo4j/neo4j-go-driver*", "github.com/bradfitz/gomemcache/memcache", "go.etcd.io/etcd/client/v3", "github.com/hashicorp/consul/api", "github.com/influxdata/influxdb-client-go/v2"]
 call = [
   { names = ["NewCluster", "New", "NewClient", "NewDriver", "NewDriverWithContext", "NewDefaultClient", "Config", "SetURL"], argument = 0, keyword = ["Addresses", "Endpoints", "Address"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Query", "Search", "Index", "Bulk", "ExecuteQuery", "ExecuteRead", "ExecuteWrite", "Run"], any_receiver = true },
 ]
 
 [[rule]]
@@ -111,6 +125,8 @@ modules = ["github.com/streadway/amqp", "github.com/rabbitmq/amqp091-go", "githu
 call = [
   { names = ["Dial", "DialTLS", "DialConfig"], argument = 0 },
   { names = ["Dial"], argument = 1 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Publish", "PublishWithContext", "Consume", "QueueDeclare", "ExchangeDeclare", "QueueBind", "Channel", "Get"], any_receiver = true },
 ]
 
 [[rule]]
@@ -123,6 +139,8 @@ call = [
   { names = ["Dial", "DialContext", "DialLeader"], argument = 1 },
   { names = ["NewSyncProducer", "NewAsyncProducer", "NewConsumer", "NewConsumerGroup", "NewClient", "SeedBrokers", "TCP"], argument = 0 },
   { names = ["Writer", "ReaderConfig", "WriterConfig", "NewReader", "NewWriter", "NewProducer"], keyword = ["Addr", "Brokers"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["WriteMessages", "ReadMessage", "FetchMessage", "CommitMessages", "SendMessage", "SendMessages", "ConsumePartition", "Produce", "Poll", "Subscribe", "SubscribeTopics", "Consume"], any_receiver = true },
 ]
 
 [[rule]]
@@ -133,6 +151,8 @@ library = "NATS, MQTT or NSQ"
 modules = ["github.com/nats-io/nats.go", "github.com/eclipse/paho.mqtt.golang", "github.com/nsqio/go-nsq", "github.com/hibiken/asynq", "github.com/pebbe/zmq4", "github.com/apache/pulsar-client-go/pulsar"]
 call = [
   { names = ["Connect", "NewClientOptions().AddBroker", "NewProducer", "RedisClientOpt", "NewClient", "ClientOptions"], argument = 0, keyword = ["Addr", "URL"], unless_argument = ["InProcessServer"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Publish", "PublishMsg", "Subscribe", "QueueSubscribe", "Request", "Enqueue", "Flush"], any_receiver = true },
 ]
 
 [[rule]]
@@ -144,6 +164,8 @@ modules = ["google.golang.org/grpc"]
 call = [
   { names = ["Dial", "NewClient"], argument = 0, maybe_local_if_imports = ["google.golang.org/grpc/test/bufconn"] },
   { names = ["DialContext"], argument = 1, maybe_local_if_imports = ["google.golang.org/grpc/test/bufconn"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Invoke", "NewStream"], any_receiver = true },
 ]
 
 [[rule]]
@@ -181,6 +203,8 @@ call = [
   { names = ["DefaultDialer.Dial", "Dialer.Dial"], argument = 0 },
   { names = ["DefaultDialer.DialContext", "Dialer.DialContext", "Dial"], argument = 1 },
   { names = ["Dial"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["WriteMessage", "ReadMessage", "WriteJSON", "ReadJSON", "NextReader", "NextWriter", "Write", "Read"], any_receiver = true },
 ]
 
 [[rule]]
@@ -193,6 +217,8 @@ call = [
   { names = ["Dial"], argument = 1 },
   { names = ["Dial", "DialTimeout", "DialConfig", "NewClient"], argument = 0 },
   { names = ["PlainClone", "Clone", "CloneOptions"], keyword = ["URL"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["NewSession", "Run", "Output", "CombinedOutput", "Shell", "Stor", "Retr", "Login"], any_receiver = true },
 ]
 
 [[rule]]

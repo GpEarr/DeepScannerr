@@ -62,7 +62,7 @@ const cache = new Redis('redis://cache.example.com:6379'); // EXPECT database
 
 async function enqueue(body) {
   const connection = await amqp.connect('amqp://mq.example.com'); // EXPECT queue
-  const channel = await connection.createChannel();
+  const channel = await connection.createChannel(); // ALLOW
   channel.sendToQueue('orders', Buffer.from(body)); // ALLOW
 }
 

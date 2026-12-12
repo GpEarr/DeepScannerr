@@ -11,6 +11,8 @@ call = [
   { names = ["Session.get", "Session.post", "Session.put", "Session.delete", "Session.head", "Session.patch", "Session.options"], argument = 0, keyword = ["url"] },
   { names = ["request", "Session.request"], argument = 1, keyword = ["url"] },
   { names = ["Session"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get", "post", "put", "patch", "delete", "head", "options", "request", "send"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -24,6 +26,8 @@ call = [
   { names = ["Client.get", "Client.post", "Client.put", "Client.delete", "Client.head", "Client.patch", "AsyncClient.get", "AsyncClient.post", "AsyncClient.put", "AsyncClient.delete", "AsyncClient.head", "AsyncClient.patch"], argument = 0, keyword = ["url"] },
   { names = ["request", "Client.request", "AsyncClient.request"], argument = 1, keyword = ["url"] },
   { names = ["Client", "AsyncClient"], keyword = ["base_url"], unless_argument = ["ASGITransport", "WSGITransport"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get", "post", "put", "patch", "delete", "head", "options", "request", "send", "stream"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -44,6 +48,8 @@ library = "http.client"
 modules = ["http.client", "httplib"]
 call = [
   { names = ["HTTPConnection", "HTTPSConnection"], argument = 0, keyword = ["host"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["request", "getresponse", "putrequest", "endheaders", "send"], any_receiver = true },
 ]
 
 [[rule]]
@@ -55,6 +61,8 @@ modules = ["urllib3"]
 call = [
   { names = ["request", "PoolManager.request", "PoolManager.urlopen"], argument = 1, keyword = ["url"] },
   { names = ["PoolManager", "HTTPConnectionPool", "HTTPSConnectionPool", "ProxyManager"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["request", "urlopen"], argument = 1, any_receiver = true },
 ]
 
 [[rule]]
@@ -67,6 +75,8 @@ call = [
   { names = ["ClientSession.get", "ClientSession.post", "ClientSession.put", "ClientSession.delete", "ClientSession.head", "ClientSession.patch", "ClientSession.ws_connect"], argument = 0, keyword = ["url"] },
   { names = ["request", "ClientSession.request"], argument = 1, keyword = ["url"] },
   { names = ["ClientSession"], keyword = ["base_url"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get", "post", "put", "patch", "delete", "head", "request", "ws_connect"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -77,6 +87,8 @@ library = "PostgreSQL driver"
 modules = ["psycopg2", "psycopg", "asyncpg", "pg8000", "aiopg"]
 call = [
   { names = ["connect", "create_pool", "AsyncConnection.connect", "Connection.connect", "pool.SimpleConnectionPool", "pool.ThreadedConnectionPool"], keyword = ["dsn", "conninfo", "host"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["execute", "executemany", "callproc", "commit", "rollback", "fetch", "fetchrow", "fetchval", "copy_from", "copy_to", "copy_expert", "copy_records_to_table"], any_receiver = true },
 ]
 
 [[rule]]
@@ -87,6 +99,8 @@ library = "MySQL driver"
 modules = ["pymysql", "MySQLdb", "mysql.connector", "aiomysql"]
 call = [
   { names = ["connect", "Connect", "Connection", "create_pool", "connection.MySQLConnection"], keyword = ["host", "unix_socket"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["execute", "executemany", "callproc", "commit", "rollback"], any_receiver = true },
 ]
 
 [[rule]]
@@ -108,6 +122,8 @@ library = "ODBC, Oracle or SQL Server driver"
 modules = ["pyodbc", "cx_Oracle", "oracledb", "pymssql", "ibm_db", "teradatasql", "snowflake.connector"]
 call = [
   { names = ["connect", "makedsn", "create_pool", "SessionPool"], keyword = ["dsn", "server", "host", "account"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["execute", "executemany", "callproc", "commit", "rollback"], any_receiver = true },
 ]
 
 [[rule]]
@@ -118,6 +134,8 @@ library = "SQLAlchemy"
 modules = ["sqlalchemy", "sqlalchemy.ext.asyncio", "sqlmodel"]
 call = [
   { names = ["create_engine", "create_async_engine", "engine.create_engine"], argument = 0, keyword = ["url"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["execute", "scalars", "scalar", "query", "commit", "flush", "get", "get_one", "refresh", "merge", "connect", "begin", "exec", "run_sync", "stream", "stream_scalars"], any_receiver = true },
 ]
 
 [[rule]]
@@ -128,6 +146,8 @@ library = "MongoDB driver"
 modules = ["pymongo", "motor.motor_asyncio", "mongoengine"]
 call = [
   { names = ["MongoClient", "AsyncIOMotorClient", "connect"], argument = 0, keyword = ["host"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["find", "find_one", "insert_one", "insert_many", "update_one", "update_many", "delete_one", "delete_many", "replace_one", "aggregate", "count_documents", "estimated_document_count", "distinct", "bulk_write", "find_one_and_update", "find_one_and_delete", "find_one_and_replace", "create_index", "drop", "watch", "save"], any_receiver = true },
 ]
 
 [[rule]]
@@ -139,6 +159,8 @@ modules = ["redis", "redis.asyncio", "aioredis"]
 call = [
   { names = ["from_url", "Redis.from_url", "StrictRedis.from_url"], argument = 0, keyword = ["url"] },
   { names = ["Redis", "StrictRedis", "RedisCluster", "ConnectionPool"], keyword = ["host", "unix_socket_path"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get", "set", "setex", "setnx", "delete", "exists", "expire", "incr", "incrby", "decr", "hget", "hset", "hgetall", "hdel", "hmset", "hmget", "lpush", "rpush", "lpop", "rpop", "lrange", "blpop", "brpop", "sadd", "smembers", "srem", "sismember", "zadd", "zrange", "zrangebyscore", "zrem", "publish", "subscribe", "psubscribe", "eval", "evalsha", "pipeline", "execute", "keys", "scan", "scan_iter", "mget", "mset", "xadd", "xread", "xreadgroup", "ping", "getset"], any_receiver = true },
 ]
 
 [[rule]]
@@ -149,6 +171,8 @@ library = "Elasticsearch or Cassandra driver"
 modules = ["elasticsearch", "opensearchpy", "cassandra.cluster", "clickhouse_driver", "influxdb_client", "neo4j"]
 call = [
   { names = ["Elasticsearch", "AsyncElasticsearch", "OpenSearch", "Cluster", "Client", "InfluxDBClient", "GraphDatabase.driver"], argument = 0, keyword = ["hosts", "url", "host", "contact_points"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["search", "index", "bulk", "execute", "execute_async", "query", "run"], any_receiver = true },
 ]
 
 [[rule]]
@@ -160,6 +184,8 @@ modules = ["pika", "kombu", "aio_pika", "amqp"]
 call = [
   { names = ["URLParameters", "ConnectionParameters", "Connection", "connect", "connect_robust"], argument = 0, keyword = ["host", "url", "hostname"] },
   { names = ["BlockingConnection", "SelectConnection"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["basic_publish", "basic_consume", "basic_get", "queue_declare", "exchange_declare", "queue_bind", "channel", "publish", "start_consuming", "consume"], any_receiver = true },
 ]
 
 [[rule]]
@@ -171,6 +197,8 @@ modules = ["kafka", "confluent_kafka", "aiokafka"]
 call = [
   { names = ["KafkaProducer", "KafkaConsumer", "KafkaAdminClient", "AIOKafkaProducer", "AIOKafkaConsumer"], keyword = ["bootstrap_servers"] },
   { names = ["Producer", "Consumer", "admin.AdminClient"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["send", "produce", "poll", "subscribe", "flush", "consume", "commit", "send_and_wait", "getmany"], any_receiver = true },
 ]
 
 [[rule]]
@@ -183,6 +211,8 @@ call = [
   { names = ["Celery"], keyword = ["broker"] },
   { names = ["connect", "Client.connect", "Connection"], argument = 0, keyword = ["servers", "host"] },
   { names = ["Queue", "Client", "Context"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["delay", "apply_async", "send_task", "enqueue", "publish", "subscribe", "request"], any_receiver = true },
 ]
 
 [[rule]]
@@ -214,6 +244,8 @@ modules = ["socket", "ssl"]
 call = [
   { names = ["create_connection", "socket.connect", "socket.connect_ex", "getaddrinfo", "gethostbyname"], argument = 0, keyword = ["address"] },
   { names = ["socket", "create_default_context"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["connect", "connect_ex", "send", "sendall", "sendto", "recv", "recv_into", "recvfrom", "makefile"], any_receiver = true },
 ]
 
 [[rule]]
@@ -224,6 +256,8 @@ library = "WebSocket client"
 modules = ["websockets", "websocket", "socketio"]
 call = [
   { names = ["connect", "create_connection", "WebSocketApp", "client.connect", "Client.connect", "AsyncClient.connect"], argument = 0, keyword = ["uri", "url"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["send", "recv", "emit", "connect"], any_receiver = true },
 ]
 
 [[rule]]
@@ -245,6 +279,8 @@ library = "ftplib"
 modules = ["ftplib"]
 call = [
   { names = ["FTP", "FTP_TLS", "FTP.connect", "FTP_TLS.connect"], argument = 0, keyword = ["host"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["login", "retrbinary", "storbinary", "retrlines", "storlines", "nlst", "cwd", "dir", "mlsd"], any_receiver = true },
 ]
 
 [[rule]]
@@ -256,6 +292,8 @@ modules = ["paramiko", "pysftp", "fabric", "asyncssh", "netmiko", "scp", "telnet
 call = [
   { names = ["SSHClient.connect", "Transport", "Connection", "connect", "ConnectHandler", "Telnet"], argument = 0, keyword = ["hostname", "host"] },
   { names = ["SSHClient", "SCPClient"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["exec_command", "open_sftp", "get", "put", "run", "sudo", "connect", "invoke_shell", "send_command"], any_receiver = true },
 ]
 
 [[rule]]
@@ -319,6 +357,8 @@ library = "smtplib"
 modules = ["smtplib", "aiosmtplib"]
 call = [
   { names = ["SMTP", "SMTP_SSL", "LMTP", "SMTP.connect", "SMTP_SSL.connect", "send"], argument = 0, keyword = ["host", "hostname"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["sendmail", "send_message", "login", "starttls", "ehlo"], any_receiver = true },
 ]
 
 [[rule]]
@@ -329,6 +369,8 @@ library = "imaplib or poplib"
 modules = ["imaplib", "poplib"]
 call = [
   { names = ["IMAP4", "IMAP4_SSL", "POP3", "POP3_SSL"], argument = 0, keyword = ["host"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["select", "fetch", "search", "login", "retr"], any_receiver = true },
 ]
 
 [[rule]]

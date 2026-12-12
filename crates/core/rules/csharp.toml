@@ -11,6 +11,8 @@ call = [
   { names = ["HttpClient.GetAsync", "HttpClient.GetStringAsync", "HttpClient.GetStreamAsync", "HttpClient.GetByteArrayAsync", "HttpClient.PostAsync", "HttpClient.PutAsync", "HttpClient.DeleteAsync", "HttpClient.PatchAsync", "HttpClient.GetFromJsonAsync", "HttpClient.PostAsJsonAsync", "HttpClient.PutAsJsonAsync"], argument = 0, keyword = ["requestUri"], maybe_local_if_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
   { names = ["HttpRequestMessage"], argument = 1, keyword = ["requestUri"], maybe_local_if_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
   { names = ["HttpClient", "HttpClient.SendAsync", "HttpClient.Send", "HttpClientHandler", "SocketsHttpHandler"], maybe_local_if_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["SendAsync", "Send"], any_receiver = true },
 ]
 
 [[rule]]
@@ -58,6 +60,8 @@ call = [
   # The first argument of SqlDataAdapter is the SELECT text, not the server: the connection is the second.
   { names = ["SqlDataAdapter"], argument = 1 },
   { names = ["SqlConnectionStringBuilder"], argument = 0, keyword = ["connectionString"], construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["ExecuteReader", "ExecuteReaderAsync", "ExecuteNonQuery", "ExecuteNonQueryAsync", "ExecuteScalar", "ExecuteScalarAsync", "Open", "OpenAsync", "BeginTransaction", "BeginTransactionAsync", "Commit", "CommitAsync", "Rollback", "RollbackAsync", "WriteToServer", "WriteToServerAsync", "Fill"], any_receiver = true },
 ]
 
 [[rule]]
@@ -69,6 +73,8 @@ modules = ["Npgsql", "MySql.Data.MySqlClient", "MySqlConnector", "Oracle.Managed
 call = [
   { names = ["NpgsqlConnectionStringBuilder", "MySqlConnectionStringBuilder"], argument = 0, keyword = ["connectionString"], construction = true },
   { names = ["NpgsqlConnection", "NpgsqlDataSource.Create", "NpgsqlDataSourceBuilder", "MySqlConnection", "OracleConnection", "OdbcConnection", "OleDbConnection", "DB2Connection", "FbConnection", "SnowflakeDbConnection", "TdConnection"], argument = 0, keyword = ["connectionString"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["ExecuteReader", "ExecuteReaderAsync", "ExecuteNonQuery", "ExecuteNonQueryAsync", "ExecuteScalar", "ExecuteScalarAsync", "Open", "OpenAsync", "BeginTransaction", "BeginTransactionAsync", "Commit", "CommitAsync", "Rollback", "RollbackAsync", "Fill"], any_receiver = true },
 ]
 
 [[rule]]
@@ -81,6 +87,8 @@ not_in = [".Designer.cs", "ModelSnapshot.cs"]
 call = [
   { names = ["UseSqlServer", "UseNpgsql", "UseMySql", "UseMySQL", "UseOracle", "UseCosmos", "UseAzureSql"], argument = 0, keyword = ["connectionString"], any_receiver = true },
   { names = ["UseSqlite", "UseInMemoryDatabase"], any_receiver = true, in_process = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["SaveChanges", "SaveChangesAsync", "ToList", "ToArray", "First", "FirstOrDefault", "Single", "SingleOrDefault", "Any", "Count", "ToListAsync", "ToArrayAsync", "FirstAsync", "FirstOrDefaultAsync", "SingleAsync", "SingleOrDefaultAsync", "AnyAsync", "AllAsync", "CountAsync", "LongCountAsync", "SumAsync", "MaxAsync", "MinAsync", "AverageAsync", "Find", "FindAsync", "LoadAsync", "ToDictionaryAsync", "ExecuteUpdate", "ExecuteUpdateAsync", "ExecuteDelete", "ExecuteDeleteAsync", "ExecuteSqlRaw", "ExecuteSqlRawAsync", "ExecuteSqlInterpolated", "ExecuteSqlInterpolatedAsync", "FromSqlRaw", "FromSqlInterpolated", "FromSql", "SqlQuery", "SqlQueryRaw", "Migrate", "MigrateAsync", "EnsureCreated", "EnsureCreatedAsync", "EnsureDeleted", "EnsureDeletedAsync", "Query", "QueryAsync", "QueryFirst", "QueryFirstAsync", "QueryFirstOrDefault", "QueryFirstOrDefaultAsync", "QuerySingle", "QuerySingleAsync", "QuerySingleOrDefault", "QuerySingleOrDefaultAsync", "QueryMultiple", "QueryMultipleAsync", "Execute", "ExecuteAsync", "ExecuteScalar", "ExecuteScalarAsync", "ExecuteReader", "ExecuteReaderAsync"], any_receiver = true },
 ]
 
 [[rule]]
@@ -103,6 +111,8 @@ modules = ["MongoDB.Driver", "StackExchange.Redis", "ServiceStack.Redis", "Nest"
 call = [
   { names = ["MongoClient", "MongoUrl", "MongoClientSettings.FromConnectionString", "ConnectionMultiplexer.Connect", "ConnectionMultiplexer.ConnectAsync", "ConfigurationOptions.Parse", "RedisClient", "RedisManagerPool", "ConnectionSettings", "ElasticClient", "ElasticsearchClient", "ElasticsearchClientSettings", "CosmosClient", "DocumentClient", "GraphDatabase.Driver", "LiteDatabase", "Cluster.ConnectAsync"], argument = 0, keyword = ["connectionString", "configuration", "accountEndpoint", "uri"] },
   { names = ["Cluster.Builder().AddContactPoint", "Cluster.Builder().AddContactPoints"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["StringGet", "StringSet", "StringGetAsync", "StringSetAsync", "KeyDelete", "KeyDeleteAsync", "KeyExists", "KeyExistsAsync", "KeyExpire", "KeyExpireAsync", "HashGet", "HashSet", "HashGetAll", "HashGetAsync", "HashSetAsync", "HashGetAllAsync", "HashDelete", "HashDeleteAsync", "ListLeftPush", "ListRightPush", "ListLeftPushAsync", "ListRightPushAsync", "ListRange", "ListRangeAsync", "SetAdd", "SetAddAsync", "SetMembers", "SetMembersAsync", "SortedSetAdd", "SortedSetAddAsync", "SortedSetRangeByScore", "SortedSetRangeByScoreAsync", "Publish", "PublishAsync", "Subscribe", "SubscribeAsync", "GetDatabase", "GetSubscriber", "ScriptEvaluate", "ScriptEvaluateAsync", "Find", "FindAsync", "InsertOne", "InsertOneAsync", "InsertMany", "InsertManyAsync", "UpdateOne", "UpdateOneAsync", "UpdateMany", "UpdateManyAsync", "DeleteOne", "DeleteOneAsync", "DeleteMany", "DeleteManyAsync", "ReplaceOne", "ReplaceOneAsync", "Aggregate", "AggregateAsync", "CountDocuments", "CountDocumentsAsync", "FindOneAndUpdate", "FindOneAndUpdateAsync", "BulkWrite", "BulkWriteAsync", "Search", "SearchAsync", "Index", "IndexAsync", "BulkAsync", "Execute", "ExecuteAsync"], any_receiver = true },
 ]
 
 [[rule]]
@@ -115,6 +125,8 @@ call = [
   { names = ["ServiceBusClient", "QueueClient", "TopicClient", "EventHubProducerClient", "EventHubConsumerClient", "MessageQueue", "ConnectionFactory.CreateConnection", "NatsConnection", "MQQueueManager", "RabbitHutch.CreateBus", "NMSConnectionFactory", "QueueClient.CreateFromConnectionString", "MessagingFactory.CreateFromConnectionString"], argument = 0, keyword = ["connectionString", "fullyQualifiedNamespace", "path"] },
   { names = ["ConnectionFactory", "ProducerBuilder", "ConsumerBuilder", "ProducerConfig", "ConsumerConfig", "AdminClientBuilder", "MqttFactory", "MqttClientOptionsBuilder"] },
   { names = ["UsingRabbitMq", "UsingAzureServiceBus", "UseRabbitMq", "WithTcpServer"], argument = 0, any_receiver = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["BasicPublish", "BasicPublishAsync", "BasicConsume", "BasicConsumeAsync", "BasicGet", "BasicGetAsync", "QueueDeclare", "QueueDeclareAsync", "ExchangeDeclare", "ExchangeDeclareAsync", "QueueBind", "QueueBindAsync", "CreateModel", "CreateChannelAsync", "Produce", "ProduceAsync", "Consume", "Subscribe", "SendMessageAsync", "SendMessagesAsync", "ReceiveMessageAsync", "ReceiveMessagesAsync", "CompleteMessageAsync", "Publish", "Send"], any_receiver = true },
 ]
 
 [[rule]]
@@ -141,6 +153,8 @@ call = [
   { names = ["IPAddress.Parse", "DnsEndPoint"], argument = 0, keyword = ["hostname", "host", "ipString"], construction = true },
   { names = ["NamedPipeClientStream"], argument = 0, keyword = ["serverName"] },
   { names = ["Socket", "ClientWebSocket", "SslStream"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Connect", "ConnectAsync", "Send", "SendAsync", "Receive", "ReceiveAsync", "SendTo", "SendToAsync", "ReceiveFrom", "ReceiveFromAsync", "GetStream", "BeginConnect"], any_receiver = true },
 ]
 
 [[rule]]
@@ -153,6 +167,8 @@ modules = ["Renci.SshNet", "FluentFTP", "WinSCP", "System.Net", "Rebex.Net", "SM
 call = [
   { names = ["SshClient", "SftpClient", "ScpClient", "ConnectionInfo", "PasswordConnectionInfo", "PrivateKeyConnectionInfo", "FtpClient", "AsyncFtpClient", "FtpWebRequest.Create", "Repository.Clone"], argument = 0, keyword = ["host", "requestUriString", "sourceUrl"] },
   { names = ["SessionOptions", "Session.Open"], keyword = ["HostName"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Connect", "RunCommand", "UploadFile", "DownloadFile", "Execute", "ListDirectory", "UploadAsync", "DownloadAsync", "Clone", "Fetch", "Push", "Pull"], any_receiver = true },
 ]
 
 [[rule]]
@@ -199,6 +215,8 @@ modules = ["System.Net.Mail", "MailKit.Net.Smtp", "MailKit.Net.Imap", "MailKit.N
 call = [
   { names = ["SmtpClient", "SmtpClient.Connect", "SmtpClient.ConnectAsync", "ImapClient.Connect", "ImapClient.ConnectAsync", "Pop3Client.Connect", "Pop3Client.ConnectAsync", "SendGridClient"], argument = 0, keyword = ["host"] },
   { names = ["SmtpClient.Send", "SmtpClient.SendAsync", "SmtpClient.SendMailAsync", "ExchangeService"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Send", "SendAsync", "SendMailAsync", "Connect", "ConnectAsync", "Authenticate", "AuthenticateAsync"], any_receiver = true },
 ]
 
 [[rule]]

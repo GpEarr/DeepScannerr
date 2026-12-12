@@ -39,6 +39,8 @@ modules = ["axios"]
 call = [
   { names = [".", "get", "post", "put", "delete", "patch", "head", "options", "request", "default.get", "default.post"], keyword = ["url"], argument = 0 },
   { names = ["create", "default.create"], keyword = ["baseURL"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get", "post", "put", "patch", "delete", "head", "options", "request"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -50,6 +52,8 @@ modules = ["node-fetch", "cross-fetch", "isomorphic-fetch", "got", "ky", "supera
 call = [
   { names = [".", "default", "fetch", "request", "get", "post", "put", "delete", "patch", "head", "stream"], keyword = ["url", "uri", "origin"], argument = 0 },
   { names = ["extend", "create", "Agent", "Pool", "Client"], keyword = ["prefixUrl", "baseUrl", "baseURL"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get", "post", "put", "patch", "delete", "head"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -70,6 +74,8 @@ library = "PostgreSQL driver"
 modules = ["pg", "pg-promise", "postgres", "pg-pool", "@neondatabase/serverless", "@vercel/postgres"]
 call = [
   { names = [".", "default", "Client", "Pool", "native.Client", "native.Pool", "neon", "createPool", "createClient"], keyword = ["connectionString", "host"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["query", "connect", "one", "oneOrNone", "many", "manyOrNone", "any", "none", "result", "tx", "task"], any_receiver = true },
 ]
 
 [[rule]]
@@ -80,6 +86,8 @@ library = "MySQL driver"
 modules = ["mysql", "mysql2", "mysql2/promise", "mariadb"]
 call = [
   { names = ["createConnection", "createPool", "createPoolCluster", "default.createConnection", "default.createPool"], keyword = ["uri", "host", "socketPath"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["query", "execute", "connect", "getConnection", "beginTransaction", "commit", "rollback"], any_receiver = true },
 ]
 
 [[rule]]
@@ -90,6 +98,8 @@ library = "MongoDB driver"
 modules = ["mongodb", "mongoose"]
 call = [
   { names = ["MongoClient", "MongoClient.connect", "connect", "createConnection", "default.connect", "default.createConnection"], argument = 0, keyword = ["url", "uri"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["find", "findOne", "insertOne", "insertMany", "updateOne", "updateMany", "deleteOne", "deleteMany", "replaceOne", "aggregate", "countDocuments", "estimatedDocumentCount", "distinct", "bulkWrite", "findOneAndUpdate", "findOneAndDelete", "findOneAndReplace", "findById", "findByIdAndUpdate", "findByIdAndDelete", "create", "save", "exec", "exists", "watch", "createIndex", "drop"], any_receiver = true },
 ]
 
 [[rule]]
@@ -100,6 +110,8 @@ library = "Redis client"
 modules = ["redis", "ioredis", "@redis/client", "@upstash/redis"]
 call = [
   { names = [".", "default", "createClient", "createCluster", "Redis", "Cluster"], keyword = ["url", "host", "path"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get", "set", "del", "exists", "expire", "incr", "decr", "incrBy", "hget", "hset", "hgetall", "hdel", "lpush", "rpush", "lpop", "rpop", "lrange", "sadd", "smembers", "srem", "sismember", "zadd", "zrange", "zrem", "publish", "subscribe", "psubscribe", "eval", "evalsha", "multi", "exec", "pipeline", "keys", "scan", "mget", "mset", "xadd", "xread", "ping", "quit", "connect", "sendCommand", "hGet", "hSet", "hGetAll", "hDel", "lPush", "rPush", "lPop", "rPop", "lRange", "sAdd", "sMembers", "sRem", "sIsMember", "zAdd", "zRange", "zRem", "setEx", "setNX", "mGet", "mSet", "xAdd", "xRead", "pSubscribe", "expireAt"], any_receiver = true },
 ]
 
 [[rule]]
@@ -110,6 +122,8 @@ library = "SQL Server, Oracle, libSQL or DuckDB driver"
 modules = ["mssql", "tedious", "oracledb", "@libsql/client", "duckdb"]
 call = [
   { names = [".", "default", "connect", "ConnectionPool", "Connection", "getConnection", "createPool", "Database", "createClient"], keyword = ["connectString", "connectionString", "server", "url", "filename"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["query", "execute", "batch", "connect", "request"], any_receiver = true },
 ]
 
 [[rule]]
@@ -121,6 +135,8 @@ modules = ["sequelize", "knex", "typeorm", "@prisma/client", "drizzle-orm*", "@m
 call = [
   { names = [".", "default", "Sequelize", "knex", "createConnection", "DataSource", "MikroORM.init"], keyword = ["url", "connection", "host", "connectionString", "storage"], argument = 0 },
   { names = ["PrismaClient"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["findMany", "findUnique", "findUniqueOrThrow", "findFirst", "findFirstOrThrow", "create", "createMany", "update", "updateMany", "upsert", "delete", "deleteMany", "count", "aggregate", "groupBy", "$queryRaw", "$executeRaw", "$queryRawUnsafe", "$executeRawUnsafe", "$transaction", "$connect", "findAll", "findOne", "findByPk", "findOrCreate", "findAndCountAll", "destroy", "bulkCreate", "sync", "query", "save", "remove", "find", "findOneBy", "findBy", "getMany", "getOne", "getRawMany", "getRawOne", "execute", "select", "insert", "transaction", "raw"], any_receiver = true },
 ]
 
 [[rule]]
@@ -131,6 +147,8 @@ library = "Elasticsearch, Cassandra or other store"
 modules = ["@elastic/elasticsearch", "@opensearch-project/opensearch", "cassandra-driver", "neo4j-driver", "@clickhouse/client", "@influxdata/influxdb-client", "couchbase", "memcached", "@supabase/supabase-js"]
 call = [
   { names = ["Client", "driver", "default.driver", "createClient", "InfluxDB", "connect", "Cluster.connect", ".", "default"], keyword = ["node", "nodes", "contactPoints", "url", "host"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["search", "index", "bulk", "execute", "run", "query", "insert"], any_receiver = true },
 ]
 
 [[rule]]
@@ -141,6 +159,8 @@ library = "AMQP client"
 modules = ["amqplib", "amqplib/callback_api", "amqp-connection-manager", "rhea"]
 call = [
   { names = ["connect", "default.connect"], argument = 0, keyword = ["hostname", "host"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["publish", "sendToQueue", "consume", "assertQueue", "assertExchange", "bindQueue", "createChannel", "get"], any_receiver = true },
 ]
 
 [[rule]]
@@ -151,6 +171,8 @@ library = "Kafka client"
 modules = ["kafkajs", "node-rdkafka", "kafka-node", "@confluentinc/kafka-javascript"]
 call = [
   { names = ["Kafka", "KafkaClient", "Producer", "KafkaConsumer", "KafkaJS.Kafka"], keyword = ["brokers", "kafkaHost", "metadata.broker.list", "bootstrap.servers"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["send", "sendBatch", "connect", "subscribe", "run", "produce", "consume", "commitOffsets"], any_receiver = true },
 ]
 
 [[rule]]
@@ -162,6 +184,8 @@ modules = ["bullmq", "bull", "bee-queue", "nats", "mqtt", "async-mqtt", "zeromq"
 call = [
   { names = ["connect", "connectAsync", "default.connect"], argument = 0, keyword = ["servers", "host", "url"] },
   { names = [".", "default", "Queue", "Worker", "QueueEvents", "Client"], keyword = ["connection", "redis", "brokerURL"], argument = 1 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["add", "addBulk", "publish", "subscribe", "request", "trigger"], any_receiver = true },
 ]
 
 [[rule]]
@@ -193,6 +217,8 @@ modules = ["net", "tls", "dgram", "dns", "dns/promises"]
 call = [
   { names = ["connect", "createConnection", "Socket.connect", "lookup", "resolve", "resolve4", "resolve6"], keyword = ["host", "path"], argument = 0 },
   { names = ["Socket", "createSocket", "TLSSocket"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["connect", "write", "send"], any_receiver = true },
 ]
 
 [[rule]]
@@ -212,6 +238,8 @@ library = "WebSocket client"
 modules = ["ws", "socket.io-client", "websocket", "isomorphic-ws", "sockjs-client", "reconnecting-websocket", "@microsoft/signalr"]
 call = [
   { names = [".", "default", "WebSocket", "io", "connect", "w3cwebsocket", "client.connect", "HubConnectionBuilder.withUrl"], argument = 0, keyword = ["url"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["send", "emit", "connect", "invoke", "start"], any_receiver = true },
 ]
 
 [[rule]]
@@ -223,6 +251,8 @@ modules = ["ssh2", "ssh2-sftp-client", "node-ssh", "basic-ftp", "ftp", "jsftp", 
 call = [
   { names = ["Client.connect", "NodeSSH.connect", "default.connect", "Client.access", "connect", "scp", "clone", "default.clone"], keyword = ["host", "share"], argument = 0 },
   { names = ["Client", "NodeSSH", ".", "default"], keyword = ["host", "share"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["exec", "connect", "uploadFrom", "downloadTo", "put", "get", "fastPut", "fastGet", "list", "sftp", "execCommand", "putFile", "getFile", "clone", "pull", "push", "fetch"], any_receiver = true },
 ]
 
 [[rule]]
@@ -262,6 +292,8 @@ library = "mail client"
 modules = ["nodemailer", "@sendgrid/mail", "mailgun.js", "mailgun-js", "postmark", "resend", "emailjs", "imap", "imapflow", "smtp-client", "@aws-sdk/client-ses"]
 call = [
   { names = ["createTransport", "default.createTransport", "SMTPClient", "ImapFlow", "ServerClient", "Resend", ".", "default"], keyword = ["host", "service", "url"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["sendMail", "send"], any_receiver = true },
 ]
 
 [[rule]]

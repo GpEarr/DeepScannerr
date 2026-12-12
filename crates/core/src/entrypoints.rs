@@ -197,6 +197,11 @@ pub(crate) struct Mount {
 }
 
 impl Found {
+    /// The line of a route registered with a handler: `app.get("/x", list)`.
+    pub(crate) fn route_line(&self) -> Option<u32> {
+        (self.kind == EntrypointKind::HttpRoute).then_some(self.line)
+    }
+
     fn new(line: u32, kind: EntrypointKind, marker: impl Into<String>) -> Found {
         Found {
             line,

@@ -697,9 +697,6 @@ impl Catalog {
     /// stubs or verifies, in a file whose imports turn that stub on: it is
     /// never run.
     pub(crate) fn stubbed(&self, format: Format, call: &Call, imports: &[Imported]) -> bool {
-        if call.enclosed_by.is_empty() {
-            return false;
-        }
         let join = separator(format);
         // A qualifier is nothing, or a module of the stub or a member of one.
         let qualifies = |qualifier: &str, modules: &[String]| {
@@ -731,24 +728,37 @@ impl Catalog {
                                 .is_some_and(|rest| rest.starts_with(join))
                     })
                 });
-                on && call.enclosed_by.iter().any(|enclosing| {
-                    let enclosing = fold(format, enclosing);
-                    stub.names.iter().any(|name| {
-                        let name = fold(format, name);
-                        match name.strip_suffix("()") {
-                            // The rest of the name is a call on the result.
-                            Some(_) => {
-                                let wanted = format!("{name}{join}");
-                                enclosing
-                                    .match_indices(&wanted)
-                                    .any(|(start, _)| qualifies(&enclosing[..start], &modules))
+                // `verify(mock).get(x)`: the call itself is made on the
+                // result of a stub, so it reaches the mock only.
+                let callee = fold(format, &call.callee);
+                let on_result = stub.names.iter().any(|name| {
+                    let name = fold(format, name);
+                    name.ends_with("()") && {
+                        let wanted = format!("{name}{join}");
+                        callee
+                            .match_indices(&wanted)
+                            .any(|(start, _)| qualifies(&callee[..start], &modules))
+                    }
+                });
+                on && (on_result
+                    || call.enclosed_by.iter().any(|enclosing| {
+                        let enclosing = fold(format, enclosing);
+                        stub.names.iter().any(|name| {
+                            let name = fold(format, name);
+                            match name.strip_suffix("()") {
+                                // The rest of the name is a call on the result.
+                                Some(_) => {
+                                    let wanted = format!("{name}{join}");
+                                    enclosing
+                                        .match_indices(&wanted)
+                                        .any(|(start, _)| qualifies(&enclosing[..start], &modules))
+                                }
+                                None => enclosing
+                                    .strip_suffix(name.as_str())
+                                    .is_some_and(|qualifier| qualifies(qualifier, &modules)),
                             }
-                            None => enclosing
-                                .strip_suffix(name.as_str())
-                                .is_some_and(|qualifier| qualifies(qualifier, &modules)),
-                        }
-                    })
-                })
+                        })
+                    }))
             })
     }
 
@@ -982,15 +992,16 @@ mod tests {
             )
             .is_empty()
         );
-        assert!(
+        // The use of a client made elsewhere, by its name alone.
+        assert_eq!(
             ids(
                 &catalog,
                 Format::Python,
                 "myrequests.get",
                 &[],
                 &["requests"]
-            )
-            .is_empty()
+            ),
+            ["~python-requests"]
         );
         assert!(
             ids(

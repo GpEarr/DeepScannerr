@@ -58,7 +58,7 @@ public class OrderGateway {
 
     public int legacy() throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL("https://legacy.example.com/status").openConnection(); // EXPECT http
-        return connection.getResponseCode();
+        return connection.getResponseCode(); // ALLOW
     }
 
     public Connection store(String user, String secret) throws SQLException {

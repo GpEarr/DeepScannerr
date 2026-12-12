@@ -487,12 +487,24 @@ fn source(
             });
         }
     }
+    // A use matched by its name alone does not make a registration a call.
     let outgoing = result
         .pending
         .iter()
+        .filter(|pending| pending.call.origin != Origin::Inferred)
         .map(|pending| pending.call.line)
         .collect::<Vec<_>>();
     result.entrypoints = entrypoints::detect(path, format, text, &facts, &outgoing);
+    // `app.get("/orders", list)` registers a route: a client sends nothing
+    // with a handler of the project.
+    let routes = result
+        .entrypoints
+        .iter()
+        .filter_map(Found::route_line)
+        .collect::<HashSet<_>>();
+    result.pending.retain(|pending| {
+        pending.call.origin != Origin::Inferred || !routes.contains(&pending.call.line)
+    });
     result.flows = facts.flows;
 
     // A library shown by a call needs no import to show it again, even when

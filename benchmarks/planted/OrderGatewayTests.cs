@@ -20,7 +20,7 @@ namespace Example.Orders.Tests
         {
             var client = server.CreateClient();
             var request = new HttpRequestMessage(HttpMethod.Get, "/orders"); // ALLOW
-            return await client.SendAsync(request);
+            return await client.SendAsync(request); // ALLOW
         }
 
         public async Task<HttpResponseMessage> Items()

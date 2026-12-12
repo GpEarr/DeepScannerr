@@ -9,6 +9,8 @@ modules = ["java.net"]
 call = [
   { names = ["URL", "URI", "URI.create"], argument = 0, construction = true },
   { names = ["URL.openConnection", "URL.openStream", "URL.getContent", "HttpURLConnection.connect", "URLConnection.connect", "HttpURLConnection.getInputStream"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["openConnection", "openStream", "getResponseCode"], any_receiver = true },
 ]
 
 [[rule]]
@@ -20,6 +22,8 @@ modules = ["java.net.http"]
 call = [
   { names = ["HttpRequest.newBuilder"], argument = 0 },
   { names = ["HttpClient.send", "HttpClient.sendAsync", "HttpClient.newHttpClient", "HttpClient.newBuilder"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["send", "sendAsync"], any_receiver = true },
 ]
 
 [[rule]]
@@ -31,6 +35,8 @@ modules = ["org.apache.http.client.methods", "org.apache.hc.client5.http.classic
 call = [
   { names = ["HttpGet", "HttpPost", "HttpPut", "HttpDelete", "HttpPatch", "HttpHead", "HttpOptions", "GetMethod", "PostMethod", "PutMethod", "DeleteMethod", "Request.Get", "Request.Post", "Request.Put", "Request.Delete", "Request.get", "Request.post", "Request.put", "Request.delete"], argument = 0 },
   { names = ["HttpClients.createDefault", "HttpClients.custom", "HttpClientBuilder.create", "CloseableHttpClient.execute", "DefaultHttpClient"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["execute"], any_receiver = true },
 ]
 
 [[rule]]
@@ -43,6 +49,8 @@ call = [
   { names = ["Request.Builder.url", "Retrofit.Builder.baseUrl", "HttpUrl.parse", "HttpUrl.get"], argument = 0 },
   { names = ["Feign.Builder.target"], argument = 1 },
   { names = ["OkHttpClient", "OkHttpClient.newCall", "Request.Builder", "Retrofit.Builder", "Feign.builder"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["newCall", "execute", "enqueue"], any_receiver = true },
 ]
 
 [[rule]]
@@ -54,6 +62,8 @@ modules = ["org.springframework.web.client", "org.springframework.web.reactive.f
 call = [
   { names = ["RestTemplate.getForObject", "RestTemplate.getForEntity", "RestTemplate.postForObject", "RestTemplate.postForEntity", "RestTemplate.postForLocation", "RestTemplate.put", "RestTemplate.delete", "RestTemplate.exchange", "RestTemplate.execute", "RestTemplate.patchForObject", "WebClient.create", "RestClient.create", "RestTemplateBuilder.rootUri"], argument = 0 },
   { names = ["RestTemplate", "WebClient.builder", "RestClient.builder", "RestTemplateBuilder"], maybe_local_if_imports = ["org.springframework.test.web.client.MockRestServiceServer"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["getForObject", "getForEntity", "postForObject", "postForEntity", "postForLocation", "exchange", "put", "patchForObject", "retrieve", "exchangeToMono", "exchangeToFlux"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -65,6 +75,8 @@ modules = ["javax.ws.rs.client", "jakarta.ws.rs.client", "kong.unirest", "com.ma
 call = [
   { names = ["Client.target", "Unirest.get", "Unirest.post", "Unirest.put", "Unirest.delete", "RestAssured.get", "RestAssured.post", "Jsoup.connect", "AsyncHttpClient.prepareGet", "AsyncHttpClient.preparePost"], argument = 0 },
   { names = ["ClientBuilder.newClient", "ClientBuilder.newBuilder"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["request", "invoke"], any_receiver = true },
 ]
 
 [[rule]]
@@ -76,6 +88,8 @@ modules = ["java.sql", "javax.sql"]
 call = [
   { names = ["DriverManager.getConnection"], argument = 0 },
   { names = ["DataSource.getConnection", "DriverManager.registerDriver"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["executeQuery", "executeUpdate", "execute", "executeBatch", "executeLargeUpdate", "prepareStatement", "prepareCall", "createStatement", "commit", "rollback"], any_receiver = true },
 ]
 
 [[rule]]
@@ -87,6 +101,8 @@ modules = ["com.zaxxer.hikari", "org.apache.commons.dbcp2", "org.apache.commons.
 call = [
   { names = ["HikariConfig.setJdbcUrl", "HikariDataSource.setJdbcUrl", "BasicDataSource.setUrl", "ComboPooledDataSource.setJdbcUrl", "DataSource.setUrl", "DriverManagerDataSource.setUrl", "DriverManagerDataSource", "SingleConnectionDataSource", "DataSourceBuilder.url", "OracleDataSource.setURL", "SQLServerDataSource.setURL", "SQLServerDataSource.setServerName", "PGSimpleDataSource.setUrl", "PGSimpleDataSource.setServerNames", "MysqlDataSource.setUrl", "MysqlDataSource.setServerName"], argument = 0 },
   { names = ["HikariDataSource", "HikariConfig", "BasicDataSource", "ComboPooledDataSource", "DataSourceBuilder.create"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["getConnection"], any_receiver = true },
 ]
 
 [[rule]]
@@ -98,6 +114,8 @@ modules = ["javax.persistence", "jakarta.persistence", "org.hibernate.cfg", "org
 call = [
   { names = ["Persistence.createEntityManagerFactory", "DSL.using", "Jdbi.create"], argument = 0 },
   { names = ["Configuration.buildSessionFactory", "Configuration.configure", "SqlSessionFactoryBuilder.build"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["persist", "merge", "find", "createQuery", "createNativeQuery", "createNamedQuery", "getResultList", "getSingleResult", "executeUpdate", "flush", "remove", "refresh", "save", "saveOrUpdate", "update", "delete", "get", "load", "selectList", "selectOne", "insert", "fetch", "fetchOne", "fetchInto", "execute"], any_receiver = true },
 ]
 
 [[rule]]
@@ -108,6 +126,8 @@ library = "MongoDB driver"
 modules = ["com.mongodb.client", "com.mongodb", "com.mongodb.reactivestreams.client"]
 call = [
   { names = ["MongoClients.create", "MongoClient", "MongoClientURI", "ConnectionString", "ServerAddress"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["find", "insertOne", "insertMany", "updateOne", "updateMany", "deleteOne", "deleteMany", "replaceOne", "aggregate", "countDocuments", "distinct", "bulkWrite", "findOneAndUpdate", "findOneAndDelete", "watch", "createIndex", "drop"], any_receiver = true },
 ]
 
 [[rule]]
@@ -120,6 +140,8 @@ call = [
   { names = ["Jedis", "JedisPool", "JedisPooled", "JedisCluster", "HostAndPort", "RedisClient.create", "RedisURI.create", "SingleServerConfig.setAddress"], argument = 0 },
   { names = ["JedisPool"], argument = 1 },
   { names = ["Redisson.create"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get", "set", "setex", "del", "exists", "expire", "incr", "hget", "hset", "hgetAll", "hdel", "lpush", "rpush", "lpop", "rpop", "lrange", "sadd", "smembers", "srem", "zadd", "zrange", "publish", "subscribe", "eval", "evalsha", "keys", "mget", "mset", "sync", "async", "getBucket", "getMap"], any_receiver = true },
 ]
 
 [[rule]]
@@ -132,6 +154,8 @@ call = [
   { names = ["HttpHost", "HttpHost.create", "Cluster.Builder.addContactPoint", "GraphDatabase.driver", "Cluster.connect", "ZooKeeper", "CuratorFrameworkFactory.newClient"], argument = 0 },
   { names = ["InetSocketAddress"], argument = 0, min_arguments = 2, unless_wildcard = true },
   { names = ["RestClient.builder", "CqlSession.builder", "Cluster.builder", "ConnectionFactory.createConnection", "MemcachedClient"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["search", "index", "bulk", "execute", "executeAsync", "run"], any_receiver = true },
 ]
 
 [[rule]]
@@ -143,6 +167,8 @@ modules = ["com.rabbitmq.client", "javax.jms", "jakarta.jms", "org.apache.active
 call = [
   { names = ["ConnectionFactory.setHost", "ConnectionFactory.setUri", "ActiveMQConnectionFactory", "ActiveMQConnectionFactory.setBrokerURL", "CachingConnectionFactory", "CachingConnectionFactory.setHost", "CachingConnectionFactory.setAddresses", "JmsConnectionFactory", "MQConnectionFactory.setHostName", "MQQueueManager"], argument = 0 },
   { names = ["ConnectionFactory", "ConnectionFactory.newConnection", "ConnectionFactory.createConnection", "ConnectionFactory.createContext", "JmsTemplate.convertAndSend", "JmsTemplate.send", "RabbitTemplate.convertAndSend", "RabbitTemplate.send", "MessageProducer.send"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["basicPublish", "basicConsume", "basicGet", "queueDeclare", "exchangeDeclare", "queueBind", "createChannel", "send", "receive", "convertAndSend", "receiveAndConvert"], any_receiver = true },
 ]
 
 [[rule]]
@@ -154,6 +180,8 @@ modules = ["org.apache.kafka.clients.producer", "org.apache.kafka.clients.consum
 call = [
   { names = ["PulsarClient.builder().serviceUrl"], argument = 0 },
   { names = ["KafkaProducer", "KafkaConsumer", "AdminClient.create", "KafkaStreams", "KafkaTemplate.send", "KafkaProducer.send", "PulsarClient.builder"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["send", "poll", "subscribe", "commitSync", "commitAsync", "assign", "createTopics", "flush"], any_receiver = true },
 ]
 
 [[rule]]
@@ -164,6 +192,8 @@ library = "MQTT or NATS client"
 modules = ["org.eclipse.paho.client.mqttv3", "org.eclipse.paho.mqttv5.client", "io.nats.client", "com.hivemq.client.mqtt", "org.zeromq"]
 call = [
   { names = ["MqttClient", "MqttAsyncClient", "Nats.connect", "ZMQ.Socket.connect"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["publish", "subscribe", "connect", "request"], any_receiver = true },
 ]
 
 [[rule]]
@@ -210,6 +240,8 @@ call = [
   { names = ["InetAddress.getByName", "InetAddress.getAllByName"], argument = 0, construction_if_address = true, unless_wildcard = true },
   { names = ["Socket", "SocketChannel.open", "AsynchronousSocketChannel.connect", "SocketChannel.connect", "Socket.connect", "SSLSocketFactory.createSocket", "SocketFactory.createSocket"], argument = 0 },
   { names = ["DatagramSocket", "MulticastSocket", "DatagramChannel.open"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["send", "receive", "getOutputStream", "getInputStream", "connect"], any_receiver = true },
 ]
 
 [[rule]]
@@ -235,6 +267,8 @@ call = [
   { names = ["FTPClient.connect", "FTPSClient.connect", "SSHClient.connect", "TelnetClient.connect", "SmbFile", "SMBClient.connect", "FileSystemManager.resolveFile", "CloneCommand.setURI", "Git.cloneRepository().setURI"], argument = 0 },
   { names = ["SshClient.connect"], argument = 1 },
   { names = ["JSch", "FTPClient", "FTPSClient", "SSHClient", "SshClient.setUpDefaultClient", "Git.cloneRepository"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["connect", "openChannel", "retrieveFile", "storeFile", "login", "put", "get"], any_receiver = true },
 ]
 
 [[rule]]
@@ -270,6 +304,8 @@ modules = ["javax.mail", "jakarta.mail", "org.springframework.mail.javamail", "o
 call = [
   { names = ["JavaMailSenderImpl.setHost", "Email.setHostName", "SimpleEmail.setHostName", "HtmlEmail.setHostName", "Store.connect", "Transport.connect", "SendGrid"], argument = 0 },
   { names = ["Transport.send", "Session.getInstance", "Session.getDefaultInstance", "JavaMailSender.send", "JavaMailSenderImpl.send", "JavaMailSenderImpl", "MailSender.send", "Email.send", "MailerBuilder.withSMTPServer"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["send", "sendMessage"], any_receiver = true },
 ]
 
 [[rule]]

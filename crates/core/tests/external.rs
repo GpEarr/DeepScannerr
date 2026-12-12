@@ -271,7 +271,9 @@ fn a_name_stands_for_what_its_own_function_binds_it_to() {
             "app.py:6 http call extracted requests.Session -> ? [unresolved]",
             "app.py:7 http call inferred requests.Session.get -> https://a.example.com/x [resolved]",
             "app.py:11 mail call extracted smtplib.SMTP -> mail.internal [resolved]",
-            // Nothing at line 17: what `factory.make()` returns is not known.
+            // What `factory.make()` returns is not known: the use of a
+            // client of a library the file imports is matched by its name.
+            "app.py:17 http call inferred client.get -> https://b.example.com/y [resolved]",
         ]
     );
 }
@@ -1311,5 +1313,28 @@ fn bug4_q_grpc_loaders_read_proto_files_only() {
     assert!(
         found[0].contains(" rpc ") && found[0].contains("orders.example.com"),
         "{found:?}"
+    );
+}
+
+#[test]
+fn v10_10_each_use_of_a_client_is_reported_even_when_it_is_made_elsewhere() {
+    let scan = scanned(&[
+        (
+            "store.go",
+            "package store\n\nimport (\n\t\"context\"\n\t\"database/sql\"\n)\n\nfunc (s *S) Purge(ctx context.Context) error {\n\tconn := s.conn(ctx)\n\t_, err := conn.ExecContext(ctx, \"DELETE FROM chunks\")\n\treturn err\n}\n",
+        ),
+        (
+            "search.js",
+            "const redis = require('redis');\nconst db = redis.createClient();\ndb.sadd('ferret', 'tobi');\napp.get('/search', search);\nfunction search(req, res) { db.smembers(req.query.q, () => {}); }\n",
+        ),
+    ]);
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "search.js:2 database call extracted redis.createClient -> ? [unresolved]",
+            "search.js:3 database call inferred db.sadd -> ? [unresolved]",
+            "search.js:5 database call inferred db.smembers -> ? [unresolved]",
+            "store.go:10 database call inferred conn.ExecContext -> ? [unresolved]",
+        ]
     );
 }
