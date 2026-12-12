@@ -8,6 +8,11 @@ Usage:
     python3 -I benchmarks/external_recall.py <bench-dir> rescan
     python3 -I benchmarks/external_recall.py <bench-dir> table
 
+Each command takes `--sample N` (1 by default) to work on another sample:
+sample N > 1 is drawn with its own seed among the files no earlier sample
+holds, and goes to `external/recall-files-N.json`, its annotations to
+`benchmarks/external_recall-N.json`.
+
 `draw` scans every clone without network, as external_sample.py does, and
 splits the files it reads (source and configuration) into two strata: the
 files with at least one entry, and the files with none. From each stratum of
@@ -53,7 +58,17 @@ import external_sample  # noqa: E402
 
 SEED = 20261214
 MAX_LINES = 600
-ANNOTATIONS = Path(__file__).resolve().parent / "external_recall.json"
+SAMPLE = 1
+
+
+def annotations_path(sample):
+    suffix = "" if sample == 1 else f"-{sample}"
+    return Path(__file__).resolve().parent / f"external_recall{suffix}.json"
+
+
+def files_path(bench, sample):
+    suffix = "" if sample == 1 else f"-{sample}"
+    return bench / "external" / f"recall-files{suffix}.json"
 
 
 def scan(bench, name):
@@ -78,6 +93,12 @@ def length(path):
 
 def draw(bench, per_stratum):
     chosen = []
+    # The files of the earlier samples are not drawn again.
+    taken = set()
+    for earlier in range(1, SAMPLE):
+        if files_path(bench, earlier).exists():
+            taken.update((entry["repository"], entry["file"])
+                         for entry in json.loads(files_path(bench, earlier).read_text()))
     for name in external_sample.repositories(bench):
         report = scan(bench, name)
         if report is None:
@@ -89,10 +110,12 @@ def draw(bench, per_stratum):
                        if f["kind"] in ("source", "configuration"))
         strata = {"reported": [f for f in files if f in calls],
                   "silent": [f for f in files if f not in calls]}
-        rng = random.Random(f"{SEED}-{name}")
+        seed = f"{SEED}-{name}" if SAMPLE == 1 else f"{SEED}-{SAMPLE}-{name}"
+        rng = random.Random(seed)
         for stratum, members in strata.items():
             readable = [f for f in members
-                        if 0 < length(bench / "repos" / name / f) <= MAX_LINES]
+                        if 0 < length(bench / "repos" / name / f) <= MAX_LINES
+                        and (name, f) not in taken]
             for path in rng.sample(readable, min(per_stratum, len(readable))):
                 chosen.append({"repository": name, "file": path, "stratum": stratum,
                                "stratum_files": len(members),
@@ -104,7 +127,7 @@ def draw(bench, per_stratum):
     for number, entry in enumerate(chosen, 1):
         entry["n"] = number
     (bench / "external").mkdir(exist_ok=True)
-    (bench / "external" / "recall-files.json").write_text(json.dumps(chosen, indent=1) + "\n")
+    files_path(bench, SAMPLE).write_text(json.dumps(chosen, indent=1) + "\n")
 
 
 def rescan(bench):
@@ -121,12 +144,12 @@ def rescan(bench):
         for entry in files:
             if entry["repository"] == name:
                 entry["found"] = calls.get(entry["file"], [])
-    (bench / "external" / "recall-files.json").write_text(json.dumps(files, indent=1) + "\n")
+    files_path(bench, SAMPLE).write_text(json.dumps(files, indent=1) + "\n")
     print(f"{total} entries in all the repositories", file=sys.stderr)
 
 
 def drawn(bench):
-    return json.loads((bench / "external" / "recall-files.json").read_text())
+    return json.loads(files_path(bench, SAMPLE).read_text())
 
 
 def listing(bench):
@@ -145,7 +168,7 @@ def outcome(place, found):
 
 
 def table(bench):
-    annotations = json.loads(ANNOTATIONS.read_text())
+    annotations = json.loads(annotations_path(SAMPLE).read_text())
     files = drawn(bench)
     counts = {stratum: Counter() for stratum in ("reported", "silent")}
     # Weighted totals: each annotated file stands for the files of its stratum
@@ -179,8 +202,14 @@ def table(bench):
 
 
 def main():
-    bench = Path(sys.argv[1]).expanduser()
-    command, rest = sys.argv[2], sys.argv[3:]
+    global SAMPLE
+    arguments = sys.argv[1:]
+    if "--sample" in arguments:
+        at = arguments.index("--sample")
+        SAMPLE = int(arguments[at + 1])
+        del arguments[at:at + 2]
+    bench = Path(arguments[0]).expanduser()
+    command, rest = arguments[1], arguments[2:]
     if command == "draw":
         draw(bench, int(rest[0]) if rest else 2)
     elif command == "list":
