@@ -33,3 +33,8 @@ npm install --registry https://npm.example.com # EXPECT http
 # Nothing below talks to anything outside the program.
 echo "Use curl or wget to fetch the report by hand"
 tar czf /tmp/orders.tgz /var/lib/orders
+
+# Commands run by another command.
+sudo -u postgres psql -h pg.example.com -c 'VACUUM' # EXPECT database
+timeout 30 curl -fsS https://api.example.com/ping # EXPECT http
+command -v curl > /dev/null

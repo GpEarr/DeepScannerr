@@ -78,6 +78,25 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
         .children_by_field_name("argument", &mut cursor)
         .map(|argument| word(argument, source, constants))
         .collect::<Vec<_>>();
+    // `sudo apt-get install`, `env A=1 curl`: the command a wrapper runs.
+    let (name, words) = unwrapped(name, words);
+    // `bash -c "curl …"`: the commands of the string, read as a script.
+    if matches!(
+        name.rsplit('/').next(),
+        Some("sh" | "bash" | "zsh" | "dash")
+    ) && let Some(position) = words
+        .iter()
+        .position(|(value, _)| matches!(value, Value::Text(flag) if flag == "-c"))
+        && let Some((Value::Text(script) | Value::Prefix(script), _)) = words.get(position + 1)
+    {
+        let inner = analyse(script);
+        let first = line(node);
+        facts.calls.extend(inner.calls.into_iter().map(|mut call| {
+            call.line += first - 1;
+            call
+        }));
+        return;
+    }
 
     if matches!(name.as_str(), "source" | ".") {
         if let Some((Value::Text(file), _)) = words.first() {
@@ -97,6 +116,67 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
         enclosed_by: Vec::new(),
         arguments: arguments(words),
     });
+}
+
+/// Commands that run the command written after them, with the options of
+/// each that take a value: `sudo -u postgres psql`, `timeout 30 curl`.
+const WRAPPERS: [(&str, &[&str]); 16] = [
+    ("sudo", &["u", "g", "h", "p", "C", "U", "r", "t", "T", "D"]),
+    ("doas", &["u", "C"]),
+    ("env", &["u", "C", "S", "unset", "chdir"]),
+    ("nohup", &[]),
+    ("time", &["f", "o"]),
+    ("command", &[]),
+    ("builtin", &[]),
+    ("exec", &["a"]),
+    ("nice", &["n"]),
+    ("ionice", &["c", "n", "p"]),
+    ("timeout", &["s", "k", "signal", "kill-after"]),
+    ("stdbuf", &["i", "o", "e"]),
+    ("xargs", &["I", "n", "P", "L", "d", "a", "s", "E"]),
+    ("watch", &["n", "d"]),
+    ("chronic", &[]),
+    ("torsocks", &[]),
+];
+
+/// The command a chain of wrappers runs, with its own words.
+fn unwrapped(mut name: String, mut words: Vec<(Value, bool)>) -> (String, Vec<(Value, bool)>) {
+    loop {
+        let own = name.rsplit('/').next().unwrap_or(&name).to_string();
+        let Some((wrapper, valued)) = WRAPPERS.iter().find(|(wrapper, _)| *wrapper == own) else {
+            return (name, words);
+        };
+        // `command -v curl` looks the command up, it does not run it.
+        let lookup = |value: &(Value, bool)| matches!(&value.0, Value::Text(flag) if flag == "-v" || flag == "-V");
+        if *wrapper == "command" && words.first().is_some_and(lookup) {
+            return (name, words);
+        }
+        let mut at = 0;
+        while let Some((Value::Text(text), _)) = words.get(at) {
+            if let Some(flag) = text.strip_prefix('-').filter(|flag| !flag.is_empty()) {
+                let flag = flag.trim_start_matches('-');
+                at += if valued.contains(&flag) { 2 } else { 1 };
+            } else if *wrapper == "env" && text.contains('=') {
+                at += 1;
+            } else if *wrapper == "timeout"
+                && text.starts_with(|first: char| first.is_ascii_digit())
+            {
+                // The duration before the command.
+                at += 1;
+                break;
+            } else {
+                break;
+            }
+        }
+        match words.get(at) {
+            Some((Value::Text(next), _)) => {
+                name = next.clone();
+                words.drain(..=at);
+            }
+            // The command is computed or missing: the wrapper is what is known.
+            _ => return (name, words),
+        }
+    }
 }
 
 /// Pairs each option with the word after it. `--key=value` and `-k value`
@@ -193,5 +273,61 @@ fn parts(node: Node) -> Vec<Node> {
             children(node).into_iter().flat_map(parts).collect()
         }
         _ => vec![node],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn commands(source: &str) -> Vec<(u32, String, Option<String>)> {
+        analyse(source)
+            .calls
+            .into_iter()
+            .map(|call| {
+                let first = call
+                    .arguments
+                    .iter()
+                    .find_map(|argument| match &argument.value {
+                        Value::Text(text) => Some(text.clone()),
+                        _ => None,
+                    });
+                (call.line, call.callee, first)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_wrapper_gives_the_command_it_runs() {
+        let read = commands(
+            "sudo -u postgres psql -h db\nenv A=1 B=2 npm ci\ntimeout -s KILL 30 curl x\nnohup nice -n 5 wget y\ncommand -v curl\n",
+        );
+        assert_eq!(
+            read,
+            [
+                (1, "psql".to_string(), Some("db".to_string())),
+                (2, "npm".to_string(), Some("ci".to_string())),
+                (3, "curl".to_string(), Some("x".to_string())),
+                (4, "wget".to_string(), Some("y".to_string())),
+                (5, "command".to_string(), Some("curl".to_string())),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_string_given_to_a_shell_is_read_as_a_script() {
+        let read = commands("echo start\nbash -c \"curl https://a.example.com; git clone r\"\n");
+        assert_eq!(
+            read,
+            [
+                (1, "echo".to_string(), Some("start".to_string())),
+                (
+                    2,
+                    "curl".to_string(),
+                    Some("https://a.example.com".to_string())
+                ),
+                (2, "git".to_string(), Some("clone".to_string())),
+            ]
+        );
     }
 }

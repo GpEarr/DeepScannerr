@@ -1,0 +1,38 @@
+# Planted external calls: the commands of a CI workflow.
+defaults:
+  run:
+    shell: bash
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare
+        run: sudo apt-get update && sudo apt-get install -y jq # EXPECT http
+      - name: Publish
+        run: |
+          echo "Publishing ${{ github.ref_name }}"
+          pip install -r requirements.txt # EXPECT http
+          docker push registry.example.com/orders/api:${{ github.sha }} # EXPECT file_transfer
+          psql -h pg.example.com -c 'select 1' # EXPECT database
+          gh release create "${{ github.ref_name }}" dist/* # EXPECT cloud
+          make dist
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Fetch
+        run: Invoke-WebRequest https://downloads.example.com/tool.zip -OutFile tool.zip # EXPECT http
+      - name: Build
+        shell: python
+        run: print("curl is not run here")
+lint:
+  before_script:
+    - env CI=1 npm ci # EXPECT http
+    - |
+      bash -c "curl -fsS https://lint.example.com/rules" # EXPECT http
+  script:
+    - command -v curl
+    - ./lint.sh
+services:
+  web:
+    command: ["sh", "-c", "wget -q https://seed.example.com/data.json"] # EXPECT http

@@ -580,7 +580,7 @@ fn bug3_a_web_address_in_configuration_is_reported_only_where_it_is_a_destinatio
         lines(&scan.external_calls),
         [
             ".env:1 http configuration extracted SERVICE -> https://svc.internal [resolved]",
-            ".github/workflows/ci.yml:4 http configuration extracted jobs.test.steps.run -> https://git.internal/tests.git [resolved]",
+            ".github/workflows/ci.yml:4 file_transfer call extracted git clone -> https://git.internal/tests.git [resolved]",
             "appsettings.json:3 http configuration extracted identity -> https://identity.internal [resolved]",
             "config/app.yml:2 http configuration extracted service.apiUrl -> https://billing.internal/api [resolved]",
             "config/app.yml:3 http configuration extracted registry -> https://npm.internal/ [resolved]",
@@ -1180,10 +1180,11 @@ fn bug4_l_a_url_that_echo_prints_is_not_reported() {
     assert_eq!(
         lines(&scan.external_calls),
         [
-            ".github/workflows/ci.yml:5 http configuration extracted jobs.build.steps.run -> https://y.example.com/reached [resolved]",
+            ".github/workflows/ci.yml:5 http call extracted curl -> https://y.example.com/reached [resolved]",
             ".github/workflows/ci.yml:7 database configuration extracted jobs.build.steps.run -> postgres://db.example.com/app [resolved]",
-            ".github/workflows/ci.yml:10 http configuration extracted  -> https://v.example.com/health [resolved]",
+            ".github/workflows/ci.yml:10 http call extracted curl -> https://v.example.com/health [resolved]",
             ".github/workflows/ci.yml:11 http configuration extracted  -> https://u.example.com [resolved]",
+            ".github/workflows/ci.yml:11 http call extracted curl -> ? [unresolved]",
             ".github/workflows/ci.yml:12 http configuration extracted  -> https://npm.example.com/ [resolved]",
         ]
     );

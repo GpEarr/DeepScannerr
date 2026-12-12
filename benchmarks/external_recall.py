@@ -5,6 +5,7 @@
 Usage:
     python3 -I benchmarks/external_recall.py <bench-dir> draw [K]
     python3 -I benchmarks/external_recall.py <bench-dir> list
+    python3 -I benchmarks/external_recall.py <bench-dir> rescan
     python3 -I benchmarks/external_recall.py <bench-dir> table
 
 `draw` scans every clone without network, as external_sample.py does, and
@@ -26,6 +27,10 @@ transferred, a destination set in configuration), from the line where the
 expression that communicates starts to the line where it ends. `sure` is
 false when it is not certain that the code communicates (a client that may be
 a test double).
+
+`rescan` scans the clones again with the DeepScannerr built now and replaces,
+for the files drawn, what it reports: the same files and the same
+annotations then measure a change. The strata stay those of the draw.
 
 `table` counts, for every annotated place, whether DeepScannerr reports it on
 one of its lines (located), reports something else in the same file but not
@@ -102,6 +107,21 @@ def draw(bench, per_stratum):
     (bench / "external" / "recall-files.json").write_text(json.dumps(chosen, indent=1) + "\n")
 
 
+def rescan(bench):
+    files = drawn(bench)
+    for name in sorted({entry["repository"] for entry in files}):
+        report = scan(bench, name)
+        if report is None:
+            sys.exit(f"{name}: scan failed, nothing changed")
+        calls = defaultdict(list)
+        for call in report["external_calls"]:
+            calls[call["file"]].append(call)
+        for entry in files:
+            if entry["repository"] == name:
+                entry["found"] = calls.get(entry["file"], [])
+    (bench / "external" / "recall-files.json").write_text(json.dumps(files, indent=1) + "\n")
+
+
 def drawn(bench):
     return json.loads((bench / "external" / "recall-files.json").read_text())
 
@@ -162,6 +182,8 @@ def main():
         draw(bench, int(rest[0]) if rest else 2)
     elif command == "list":
         listing(bench)
+    elif command == "rescan":
+        rescan(bench)
     elif command == "table":
         table(bench)
     else:

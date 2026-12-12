@@ -317,6 +317,28 @@ Le altre 48 sono voci in più accettate: `CREATE PUBLICATION`, client di `WebApp
 
 Nei file con chiamate inserite apposta, le righe trappola dei filtri euristici sono ora marcate `ALLOW`: una segnalazione lì non è né richiesta né sbagliata.
 
+### Chiamate esterne trovate su codice reale (V10.10)
+
+I file con chiamate inserite apposta dicono se il catalogo riconosce ciò che conosce, non quante chiamate del codice reale sfuggono. Per questo un campione di file reali è annotato a mano, senza guardare ciò che DeepScannerr riporta.
+
+**Come.** `python3 -I benchmarks/external_recall.py <bench> draw 2` (seme `20261214`) estrae da ogni repository 2 file tra quelli con almeno una voce e 2 tra quelli senza, fra i file sorgente e di configurazione di al più 600 righe: 132 file, 18.725 righe. Sei annotatori indipendenti hanno letto ogni file per intero e segnato ogni punto che comunica fuori dal processo, con le righe di inizio e fine, la categoria e `sure` falso quando non è certo (un doppio di test, un motore in memoria). Nei file Bash contano solo i comandi di rete, remoti, di database, di pacchetti e cloud, non i comandi ordinari; un programma avviato da PowerShell conta come processo. Le annotazioni sono in `benchmarks/external_recall.json`. `table` conta i punti certi: segnalato sulla riga, in un file con altre voci ma non su quella riga, o in un file senza voci. `rescan` rifà la scansione degli stessi file con l'eseguibile appena costruito. Delle voci che DeepScannerr riporta in questi 132 file, solo 4 non cadono in un punto annotato.
+
+**Prima misura.** 202 punti certi: 193 nei file con voci, 9 nei file senza. 88 sono segnalati sulla riga (43,6%); altri 6 lo sono su una riga vicina della stessa chiamata (`Command::new` segnalato, il `.spawn()` più sotto no). Dei 66 file senza voci, 5 contengono chiamate vere (9 punti) che DeepScannerr non vede. Le cause dei 108 punti persi:
+
+| Causa | Punti | Esempio |
+|---|---|---|
+| Comandi nei `run:` dei workflow, letti solo in cerca di URL | 46 | `apt-get install`, `pip install`, `psql`, `docker run`, `gh release create` |
+| Programmi avviati direttamente da PowerShell | 21 (5 di rete) | `& $nugetPath install`, `dotnet msbuild /t:restore`, `& 7z.exe` |
+| Query su una connessione aperta in un altro file | 13 | `conn.ExecContext(...)` di grafana |
+| Uso di un client creato nello stesso file | 12 | `db.sadd(...)` dopo `redis.createClient()`, `read` e `write` di un socket |
+| Funzione di processo rinominata e passata a `promisify` | 7 | `const {exec: execCallback} = require('child_process')` |
+| Comandi al demone Docker | 4 | `docker info`, `docker ps`, `docker rm` |
+| Librerie fuori catalogo | 5 | `socket.getfqdn`, `page.goto`, `RestTestClient`, `Sentry.init` |
+
+La stima pesata sul numero di file di ogni strato non è affidabile con 2 file per strato: un file senza voci pesa fino a qualche migliaio di file, e i 9 punti persi di quello strato dominano la cifra.
+
+**Comandi nei file YAML.** I valori di `run:`, `script:`, `before_script:`, `commands:`, `command:`, `bash:`, `pwsh:` e `powershell:` sono letti come script, con la shell del passo, dei `defaults` o della macchina, e con le righe del file. In Bash conta il comando che un altro esegue (`sudo apt-get install`, `env CI=1 npm ci`, `timeout 30 curl`) e la stringa di `bash -c` è letta come uno script. Sullo stesso campione: **107 su 202 segnalati sulla riga (53,0%)**. I comandi dei workflow ancora persi sono fuori catalogo (`nvm install`, `pnpx`, `python -m pip`, `mport install`, `pkg_add`), scritti in un here-document, o chiamate al demone Docker.
+
 ## Come è stata fatta ogni misura
 
 **Connessioni in uscita.** Su macOS lo script esegue `scan` e `report` dentro `sandbox-exec` con la regola `deny network*` e confronta il risultato con quello ottenuto senza restrizioni. Prima verifica che la restrizione funzioni davvero: una connessione a un socket locale riesce fuori dalla sandbox e fallisce dentro. A questo si aggiunge un fatto di costruzione: tra le librerie da cui lo strumento è compilato non c'è alcun client di rete (`cargo tree -p deepscannerr-cli`); l'unico codice di rete è il server HTTP di `serve`, che ascolta e non apre connessioni. Limite: la misura dimostra che l'analisi non ha bisogno della rete, non registra i singoli tentativi.

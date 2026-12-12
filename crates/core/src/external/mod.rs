@@ -22,6 +22,7 @@ pub mod catalog;
 mod config;
 mod destination;
 pub(crate) mod redact;
+mod script;
 
 pub use catalog::{CallRule, Catalog, CatalogError, Category, Find, Rule};
 pub use destination::DestinationState;
@@ -614,7 +615,7 @@ fn server_relative(text: &str) -> bool {
         && !first.eq_ignore_ascii_case("localhost")
 }
 
-fn configuration(path: &str, text: &str) -> FileResult {
+fn configuration(path: &str, text: &str, catalog: &Catalog, patterns: &[String]) -> FileResult {
     let read = config::read(path, text);
     let mut result = FileResult::default();
     for found in read.found {
@@ -640,6 +641,28 @@ fn configuration(path: &str, text: &str) -> FileResult {
             key: None,
         });
     }
+    // The commands of a CI step or of a service, read as a script is read.
+    let mut commands = Vec::new();
+    for script in script::scripts(path, text) {
+        let found = source(path, script.format, &script.text, catalog, patterns);
+        commands.extend(
+            found
+                .pending
+                .into_iter()
+                .filter(|pending| pending.call.evidence != Evidence::Import),
+        );
+    }
+    // A URL written in a command that a rule reports, with that URL or with
+    // a destination of the same kind, is the same call.
+    result.pending.retain(|written| {
+        !commands.iter().any(|command| {
+            command.call.line == written.call.line
+                && (command.call.destination == written.call.destination
+                    || (command.call.category == written.call.category
+                        && command.call.destination.is_some()))
+        })
+    });
+    result.pending.extend(commands);
     for setting in read.settings {
         result.settings.push(Setting {
             file: path.to_string(),
@@ -796,7 +819,10 @@ pub(crate) fn analyse(
                 let keep = serde_json::to_string(&result).expect("a result is plain data");
                 (result, Some((hash, keep)))
             }
-            FileKind::Configuration => (configuration(&file.path, &decode(&bytes)), None),
+            FileKind::Configuration => (
+                configuration(&file.path, &decode(&bytes), catalog, &patterns),
+                None,
+            ),
             FileKind::Manifest { .. } => (FileResult::default(), None),
         }
     });

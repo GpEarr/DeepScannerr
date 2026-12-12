@@ -355,7 +355,7 @@ fn is_host(value: &str) -> bool {
     plain && !listens && (named || address || host == "localhost")
 }
 
-fn unquote(value: &str) -> &str {
+pub(super) fn unquote(value: &str) -> &str {
     let value = value.trim().trim_end_matches(',').trim();
     for quote in ['"', '\''] {
         if let Some(inner) = value
@@ -396,7 +396,7 @@ fn attribute<'l>(line: &'l str, name: &str) -> Option<&'l str> {
 }
 
 /// The key and the value a line sets, when it sets one.
-fn pair(line: &str) -> Option<(String, &str)> {
+pub(super) fn pair(line: &str) -> Option<(String, &str)> {
     let trimmed = line.trim();
     if trimmed.starts_with('<') {
         let key = attribute(trimmed, "name").or_else(|| attribute(trimmed, "key"))?;
@@ -419,7 +419,7 @@ fn pair(line: &str) -> Option<(String, &str)> {
     valid.then(|| (key.to_string(), unquote(&trimmed[position + 1..])))
 }
 
-fn is_comment(line: &str) -> bool {
+pub(super) fn is_comment(line: &str) -> bool {
     let line = line.trim_start();
     ["#", "//", ";", "--", "<!--", "REM ", "rem "]
         .iter()
@@ -521,7 +521,7 @@ fn is_environment(lowered: &str) -> bool {
 
 /// The words of a key, split where `.`, `_`, `-`, `$` or a capital letter
 /// separates them: `baseServiceUri` gives `base`, `service`, `uri`.
-fn words(key: &str) -> Vec<String> {
+pub(super) fn words(key: &str) -> Vec<String> {
     let mut words = Vec::new();
     let mut word = String::new();
     let mut previous_lower = false;
@@ -724,7 +724,7 @@ fn is_printed(command: &str, offset: usize) -> bool {
 }
 
 /// True for the value that opens a YAML block scalar: `|`, `>-`, `|2`.
-fn is_block_indicator(value: &str) -> bool {
+pub(super) fn is_block_indicator(value: &str) -> bool {
     value.starts_with(['|', '>'])
         && value[1..]
             .chars()
