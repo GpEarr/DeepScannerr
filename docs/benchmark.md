@@ -357,6 +357,20 @@ Dei 42 punti ancora persi:
 
 Restano 3 punti: due righe che la grammatica di PowerShell non legge (una riga dopo un percorso che termina con `\`, un comando dopo un errore di sintassi a riga 15), e `http.DefaultClient` dato come valore in una struttura Go, che non è una chiamata. Questo campione è servito anche a scegliere le correzioni: la misura su file mai visti richiede un secondo campione.
 
+**Secondo campione, file mai visti.** `python3 -I benchmarks/external_recall.py <bench> draw 2 --sample 2` estrae con un altro seme 132 file che il primo campione non contiene (66 con voci, 66 senza; 16.688 righe), annotati da sei annotatori con le stesse istruzioni, senza vedere l'output (`benchmarks/external_recall-2.json`): 231 punti, 126 certi. Con la versione di questo passo **85 dei 126 punti certi sono segnalati sulla riga (67,5%)**; altri 37 sono in un file con voci ma non su quella riga, e i 4 punti dei file senza voci (due script di acme.sh) sono persi. È la misura che vale per il codice non ancora visto: il 98,5% del primo campione è ottimista perché le correzioni sono state scelte guardando quei file. Le cause dei 41 punti persi:
+
+| Causa | Punti | Esempio |
+|---|---|---|
+| Programmi e servizi fuori catalogo | 15 | `xcrun notarytool submit`, `stapler staple`, PyGithub, client MQTT di NestJS, Celery, `XMLHttpRequest.send`, `WebRequest.GetResponse` in PowerShell |
+| Comandi di pacchetti scritti nella forma breve | 6 | `yarn --frozen-lockfile`, `pnpm i`, `npm view`, `npm stage publish` |
+| Comando della shell calcolato | 4 | `$_ssh_cmd "$user@$host"`, `$_scp_cmd`, `${{ github.workspace }}/gradlew` |
+| Chiamata dentro una macro di Rust | 3 | `assert_ok!(TcpStream::connect(&addr).await)` |
+| Client ottenuto in modo dinamico | 4 | il client Redis di Django da `import_string`, senza import di `redis` |
+| `promisify` di un membro di `require` | 2 | `util.promisify(require("child_process").exec)` |
+| JavaScript dentro un passo YAML | 2 | `execFileSync` e `github.rest…` nello `script:` di `actions/github-script` |
+| Configurazione scritta nel codice Python | 2 | `broker_url="redis://localhost"` |
+| Altro | 3 | `page().goto`, `eval` di un comando di posta |
+
 ## Come è stata fatta ogni misura
 
 **Connessioni in uscita.** Su macOS lo script esegue `scan` e `report` dentro `sandbox-exec` con la regola `deny network*` e confronta il risultato con quello ottenuto senza restrizioni. Prima verifica che la restrizione funzioni davvero: una connessione a un socket locale riesce fuori dalla sandbox e fallisce dentro. A questo si aggiunge un fatto di costruzione: tra le librerie da cui lo strumento è compilato non c'è alcun client di rete (`cargo tree -p deepscannerr-cli`); l'unico codice di rete è il server HTTP di `serve`, che ascolta e non apre connessioni. Limite: la misura dimostra che l'analisi non ha bisogno della rete, non registra i singoli tentativi.

@@ -1,0 +1,1809 @@
+{
+ "1": [
+  {
+   "start": 124,
+   "end": 125,
+   "category": "http",
+   "what": "runs ci/ubuntu-install-packages script which installs (downloads) Ubuntu packages",
+   "sure": false
+  },
+  {
+   "start": 152,
+   "end": 152,
+   "category": "http",
+   "what": "curl -LO downloads cross release tarball from github.com",
+   "sure": true
+  },
+  {
+   "start": 224,
+   "end": 224,
+   "category": "http",
+   "what": "rustup target add downloads the wasm32-wasip1 std target",
+   "sure": false
+  },
+  {
+   "start": 277,
+   "end": 277,
+   "category": "http",
+   "what": "sudo apt-get update fetches package indexes",
+   "sure": true
+  },
+  {
+   "start": 278,
+   "end": 278,
+   "category": "http",
+   "what": "sudo apt-get install g++ downloads packages",
+   "sure": true
+  },
+  {
+   "start": 286,
+   "end": 286,
+   "category": "http",
+   "what": "cargo install cargo-fuzz downloads crates from crates.io",
+   "sure": true
+  }
+ ],
+ "2": [],
+ "3": [],
+ "4": [],
+ "5": [
+  {
+   "start": 15,
+   "end": 15,
+   "category": "socket",
+   "what": "TcpStream::connect to loopback test listener",
+   "sure": true
+  },
+  {
+   "start": 43,
+   "end": 43,
+   "category": "socket",
+   "what": "TcpStream::connect to loopback test listener",
+   "sure": true
+  },
+  {
+   "start": 78,
+   "end": 78,
+   "category": "socket",
+   "what": "TcpStream::connect to loopback test listener",
+   "sure": true
+  }
+ ],
+ "6": [
+  {
+   "start": 47,
+   "end": 47,
+   "category": "socket",
+   "what": "TcpStream::connect(addr) to loopback echo listener (same process)",
+   "sure": false
+  },
+  {
+   "start": 49,
+   "end": 49,
+   "category": "socket",
+   "what": "s.write_all(b\"ping\") over loopback TCP",
+   "sure": false
+  },
+  {
+   "start": 50,
+   "end": 50,
+   "category": "socket",
+   "what": "s.read_exact reads echo over loopback TCP",
+   "sure": false
+  }
+ ],
+ "7": [],
+ "8": [],
+ "9": [
+  {
+   "start": 24,
+   "end": 24,
+   "category": "http",
+   "what": "rustup default <rust-version> downloads the older toolchain",
+   "sure": true
+  },
+  {
+   "start": 28,
+   "end": 28,
+   "category": "http",
+   "what": "rustup component add clippy downloads the clippy component",
+   "sure": true
+  },
+  {
+   "start": 35,
+   "end": 35,
+   "category": "http",
+   "what": "rustup update downloads toolchain updates",
+   "sure": true
+  },
+  {
+   "start": 35,
+   "end": 35,
+   "category": "http",
+   "what": "rustup target add x86_64-apple-darwin downloads the target std",
+   "sure": true
+  }
+ ],
+ "10": [
+  {
+   "start": 32,
+   "end": 36,
+   "category": "http",
+   "what": "curl GET GitHub API releases list with bearer token",
+   "sure": true
+  },
+  {
+   "start": 51,
+   "end": 57,
+   "category": "http",
+   "what": "curl POST to GitHub API to create a draft release",
+   "sure": true
+  },
+  {
+   "start": 83,
+   "end": 90,
+   "category": "http",
+   "what": "curl POST uploads the asset binary to the release upload_url",
+   "sure": true
+  }
+ ],
+ "11": [],
+ "12": [],
+ "13": [
+  {
+   "start": 40,
+   "end": 42,
+   "category": "http",
+   "what": "constructs net/http Client with timeout",
+   "sure": true
+  },
+  {
+   "start": 45,
+   "end": 45,
+   "category": "http",
+   "what": "client.Get(url) polls server until ready",
+   "sure": true
+  }
+ ],
+ "14": [
+  {
+   "start": 150,
+   "end": 150,
+   "category": "http",
+   "what": "http.NewRequest builds a request, served in-process via r.ServeHTTP (no network)",
+   "sure": false
+  }
+ ],
+ "15": [],
+ "16": [],
+ "17": [],
+ "18": [],
+ "19": [],
+ "20": [],
+ "21": [
+  {
+   "start": 48,
+   "end": 48,
+   "category": "http",
+   "what": "cmake configure may FetchContent-download llama.cpp/mlx sources",
+   "sure": false
+  },
+  {
+   "start": 49,
+   "end": 49,
+   "category": "http",
+   "what": "cmake build of source-fetch targets may download dependencies",
+   "sure": false
+  },
+  {
+   "start": 175,
+   "end": 175,
+   "category": "http",
+   "what": "codesign --timestamp contacts Apple timestamp server",
+   "sure": false
+  },
+  {
+   "start": 181,
+   "end": 181,
+   "category": "http",
+   "what": "xcrun notarytool submit uploads zip to Apple notary service",
+   "sure": true
+  },
+  {
+   "start": 197,
+   "end": 197,
+   "category": "process",
+   "what": "npm install -g typescript downloads package",
+   "sure": true
+  },
+  {
+   "start": 203,
+   "end": 203,
+   "category": "process",
+   "what": "npm install downloads app UI dependencies",
+   "sure": true
+  },
+  {
+   "start": 247,
+   "end": 247,
+   "category": "http",
+   "what": "codesign --timestamp contacts Apple timestamp server",
+   "sure": false
+  },
+  {
+   "start": 248,
+   "end": 248,
+   "category": "http",
+   "what": "codesign --timestamp contacts Apple timestamp server",
+   "sure": false
+  },
+  {
+   "start": 249,
+   "end": 249,
+   "category": "http",
+   "what": "codesign --timestamp contacts Apple timestamp server",
+   "sure": false
+  },
+  {
+   "start": 252,
+   "end": 252,
+   "category": "http",
+   "what": "codesign --timestamp contacts Apple timestamp server",
+   "sure": false
+  },
+  {
+   "start": 254,
+   "end": 254,
+   "category": "http",
+   "what": "codesign --timestamp contacts Apple timestamp server",
+   "sure": false
+  },
+  {
+   "start": 263,
+   "end": 263,
+   "category": "http",
+   "what": "notarytool submit uploads Ollama-darwin.zip to Apple notary service",
+   "sure": true
+  },
+  {
+   "start": 265,
+   "end": 265,
+   "category": "http",
+   "what": "stapler staple fetches notarization ticket from Apple",
+   "sure": true
+  },
+  {
+   "start": 286,
+   "end": 286,
+   "category": "http",
+   "what": "codesign --timestamp contacts Apple timestamp server",
+   "sure": false
+  },
+  {
+   "start": 287,
+   "end": 287,
+   "category": "http",
+   "what": "notarytool submit uploads Ollama.dmg to Apple notary service",
+   "sure": true
+  },
+  {
+   "start": 288,
+   "end": 288,
+   "category": "http",
+   "what": "stapler staple fetches notarization ticket for dmg",
+   "sure": true
+  }
+ ],
+ "22": [
+  {
+   "start": 169,
+   "end": 169,
+   "category": "http",
+   "what": "NewClient built against httptest server address with http.DefaultClient (stream test)",
+   "sure": false
+  },
+  {
+   "start": 172,
+   "end": 179,
+   "category": "http",
+   "what": "client.stream POSTs /v1/chat to httptest server",
+   "sure": false
+  },
+  {
+   "start": 309,
+   "end": 309,
+   "category": "http",
+   "what": "NewClient built against httptest server address (do test)",
+   "sure": false
+  },
+  {
+   "start": 315,
+   "end": 315,
+   "category": "http",
+   "what": "client.do POSTs /v1/messages to httptest server",
+   "sure": false
+  },
+  {
+   "start": 442,
+   "end": 442,
+   "category": "http",
+   "what": "NewClient built against httptest server address (web search test)",
+   "sure": false
+  },
+  {
+   "start": 443,
+   "end": 443,
+   "category": "http",
+   "what": "WebSearchExperimental POSTs to httptest server",
+   "sure": false
+  },
+  {
+   "start": 509,
+   "end": 509,
+   "category": "http",
+   "what": "NewClient built against httptest server address (web search errors)",
+   "sure": false
+  },
+  {
+   "start": 510,
+   "end": 510,
+   "category": "http",
+   "what": "WebSearchExperimental POSTs to httptest server returning error status",
+   "sure": false
+  },
+  {
+   "start": 539,
+   "end": 539,
+   "category": "http",
+   "what": "NewClient built against httptest server address (web fetch test)",
+   "sure": false
+  },
+  {
+   "start": 540,
+   "end": 540,
+   "category": "http",
+   "what": "WebFetchExperimental POSTs to httptest server",
+   "sure": false
+  }
+ ],
+ "23": [],
+ "24": [],
+ "25": [
+  {
+   "start": 30,
+   "end": 32,
+   "category": "process",
+   "what": "spawnSync runs git rev-parse to get the commit hash",
+   "sure": true
+  }
+ ],
+ "26": [
+  {
+   "start": 42,
+   "end": 42,
+   "category": "http",
+   "what": "Puppeteer page().goto(baseUrl) navigates browser to local static server on localhost:9090",
+   "sure": true
+  }
+ ],
+ "27": [],
+ "28": [],
+ "29": [
+  {
+   "start": 1,
+   "end": 1,
+   "category": "http",
+   "what": "ncu -u queries the npm registry for newer versions",
+   "sure": true
+  },
+  {
+   "start": 1,
+   "end": 1,
+   "category": "http",
+   "what": "npm i --package-lock-only resolves packages from the npm registry",
+   "sure": true
+  }
+ ],
+ "30": [
+  {
+   "start": 38,
+   "end": 40,
+   "category": "queue",
+   "what": "client.send publishes request over MQTT and waits for reply",
+   "sure": true
+  },
+  {
+   "start": 65,
+   "end": 65,
+   "category": "socket",
+   "what": "net.connect to MQTT broker at 127.0.0.1:1883 from the TCP proxy",
+   "sure": true
+  },
+  {
+   "start": 82,
+   "end": 85,
+   "category": "queue",
+   "what": "ClientProxyFactory.create MQTT client for mqtt://127.0.0.1:1883",
+   "sure": true
+  },
+  {
+   "start": 86,
+   "end": 86,
+   "category": "queue",
+   "what": "client.connect() connects to the MQTT broker",
+   "sure": true
+  },
+  {
+   "start": 101,
+   "end": 108,
+   "category": "queue",
+   "what": "createNestMicroservice with MQTT transport pointing at the proxy url",
+   "sure": true
+  },
+  {
+   "start": 109,
+   "end": 109,
+   "category": "queue",
+   "what": "app.listen() connects the MQTT server to the broker and subscribes",
+   "sure": true
+  },
+  {
+   "start": 114,
+   "end": 116,
+   "category": "queue",
+   "what": "mqttClient.publishAsync publishes ready message with qos 1",
+   "sure": true
+  }
+ ],
+ "31": [],
+ "32": [],
+ "33": [
+  {
+   "start": 28,
+   "end": 30,
+   "category": "process",
+   "what": "child_process exec runs git log to find last release commit",
+   "sure": true
+  },
+  {
+   "start": 40,
+   "end": 42,
+   "category": "process",
+   "what": "child_process exec runs git log for commits since last release",
+   "sure": true
+  }
+ ],
+ "34": [
+  {
+   "start": 22,
+   "end": 22,
+   "category": "process",
+   "what": "pnpm install downloads dependencies in CI",
+   "sure": true
+  },
+  {
+   "start": 28,
+   "end": 28,
+   "category": "http",
+   "what": "curl downloads sentry-cli installer from sentry.io",
+   "sure": true
+  },
+  {
+   "start": 31,
+   "end": 31,
+   "category": "http",
+   "what": "sentry-cli releases propose-version",
+   "sure": false
+  },
+  {
+   "start": 32,
+   "end": 32,
+   "category": "http",
+   "what": "sentry-cli releases new creates release on Sentry API",
+   "sure": true
+  },
+  {
+   "start": 33,
+   "end": 33,
+   "category": "http",
+   "what": "sentry-cli releases set-commits sends commits to Sentry",
+   "sure": true
+  },
+  {
+   "start": 34,
+   "end": 34,
+   "category": "http",
+   "what": "sentry-cli sourcemaps upload to Sentry",
+   "sure": true
+  },
+  {
+   "start": 35,
+   "end": 35,
+   "category": "http",
+   "what": "sentry-cli releases finalize on Sentry API",
+   "sure": true
+  },
+  {
+   "start": 36,
+   "end": 36,
+   "category": "http",
+   "what": "sentry-cli releases deploys new on Sentry API",
+   "sure": true
+  }
+ ],
+ "35": [],
+ "36": [],
+ "37": [
+  {
+   "start": 16,
+   "end": 19,
+   "category": "process",
+   "what": "spawnSync npm view queries the npm registry for package version",
+   "sure": true
+  },
+  {
+   "start": 41,
+   "end": 44,
+   "category": "process",
+   "what": "spawnSync npm publish uploads package to the npm registry",
+   "sure": true
+  }
+ ],
+ "38": [
+  {
+   "start": 40,
+   "end": 40,
+   "category": "http",
+   "what": "cargo check downloads crate dependencies from crates.io",
+   "sure": false
+  },
+  {
+   "start": 50,
+   "end": 50,
+   "category": "http",
+   "what": "runs open-rust-version-pr.sh which pushes branch and opens a GitHub PR",
+   "sure": false
+  }
+ ],
+ "39": [],
+ "40": [],
+ "41": [
+  {
+   "start": 7,
+   "end": 7,
+   "category": "http",
+   "what": "new XMLHttpRequest creates browser HTTP client",
+   "sure": true
+  },
+  {
+   "start": 8,
+   "end": 8,
+   "category": "http",
+   "what": "xhr.open('GET', '/search/' + value) prepares request to server",
+   "sure": true
+  },
+  {
+   "start": 14,
+   "end": 14,
+   "category": "http",
+   "what": "xhr.send() sends the search request",
+   "sure": true
+  }
+ ],
+ "42": [
+  {
+   "start": 31,
+   "end": 31,
+   "category": "configuration",
+   "what": "npm registry-url https://registry.npmjs.org",
+   "sure": true
+  },
+  {
+   "start": 35,
+   "end": 35,
+   "category": "http",
+   "what": "npm install -g npm@latest downloads npm from registry",
+   "sure": true
+  },
+  {
+   "start": 58,
+   "end": 58,
+   "category": "process",
+   "what": "execFileSync('npm', ['view', name, 'version']) queries npm registry for latest version",
+   "sure": true
+  },
+  {
+   "start": 78,
+   "end": 78,
+   "category": "http",
+   "what": "npm stage publish uploads package to npm registry",
+   "sure": true
+  }
+ ],
+ "43": [
+  {
+   "start": 19,
+   "end": 22,
+   "category": "http",
+   "what": "supertest request(app).get('/') sends HTTP request to ephemeral local server",
+   "sure": false
+  },
+  {
+   "start": 41,
+   "end": 44,
+   "category": "http",
+   "what": "supertest request(app).get('/') sends HTTP request to ephemeral local server",
+   "sure": false
+  },
+  {
+   "start": 59,
+   "end": 62,
+   "category": "http",
+   "what": "supertest request(app).get('/') sends HTTP request to ephemeral local server",
+   "sure": false
+  }
+ ],
+ "44": [
+  {
+   "start": 8,
+   "end": 10,
+   "category": "http",
+   "what": "supertest GET / against ephemeral app server",
+   "sure": false
+  },
+  {
+   "start": 16,
+   "end": 18,
+   "category": "http",
+   "what": "supertest GET /fail against ephemeral app server",
+   "sure": false
+  }
+ ],
+ "45": [
+  {
+   "start": 43,
+   "end": 43,
+   "category": "http",
+   "what": "yarn --frozen-lockfile downloads dependencies",
+   "sure": true
+  },
+  {
+   "start": 44,
+   "end": 44,
+   "category": "http",
+   "what": "npx pkg-pr-new publish downloads tool and publishes preview package to pkg.pr.new",
+   "sure": true
+  }
+ ],
+ "46": [
+  {
+   "start": 35,
+   "end": 35,
+   "category": "http",
+   "what": "yarn --frozen-lockfile downloads dependencies",
+   "sure": true
+  },
+  {
+   "start": 50,
+   "end": 50,
+   "category": "http",
+   "what": "npm view webpack@version queries the npm registry",
+   "sure": true
+  },
+  {
+   "start": 50,
+   "end": 50,
+   "category": "http",
+   "what": "npm publish uploads the package to the npm registry",
+   "sure": true
+  },
+  {
+   "start": 85,
+   "end": 93,
+   "category": "http",
+   "what": "github.rest.actions.createWorkflowDispatch calls the GitHub API to dispatch a workflow in webpack-doc-kit",
+   "sure": true
+  }
+ ],
+ "47": [],
+ "48": [],
+ "49": [],
+ "50": [
+  {
+   "start": 132,
+   "end": 137,
+   "category": "database",
+   "what": "EF Core query Skip/Take AsAsyncEnumerable executes against the database",
+   "sure": false
+  },
+  {
+   "start": 174,
+   "end": 179,
+   "category": "database",
+   "what": "EF Core query Skip/Take AsAsyncEnumerable executes against the database (eager partition)",
+   "sure": false
+  }
+ ],
+ "51": [],
+ "52": [],
+ "53": [
+  {
+   "start": 50,
+   "end": 54,
+   "category": "cloud",
+   "what": "AzureCLI task runs Sign-Package.ps1 against Azure subscription/Key Vault",
+   "sure": false
+  },
+  {
+   "start": 57,
+   "end": 57,
+   "category": "configuration",
+   "what": "SignKeyVaultUrl Key Vault URL passed to signing script",
+   "sure": false
+  }
+ ],
+ "54": [
+  {
+   "start": 6,
+   "end": 6,
+   "category": "process",
+   "what": "& runbuild.ps1 invokes another build script",
+   "sure": false
+  }
+ ],
+ "55": [],
+ "56": [],
+ "57": [
+  {
+   "start": 83,
+   "end": 83,
+   "category": "http",
+   "what": "writes upload body chunks to the HTTP request stream",
+   "sure": false
+  }
+ ],
+ "58": [
+  {
+   "start": 90,
+   "end": 101,
+   "category": "process",
+   "what": "new Process with ProcessStartInfo(FFmpegPath) and process.Start() runs ffmpeg to extract a frame",
+   "sure": true
+  }
+ ],
+ "59": [],
+ "60": [],
+ "61": [
+  {
+   "start": 29,
+   "end": 29,
+   "category": "http",
+   "what": "jf rt download fetches build artifacts from JFrog Artifactory",
+   "sure": true
+  },
+  {
+   "start": 38,
+   "end": 38,
+   "category": "http",
+   "what": "gradlew publishExisting publishes plugin to Gradle Plugin Portal",
+   "sure": true
+  }
+ ],
+ "62": [],
+ "63": [],
+ "64": [],
+ "65": [],
+ "66": [],
+ "67": [],
+ "68": [],
+ "69": [
+  {
+   "start": 68,
+   "end": 68,
+   "category": "http",
+   "what": "HttpClient.newHttpClient() creates java.net.http client used against jsonplaceholder.typicode.com",
+   "sure": true
+  }
+ ],
+ "70": [],
+ "71": [],
+ "72": [],
+ "73": [
+  {
+   "start": 87,
+   "end": 90,
+   "category": "database",
+   "what": "redis ConnectionPool.from_url(server) creates connection pool to Redis server",
+   "sure": true
+  },
+  {
+   "start": 98,
+   "end": 98,
+   "category": "database",
+   "what": "redis.Redis(connection_pool=pool) client construction",
+   "sure": true
+  },
+  {
+   "start": 105,
+   "end": 105,
+   "category": "database",
+   "what": "Redis SET NX",
+   "sure": true
+  },
+  {
+   "start": 106,
+   "end": 106,
+   "category": "database",
+   "what": "Redis DEL",
+   "sure": true
+  },
+  {
+   "start": 109,
+   "end": 109,
+   "category": "database",
+   "what": "Redis SET EX NX",
+   "sure": true
+  },
+  {
+   "start": 113,
+   "end": 113,
+   "category": "database",
+   "what": "Redis GET",
+   "sure": true
+  },
+  {
+   "start": 120,
+   "end": 120,
+   "category": "database",
+   "what": "Redis DEL",
+   "sure": true
+  },
+  {
+   "start": 122,
+   "end": 122,
+   "category": "database",
+   "what": "Redis SET EX",
+   "sure": true
+  },
+  {
+   "start": 127,
+   "end": 127,
+   "category": "database",
+   "what": "Redis PERSIST",
+   "sure": true
+  },
+  {
+   "start": 129,
+   "end": 129,
+   "category": "database",
+   "what": "Redis EXPIRE",
+   "sure": true
+  },
+  {
+   "start": 133,
+   "end": 133,
+   "category": "database",
+   "what": "Redis DEL",
+   "sure": true
+  },
+  {
+   "start": 137,
+   "end": 137,
+   "category": "database",
+   "what": "Redis MGET",
+   "sure": true
+  },
+  {
+   "start": 144,
+   "end": 144,
+   "category": "database",
+   "what": "Redis EXISTS",
+   "sure": true
+  },
+  {
+   "start": 148,
+   "end": 148,
+   "category": "database",
+   "what": "Redis EXISTS",
+   "sure": true
+  },
+  {
+   "start": 150,
+   "end": 150,
+   "category": "database",
+   "what": "Redis INCRBY",
+   "sure": true
+  },
+  {
+   "start": 154,
+   "end": 154,
+   "category": "database",
+   "what": "client.pipeline() creates Redis pipeline",
+   "sure": false
+  },
+  {
+   "start": 155,
+   "end": 155,
+   "category": "database",
+   "what": "pipeline.mset queued (sent on execute)",
+   "sure": false
+  },
+  {
+   "start": 161,
+   "end": 161,
+   "category": "database",
+   "what": "pipeline.expire queued (sent on execute)",
+   "sure": false
+  },
+  {
+   "start": 162,
+   "end": 162,
+   "category": "database",
+   "what": "pipeline.execute() sends batched commands to Redis",
+   "sure": true
+  },
+  {
+   "start": 166,
+   "end": 166,
+   "category": "database",
+   "what": "Redis DEL many keys",
+   "sure": true
+  },
+  {
+   "start": 170,
+   "end": 170,
+   "category": "database",
+   "what": "Redis FLUSHDB",
+   "sure": true
+  }
+ ],
+ "74": [
+  {
+   "start": 24,
+   "end": 24,
+   "category": "process",
+   "what": "subprocess run(args) executes an external command",
+   "sure": true
+  },
+  {
+   "start": 175,
+   "end": 178,
+   "category": "process",
+   "what": "subprocess.run launches black formatter",
+   "sure": true
+  }
+ ],
+ "75": [],
+ "76": [],
+ "77": [
+  {
+   "start": 47,
+   "end": 47,
+   "category": "http",
+   "what": "TestClient(app) in-process ASGI test client",
+   "sure": false
+  },
+  {
+   "start": 59,
+   "end": 59,
+   "category": "http",
+   "what": "client.get('heroes/') via TestClient",
+   "sure": false
+  },
+  {
+   "start": 64,
+   "end": 72,
+   "category": "http",
+   "what": "client.post('/heroes/') creates hero via TestClient",
+   "sure": false
+  },
+  {
+   "start": 80,
+   "end": 80,
+   "category": "http",
+   "what": "client.get('/heroes/{id}') via TestClient",
+   "sure": false
+  },
+  {
+   "start": 88,
+   "end": 91,
+   "category": "http",
+   "what": "client.post('/heroes/') Spider-Boy via TestClient",
+   "sure": false
+  },
+  {
+   "start": 93,
+   "end": 95,
+   "category": "http",
+   "what": "client.post('/heroes/') Rusty-Man via TestClient",
+   "sure": false
+  },
+  {
+   "start": 98,
+   "end": 98,
+   "category": "http",
+   "what": "client.get('/heroes/') via TestClient",
+   "sure": false
+  },
+  {
+   "start": 123,
+   "end": 123,
+   "category": "http",
+   "what": "client.get('/heroes/?offset=1&limit=1') via TestClient",
+   "sure": false
+  },
+  {
+   "start": 137,
+   "end": 137,
+   "category": "http",
+   "what": "client.delete('/heroes/{id}') via TestClient",
+   "sure": false
+  },
+  {
+   "start": 141,
+   "end": 141,
+   "category": "http",
+   "what": "client.get('/heroes/{id}') via TestClient",
+   "sure": false
+  },
+  {
+   "start": 144,
+   "end": 144,
+   "category": "http",
+   "what": "client.delete('/heroes/{id}') via TestClient",
+   "sure": false
+  },
+  {
+   "start": 150,
+   "end": 150,
+   "category": "http",
+   "what": "client.get('/openapi.json') via TestClient",
+   "sure": false
+  }
+ ],
+ "78": [
+  {
+   "start": 100,
+   "end": 105,
+   "category": "http",
+   "what": "httpx.post to GitHub GraphQL API for sponsors",
+   "sure": true
+  },
+  {
+   "start": 163,
+   "end": 163,
+   "category": "http",
+   "what": "PyGithub Github client constructed with token",
+   "sure": true
+  },
+  {
+   "start": 164,
+   "end": 164,
+   "category": "http",
+   "what": "g.get_repo fetches repository from GitHub API",
+   "sure": true
+  },
+  {
+   "start": 193,
+   "end": 193,
+   "category": "process",
+   "what": "subprocess git config user.name",
+   "sure": true
+  },
+  {
+   "start": 194,
+   "end": 197,
+   "category": "process",
+   "what": "subprocess git config user.email",
+   "sure": true
+  },
+  {
+   "start": 200,
+   "end": 200,
+   "category": "process",
+   "what": "subprocess git checkout -b",
+   "sure": true
+  },
+  {
+   "start": 202,
+   "end": 209,
+   "category": "process",
+   "what": "subprocess git add",
+   "sure": true
+  },
+  {
+   "start": 212,
+   "end": 212,
+   "category": "process",
+   "what": "subprocess git commit",
+   "sure": true
+  },
+  {
+   "start": 214,
+   "end": 214,
+   "category": "file_transfer",
+   "what": "subprocess git push origin branch",
+   "sure": true
+  },
+  {
+   "start": 216,
+   "end": 216,
+   "category": "http",
+   "what": "repo.create_pull creates PR via GitHub API",
+   "sure": true
+  }
+ ],
+ "79": [],
+ "80": [],
+ "81": [
+  {
+   "start": 12,
+   "end": 13,
+   "category": "queue",
+   "what": "Celery AsyncResult(id).ready() queries result backend",
+   "sure": true
+  },
+  {
+   "start": 16,
+   "end": 16,
+   "category": "queue",
+   "what": "result.successful() queries Celery result backend state",
+   "sure": false
+  },
+  {
+   "start": 17,
+   "end": 17,
+   "category": "queue",
+   "what": "result.get() / result.result fetches task result from backend",
+   "sure": true
+  },
+  {
+   "start": 25,
+   "end": 25,
+   "category": "queue",
+   "what": "tasks.add.delay publishes Celery task to broker",
+   "sure": true
+  },
+  {
+   "start": 31,
+   "end": 31,
+   "category": "queue",
+   "what": "tasks.block.delay publishes Celery task to broker",
+   "sure": true
+  },
+  {
+   "start": 37,
+   "end": 37,
+   "category": "queue",
+   "what": "tasks.process.delay publishes Celery task to broker",
+   "sure": true
+  }
+ ],
+ "82": [
+  {
+   "start": 11,
+   "end": 11,
+   "category": "configuration",
+   "what": "Celery broker_url redis://localhost",
+   "sure": true
+  },
+  {
+   "start": 12,
+   "end": 12,
+   "category": "configuration",
+   "what": "Celery result_backend redis://localhost",
+   "sure": true
+  },
+  {
+   "start": 35,
+   "end": 36,
+   "category": "queue",
+   "what": "Celery app created and configured with Redis broker",
+   "sure": false
+  }
+ ],
+ "83": [],
+ "84": [],
+ "85": [
+  {
+   "start": 21,
+   "end": 21,
+   "category": "configuration",
+   "what": "allowed egress endpoint github.com:443 for harden-runner",
+   "sure": false
+  },
+  {
+   "start": 22,
+   "end": 22,
+   "category": "configuration",
+   "what": "allowed egress endpoint raw.githubusercontent.com:443",
+   "sure": false
+  },
+  {
+   "start": 23,
+   "end": 23,
+   "category": "configuration",
+   "what": "allowed egress endpoint nodejs.org:443",
+   "sure": false
+  },
+  {
+   "start": 24,
+   "end": 24,
+   "category": "configuration",
+   "what": "allowed egress endpoint registry.npmjs.org:443",
+   "sure": false
+  },
+  {
+   "start": 25,
+   "end": 25,
+   "category": "configuration",
+   "what": "allowed egress endpoint api.github.com:443",
+   "sure": false
+  },
+  {
+   "start": 33,
+   "end": 33,
+   "category": "file_transfer",
+   "what": "git fetch origin tags from the remote",
+   "sure": true
+  }
+ ],
+ "86": [
+  {
+   "start": 130,
+   "end": 130,
+   "category": "http",
+   "what": "gh api looks up PR for commit on GitHub",
+   "sure": true
+  }
+ ],
+ "87": [],
+ "88": [],
+ "89": [
+  {
+   "start": 173,
+   "end": 173,
+   "category": "http",
+   "what": "_post JSON to ConnByte API https://api.connbyte.com/<ep> (acme.sh HTTP helper)",
+   "sure": false
+  }
+ ],
+ "90": [
+  {
+   "start": 9,
+   "end": 9,
+   "category": "configuration",
+   "what": "Pushover API endpoint URL used for notifications",
+   "sure": false
+  },
+  {
+   "start": 53,
+   "end": 53,
+   "category": "http",
+   "what": "_post sends JSON notification to api.pushover.net (helper from acme.sh)",
+   "sure": false
+  }
+ ],
+ "91": [
+  {
+   "start": 66,
+   "end": 66,
+   "category": "mail",
+   "what": "eval of mail command pipes message to sendmail/ssmtp/msmtp/mutt/mail to send email",
+   "sure": true
+  }
+ ],
+ "92": [
+  {
+   "start": 543,
+   "end": 543,
+   "category": "file_transfer",
+   "what": "ssh to DEPLOY_SSH_USER@host runs quoted remote commands",
+   "sure": true
+  },
+  {
+   "start": 545,
+   "end": 545,
+   "category": "file_transfer",
+   "what": "ssh to DEPLOY_SSH_USER@host runs unquoted remote commands",
+   "sure": true
+  },
+  {
+   "start": 569,
+   "end": 569,
+   "category": "file_transfer",
+   "what": "scp copies certificate file to remote host",
+   "sure": true
+  }
+ ],
+ "93": [
+  {
+   "start": 16,
+   "end": 16,
+   "category": "process",
+   "what": "subprocess.call runs ssh with ProxyCommand to connect to remote host",
+   "sure": true
+  }
+ ],
+ "94": [
+  {
+   "start": 49,
+   "end": 49,
+   "category": "http",
+   "what": "pip install -r requirements.txt downloads packages in CI run step",
+   "sure": true
+  }
+ ],
+ "95": [],
+ "96": [],
+ "97": [
+  {
+   "start": 41,
+   "end": 42,
+   "category": "http",
+   "what": "curl POST to GitHub GraphQL API to look up the discussion id",
+   "sure": true
+  },
+  {
+   "start": 53,
+   "end": 54,
+   "category": "http",
+   "what": "curl POST to GitHub GraphQL API to close the discussion",
+   "sure": true
+  }
+ ],
+ "98": [],
+ "99": [],
+ "100": [],
+ "101": [
+  {
+   "start": 56,
+   "end": 56,
+   "category": "http",
+   "what": "Net.WebRequest::Create for manifest download URL",
+   "sure": true
+  },
+  {
+   "start": 74,
+   "end": 74,
+   "category": "http",
+   "what": "wreq.GetResponse() sends request to check URL",
+   "sure": true
+  }
+ ],
+ "102": [
+  {
+   "start": 11,
+   "end": 11,
+   "category": "process",
+   "what": "runs external robocopy.exe to mirror files",
+   "sure": true
+  }
+ ],
+ "103": [],
+ "104": [],
+ "105": [
+  {
+   "start": 30,
+   "end": 46,
+   "category": "process",
+   "what": "Start-Job launches a background PowerShell job process",
+   "sure": false
+  },
+  {
+   "start": 36,
+   "end": 36,
+   "category": "process",
+   "what": "runs external winget list (accepting source agreements, may contact winget sources)",
+   "sure": true
+  }
+ ],
+ "106": [],
+ "107": [],
+ "108": [],
+ "109": [],
+ "110": [
+  {
+   "start": 24,
+   "end": 27,
+   "category": "database",
+   "what": "EF Core query NotificationStatuses.Where(...).FirstOrDefaultAsync()",
+   "sure": true
+  },
+  {
+   "start": 38,
+   "end": 38,
+   "category": "database",
+   "what": "dbContext.AddAsync(entity) tracks entity (may hit DB for value generation)",
+   "sure": false
+  },
+  {
+   "start": 39,
+   "end": 39,
+   "category": "database",
+   "what": "dbContext.SaveChangesAsync() inserts notification status",
+   "sure": true
+  },
+  {
+   "start": 48,
+   "end": 51,
+   "category": "database",
+   "what": "EF Core query NotificationStatuses.Where(...).FirstOrDefaultAsync()",
+   "sure": true
+  },
+  {
+   "start": 57,
+   "end": 57,
+   "category": "database",
+   "what": "dbContext.SaveChangesAsync() updates notification status",
+   "sure": true
+  }
+ ],
+ "111": [],
+ "112": [],
+ "113": [],
+ "114": [
+  {
+   "start": 28,
+   "end": 28,
+   "category": "http",
+   "what": "curl downloads the upgrade SQL file from raw.githubusercontent.com",
+   "sure": true
+  },
+  {
+   "start": 29,
+   "end": 29,
+   "category": "http",
+   "what": "curl downloads the downgrade SQL file from raw.githubusercontent.com",
+   "sure": true
+  },
+  {
+   "start": 46,
+   "end": 46,
+   "category": "http",
+   "what": "curl downloads CHANGELOG.md from raw.githubusercontent.com",
+   "sure": true
+  }
+ ],
+ "115": [],
+ "116": [
+  {
+   "start": 6,
+   "end": 6,
+   "category": "database",
+   "what": "psql \\c reconnects to the test database as superuser",
+   "sure": false
+  },
+  {
+   "start": 33,
+   "end": 33,
+   "category": "process",
+   "what": ":DIFF_CMD runs \\! diff shell command from psql",
+   "sure": false
+  },
+  {
+   "start": 49,
+   "end": 49,
+   "category": "process",
+   "what": ":DIFF_CMD runs \\! diff shell command from psql",
+   "sure": false
+  },
+  {
+   "start": 67,
+   "end": 67,
+   "category": "process",
+   "what": ":DIFF_CMD runs \\! diff shell command from psql",
+   "sure": false
+  },
+  {
+   "start": 85,
+   "end": 85,
+   "category": "process",
+   "what": ":DIFF_CMD runs \\! diff shell command from psql",
+   "sure": false
+  },
+  {
+   "start": 108,
+   "end": 108,
+   "category": "process",
+   "what": ":DIFF_CMD runs \\! diff shell command from psql",
+   "sure": false
+  },
+  {
+   "start": 122,
+   "end": 122,
+   "category": "process",
+   "what": ":DIFF_CMD runs \\! diff shell command from psql",
+   "sure": false
+  },
+  {
+   "start": 136,
+   "end": 136,
+   "category": "process",
+   "what": ":DIFF_CMD runs \\! diff shell command from psql",
+   "sure": false
+  }
+ ],
+ "117": [
+  {
+   "start": 80,
+   "end": 80,
+   "category": "database",
+   "what": "CREATE SUBSCRIPTION with CONNECTION '' (connect = false, no actual connection)",
+   "sure": false
+  }
+ ],
+ "118": [],
+ "119": [],
+ "120": [],
+ "121": [
+  {
+   "start": 26,
+   "end": 31,
+   "category": "process",
+   "what": "swift_rs SwiftLinker .link() runs swift build tooling",
+   "sure": false
+  },
+  {
+   "start": 64,
+   "end": 82,
+   "category": "process",
+   "what": "Command::new(\"xcodebuild\") build .status() runs xcodebuild",
+   "sure": true
+  }
+ ],
+ "122": [
+  {
+   "start": 48,
+   "end": 48,
+   "category": "http",
+   "what": "npm i -g corepack downloads from the npm registry",
+   "sure": true
+  },
+  {
+   "start": 92,
+   "end": 92,
+   "category": "http",
+   "what": "pnpm i --frozen-lockfile downloads dependencies",
+   "sure": true
+  },
+  {
+   "start": 106,
+   "end": 106,
+   "category": "http",
+   "what": "cargo tauri android build runs Gradle which downloads dependencies",
+   "sure": false
+  }
+ ],
+ "123": [],
+ "124": [],
+ "125": [
+  {
+   "start": 9,
+   "end": 9,
+   "category": "configuration",
+   "what": "jaeger thrift_http receiver endpoint tempo:14268 (listen address)",
+   "sure": false
+  },
+  {
+   "start": 11,
+   "end": 11,
+   "category": "configuration",
+   "what": "jaeger grpc receiver endpoint tempo:14250 (listen address)",
+   "sure": false
+  },
+  {
+   "start": 13,
+   "end": 13,
+   "category": "configuration",
+   "what": "jaeger thrift_binary receiver endpoint tempo:6832 (listen address)",
+   "sure": false
+  },
+  {
+   "start": 15,
+   "end": 15,
+   "category": "configuration",
+   "what": "jaeger thrift_compact receiver endpoint tempo:6831 (listen address)",
+   "sure": false
+  },
+  {
+   "start": 17,
+   "end": 17,
+   "category": "configuration",
+   "what": "zipkin receiver endpoint tempo:9411 (listen address)",
+   "sure": false
+  },
+  {
+   "start": 21,
+   "end": 21,
+   "category": "configuration",
+   "what": "otlp grpc receiver endpoint tempo:4317 (listen address)",
+   "sure": false
+  },
+  {
+   "start": 23,
+   "end": 23,
+   "category": "configuration",
+   "what": "otlp http receiver endpoint tempo:4318 (listen address)",
+   "sure": false
+  },
+  {
+   "start": 25,
+   "end": 25,
+   "category": "configuration",
+   "what": "opencensus receiver endpoint tempo:55678 (listen address)",
+   "sure": false
+  },
+  {
+   "start": 44,
+   "end": 44,
+   "category": "configuration",
+   "what": "metrics remote_write URL http://prometheus:9090/api/v1/write",
+   "sure": true
+  }
+ ],
+ "126": [
+  {
+   "start": 22,
+   "end": 22,
+   "category": "database",
+   "what": "session.DB().PingContext pings the database server",
+   "sure": true
+  },
+  {
+   "start": 40,
+   "end": 40,
+   "category": "database",
+   "what": "session.exec runs CREATE TABLE SQL",
+   "sure": false
+  },
+  {
+   "start": 60,
+   "end": 60,
+   "category": "database",
+   "what": "session.exec runs CREATE INDEX SQL",
+   "sure": false
+  },
+  {
+   "start": 83,
+   "end": 83,
+   "category": "database",
+   "what": "session.exec runs CREATE UNIQUE INDEX SQL",
+   "sure": false
+  },
+  {
+   "start": 107,
+   "end": 107,
+   "category": "database",
+   "what": "session.exec runs DROP INDEX SQL",
+   "sure": false
+  },
+  {
+   "start": 129,
+   "end": 129,
+   "category": "database",
+   "what": "session.queryBytes runs table existence check query",
+   "sure": false
+  },
+  {
+   "start": 138,
+   "end": 138,
+   "category": "database",
+   "what": "session.exec runs DROP TABLE SQL",
+   "sure": false
+  },
+  {
+   "start": 157,
+   "end": 157,
+   "category": "database",
+   "what": "session.queryBytes runs table existence check query",
+   "sure": false
+  },
+  {
+   "start": 172,
+   "end": 172,
+   "category": "database",
+   "what": "session.queryRow runs select count(*) query",
+   "sure": false
+  },
+  {
+   "start": 185,
+   "end": 185,
+   "category": "database",
+   "what": "dialect.GetIndexes queries index metadata from database",
+   "sure": false
+  },
+  {
+   "start": 204,
+   "end": 204,
+   "category": "database",
+   "what": "session.exec runs ADD COLUMN SQL",
+   "sure": false
+  },
+  {
+   "start": 211,
+   "end": 211,
+   "category": "database",
+   "what": "session.exec runs CREATE INDEX SQL",
+   "sure": false
+  },
+  {
+   "start": 218,
+   "end": 218,
+   "category": "database",
+   "what": "session.exec runs CREATE UNIQUE INDEX SQL",
+   "sure": false
+  },
+  {
+   "start": 231,
+   "end": 231,
+   "category": "database",
+   "what": "dialect.GetTables queries table list from database",
+   "sure": false
+  },
+  {
+   "start": 284,
+   "end": 284,
+   "category": "database",
+   "what": "engine.loadTableInfo queries column/index metadata from database",
+   "sure": false
+  },
+  {
+   "start": 319,
+   "end": 319,
+   "category": "database",
+   "what": "session.exec runs MODIFY COLUMN SQL",
+   "sure": false
+  },
+  {
+   "start": 329,
+   "end": 329,
+   "category": "database",
+   "what": "session.exec runs MODIFY COLUMN SQL (varchar length)",
+   "sure": false
+  },
+  {
+   "start": 343,
+   "end": 343,
+   "category": "database",
+   "what": "session.exec runs MODIFY COLUMN SQL (varchar length)",
+   "sure": false
+  },
+  {
+   "start": 385,
+   "end": 385,
+   "category": "database",
+   "what": "session.exec runs DROP INDEX SQL on type change",
+   "sure": false
+  },
+  {
+   "start": 401,
+   "end": 401,
+   "category": "database",
+   "what": "session.exec runs DROP INDEX SQL for stale index",
+   "sure": false
+  }
+ ],
+ "127": [
+  {
+   "start": 1,
+   "end": 1,
+   "category": "database",
+   "what": "expected MySQL query text (test fixture) selecting max updated from preferences",
+   "sure": false
+  }
+ ],
+ "128": [],
+ "129": [],
+ "130": [
+  {
+   "start": 27,
+   "end": 27,
+   "category": "http",
+   "what": "curl downloads PowerShell tarball from GitHub releases",
+   "sure": true
+  }
+ ],
+ "131": [],
+ "132": []
+}
