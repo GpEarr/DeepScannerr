@@ -136,3 +136,15 @@ def not_external(settings, registry):
 
 def host_name():
     return socket.getfqdn()  # EXPECT socket
+
+
+BROKER_URL = "amqp://mq.example.com:5672/orders"  # EXPECT queue
+
+
+class Store:
+    def __init__(self):
+        self._lib = redis
+        self._client = self._lib.Redis
+
+    def client(self, pool):
+        return self._client(connection_pool=pool)  # EXPECT database

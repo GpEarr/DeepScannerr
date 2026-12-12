@@ -5,7 +5,8 @@ use std::collections::{HashMap, HashSet};
 use tree_sitter::Node;
 
 use super::engine::{children, end_line, field, first_error, line, parse, text, walk};
-use super::{Argument, Call, Declared, Facts, Imported, SymbolKind, Value};
+use super::{Argument, Call, Declared, Embedded, Facts, Imported, SymbolKind, Value};
+use crate::discovery::Format;
 
 /// Variables assigned a plain string once, or always the same one.
 type Constants = HashMap<String, Option<String>>;
@@ -172,17 +173,157 @@ fn here_document(node: Node, source: &str, facts: &mut Facts) {
             _ => {}
         }
     }
-    let Some(script) = script.filter(|_| given) else {
+    let Some(script) = script else {
         return;
     };
     let written = text(script, source);
     // The body starts after the line that opens it.
     let first = line(script) + u32::from(written.starts_with('\n'));
-    let inner = analyse(written.strip_prefix('\n').unwrap_or(written));
+    let written = written.strip_prefix('\n').unwrap_or(written);
+    // `node <<'EOF'`, `python3 - <<EOF`: code of another language.
+    let interpreter = (body.kind() == "command")
+        .then(|| field(body, "name"))
+        .flatten()
+        .and_then(|name| interpreted(text(name, source)));
+    if let Some(format) = interpreter {
+        facts.embedded.push(Embedded::at(format, first, written));
+        return;
+    }
+    if given {
+        absorb(facts, analyse(written), first);
+    }
+}
+
+/// The language a program runs the code it is given in: `node`, `python3`.
+fn interpreted(program: &str) -> Option<Format> {
+    let program = program.trim_matches(['"', '\'']);
+    let program = program.rsplit('/').next().unwrap_or(program);
+    match program {
+        "node" | "nodejs" | "deno" | "bun" => Some(Format::JavaScript),
+        "python" | "python3" | "python2" | "py" => Some(Format::Python),
+        "pwsh" | "powershell" => Some(Format::PowerShell),
+        _ => None,
+    }
+}
+
+/// The facts of a script written from line `first` of this one.
+fn absorb(facts: &mut Facts, inner: Facts, first: u32) {
     facts.calls.extend(inner.calls.into_iter().map(|mut call| {
         call.line += first - 1;
         call
     }));
+    facts
+        .embedded
+        .extend(inner.embedded.into_iter().map(|mut embedded| {
+            embedded
+                .text
+                .insert_str(0, &"\n".repeat(first as usize - 1));
+            embedded
+        }));
+}
+
+/// Commands that the name of a variable holding a command names:
+/// `$_ssh_cmd`, `$CURL`, `${GIT}`.
+const NAMED: &[&str] = &[
+    "ssh",
+    "scp",
+    "sftp",
+    "rsync",
+    "curl",
+    "wget",
+    "git",
+    "docker",
+    "podman",
+    "kubectl",
+    "helm",
+    "psql",
+    "mysql",
+    "mongosh",
+    "mongo",
+    "sqlcmd",
+    "aws",
+    "az",
+    "gcloud",
+    "gh",
+    "npm",
+    "yarn",
+    "pnpm",
+    "pip",
+    "pip3",
+    "sendmail",
+    "msmtp",
+    "ssmtp",
+    "mutt",
+    "nc",
+    "ncat",
+    "ftp",
+    "lftp",
+    "openssl",
+    "terraform",
+];
+
+/// The command a computed name stands for, when it can be guessed: the
+/// program at the end of a path (`${{ github.workspace }}/gradlew`), or the
+/// command the variable is named after (`$_ssh_cmd`).
+fn guessed_name(written: &str) -> Option<String> {
+    let written = written.trim_matches('"');
+    // `$(xcrun -f notarytool)`, `$(command -v curl)`: the program looked up.
+    if let Some(inner) = written
+        .strip_prefix("$(")
+        .and_then(|rest| rest.strip_suffix(')'))
+    {
+        let words = inner.split_whitespace().collect::<Vec<_>>();
+        if matches!(
+            words.first(),
+            Some(&("which" | "command" | "xcrun" | "type" | "whereis"))
+        ) && let Some(program) = words.last()
+            && !program.starts_with('-')
+        {
+            return Some((*program).to_string());
+        }
+        return None;
+    }
+    if let Some((_, tail)) = written.rsplit_once('/')
+        && !tail.is_empty()
+        && tail
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || "._-".contains(character))
+    {
+        return Some(format!("./{tail}"));
+    }
+    let variable = written
+        .trim_start_matches('$')
+        .trim_matches(['{', '}'])
+        .to_ascii_lowercase();
+    if !written.starts_with('$') {
+        return None;
+    }
+    variable
+        .split(|character: char| !character.is_ascii_alphanumeric())
+        .find(|token| NAMED.contains(token))
+        .map(str::to_string)
+}
+
+/// The text of a word as written, without the quotes around it: the code
+/// of `bash -c "…"` keeps its `$(…)` and `${…}`.
+fn raw(node: Node, source: &str) -> String {
+    let written = text(node, source);
+    if let Some(inner) = written
+        .strip_prefix('\'')
+        .and_then(|rest| rest.strip_suffix('\''))
+    {
+        return inner.to_string();
+    }
+    match written
+        .strip_prefix('"')
+        .and_then(|rest| rest.strip_suffix('"'))
+    {
+        Some(inner) => inner
+            .replace("\\\"", "\"")
+            .replace("\\$", "$")
+            .replace("\\`", "`"),
+        None => written.to_string(),
+    }
 }
 
 fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
@@ -190,28 +331,51 @@ fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
     let Some(name) = field(node, "name") else {
         return;
     };
-    let (Value::Text(name), _) = word(name, source, constants) else {
-        // The command itself is computed: nothing can be said about it.
-        return;
+    let (name, guessed) = match word(name, source, constants) {
+        (Value::Text(name), _) => (name, false),
+        // The command itself is computed: what it is named after, if
+        // anything.
+        _ => match guessed_name(text(name, source)) {
+            Some(name) => (name, true),
+            None => return,
+        },
     };
     if name == "}" {
         return;
     }
     let mut cursor = node.walk();
     let mut words = Vec::new();
-    // The line each word starts on.
+    // The line each word starts on, and the word as written.
     let mut lines = Vec::new();
+    let mut raws = Vec::new();
     for argument in node.children_by_field_name("argument", &mut cursor) {
         // `"${packages[@]}"`: the words of an array of the script.
         if let Some(listed) = array_words(argument, source, scope) {
             for listed in listed {
                 words.push((Value::Text(listed.clone()), true));
                 lines.push(line(argument));
+                raws.push(listed.clone());
             }
             continue;
         }
         words.push(word(argument, source, constants));
         lines.push(line(argument));
+        raws.push(raw(argument, source));
+    }
+    // `eval "$(make_command)"`: some command runs.
+    if name == "eval" && !matches!(words.first(), Some((Value::Text(_), _))) {
+        facts.calls.push(Call {
+            line: line(node),
+            callee: PROGRAM.to_string(),
+            inferred: true,
+            enclosed_by: Vec::new(),
+            arguments: vec![Argument {
+                name: None,
+                value: Value::Text("eval".to_string()),
+                inferred: false,
+            }],
+        });
+        return;
     }
     // A function of the script that runs its arguments is also called.
     if scope.wrappers.contains(&name) {
@@ -224,14 +388,12 @@ fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
         });
     }
     // `sudo apt-get install`, `env A=1 curl`: the command a wrapper runs.
-    let (name, words) = unwrapped(name, words, &scope.wrappers);
-    // The line each word starts on, after the words of the wrappers.
-    let word_line = |at: usize| {
-        lines
-            .get(lines.len() - words.len() + at)
-            .copied()
-            .unwrap_or(line(node))
-    };
+    let (name, mut words) = unwrapped(name, words, &scope.wrappers);
+    // The line each word starts on, and the word as written, after the
+    // words of the wrappers.
+    let skipped = lines.len() - words.len();
+    let word_line = |at: usize| lines.get(skipped + at).copied().unwrap_or(line(node));
+    let raw_word = |at: usize| raws.get(skipped + at).cloned();
     // `bash -c "curl …"`, and `docker run image sh -c "…"` or `ssh host
     // bash -c "…"`: the commands of the string, read as a script.
     let shell = |word: &str| {
@@ -240,11 +402,9 @@ fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
             Some("sh" | "bash" | "zsh" | "dash")
         )
     };
-    let script = |from: usize| match (words.get(from), words.get(from + 1)) {
-        (Some((Value::Text(flag), _)), Some((Value::Text(script) | Value::Prefix(script), _)))
-            if flag == "-c" =>
-        {
-            Some((script.clone(), word_line(from + 1)))
+    let script = |from: usize| match (words.get(from), raw_word(from + 1)) {
+        (Some((Value::Text(flag), _)), Some(script)) if flag == "-c" => {
+            Some((script, word_line(from + 1)))
         }
         _ => None,
     };
@@ -260,14 +420,61 @@ fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
             .and_then(|at| script(at + 1))
     };
     if let Some((script, first)) = given {
-        let inner = analyse(&script);
-        facts.calls.extend(inner.calls.into_iter().map(|mut call| {
-            call.line += first - 1;
-            call
-        }));
+        absorb(facts, analyse(&script), first);
         if shell(&name) {
             return;
         }
+    }
+    // `node -e "…"`, `python3 -c "…"`, `pwsh -Command "…"`: code of
+    // another language.
+    if let Some(format) = interpreted(&name) {
+        let flags: &[&str] = match format {
+            Format::JavaScript => &["-e", "--eval", "-p", "--print"],
+            Format::Python => &["-c"],
+            _ => &["-c", "-command", "-Command"],
+        };
+        let code = words
+            .iter()
+            .position(
+                |(value, _)| matches!(value, Value::Text(flag) if flags.contains(&flag.as_str())),
+            )
+            .and_then(|at| raw_word(at + 1).map(|code| (code, word_line(at + 1))));
+        if let Some((code, first)) = code {
+            facts.embedded.push(Embedded::at(format, first, &code));
+        }
+    }
+    // `yarn` alone, or with options only, installs the packages.
+    let positional = |words: &[(Value, bool)]| {
+        words
+            .iter()
+            .any(|(value, _)| !matches!(value, Value::Text(word) if word.starts_with('-')))
+    };
+    if name.rsplit('/').next() == Some("yarn") && !positional(&words) {
+        words.insert(0, (Value::Text("install".to_string()), true));
+    }
+    // `node tooling/retry.js yarn --frozen-lockfile`: a script given a
+    // command runs it.
+    if matches!(
+        name.rsplit('/').next(),
+        Some("node" | "python" | "python3" | "ruby" | "perl" | "bun" | "deno" | "npx" | "tsx")
+    ) && let Some(at) = words.iter().position(|(value, _)| {
+        matches!(value, Value::Text(script) if [".js", ".mjs", ".cjs", ".ts", ".py", ".rb", ".pl"]
+            .iter()
+            .any(|ending| script.ends_with(ending)))
+    }) && let Some((Value::Text(next), _)) = words.get(at + 1)
+        && !next.starts_with('-')
+    {
+        let mut rest = words[at + 2..].to_vec();
+        if next == "yarn" && !positional(&rest) {
+            rest.insert(0, (Value::Text("install".to_string()), true));
+        }
+        facts.calls.push(Call {
+            line: word_line(at + 1),
+            callee: next.rsplit('/').next().unwrap_or(next).to_string(),
+            inferred: true,
+            enclosed_by: Vec::new(),
+            arguments: arguments(rest),
+        });
     }
 
     if matches!(name.as_str(), "source" | ".") {
@@ -327,7 +534,7 @@ fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
     facts.calls.push(Call {
         line: line(node),
         callee: own,
-        inferred: false,
+        inferred: guessed,
         enclosed_by: Vec::new(),
         arguments,
     });
@@ -644,5 +851,34 @@ mod tests {
             .collect::<Vec<_>>();
         assert!(named.contains(&(1, URL_ARGUMENT)));
         assert!(named.contains(&(2, PROGRAM)));
+    }
+
+    #[test]
+    fn code_of_another_language_and_computed_names_are_read() {
+        let facts = analyse(concat!(
+            "node <<'JS'\n",
+            "require('https').get('https://a.example.com')\n",
+            "JS\n",
+            "python3 -c \"import os\"\n",
+            "$(xcrun -f notarytool) submit app.zip\n",
+            "$_ssh_cmd deploy@host uptime\n",
+            "yarn --frozen-lockfile\n",
+        ));
+        let embedded = facts
+            .embedded
+            .iter()
+            .map(|embedded| (embedded.format, embedded.text.lines().count()))
+            .collect::<Vec<_>>();
+        assert_eq!(embedded, [(Format::JavaScript, 2), (Format::Python, 4)]);
+        let read = commands(concat!(
+            "$(xcrun -f notarytool) submit app.zip\n",
+            "$_ssh_cmd deploy@host uptime\n",
+            "yarn --frozen-lockfile\n",
+            "node tooling/retry.js yarn --frozen-lockfile\n",
+        ));
+        assert!(read.contains(&(1, "notarytool".to_string(), Some("submit".to_string()))));
+        assert!(read.contains(&(2, "ssh".to_string(), Some("deploy@host".to_string()))));
+        assert!(read.contains(&(3, "yarn".to_string(), Some("install".to_string()))));
+        assert!(read.contains(&(4, "yarn".to_string(), Some("install".to_string()))));
     }
 }

@@ -12,6 +12,62 @@ use super::{Argument, Call, Declared, Facts, Imported, SymbolKind, Value};
 type Constants = HashMap<String, Option<String>>;
 
 pub(super) fn analyse(source: &str) -> Facts {
+    let mut facts = analysed(source);
+    let Some(tree) = parse(&tree_sitter_powershell::LANGUAGE.into(), source) else {
+        return facts;
+    };
+    if !tree.root_node().has_error() {
+        return facts;
+    }
+    // A part the grammar does not understand may hide whole commands: each
+    // of its lines is read again on its own.
+    let mut broken = std::collections::BTreeSet::new();
+    walk(&tree, |node| {
+        if node.is_error() {
+            broken.extend(line(node)..=super::engine::end_line(node));
+        }
+    });
+    let lines = source.lines().collect::<Vec<_>>();
+    let known = facts
+        .calls
+        .iter()
+        .map(|call| (call.line, call.callee.clone()))
+        .collect::<std::collections::HashSet<_>>();
+    for number in broken {
+        let Some(written) = lines.get(number as usize - 1) else {
+            continue;
+        };
+        let mut calls = analysed(written).calls;
+        // `& $PSHOME/pwsh -NoProfile`: a path the grammar cannot read even
+        // on its own line.
+        if !calls.iter().any(|call| call.callee == PROGRAM)
+            && let Some(rest) = written.trim_start().strip_prefix("& ")
+            && let Some(token) = rest.split_whitespace().next()
+            && let Some(started) = program(token, true)
+        {
+            calls.push(Call {
+                line: number,
+                callee: PROGRAM.to_string(),
+                inferred: true,
+                enclosed_by: Vec::new(),
+                arguments: vec![Argument {
+                    name: None,
+                    value: Value::Text(started),
+                    inferred: false,
+                }],
+            });
+        }
+        for mut call in calls {
+            call.line = number;
+            if !known.contains(&(call.line, call.callee.clone())) {
+                facts.calls.push(call);
+            }
+        }
+    }
+    facts
+}
+
+fn analysed(source: &str) -> Facts {
     let Some(tree) = parse(&tree_sitter_powershell::LANGUAGE.into(), source) else {
         return Facts {
             error_line: Some(1),
@@ -637,10 +693,20 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
 /// the type and is named after it.
 fn static_call(node: Node, source: &str, constants: &Constants) -> Option<Call> {
     let parts = children(node);
-    let kind = parts.iter().find(|part| part.kind() == "type_literal")?;
     let member = parts.iter().find(|part| part.kind() == "member_name")?;
-    let kind = text(*kind, source).trim_matches(['[', ']']).to_lowercase();
     let member = text(*member, source).to_lowercase();
+    // `$request.GetResponse()`: a method of an object made elsewhere, named
+    // `.getresponse`, for the rules that know the method.
+    let Some(kind) = parts.iter().find(|part| part.kind() == "type_literal") else {
+        return Some(Call {
+            line: line(node),
+            callee: format!(".{member}"),
+            inferred: true,
+            enclosed_by: Vec::new(),
+            arguments: Vec::new(),
+        });
+    };
+    let kind = text(*kind, source).trim_matches(['[', ']']).to_lowercase();
     let callee = if member == "new" {
         kind
     } else {

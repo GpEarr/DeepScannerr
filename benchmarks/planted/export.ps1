@@ -60,3 +60,4 @@ rsync -az .\out deploy@backup.example.com:/srv/orders/ # EXPECT file_transfer
 & 7z.exe x tools.zip # EXPECT process
 attrib +R .\out\orders.zip # EXPECT process
 & $nugetPath install Newtonsoft.Json # EXPECT process
+& $PSHOME/pwsh -NoProfile -Command 'Get-Date' # EXPECT process

@@ -342,6 +342,73 @@ impl Language for Go {
     }
 }
 
+/// The variables of an imported package used as values, not called:
+/// `http: http.DefaultClient` hands over a client that sends requests
+/// wherever it is used. Each is named as a call of the package member,
+/// inferred, so the catalog can tell which ones matter.
+pub(super) fn used_members(source: &str, known: &[super::Call]) -> Vec<super::Call> {
+    let Some(tree) = super::engine::parse(&tree_sitter_go::LANGUAGE.into(), source) else {
+        return Vec::new();
+    };
+    let mut packages = std::collections::HashMap::new();
+    super::engine::walk(&tree, |node| {
+        if node.kind() != "import_spec" {
+            return;
+        }
+        let Some(path) = field(node, "path").and_then(|path| string_text(path, source)) else {
+            return;
+        };
+        let name = match field(node, "name") {
+            Some(name) if name.kind() == "package_identifier" => text(name, source).to_string(),
+            Some(_) => return,
+            None => default_name(&path),
+        };
+        packages.insert(name, path);
+    });
+    let mut found = Vec::new();
+    super::engine::walk(&tree, |node| {
+        if node.kind() != "selector_expression" {
+            return;
+        }
+        let (Some(operand), Some(member)) = (field(node, "operand"), field(node, "field")) else {
+            return;
+        };
+        let Some(path) = packages.get(text(operand, source)) else {
+            return;
+        };
+        let member = text(member, source);
+        if !member.starts_with(|first: char| first.is_ascii_uppercase()) {
+            return;
+        }
+        // Called, or the start of a longer name: already a call.
+        let parent = node.parent();
+        let called = parent.is_some_and(|parent| {
+            matches!(parent.kind(), "call_expression" | "selector_expression")
+                && parent.child(0) == Some(node)
+        });
+        if called {
+            return;
+        }
+        let callee = format!("{path}.{member}");
+        let at = line(node);
+        if known
+            .iter()
+            .chain(&found)
+            .any(|call: &super::Call| call.line == at && call.callee == callee)
+        {
+            return;
+        }
+        found.push(super::Call {
+            line: at,
+            callee,
+            inferred: true,
+            arguments: Vec::new(),
+            enclosed_by: Vec::new(),
+        });
+    });
+    found
+}
+
 #[cfg(test)]
 mod tests {
     use super::default_name;

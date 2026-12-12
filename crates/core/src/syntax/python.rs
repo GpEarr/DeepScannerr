@@ -191,7 +191,15 @@ impl Language for Python {
         };
         match node.kind() {
             "assignment" => {
-                let Some(name) = field(node, "left").and_then(name_of) else {
+                // `self._lib = redis`: an attribute of the object, named in full.
+                let attribute = field(node, "left")
+                    .filter(|left| left.kind() == "attribute")
+                    .filter(|left| {
+                        field(*left, "object")
+                            .is_some_and(|object| matches!(text(object, source), "self" | "cls"))
+                    })
+                    .map(|left| text(left, source).to_string());
+                let Some(name) = attribute.or_else(|| field(node, "left").and_then(name_of)) else {
                     return Vec::new();
                 };
                 vec![Binding {

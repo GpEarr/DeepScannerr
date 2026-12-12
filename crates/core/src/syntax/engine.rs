@@ -367,6 +367,17 @@ impl<L: Language> Analysis<'_, L> {
                 inferred: false,
             }),
             Shape::Member { object, name } => {
+                // `self._client`, set in the class to what a library names:
+                // `self._client = redis.Redis`.
+                let owner = text(object, self.source).trim();
+                if matches!(owner, "self" | "cls" | "this")
+                    && let Some(Some(bound)) = self.scope.names.get(&format!("{owner}.{name}"))
+                {
+                    return Some(Named {
+                        text: bound.name.clone(),
+                        inferred: true,
+                    });
+                }
                 let mut named = self.name(object, depth + 1)?;
                 named.text.push_str(self.language.separator());
                 named.text.push_str(&name);
@@ -523,8 +534,18 @@ impl<L: Language> Analysis<'_, L> {
                 // `const run = exec`: another name for what `exec` stands for.
                 if let Shape::Name(name) = &shape {
                     let named = self.name(value, 0)?;
-                    return (named.text != *name && !named.text.ends_with("()"))
-                        .then_some(named.text);
+                    // An attribute names even a module as it is written:
+                    // `self._lib = redis`.
+                    let other = named.text != *name || binding.name.contains('.');
+                    return (other && !named.text.ends_with("()")).then_some(named.text);
+                }
+                // `self._client = self._lib.Redis`: a member of what a name
+                // stands for, kept for an attribute of the object.
+                if let Shape::Member { .. } = &shape
+                    && binding.name.contains('.')
+                {
+                    let named = self.name(value, 0)?;
+                    return (!named.text.ends_with("()")).then_some(named.text);
                 }
                 let Shape::Call { .. } = shape else {
                     return None;

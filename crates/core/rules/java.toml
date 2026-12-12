@@ -143,7 +143,7 @@ call = [
   { names = ["JedisPool"], argument = 1 },
   { names = ["Redisson.create"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["get", "set", "setex", "del", "exists", "expire", "incr", "hget", "hset", "hgetAll", "hdel", "lpush", "rpush", "lpop", "rpop", "lrange", "sadd", "smembers", "srem", "zadd", "zrange", "publish", "subscribe", "eval", "evalsha", "keys", "mget", "mset", "sync", "async", "getBucket", "getMap"], any_receiver = true },
+  { names = ["get", "set", "setex", "del", "exists", "expire", "incr", "hget", "hset", "hgetAll", "hdel", "lpush", "rpush", "lpop", "rpop", "lrange", "sadd", "smembers", "srem", "zadd", "zrange", "publish", "subscribe", "eval", "evalsha", "keys", "mget", "mset", "sync", "async", "getBucket", "getMap", "persist", "flushdb", "flushall", "ttl", "pttl", "rename", "getset", "append", "strlen", "incrbyfloat", "hincrby", "hkeys", "hvals", "hlen", "hexists", "llen", "lindex", "lrem", "ltrim", "lset", "scard", "spop", "srandmember", "sunion", "sinter", "sdiff", "zcard", "zscore", "zincrby", "zrevrange", "zrank", "zcount", "zremrangebyscore", "xadd", "xread", "xreadgroup", "xack", "xrange", "xlen", "ping", "info", "dbsize", "watch", "multi", "unwatch", "unlink", "touch", "getdel", "getex", "bitcount", "pfadd", "pfcount", "geoadd", "script_load", "pexpire", "expireat", "setbit", "getbit", "hsetnx", "sscan", "hscan", "zscan", "object", "memory_usage"], any_receiver = true },
 ]
 
 [[rule]]

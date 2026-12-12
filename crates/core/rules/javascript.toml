@@ -8,6 +8,7 @@ library = "browser and Node.js built-ins"
 call = [
   { names = ["fetch", "window.fetch", "globalThis.fetch", "self.fetch", "navigator.sendBeacon", "EventSource", "importScripts"], argument = 0 },
   { names = ["XMLHttpRequest.open"], argument = 1 },
+  { names = ["XMLHttpRequest.send"] },
   { names = ["XMLHttpRequest"] },
 ]
 
@@ -111,7 +112,7 @@ modules = ["redis", "ioredis", "@redis/client", "@upstash/redis"]
 call = [
   { names = [".", "default", "createClient", "createCluster", "Redis", "Cluster"], keyword = ["url", "host", "path"], argument = 0 },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["get", "set", "del", "exists", "expire", "incr", "decr", "incrBy", "hget", "hset", "hgetall", "hdel", "lpush", "rpush", "lpop", "rpop", "lrange", "sadd", "smembers", "srem", "sismember", "zadd", "zrange", "zrem", "publish", "subscribe", "psubscribe", "eval", "evalsha", "multi", "exec", "pipeline", "keys", "scan", "mget", "mset", "xadd", "xread", "ping", "quit", "connect", "sendCommand", "hGet", "hSet", "hGetAll", "hDel", "lPush", "rPush", "lPop", "rPop", "lRange", "sAdd", "sMembers", "sRem", "sIsMember", "zAdd", "zRange", "zRem", "setEx", "setNX", "mGet", "mSet", "xAdd", "xRead", "pSubscribe", "expireAt"], any_receiver = true },
+  { names = ["get", "set", "del", "exists", "expire", "incr", "decr", "incrBy", "hget", "hset", "hgetall", "hdel", "lpush", "rpush", "lpop", "rpop", "lrange", "sadd", "smembers", "srem", "sismember", "zadd", "zrange", "zrem", "publish", "subscribe", "psubscribe", "eval", "evalsha", "multi", "exec", "pipeline", "keys", "scan", "mget", "mset", "xadd", "xread", "ping", "quit", "connect", "sendCommand", "hGet", "hSet", "hGetAll", "hDel", "lPush", "rPush", "lPop", "rPop", "lRange", "sAdd", "sMembers", "sRem", "sIsMember", "zAdd", "zRange", "zRem", "setEx", "setNX", "mGet", "mSet", "xAdd", "xRead", "pSubscribe", "expireAt", "persist", "flushdb", "flushall", "ttl", "pttl", "rename", "getset", "append", "strlen", "incrbyfloat", "hincrby", "hkeys", "hvals", "hlen", "hexists", "llen", "lindex", "lrem", "ltrim", "lset", "scard", "spop", "srandmember", "sunion", "sinter", "sdiff", "zcard", "zscore", "zincrby", "zrevrange", "zrank", "zcount", "zremrangebyscore", "xreadgroup", "xack", "xrange", "xlen", "info", "dbsize", "watch", "unwatch", "unlink", "touch", "getdel", "getex", "bitcount", "pfadd", "pfcount", "geoadd", "script_load", "pexpire", "expireat", "setbit", "getbit", "hsetnx", "sscan", "hscan", "zscan", "object", "memory_usage"], any_receiver = true },
 ]
 
 [[rule]]
@@ -185,7 +186,7 @@ call = [
   { names = ["connect", "connectAsync", "default.connect"], argument = 0, keyword = ["servers", "host", "url"] },
   { names = [".", "default", "Queue", "Worker", "QueueEvents", "Client"], keyword = ["connection", "redis", "brokerURL"], argument = 1 },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["add", "addBulk", "publish", "subscribe", "request", "trigger"], any_receiver = true },
+  { names = ["add", "addBulk", "publish", "publishAsync", "subscribe", "subscribeAsync", "request", "trigger"], any_receiver = true },
 ]
 
 [[rule]]
@@ -348,5 +349,53 @@ import_is_evidence = false
 # `page` is what Playwright and Puppeteer call the page they drive, even when
 # a fixture hands it over and the file imports nothing.
 call = [
-  { names = ["page.goto", "Page.goto", "playwright.Page.goto", "playwright-core.Page.goto", "@playwright/test.Page.goto", "puppeteer.Page.goto"], argument = 0 },
+  { names = ["page.goto", "Page.goto", "playwright.Page.goto", "playwright-core.Page.goto", "@playwright/test.Page.goto", "puppeteer.Page.goto", "page().goto", "browser.url", "browser.navigateTo"], argument = 0 },
+]
+
+# Clients of the microservices of NestJS, over a broker or a socket.
+[[rule]]
+id = "js-nest-microservices"
+languages = ["javascript", "typescript"]
+category = "queue"
+library = "NestJS microservices"
+modules = ["@nestjs/microservices"]
+call = [
+  { names = ["ClientProxyFactory.create", "ClientsModule.register", "ClientsModule.registerAsync"], keyword = ["url", "urls", "host", "servers"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["emit", "send", "connect", "listen", "startAllMicroservices", "publishAsync", "subscribeAsync", "publish", "subscribe"], any_receiver = true },
+]
+
+[[rule]]
+id = "js-nest-core-microservice"
+languages = ["javascript", "typescript"]
+category = "queue"
+library = "NestJS microservices"
+import_is_evidence = false
+modules = ["@nestjs/core"]
+call = [
+  { names = ["NestFactory.createNestMicroservice", "NestFactory.createMicroservice"], keyword = ["url", "urls", "host", "servers"] },
+  { names = ["connectMicroservice"], any_receiver = true },
+]
+
+# The GitHub API: Octokit, and the client `actions/github-script` gives its
+# script as `github`.
+[[rule]]
+id = "js-github-api"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "GitHub API"
+call = [
+  { names = ["github.rest.*", "octokit.rest.*", "github.graphql*", "octokit.graphql*", "github.request*", "octokit.request*", "github.paginate*", "octokit.paginate*"] },
+]
+
+[[rule]]
+id = "js-octokit"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "GitHub API"
+modules = ["@octokit/rest", "@octokit/core", "@octokit/graphql", "@octokit/request", "octokit", "@actions/github"]
+call = [
+  { names = ["Octokit", "getOctokit", "graphql", "request"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["request", "graphql", "paginate"], any_receiver = true },
 ]

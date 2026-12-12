@@ -14,6 +14,8 @@ call = [
   { names = ["NewRequestWithContext"], argument = 2, construction = true, maybe_local_if_imports = ["net/http/httptest"] },
   { names = ["Client.Do", "DefaultClient.Do", "Transport.RoundTrip", "DefaultTransport.RoundTrip"] },
   { names = ["Client"], construction = true, maybe_local_if_imports = ["net/http/httptest"] },
+  # The shared client handed over as a value: `http: http.DefaultClient`.
+  { names = ["DefaultClient", "DefaultTransport"], construction = true, maybe_local_if_imports = ["net/http/httptest"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["Do", "Post", "PostForm", "Head", "RoundTrip"], argument = 0, any_receiver = true },
 ]

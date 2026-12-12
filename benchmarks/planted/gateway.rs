@@ -55,6 +55,10 @@ pub fn probe(host: &str) -> std::io::Result<TcpStream> {
     TcpStream::connect((host, 443)) // EXPECT socket
 }
 
+pub fn reachable(host: &str) -> bool {
+    matches!(TcpStream::connect((host, 5432)), Ok(_)) // EXPECT socket
+}
+
 pub async fn probe_async(address: &str) -> std::io::Result<AsyncStream> {
     AsyncStream::connect(address).await // EXPECT socket
 }

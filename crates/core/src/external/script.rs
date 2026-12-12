@@ -151,6 +151,16 @@ fn shell(
     if own.iter().any(|word| word == "bash") {
         return Some(Format::Bash);
     }
+    // `uses: actions/github-script` with `script: |`: JavaScript, given the
+    // client of the GitHub API as `github`.
+    if own.last().is_some_and(|word| word == "script")
+        && let Some((with, with_col)) = parent(lines, at, col)
+        && key_of(lines[with]).is_some_and(|(key, _)| key == "with")
+        && sibling(lines, with, with_col, "uses")
+            .is_some_and(|action| action.contains("github-script"))
+    {
+        return Some(Format::JavaScript);
+    }
     for key in ["shell", "scriptType"] {
         if let Some(name) = sibling(lines, at, col, key) {
             return shell_named(name);

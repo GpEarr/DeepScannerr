@@ -27,6 +27,49 @@ fn macro_string(node: Node, source: &str) -> Option<String> {
     string_text(*children(tokens).first()?, source)
 }
 
+/// The source with the arguments of its macros opened: `assert!(x(y))`
+/// written `assert (x(y))`, which parses as a call, so that the calls
+/// written among the arguments are seen. Each byte keeps its place. Gives
+/// the lines the arguments span and the names of the macros opened, or
+/// nothing when the source has no such macro.
+pub(super) fn opened_macros(source: &str) -> Option<(String, Vec<u32>, Vec<String>)> {
+    let mut opened = source.to_string();
+    let mut lines = Vec::new();
+    let mut names = Vec::new();
+    // A macro inside the arguments of another is seen once that one is open.
+    for _ in 0..3 {
+        let tree = super::engine::parse(&tree_sitter_rust::LANGUAGE.into(), &opened)?;
+        let mut bangs = Vec::new();
+        super::engine::walk(&tree, |node| {
+            if node.kind() != "macro_invocation" {
+                return;
+            }
+            let Some(tokens) = child_of_kind(node, "token_tree") else {
+                return;
+            };
+            let name = macro_name(node, &opened);
+            if name == "macro_rules" || !text(tokens, &opened).starts_with(['(', '[']) {
+                return;
+            }
+            let Some(bang) = opened[..tokens.start_byte()].rfind('!') else {
+                return;
+            };
+            bangs.push(bang);
+            names.push(name.rsplit("::").next().unwrap_or(name).to_string());
+            lines.extend(line(tokens)..=super::engine::end_line(tokens));
+        });
+        if bangs.is_empty() {
+            break;
+        }
+        let mut bytes = opened.into_bytes();
+        for bang in bangs {
+            bytes[bang] = b' ';
+        }
+        opened = String::from_utf8(bytes).ok()?;
+    }
+    (!lines.is_empty()).then_some((opened, lines, names))
+}
+
 fn macro_name<'t>(node: Node, source: &'t str) -> &'t str {
     field(node, "macro")
         .map(|name| text(name, source))

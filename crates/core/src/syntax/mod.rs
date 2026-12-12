@@ -232,6 +232,26 @@ pub(crate) struct Facts {
     pub accesses: Vec<crate::data::Seen>,
     /// The datasets the steps of a job give their programs by DD name.
     pub datasets: Vec<crate::data::Dataset>,
+    /// Code of another language written in the file and run by it:
+    /// `node <<EOF`, `python -c "…"`.
+    pub embedded: Vec<Embedded>,
+}
+
+/// Code of another language written in a file, at its own lines: the lines
+/// before it are empty, so what is read in it keeps the lines of the file.
+#[derive(Debug, Clone)]
+pub(crate) struct Embedded {
+    pub format: Format,
+    pub text: String,
+}
+
+impl Embedded {
+    /// `code` written from line `first` of the file.
+    pub(crate) fn at(format: Format, first: u32, code: &str) -> Embedded {
+        let mut text = "\n".repeat(first.saturating_sub(1) as usize);
+        text.push_str(code);
+        Embedded { format, text }
+    }
 }
 
 /// Reads the facts of one source file. `sql_patterns` are the keyword
@@ -245,10 +265,34 @@ pub(crate) fn analyse(format: Format, path: &str, source: &str, sql_patterns: &[
         Format::TypeScript => {
             engine::analyse(&javascript::JavaScript::for_path(path, true), source)
         }
-        Format::Go => engine::analyse(&go::Go, source),
+        Format::Go => {
+            let mut facts = engine::analyse(&go::Go, source);
+            let used = go::used_members(source, &facts.calls);
+            facts.calls.extend(used);
+            facts
+        }
         Format::Java => engine::analyse(&java::Java, source),
         Format::CSharp => engine::analyse(&csharp::CSharp, source),
-        Format::Rust => engine::analyse(&rust::Rust, source),
+        Format::Rust => {
+            let mut facts = engine::analyse(&rust::Rust, source);
+            // The calls written among the arguments of a macro.
+            if let Some((opened, lines, macros)) = rust::opened_macros(source) {
+                let known = facts
+                    .calls
+                    .iter()
+                    .map(|call| (call.line, call.callee.clone()))
+                    .collect::<std::collections::HashSet<_>>();
+                let inner = engine::analyse(&rust::Rust, &opened);
+                facts.calls.extend(inner.calls.into_iter().filter(|call| {
+                    lines.contains(&call.line)
+                        && !known.contains(&(call.line, call.callee.clone()))
+                        && !macros
+                            .iter()
+                            .any(|name| call.callee.rsplit("::").next() == Some(name.as_str()))
+                }));
+            }
+            facts
+        }
         Format::Bash => bash::analyse(source),
         Format::PowerShell => powershell::analyse(source),
         Format::Sql => sql::analyse(source, sql_patterns),

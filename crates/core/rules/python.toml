@@ -160,7 +160,7 @@ call = [
   { names = ["from_url", "Redis.from_url", "StrictRedis.from_url"], argument = 0, keyword = ["url"] },
   { names = ["Redis", "StrictRedis", "RedisCluster", "ConnectionPool"], keyword = ["host", "unix_socket_path"], argument = 0 },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["get", "set", "setex", "setnx", "delete", "exists", "expire", "incr", "incrby", "decr", "hget", "hset", "hgetall", "hdel", "hmset", "hmget", "lpush", "rpush", "lpop", "rpop", "lrange", "blpop", "brpop", "sadd", "smembers", "srem", "sismember", "zadd", "zrange", "zrangebyscore", "zrem", "publish", "subscribe", "psubscribe", "eval", "evalsha", "pipeline", "execute", "keys", "scan", "scan_iter", "mget", "mset", "xadd", "xread", "xreadgroup", "ping", "getset"], any_receiver = true },
+  { names = ["get", "set", "setex", "setnx", "delete", "exists", "expire", "incr", "incrby", "decr", "hget", "hset", "hgetall", "hdel", "hmset", "hmget", "lpush", "rpush", "lpop", "rpop", "lrange", "blpop", "brpop", "sadd", "smembers", "srem", "sismember", "zadd", "zrange", "zrangebyscore", "zrem", "publish", "subscribe", "psubscribe", "eval", "evalsha", "pipeline", "execute", "keys", "scan", "scan_iter", "mget", "mset", "xadd", "xread", "xreadgroup", "ping", "getset", "persist", "flushdb", "flushall", "ttl", "pttl", "rename", "append", "strlen", "incrbyfloat", "hincrby", "hkeys", "hvals", "hlen", "hexists", "llen", "lindex", "lrem", "ltrim", "lset", "scard", "spop", "srandmember", "sunion", "sinter", "sdiff", "zcard", "zscore", "zincrby", "zrevrange", "zrank", "zcount", "zremrangebyscore", "xack", "xrange", "xlen", "info", "dbsize", "watch", "multi", "unwatch", "unlink", "touch", "getdel", "getex", "bitcount", "pfadd", "pfcount", "geoadd", "script_load", "pexpire", "expireat", "setbit", "getbit", "hsetnx", "sscan", "hscan", "zscan", "object", "memory_usage", "from_url", "ConnectionPool", "Redis", "StrictRedis"], any_receiver = true },
 ]
 
 [[rule]]
@@ -212,7 +212,8 @@ call = [
   { names = ["connect", "Client.connect", "Connection"], argument = 0, keyword = ["servers", "host"] },
   { names = ["Queue", "Client", "Context"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["delay", "apply_async", "send_task", "enqueue", "publish", "subscribe", "request"], any_receiver = true },
+  { names = ["AsyncResult", "result.AsyncResult"] },
+  { names = ["delay", "apply_async", "send_task", "enqueue", "publish", "subscribe", "request", "ready", "get", "forget", "revoke", "successful", "failed", "AsyncResult"], any_receiver = true },
 ]
 
 [[rule]]
@@ -425,4 +426,17 @@ modules = ["playwright.sync_api", "playwright.async_api", "selenium.webdriver", 
 call = [
   # The page a driven browser opens: page.goto(url), driver.get(url).
   { names = ["goto", "get"], argument = 0, any_receiver = true },
+]
+
+# The GitHub API through PyGithub.
+[[rule]]
+id = "python-github"
+languages = ["python"]
+category = "http"
+library = "PyGithub"
+modules = ["github"]
+call = [
+  { names = ["Github", "GithubIntegration", "Auth.AppAuth"], keyword = ["base_url"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get_repo", "get_repos", "get_user", "get_organization", "get_org", "create_pull", "create_issue", "get_pulls", "get_pull", "get_issues", "get_issue", "get_contents", "create_file", "update_file", "delete_file", "get_commits", "get_commit", "get_releases", "get_release", "create_git_release", "create_git_ref", "get_git_ref", "search_repositories", "search_issues", "search_code", "get_rate_limit", "get_workflow_runs", "get_workflow", "create_dispatch", "get_branch", "get_branches", "create_comment", "create_issue_comment", "create_review", "get_labels", "add_to_labels", "edit", "merge", "get_sponsors", "get_installation"], any_receiver = true },
 ]

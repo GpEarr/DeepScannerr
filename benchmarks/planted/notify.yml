@@ -1,0 +1,16 @@
+name: notify
+on: [release]
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { execFileSync } = require('child_process')
+            const latest = execFileSync('npm', ['view', 'orders', 'version']) // EXPECT process
+            await github.rest.issues.create({ // EXPECT http
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `Released ${latest}`,
+            })

@@ -119,3 +119,7 @@ const { exec: execCallback } = require('child_process');
 const { promisify } = require('util');
 const execAsync = promisify(execCallback);
 execAsync('git fetch origin'); // EXPECT process
+
+// A member of a module, wrapped in promisify.
+const runGit = require('util').promisify(require('child_process').exec);
+runGit('git pull'); // EXPECT process

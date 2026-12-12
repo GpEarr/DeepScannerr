@@ -59,3 +59,12 @@ nvm install --lts # EXPECT http
 SETUP
 ./setup-x86_64.exe -q -s https://mirror.example.com/cygwin/ # EXPECT http
 ./gradlew build # EXPECT process
+
+# Code of another language, and commands named by a variable.
+node <<'JS'
+require('https').get('https://status.example.com/ping') // EXPECT http
+JS
+$(command -v curl) -fsS https://api.example.com/health # EXPECT http
+$SSH_CMD deploy@backup.example.com uptime # EXPECT file_transfer
+yarn --frozen-lockfile # EXPECT http
+python3 -c "import urllib.request; urllib.request.urlopen('https://pypi.example.com/simple')" # EXPECT http

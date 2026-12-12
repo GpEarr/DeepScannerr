@@ -152,7 +152,11 @@ pub(crate) fn category_of_scheme(scheme: &str) -> Option<Category> {
 }
 
 fn ends_url(character: char) -> bool {
-    character.is_whitespace() || matches!(character, '"' | '\'' | '<' | '>' | '`' | '|' | '\\')
+    character.is_whitespace()
+        || matches!(
+            character,
+            '"' | '\'' | '<' | '>' | '`' | '|' | '\\' | '”' | '’' | '»'
+        )
 }
 
 /// Cuts a value at the first placeholder, and says whether it had one.
@@ -168,7 +172,7 @@ pub(crate) fn before_placeholder(value: &str) -> (&str, bool) {
 }
 
 /// The URLs of a line, each with its category and where it starts.
-fn urls(line: &str) -> Vec<(Category, String, bool, usize)> {
+pub(super) fn urls(line: &str) -> Vec<(Category, String, bool, usize)> {
     let mut found = Vec::new();
     let mut searched = 0;
     while let Some(position) = line[searched..].find("://") {
@@ -178,7 +182,8 @@ fn urls(line: &str) -> Vec<(Category, String, bool, usize)> {
             .rfind(|character: char| {
                 !(character.is_ascii_alphanumeric() || matches!(character, '+' | '.' | '-'))
             })
-            .map(|position| position + 1)
+            // After the character found, whatever its width: `“https://`.
+            .map(|position| position + line[position..].chars().next().map_or(1, char::len_utf8))
             .unwrap_or(0);
         let mut start = scheme_start;
         // jdbc:postgresql://host/db
@@ -1021,6 +1026,13 @@ mod tests {
             .map(|setting| setting.key.clone())
             .collect::<Vec<_>>();
         assert_eq!(kept, ["spring.datasource.url", "other.url"]);
+    }
+
+    #[test]
+    fn a_url_after_a_wide_character_is_found() {
+        let found = urls("see “postgres://db.example.com/app” here");
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].1, "postgres://db.example.com/app");
     }
 
     #[test]

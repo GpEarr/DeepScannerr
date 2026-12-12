@@ -490,6 +490,80 @@ fn source(
             });
         }
     }
+    // Code of another language the file runs, `node <<EOF`, read with the
+    // rules of that language at the lines of the file.
+    for embedded in &facts.embedded {
+        let found = source(path, embedded.format, &embedded.text, catalog, patterns);
+        result.pending.extend(
+            found
+                .pending
+                .into_iter()
+                .filter(|pending| pending.call.evidence != Evidence::Import),
+        );
+    }
+    // `broker_url="redis://localhost"`: the address of a database, a queue
+    // or another service that is not the web, written in the code as a
+    // string, where nothing else on the line is reported.
+    if matches!(
+        format,
+        Format::Python
+            | Format::JavaScript
+            | Format::TypeScript
+            | Format::Go
+            | Format::Java
+            | Format::CSharp
+            | Format::Rust
+    ) {
+        let reported = result
+            .pending
+            .iter()
+            .map(|pending| pending.call.line)
+            .collect::<HashSet<_>>();
+        for (index, written) in text.lines().enumerate() {
+            let number = u32::try_from(index + 1).unwrap_or(u32::MAX);
+            let trimmed = written.trim_start();
+            if reported.contains(&number)
+                || ["#", "//", "*", "/*", "--"]
+                    .iter()
+                    .any(|comment| trimmed.starts_with(comment))
+            {
+                continue;
+            }
+            for (category, url, partial, offset) in config::urls(written) {
+                let quoted = written[..offset].ends_with(['"', '\'', '`']);
+                // A database inside the process, `jdbc:h2:mem:`, goes nowhere.
+                if category == Category::Http
+                    || !quoted
+                    || !url.contains("://")
+                    || destination::embedded(&url)
+                    || config::stays_on_machine(&url)
+                {
+                    continue;
+                }
+                result.pending.push(Pending {
+                    call: ExternalCall {
+                        file: path.to_string(),
+                        line: number,
+                        category,
+                        library: "address in the code".to_string(),
+                        rule: "code-url".to_string(),
+                        evidence: Evidence::Configuration,
+                        symbol: url.clone(),
+                        destination: Some(destination::tidy(&url)),
+                        destination_state: if partial {
+                            DestinationState::Partial
+                        } else {
+                            DestinationState::Resolved
+                        },
+                        origin: Origin::Inferred,
+                        detail: None,
+                    },
+                    key: None,
+                });
+                break;
+            }
+        }
+    }
     // A command given a URL, or a program started by its path, stands for
     // a call only where nothing else on its line is reported.
     let fallback = |rule: &str| matches!(rule, "shell-url-argument" | "shell-program");

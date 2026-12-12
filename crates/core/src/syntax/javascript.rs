@@ -549,6 +549,24 @@ impl Language for JavaScript {
             }
             // const name = require('module'), const { a, b: c } = require('module')
             "variable_declarator" => {
+                // const exec = require('child_process').exec, also wrapped in
+                // promisify(…): a member of the module.
+                if let (Some(name), Some(value)) = (field(node, "name"), field(node, "value")) {
+                    let value = promisified(value, source).unwrap_or(value);
+                    if value.kind() == "member_expression"
+                        && name.kind() == "identifier"
+                        && let (Some(object), Some(member)) =
+                            (field(value, "object"), field(value, "property"))
+                        && let Some(module) = required(object, source)
+                    {
+                        scope.module(&module, line(node));
+                        scope.bring(
+                            text(name, source),
+                            &format!("{module}.{}", text(member, source)),
+                        );
+                        return;
+                    }
+                }
                 let Some(module) = field(node, "value").and_then(|value| required(value, source))
                 else {
                     return;

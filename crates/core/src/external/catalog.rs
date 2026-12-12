@@ -379,6 +379,9 @@ pub struct Catalog {
     /// first entry of each command alone: the one taken when that word is
     /// computed at run time.
     heads: HashMap<(Format, String), Entry>,
+    /// Full names that end with `.*`: any call under that name, such as
+    /// `github.rest.*` for the client `actions/github-script` gives.
+    under: Vec<(Format, String, Entry)>,
 }
 
 impl fmt::Debug for Catalog {
@@ -558,6 +561,7 @@ impl Catalog {
             prefixed: Vec::new(),
             any_receiver: HashMap::new(),
             heads: HashMap::new(),
+            under: Vec::new(),
         };
         for (rule_position, rule) in catalog.rules.iter().enumerate() {
             for (call_position, call) in rule.calls.iter().enumerate() {
@@ -572,6 +576,12 @@ impl Catalog {
                                 .entry((format, name))
                                 .or_default()
                                 .push(entry);
+                            continue;
+                        }
+                        if rule.modules.is_empty()
+                            && let Some(prefix) = name.strip_suffix('*')
+                        {
+                            catalog.under.push((format, prefix.to_string(), entry));
                             continue;
                         }
                         if rule.modules.is_empty() {
@@ -876,6 +886,21 @@ impl Catalog {
             for namespace in wildcards {
                 let key = format!("{}{join}{callee}", fold(format, namespace));
                 take(self.exact.get(&(format, key)), true, &mut found);
+            }
+        }
+        if found.is_empty() {
+            for (under, prefix, &(rule, call)) in self
+                .under
+                .iter()
+                .map(|(under, prefix, entry)| (under, prefix, entry))
+            {
+                if *under == format && callee.starts_with(prefix.as_str()) {
+                    found.push(Match {
+                        rule,
+                        call,
+                        inferred: false,
+                    });
+                }
             }
         }
         // `t.Run` of a Go test is a subtest, whatever the file imports.

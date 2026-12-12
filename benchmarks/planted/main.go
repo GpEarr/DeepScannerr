@@ -137,3 +137,13 @@ func localDB() (*sql.DB, error) {
 func embedded(server *natsserver.Server) (*nats.Conn, error) {
 	return nats.Connect("", nats.InProcessServer(server))
 }
+
+type ordersClient struct {
+	http *http.Client
+}
+
+func newOrdersClient() *ordersClient {
+	return &ordersClient{
+		http: http.DefaultClient, // EXPECT http
+	}
+}
