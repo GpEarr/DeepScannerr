@@ -242,7 +242,7 @@ category = "socket"
 library = "socket"
 modules = ["socket", "ssl"]
 call = [
-  { names = ["create_connection", "socket.connect", "socket.connect_ex", "getaddrinfo", "gethostbyname"], argument = 0, keyword = ["address"] },
+  { names = ["create_connection", "socket.connect", "socket.connect_ex", "getaddrinfo", "gethostbyname", "gethostbyname_ex", "gethostbyaddr", "getnameinfo", "getfqdn"], argument = 0, keyword = ["address"] },
   { names = ["socket", "create_default_context"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["connect", "connect_ex", "send", "sendall", "sendto", "recv", "recv_into", "recvfrom", "makefile"], any_receiver = true },
@@ -411,3 +411,18 @@ languages = ["python"]
 category = "cloud"
 library = "hosted service SDK"
 modules = ["openai", "anthropic", "stripe", "twilio", "slack_sdk*", "sentry_sdk", "datadog*", "oci", "kubernetes*", "docker", "hvac"]
+# The service a client is set up to send to: sentry_sdk.init(dsn=...).
+call = [
+  { names = ["init"], keyword = ["dsn"], argument = 0 },
+]
+
+[[rule]]
+id = "python-browser-automation"
+languages = ["python"]
+category = "http"
+library = "browser automation"
+modules = ["playwright.sync_api", "playwright.async_api", "selenium.webdriver", "selenium", "pyppeteer"]
+call = [
+  # The page a driven browser opens: page.goto(url), driver.get(url).
+  { names = ["goto", "get"], argument = 0, any_receiver = true },
+]

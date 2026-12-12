@@ -519,7 +519,14 @@ impl<L: Language> Analysis<'_, L> {
                 .map(|named| named.text);
             let built = || {
                 let value = binding.value?;
-                let Shape::Call { .. } = self.unwrapped(value) else {
+                let shape = self.unwrapped(value);
+                // `const run = exec`: another name for what `exec` stands for.
+                if let Shape::Name(name) = &shape {
+                    let named = self.name(value, 0)?;
+                    return (named.text != *name && !named.text.ends_with("()"))
+                        .then_some(named.text);
+                }
+                let Shape::Call { .. } = shape else {
                     return None;
                 };
                 let named = self.name(value, 0)?;

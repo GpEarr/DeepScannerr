@@ -34,6 +34,24 @@ impl JavaScript {
 
 const STRING_CONTENT: &[&str] = &["string_fragment"];
 
+/// The function given to `promisify(f)` or `util.promisify(f)`.
+fn promisified<'t>(node: Node<'t>, source: &str) -> Option<Node<'t>> {
+    if node.kind() != "call_expression" {
+        return None;
+    }
+    let function = field(node, "function")?;
+    let name = text(function, source);
+    (name == "promisify" || name.ends_with(".promisify")).then_some(())?;
+    let arguments = children(field(node, "arguments")?)
+        .into_iter()
+        .filter(|argument| argument.is_named() && argument.kind() != "comment")
+        .collect::<Vec<_>>();
+    match arguments.as_slice() {
+        [only] => Some(*only),
+        _ => None,
+    }
+}
+
 /// The module a `require('x')` or `import('x')` call loads.
 fn required(node: Node, source: &str) -> Option<String> {
     if node.kind() != "call_expression" {
@@ -656,6 +674,9 @@ impl Language for JavaScript {
             }
             _ => return Vec::new(),
         };
+        // `const exec = promisify(execCallback)`: the same function, which
+        // returns a promise.
+        let value = value.map(|value| promisified(value, source).unwrap_or(value));
         match name.and_then(name_of) {
             Some(name) => vec![Binding {
                 name,

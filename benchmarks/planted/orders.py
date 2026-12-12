@@ -132,3 +132,7 @@ def not_external(settings, registry):
     timeout = settings.get("timeout")
     registry.connect("orders", fetch_orders)
     return os.path.join("/var/lib/orders", str(timeout))
+
+
+def host_name():
+    return socket.getfqdn()  # EXPECT socket

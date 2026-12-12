@@ -38,3 +38,12 @@ tar czf /tmp/orders.tgz /var/lib/orders
 sudo -u postgres psql -h pg.example.com -c 'VACUUM' # EXPECT database
 timeout 30 curl -fsS https://api.example.com/ping # EXPECT http
 command -v curl > /dev/null
+
+# Packages, versions and containers.
+python3 -m pip install --upgrade requests # EXPECT http
+nvm install 20 # EXPECT http
+docker ps --filter name=orders # EXPECT rpc
+docker run --rm alpine:3 sh -c ' # EXPECT file_transfer
+  set -e
+  apk add --no-cache git # EXPECT http
+'

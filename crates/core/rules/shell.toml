@@ -22,7 +22,7 @@ languages = ["bash"]
 category = "http"
 library = "package manager"
 call = [
-  { names = ["pip install", "pip3 install", "pip download", "pipx install", "uv add", "uv sync", "poetry install", "poetry add", "conda install", "npm install", "npm i", "npm ci", "npm publish", "npx", "yarn install", "yarn add", "pnpm install", "pnpm add", "apt-get install", "apt-get update", "apt install", "apt update", "yum install", "dnf install", "apk add", "apk update", "zypper install", "brew install", "gem install", "bundle install", "go get", "go install", "go mod download", "cargo install", "cargo fetch", "cargo publish", "dotnet restore", "dotnet add", "nuget restore", "nuget install", "mvn deploy", "composer install", "composer require", "snap install", "choco install", "add-apt-repository", "apt-key adv", "dpkg-reconfigure"] },
+  { names = ["pip install", "pip3 install", "pip download", "pipx install", "uv add", "uv sync", "poetry install", "poetry add", "conda install", "npm install", "npm i", "npm ci", "npm publish", "npx", "yarn install", "yarn add", "pnpm install", "pnpm add", "apt-get install", "apt-get update", "apt install", "apt update", "yum install", "dnf install", "apk add", "apk update", "zypper install", "brew install", "gem install", "bundle install", "go get", "go install", "go mod download", "cargo install", "cargo fetch", "cargo publish", "dotnet restore", "dotnet add", "nuget restore", "nuget install", "mvn deploy", "composer install", "composer require", "snap install", "choco install", "add-apt-repository", "apt-key adv", "dpkg-reconfigure", "pnpx", "bunx", "pnpm dlx", "yarn dlx", "npm exec", "npm update", "yarn upgrade", "pnpm update", "bun install", "bun add", "deno install", "nvm install", "fnm install", "volta install", "pyenv install", "rustup install", "rustup update", "rustup toolchain", "rustup target", "rustup component", "sdk install", "asdf install", "mport install", "pkg_add", "pkg install", "port install", "uv pip", "uv tool", "uvx", "pipx run", "conda create", "mamba install", "micromamba install", "dotnet tool", "dotnet workload", "gem update", "bundle update", "cargo update", "go mod tidy", "apt-get upgrade", "apt-get dist-upgrade", "apt upgrade", "dnf upgrade", "yum update", "apk upgrade", "brew update", "brew upgrade", "choco upgrade", "winget install", "scoop install", "git lfs"] },
 ]
 
 [[rule]]
@@ -107,6 +107,17 @@ category = "file_transfer"
 library = "container registry"
 call = [
   { names = ["docker pull", "docker push", "docker login", "docker run", "docker build", "podman pull", "podman push", "podman login", "podman run", "skopeo copy", "crane pull", "crane push", "helm pull", "helm push", "helm repo", "helm install", "helm upgrade", "ctr images", "nerdctl pull", "nerdctl push", "buildah pull", "buildah push", "docker-compose pull", "docker-compose up", "docker compose"] },
+]
+
+[[rule]]
+id = "shell-container-engine"
+languages = ["bash"]
+category = "rpc"
+library = "container engine"
+# Commands that ask the container engine, a separate process reached over its
+# socket, to act on containers that already exist.
+call = [
+  { names = ["docker info", "docker ps", "docker rm", "docker rmi", "docker exec", "docker stop", "docker start", "docker restart", "docker kill", "docker logs", "docker inspect", "docker network", "docker volume", "docker images", "docker image", "docker container", "docker tag", "docker save", "docker load", "docker cp", "docker create", "docker top", "docker stats", "docker system", "docker events", "docker wait", "docker attach", "docker context", "docker buildx", "podman ps", "podman rm", "podman exec", "podman stop", "podman start", "podman logs", "podman inspect", "podman images"] },
 ]
 
 [[rule]]

@@ -246,3 +246,14 @@ languages = ["csharp"]
 category = "cloud"
 library = "hosted service SDK"
 modules = ["OpenAI", "OpenAI.*", "Anthropic", "Anthropic.*", "Stripe", "Twilio", "Twilio.*", "SlackNet", "Sentry", "Octokit", "k8s", "Docker.DotNet", "Minio", "Datadog.Trace", "Okta.Sdk", "Auth0.*", "Salesforce.*", "Microsoft.SharePoint.Client", "Microsoft.Xrm.Sdk", "Microsoft.Xrm.Sdk.*"]
+
+[[rule]]
+id = "csharp-browser-automation"
+languages = ["csharp"]
+category = "http"
+library = "browser automation"
+modules = ["OpenQA.Selenium", "OpenQA.Selenium.*", "Microsoft.Playwright", "PuppeteerSharp"]
+call = [
+  # The page a driven browser opens: driver.Navigate().GoToUrl(url), page.GotoAsync(url).
+  { names = ["GoToUrl", "GotoAsync", "GoToAsync"], argument = 0, any_receiver = true },
+]

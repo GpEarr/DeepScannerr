@@ -17,8 +17,10 @@ pub(crate) struct Script {
 
 /// The last word of a key that holds commands: `run`, `before_script`,
 /// `inlineScript`, `commands`, `pwsh`.
-const COMMAND_WORDS: [&str; 10] = [
+const COMMAND_WORDS: [&str; 11] = [
     "run",
+    // The commands that prepare the virtual machine of a CI action.
+    "prepare",
     "script",
     "scripts",
     "command",
@@ -116,10 +118,17 @@ fn parent(lines: &[&str], at: usize, col: usize) -> Option<(usize, usize)> {
 fn shell_named(name: &str) -> Option<Format> {
     let name = name.trim().to_ascii_lowercase();
     let first = name.split_whitespace().next().unwrap_or_default();
-    match first {
+    // `C:\cygwin\bin\bash.exe`, `wsl-bash`, `pwsh.exe`.
+    let program = first
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(first)
+        .trim_end_matches(".exe");
+    match program {
         "pwsh" | "powershell" | "pscore" | "ps" => Some(Format::PowerShell),
         // cmd.exe has no rules of its own: its commands read as a shell's.
         "bash" | "sh" | "zsh" | "dash" | "ksh" | "cmd" | "" => Some(Format::Bash),
+        _ if program.ends_with("bash") || program.ends_with("-sh") => Some(Format::Bash),
         _ => None,
     }
 }
@@ -414,6 +423,11 @@ jobs:
             .map(|(format, _)| format)
             .collect::<Vec<_>>();
         assert_eq!(formats, vec![Format::PowerShell, Format::Bash]);
+        let wsl = "steps:\n  - shell: 'wsl-bash {0}'\n    run: apt-get update\n";
+        assert_eq!(read("a.yml", wsl)[0].0, Format::Bash);
+        let cygwin =
+            "steps:\n  - shell: C:\\cygwin\\bin\\bash.exe --login {0}\n    run: apt-get update\n";
+        assert_eq!(read("a.yml", cygwin)[0].0, Format::Bash);
         let python = "steps:\n  - shell: python\n    run: print('x')\n";
         assert!(read("a.yml", python).is_empty());
     }

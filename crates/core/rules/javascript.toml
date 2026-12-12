@@ -323,3 +323,30 @@ languages = ["javascript", "typescript"]
 category = "cloud"
 library = "hosted service SDK"
 modules = ["openai", "@anthropic-ai/sdk", "stripe", "twilio", "@slack/web-api", "@slack/bolt", "@sentry/*", "dd-trace", "@datadog/*", "@octokit/*", "octokit", "@kubernetes/client-node", "dockerode", "@vercel/*", "@cloudflare/*", "cloudinary", "algoliasearch", "@auth0/*", "auth0", "newrelic", "@segment/analytics-node", "posthog-node", "posthog-js", "mixpanel"]
+# The service a client is set up to send to: Sentry.init({ dsn }).
+call = [
+  { names = ["init"], keyword = ["dsn"], argument = 0 },
+]
+
+[[rule]]
+id = "js-browser-automation"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "browser automation"
+modules = ["playwright", "playwright-core", "@playwright/test", "puppeteer", "puppeteer-core", "selenium-webdriver", "webdriverio", "cypress"]
+call = [
+  # The page a driven browser opens: page.goto(url), driver.get(url), cy.visit(url).
+  { names = ["goto", "get", "url", "visit", "navigateTo"], argument = 0, any_receiver = true },
+]
+
+[[rule]]
+id = "js-browser-page"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "browser automation"
+import_is_evidence = false
+# `page` is what Playwright and Puppeteer call the page they drive, even when
+# a fixture hands it over and the file imports nothing.
+call = [
+  { names = ["page.goto", "Page.goto", "playwright.Page.goto", "playwright-core.Page.goto", "@playwright/test.Page.goto", "puppeteer.Page.goto"], argument = 0 },
+]

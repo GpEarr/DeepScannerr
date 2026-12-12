@@ -157,3 +157,140 @@ languages = ["powershell"]
 category = "rpc"
 library = "WMI, CIM or directory services"
 modules = ["activedirectory", "grouppolicy", "dnsserver", "dnsclient"]
+
+
+# ------------------------------------------------------------ Programs started from PowerShell
+#
+# The same network, database, package and cloud programs as in shell.toml, when
+# a PowerShell script runs them: names that a rule above already gives are left out.
+
+[[rule]]
+id = "powershell-programs-http"
+languages = ["powershell"]
+category = "http"
+library = "curl, wget or HTTPie"
+call = [
+  { names = ["wget2"], find = "url", options = ["O", "output-document", "o", "output-file", "P", "directory-prefix", "t", "tries", "T", "timeout", "U", "user-agent", "header", "post-data", "post-file", "user", "password", "http-user", "http-password", "i", "input-file", "a", "append-output", "e", "execute", "w", "wait", "Q", "quota", "l", "level", "A", "accept", "R", "reject", "D", "domains", "ca-certificate", "certificate", "private-key", "limit-rate", "method", "body-data", "body-file", "referer", "load-cookies", "save-cookies"] },
+  { names = ["http", "https", "httpie", "xh", "aria2c", "fetch", "lynx", "links", "ab", "hey", "wrk", "siege", "k6 run"], find = "url" },
+]
+
+[[rule]]
+id = "powershell-programs-package-download"
+languages = ["powershell"]
+category = "http"
+library = "package manager"
+call = [
+  { names = ["pip3 install", "pipx install", "uv add", "uv sync", "poetry install", "poetry add", "conda install", "npx", "yarn install", "yarn add", "pnpm install", "pnpm add", "apt-get install", "apt-get update", "apt install", "apt update", "yum install", "dnf install", "apk add", "apk update", "zypper install", "brew install", "gem install", "bundle install", "go get", "go install", "go mod download", "cargo install", "cargo fetch", "cargo publish", "dotnet add", "mvn deploy", "composer install", "composer require", "snap install", "add-apt-repository", "apt-key adv", "dpkg-reconfigure", "pnpx", "bunx", "pnpm dlx", "yarn dlx", "yarn upgrade", "pnpm update", "bun install", "bun add", "deno install", "nvm install", "fnm install", "volta install", "pyenv install", "rustup install", "rustup update", "rustup toolchain", "rustup target", "rustup component", "sdk install", "asdf install", "mport install", "pkg_add", "pkg install", "port install", "uv pip", "uv tool", "uvx", "pipx run", "conda create", "mamba install", "micromamba install", "dotnet tool", "dotnet workload", "gem update", "bundle update", "cargo update", "go mod tidy", "apt-get upgrade", "apt-get dist-upgrade", "apt upgrade", "dnf upgrade", "yum update", "apk upgrade", "brew update", "brew upgrade", "git lfs"] },
+]
+
+[[rule]]
+id = "powershell-programs-postgresql"
+languages = ["powershell"]
+category = "database"
+library = "PostgreSQL client"
+call = [
+  { names = ["pg_dump", "pg_dumpall", "pg_restore", "pg_isready", "createdb", "dropdb", "pgbench", "pg_basebackup", "vacuumdb"], keyword = ["dbname", "d", "host", "h"], find = "url", options = ["U", "username", "p", "port", "c", "command", "f", "file", "o", "output", "F", "format", "t", "table", "n", "schema", "v", "set", "variable", "L", "log-file", "j", "jobs", "T", "exclude-table", "N", "exclude-schema", "E", "encoding", "P", "pset", "R", "S", "W"] },
+]
+
+[[rule]]
+id = "powershell-programs-mysql"
+languages = ["powershell"]
+category = "database"
+library = "MySQL client"
+call = [
+  { names = ["mysqldump", "mysqladmin", "mysqlimport", "mysqlcheck", "mariadb", "mariadb-dump", "mysqlsh", "mysqlpump"], keyword = ["host", "h", "socket", "S"] },
+]
+
+[[rule]]
+id = "powershell-programs-database-clients"
+languages = ["powershell"]
+category = "database"
+library = "database client"
+call = [
+  { names = ["isql", "tsql"], keyword = ["S", "server"] },
+  { names = ["sqlldr", "expdp", "impdp", "exp", "imp", "rman", "tnsping", "sql"], find = "host", options = ["L", "S", "M", "R", "C"] },
+  { names = ["mongo", "mongodump", "mongorestore", "mongoexport", "mongoimport", "mongostat"], keyword = ["uri", "host", "h"], find = "url", options = ["u", "username", "p", "password", "port", "d", "db", "c", "collection", "o", "out", "eval", "authenticationDatabase", "q", "query", "f", "fields", "type", "file", "archive", "gzip"] },
+  { names = ["redis-benchmark", "valkey-cli"], keyword = ["u", "h", "s"] },
+  { names = ["cqlsh", "clickhouse-client", "influx", "db2", "isql-fb", "snowsql", "bq", "duckdb", "etcdctl", "consul", "vault", "ldapsearch", "ldapmodify", "ldapadd"], keyword = ["host", "h", "H", "endpoints", "address", "accountname", "a"], find = "host", options = ["u", "username", "p", "password", "port", "k", "keyspace", "e", "execute", "f", "file", "D", "w", "b", "s", "d", "database", "query", "format", "user"] },
+  { names = ["sqlite3"], in_process = true },
+]
+
+[[rule]]
+id = "powershell-programs-queues"
+languages = ["powershell"]
+category = "queue"
+library = "message broker tool"
+call = [
+  { names = ["kafka-console-producer", "kafka-console-producer.sh", "kafka-console-consumer", "kafka-console-consumer.sh", "kafka-topics", "kafka-topics.sh", "kafka-consumer-groups", "kafka-consumer-groups.sh", "kafka-configs.sh", "kafka-acls.sh", "kcat", "kafkacat", "rpk"], keyword = ["bootstrap-server", "broker-list", "b", "brokers", "zookeeper"] },
+  { names = ["rabbitmqadmin", "rabbitmqctl", "amqp-publish", "amqp-consume", "amqp-get", "mosquitto_pub", "mosquitto_sub", "nats", "nats-pub", "nats-sub", "pulsar-admin", "pulsar-client"], keyword = ["url", "u", "H", "host", "h", "s", "server", "n", "node", "service-url", "admin-url", "queue-url", "topic-arn"] },
+]
+
+[[rule]]
+id = "powershell-programs-rpc"
+languages = ["powershell"]
+category = "rpc"
+library = "RPC tool"
+call = [
+  { names = ["grpcurl", "grpc_cli", "ghz", "evans", "buf curl", "rpcclient", "wsdl2java", "wsimport", "snmpget", "snmpwalk", "snmpset"], keyword = ["host", "authority"], find = "host", options = ["d", "H", "proto", "import-path", "cacert", "cert", "key", "max-time", "connect-timeout", "protoset", "c", "v", "u", "n", "call", "rps", "O", "format", "U", "W"] },
+]
+
+[[rule]]
+id = "powershell-programs-sockets"
+languages = ["powershell"]
+category = "socket"
+library = "network tool"
+call = [
+  { names = ["netcat", "nmap", "ping6", "traceroute", "tracepath", "mtr", "dig", "host", "whois", "nping", "hping3", "arping", "fping", "masscan"], find = "host", options = ["p", "s", "w", "i", "x", "X", "q", "e", "c", "I", "W", "t", "m", "M", "S", "l", "T", "source-port", "g", "G", "O", "P", "oN", "oX", "oG", "oA", "iL", "D", "f", "n", "Q"] },
+  { names = ["socat", "websocat", "wscat", "stunnel", "iperf", "iperf3"], keyword = ["c", "connect", "client"], find = "url" },
+  { names = ["openssl s_client"], keyword = ["connect"] },
+]
+
+[[rule]]
+id = "powershell-programs-remote"
+languages = ["powershell"]
+category = "file_transfer"
+library = "SSH, SCP, rsync or FTP"
+call = [
+  { names = ["sshpass", "mosh", "autossh", "ssh-copy-id", "ssh-keyscan", "pssh"], find = "host", options = ["i", "p", "o", "l", "F", "J", "L", "R", "D", "b", "c", "e", "m", "w", "E", "S", "W", "Q", "B", "I", "O", "P", "M", "t", "T", "f", "h", "pw"] },
+  { names = ["rsync", "rcp", "rclone copy", "rclone sync", "rclone move", "rclone ls", "rclone lsd"], find = "remote", options = ["i", "P", "o", "l", "F", "J", "c", "S", "e", "rsh", "exclude", "include", "exclude-from", "include-from", "files-from", "bwlimit", "port", "password-file", "log-file", "chmod", "chown", "partial-dir", "link-dest", "compare-dest", "backup-dir", "suffix", "B", "b", "T", "temp-dir", "timeout", "max-size", "min-size", "D", "pw"] },
+  { names = ["lftp", "ncftp", "ncftpput", "ncftpget", "tftp", "smbclient", "mount.cifs", "mount.nfs", "showmount", "curlftpfs", "sshfs"], find = "host", options = ["u", "p", "P", "e", "c", "U", "W", "A", "o", "m", "f", "n", "t", "d", "D", "I", "l", "s", "w"] },
+  { names = ["git ls-remote", "git submodule", "svn checkout", "svn co", "svn update", "svn commit", "hg clone", "hg pull", "hg push", "git remote"], find = "url", options = ["b", "branch", "depth", "o", "origin", "c", "config", "C", "j", "jobs", "u", "upstream", "reference", "shallow-since", "filter", "username", "password", "r", "revision", "m", "message"] },
+  { names = ["mount"], keyword = ["t"], find = "remote", options = ["o", "t", "O", "L", "U"] },
+]
+
+[[rule]]
+id = "powershell-programs-containers"
+languages = ["powershell"]
+category = "file_transfer"
+library = "container registry"
+call = [
+  { names = ["podman pull", "podman push", "podman login", "podman run", "skopeo copy", "crane pull", "crane push", "ctr images", "nerdctl pull", "nerdctl push", "buildah pull", "buildah push", "docker-compose pull", "docker-compose up"] },
+]
+
+[[rule]]
+id = "powershell-programs-container-engine"
+languages = ["powershell"]
+category = "rpc"
+library = "container engine"
+call = [
+  { names = ["podman ps", "podman rm", "podman exec", "podman stop", "podman start", "podman logs", "podman inspect", "podman images"] },
+]
+
+[[rule]]
+id = "powershell-programs-mail"
+languages = ["powershell"]
+category = "mail"
+library = "mail tool"
+call = [
+  { names = ["mail", "mailx", "sendmail", "mutt", "msmtp", "ssmtp", "swaks", "sendEmail", "s-nail", "mpack", "fetchmail"], keyword = ["server", "s", "S", "host", "smtp"], find = "host", options = ["s", "a", "A", "c", "b", "r", "f", "F", "t", "to", "from", "header", "body", "attach", "S", "u", "m", "o", "xu", "xp", "e", "i", "q", "port", "auth", "au", "ap", "data", "tls"] },
+]
+
+[[rule]]
+id = "powershell-programs-cloud"
+languages = ["powershell"]
+category = "cloud"
+library = "cloud command line"
+call = [
+  { names = ["awslocal", "eksctl", "sam", "cdk"], keyword = ["endpoint-url", "region"], argument = 0 },
+  { names = ["func", "bq", "firebase", "oci", "doctl", "ibmcloud", "aliyun", "heroku", "flyctl", "fly", "vercel", "netlify", "wrangler", "tofu", "pulumi", "ansible", "ansible-playbook", "oc", "k9s", "argocd", "istioctl", "glab", "s3cmd", "s5cmd", "mc", "sentry-cli", "datadog-ci", "snyk", "sonar-scanner", "twine upload", "jfrog", "jf"], keyword = ["server", "s", "context", "kubeconfig", "host", "url", "H", "repository-url", "account-name", "project"], argument = 0 },
+]

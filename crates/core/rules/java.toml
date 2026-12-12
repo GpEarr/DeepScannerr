@@ -58,12 +58,14 @@ id = "java-spring-web-client"
 languages = ["java"]
 category = "http"
 library = "Spring RestTemplate, RestClient or WebClient"
-modules = ["org.springframework.web.client", "org.springframework.web.reactive.function.client", "org.springframework.boot.web.client"]
+modules = ["org.springframework.web.client", "org.springframework.web.reactive.function.client", "org.springframework.boot.web.client", "org.springframework.boot.test.web.client", "org.springframework.test.web.servlet.client", "org.springframework.test.web.reactive.server", "org.springframework.boot.resttestclient*"]
 call = [
   { names = ["RestTemplate.getForObject", "RestTemplate.getForEntity", "RestTemplate.postForObject", "RestTemplate.postForEntity", "RestTemplate.postForLocation", "RestTemplate.put", "RestTemplate.delete", "RestTemplate.exchange", "RestTemplate.execute", "RestTemplate.patchForObject", "WebClient.create", "RestClient.create", "RestTemplateBuilder.rootUri"], argument = 0 },
   { names = ["RestTemplate", "WebClient.builder", "RestClient.builder", "RestTemplateBuilder"], maybe_local_if_imports = ["org.springframework.test.web.client.MockRestServiceServer"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["getForObject", "getForEntity", "postForObject", "postForEntity", "postForLocation", "exchange", "put", "patchForObject", "retrieve", "exchangeToMono", "exchangeToFlux"], argument = 0, any_receiver = true },
+  # The request a test client sends: restTestClient.get().uri("/"), webTestClient.post().uri(..).
+  { names = ["uri"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -348,4 +350,15 @@ names = [
   "when", "given", "lenient().when", "verify()", "then().should()",
   "doReturn().when()", "doThrow().when()", "doNothing().when()", "doAnswer().when()", "doCallRealMethod().when()",
   "willReturn().given()", "willThrow().given()", "willDoNothing().given()", "willAnswer().given()", "willCallRealMethod().given()",
+]
+
+[[rule]]
+id = "java-browser-automation"
+languages = ["java"]
+category = "http"
+library = "browser automation"
+modules = ["org.openqa.selenium", "org.openqa.selenium.*", "com.microsoft.playwright"]
+call = [
+  # The page a driven browser opens: driver.get(url), driver.navigate().to(url), page.navigate(url).
+  { names = ["get", "to", "navigate"], argument = 0, any_receiver = true },
 ]

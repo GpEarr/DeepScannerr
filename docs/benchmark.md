@@ -341,6 +341,18 @@ La stima pesata sul numero di file di ogni strato non è affidabile con 2 file p
 
 **Ogni uso di un client.** Una query, un comando o una richiesta su un client creato altrove è riconosciuta dal nome del metodo, su qualunque oggetto, in un file che importa la libreria (`any_receiver`): `conn.ExecContext` e `tx.Rollback` con `database/sql`, `db.sadd` con `redis`, `session.get` con `sqlmodel`, `socket.send` con `java.net`, `SaveChangesAsync` con Entity Framework, `fetch_one` con sqlx. Sullo stesso campione: **132 su 202 (65,3%)**. Il costo si vede nei file con chiamate inserite apposta: le righe trappola con un nome comune (`settings.get("name")`, `index.get(key)`, `registry.connect(...)`) in un file che importa la libreria diventano voci, e le segnalazioni sbagliate passano da 0 a 16 su 274 (5,8%). Le righe che comunicano davvero (`getResponseCode`, `SendAsync`, `createChannel`) sono marcate `ALLOW`.
 
+**Comandi di rete da PowerShell e Bash, librerie mancanti.** I comandi di rete, di pacchetti, di database, remoti e cloud del catalogo della shell valgono anche quando li avvia PowerShell (`pg_dump`, `rsync`, `dotnet tool install`); un programma locale (`& 7z.exe`, `robocopy`) resta escluso, come un comando ordinario in Bash. In Bash `python3 -m pip` vale come `pip` e la stringa di `sh -c` dentro `docker run` o `ssh` è letta come uno script. Entrano nel catalogo i gestori di versioni e di pacchetti (`nvm install`, `pnpx`, `uvx`, `rustup`, `mport install`, `pkg_add`), i comandi al demone Docker, l'automazione del browser, `RestTestClient` di Spring, `Sentry.init` e le ricerche DNS di Python; in JavaScript una funzione di processo rinominata o passata a `promisify` è riconosciuta. Sullo stesso campione: **160 su 202 (79,2%)**: 153 dei 193 punti nei file con voci, 7 dei 9 nei file senza. Le voci sui 33 repository passano da 10.209 (V10.9) a 20.798. Nei file con chiamate inserite apposta: 181 su 196 trovate (92,3%), 16 segnalazioni sbagliate su 284 (5,6%).
+
+Dei 42 punti ancora persi:
+
+| Causa | Punti |
+|---|---|
+| Programmi locali avviati da PowerShell (`& 7z.exe`, `robocopy`, `& $msbuild`), esclusi per scelta | 18 |
+| Comandi di un workflow Cygwin e Debian: funzione `retry` attorno ad `apt-get`, pacchetti in un array, sorgenti apt in un here-document, installazione di Cygwin | 15 |
+| La stessa chiamata segnalata su una riga vicina | 4 |
+| Letture e scritture su uno stream di un socket Java | 2 |
+| Altro (`sign` di Azure Key Vault, script di installazione del repository pgdg, un file di Scoop) | 3 |
+
 ## Come è stata fatta ogni misura
 
 **Connessioni in uscita.** Su macOS lo script esegue `scan` e `report` dentro `sandbox-exec` con la regola `deny network*` e confronta il risultato con quello ottenuto senza restrizioni. Prima verifica che la restrizione funzioni davvero: una connessione a un socket locale riesce fuori dalla sandbox e fallisce dentro. A questo si aggiunge un fatto di costruzione: tra le librerie da cui lo strumento è compilato non c'è alcun client di rete (`cargo tree -p deepscannerr-cli`); l'unico codice di rete è il server HTTP di `serve`, che ascolta e non apre connessioni. Limite: la misura dimostra che l'analisi non ha bisogno della rete, non registra i singoli tentativi.

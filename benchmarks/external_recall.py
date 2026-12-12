@@ -109,10 +109,12 @@ def draw(bench, per_stratum):
 
 def rescan(bench):
     files = drawn(bench)
+    total = 0
     for name in sorted({entry["repository"] for entry in files}):
         report = scan(bench, name)
         if report is None:
             sys.exit(f"{name}: scan failed, nothing changed")
+        total += len(report["external_calls"])
         calls = defaultdict(list)
         for call in report["external_calls"]:
             calls[call["file"]].append(call)
@@ -120,6 +122,7 @@ def rescan(bench):
             if entry["repository"] == name:
                 entry["found"] = calls.get(entry["file"], [])
     (bench / "external" / "recall-files.json").write_text(json.dumps(files, indent=1) + "\n")
+    print(f"{total} entries in all the repositories", file=sys.stderr)
 
 
 def drawn(bench):

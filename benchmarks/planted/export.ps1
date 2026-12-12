@@ -52,3 +52,9 @@ Restart-Computer -ComputerName 'app03.example.com' -WhatIf
 npm run build # ALLOW
 Update-Help -SourcePath .\help -Force
 Update-Help -Module SqlServer # EXPECT http
+
+# The same programs a Bash script runs.
+dotnet tool install --global sign # EXPECT http
+pg_dump -h pg.example.com orders # EXPECT database
+rsync -az .\out deploy@backup.example.com:/srv/orders/ # EXPECT file_transfer
+& 7z.exe x tools.zip

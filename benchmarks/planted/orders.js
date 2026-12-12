@@ -113,3 +113,9 @@ function notExternal(router, index, key) {
   const found = index.get(key);
   return found ? found.request : null;
 }
+
+// A process function under another name.
+const { exec: execCallback } = require('child_process');
+const { promisify } = require('util');
+const execAsync = promisify(execCallback);
+execAsync('git fetch origin'); // EXPECT process

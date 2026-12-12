@@ -74,28 +74,57 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
         return;
     };
     let mut cursor = node.walk();
-    let words = node
+    let nodes = node
         .children_by_field_name("argument", &mut cursor)
-        .map(|argument| word(argument, source, constants))
+        .collect::<Vec<_>>();
+    let words = nodes
+        .iter()
+        .map(|argument| word(*argument, source, constants))
         .collect::<Vec<_>>();
     // `sudo apt-get install`, `env A=1 curl`: the command a wrapper runs.
     let (name, words) = unwrapped(name, words);
-    // `bash -c "curl …"`: the commands of the string, read as a script.
-    if matches!(
-        name.rsplit('/').next(),
-        Some("sh" | "bash" | "zsh" | "dash")
-    ) && let Some(position) = words
-        .iter()
-        .position(|(value, _)| matches!(value, Value::Text(flag) if flag == "-c"))
-        && let Some((Value::Text(script) | Value::Prefix(script), _)) = words.get(position + 1)
-    {
-        let inner = analyse(script);
-        let first = line(node);
+    // The line each word starts on, after the words of the wrappers.
+    let word_line = |at: usize| {
+        nodes
+            .get(nodes.len() - words.len() + at)
+            .map_or(line(node), |argument| line(*argument))
+    };
+    // `bash -c "curl …"`, and `docker run image sh -c "…"` or `ssh host
+    // bash -c "…"`: the commands of the string, read as a script.
+    let shell = |word: &str| {
+        matches!(
+            word.rsplit('/').next(),
+            Some("sh" | "bash" | "zsh" | "dash")
+        )
+    };
+    let script = |from: usize| match (words.get(from), words.get(from + 1)) {
+        (Some((Value::Text(flag), _)), Some((Value::Text(script) | Value::Prefix(script), _)))
+            if flag == "-c" =>
+        {
+            Some((script.clone(), word_line(from + 1)))
+        }
+        _ => None,
+    };
+    let given = if shell(&name) {
+        words
+            .iter()
+            .position(|(value, _)| matches!(value, Value::Text(flag) if flag == "-c"))
+            .and_then(script)
+    } else {
+        words
+            .iter()
+            .position(|(value, _)| matches!(value, Value::Text(word) if shell(word)))
+            .and_then(|at| script(at + 1))
+    };
+    if let Some((script, first)) = given {
+        let inner = analyse(&script);
         facts.calls.extend(inner.calls.into_iter().map(|mut call| {
             call.line += first - 1;
             call
         }));
-        return;
+        if shell(&name) {
+            return;
+        }
     }
 
     if matches!(name.as_str(), "source" | ".") {
@@ -143,6 +172,15 @@ const WRAPPERS: [(&str, &[&str]); 16] = [
 fn unwrapped(mut name: String, mut words: Vec<(Value, bool)>) -> (String, Vec<(Value, bool)>) {
     loop {
         let own = name.rsplit('/').next().unwrap_or(&name).to_string();
+        // `python -m pip install`: the module is the command.
+        if matches!(own.as_str(), "python" | "python3" | "py")
+            && matches!(words.first(), Some((Value::Text(flag), _)) if flag == "-m")
+            && let Some((Value::Text(module), _)) = words.get(1)
+        {
+            name = module.clone();
+            words.drain(..2);
+            continue;
+        }
         let Some((wrapper, valued)) = WRAPPERS.iter().find(|(wrapper, _)| *wrapper == own) else {
             return (name, words);
         };
@@ -300,7 +338,7 @@ mod tests {
     #[test]
     fn a_wrapper_gives_the_command_it_runs() {
         let read = commands(
-            "sudo -u postgres psql -h db\nenv A=1 B=2 npm ci\ntimeout -s KILL 30 curl x\nnohup nice -n 5 wget y\ncommand -v curl\n",
+            "sudo -u postgres psql -h db\nenv A=1 B=2 npm ci\ntimeout -s KILL 30 curl x\nnohup nice -n 5 wget y\ncommand -v curl\npython3 -m pip install z\n",
         );
         assert_eq!(
             read,
@@ -310,13 +348,16 @@ mod tests {
                 (3, "curl".to_string(), Some("x".to_string())),
                 (4, "wget".to_string(), Some("y".to_string())),
                 (5, "command".to_string(), Some("curl".to_string())),
+                (6, "pip".to_string(), Some("install".to_string())),
             ]
         );
     }
 
     #[test]
     fn the_string_given_to_a_shell_is_read_as_a_script() {
-        let read = commands("echo start\nbash -c \"curl https://a.example.com; git clone r\"\n");
+        let read = commands(
+            "echo start\nbash -c \"curl https://a.example.com; git clone r\"\ndocker run --rm alpine sh -c 'apk add git'\n",
+        );
         assert_eq!(
             read,
             [
@@ -327,6 +368,8 @@ mod tests {
                     Some("https://a.example.com".to_string())
                 ),
                 (2, "git".to_string(), Some("clone".to_string())),
+                (3, "apk".to_string(), Some("add".to_string())),
+                (3, "docker".to_string(), Some("run".to_string())),
             ]
         );
     }
