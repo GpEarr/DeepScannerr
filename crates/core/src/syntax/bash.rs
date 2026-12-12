@@ -23,6 +23,43 @@ struct Scope {
 }
 
 pub(super) fn analyse(source: &str) -> Facts {
+    let mut facts = analysed(source);
+    let Some(tree) = parse(&tree_sitter_bash::LANGUAGE.into(), source) else {
+        return facts;
+    };
+    if !tree.root_node().has_error() {
+        return facts;
+    }
+    // A part the grammar does not understand (zsh syntax, a construct of
+    // another shell) may hide whole commands: each of its lines is read
+    // again on its own.
+    let mut broken = std::collections::BTreeSet::new();
+    walk(&tree, |node| {
+        if node.is_error() {
+            broken.extend(line(node)..=super::engine::end_line(node));
+        }
+    });
+    let lines = source.lines().collect::<Vec<_>>();
+    let known = facts
+        .calls
+        .iter()
+        .map(|call| (call.line, call.callee.clone()))
+        .collect::<std::collections::HashSet<_>>();
+    for number in broken {
+        let Some(written) = lines.get(number as usize - 1) else {
+            continue;
+        };
+        for mut call in analysed(written).calls {
+            call.line = number;
+            if !known.contains(&(call.line, call.callee.clone())) {
+                facts.calls.push(call);
+            }
+        }
+    }
+    facts
+}
+
+fn analysed(source: &str) -> Facts {
     let Some(tree) = parse(&tree_sitter_bash::LANGUAGE.into(), source) else {
         return Facts {
             error_line: Some(1),
@@ -851,6 +888,22 @@ mod tests {
             .collect::<Vec<_>>();
         assert!(named.contains(&(1, URL_ARGUMENT)));
         assert!(named.contains(&(2, PROGRAM)));
+    }
+
+    #[test]
+    fn a_line_the_grammar_cannot_read_is_read_on_its_own() {
+        // zsh: `<->` and a glob qualifier break the Bash grammar.
+        let read = commands(concat!(
+            "[[ $days == <-> ]] || days=0\n",
+            "(builtin cd -q \"$ZSH\"; LANG= git fetch --quiet $remote) || return 1\n",
+            "files=(*.zsh(N))\n",
+        ));
+        assert!(
+            read.iter().any(|(line, name, first)| *line == 2
+                && name == "git"
+                && first.as_deref() == Some("fetch")),
+            "{read:?}"
+        );
     }
 
     #[test]

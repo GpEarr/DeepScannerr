@@ -139,6 +139,10 @@ call = [
   { names = ["GrpcChannel.ForAddress", "Channel", "EndpointAddress", "LdapConnection", "DirectoryEntry", "ManagementScope", "LdapDirectoryIdentifier", "Activator.GetObject"], argument = 0, keyword = ["address", "target", "uri", "path"] },
   { names = ["ChannelFactory", "HubConnectionBuilder", "RemotingConfiguration.Configure", "ChannelServices.RegisterChannel"] },
   { names = ["WithUrl"], argument = 0, any_receiver = true },
+  # WMI: a method run by the WMI service, perhaps on another machine
+  # (`Win32_Process.Create`), and the queries it answers.
+  { names = ["ManagementClass", "ManagementObject", "ManagementObjectSearcher"], argument = 0 },
+  { names = ["InvokeMethod"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]

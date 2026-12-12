@@ -68,3 +68,6 @@ $(command -v curl) -fsS https://api.example.com/health # EXPECT http
 $SSH_CMD deploy@backup.example.com uptime # EXPECT file_transfer
 yarn --frozen-lockfile # EXPECT http
 python3 -c "import urllib.request; urllib.request.urlopen('https://pypi.example.com/simple')" # EXPECT http
+sudo apt-get -y install lcov # EXPECT http
+gpg --keyserver keyserver.ubuntu.com --recv-keys 7FCC7D46ACCC4CF8 # EXPECT http
+fetch_price_list "$region" # EXPECT http

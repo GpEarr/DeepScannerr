@@ -290,9 +290,17 @@ pub(crate) fn scripts(path: &str, text: &str) -> Vec<Script> {
             continue;
         };
         let own = words(&key);
-        if !own
-            .last()
-            .is_some_and(|word| COMMAND_WORDS.contains(&word.as_str()))
+        // The tasks of a sourcehut build, `tasks: [- name: |]`: each one is
+        // a script, named as the author likes.
+        let task = column(line).1
+            && is_block_indicator(value)
+            && parent(&lines, at, column(line).0).is_some_and(|(index, _)| {
+                key_of(lines[index]).is_some_and(|(key, _)| key.eq_ignore_ascii_case("tasks"))
+            });
+        if !task
+            && !own
+                .last()
+                .is_some_and(|word| COMMAND_WORDS.contains(&word.as_str()))
         {
             at = next;
             continue;

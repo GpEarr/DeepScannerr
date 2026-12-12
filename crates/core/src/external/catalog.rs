@@ -624,6 +624,13 @@ impl Catalog {
     }
 
     /// The keyword sequences the SQL rules name, upper-case.
+    /// Whether `name` starts a command of the catalog in `format`
+    /// (`git`, `docker`, `curl`): a program, whatever the project names so.
+    pub(crate) fn knows_command(&self, format: Format, name: &str) -> bool {
+        let name = fold(format, name);
+        self.heads.contains_key(&(format, name.clone())) || self.exact.contains_key(&(format, name))
+    }
+
     pub(crate) fn sql_patterns(&self) -> Vec<String> {
         let mut patterns = self
             .rules
@@ -819,6 +826,31 @@ impl Catalog {
         {
             let key = fold(format, &format!("{callee} {first}"));
             take(self.exact.get(&(format, key)), false, &mut found);
+        }
+        // `apt-get -y install`, `gpg --keyserver k --recv-keys`: the word
+        // that says what the command does comes after options. A plain word
+        // passed over may be the value of an option (`git -C dir push`) or
+        // not: then the entry is inferred.
+        if found.is_empty() && matches!(format, Format::Bash | Format::PowerShell) {
+            let mut passed_plain = false;
+            'words: for argument in call.arguments.iter().take(6) {
+                let mut words = Vec::new();
+                if let Some(name) = &argument.name {
+                    words.push((format!("-{name}"), false));
+                    words.push((format!("--{name}"), false));
+                }
+                if let Value::Text(text) = &argument.value {
+                    words.push((text.clone(), !text.starts_with('-')));
+                }
+                for (word, plain) in words {
+                    let key = fold(format, &format!("{callee} {word}"));
+                    if let Some(entries) = self.exact.get(&(format, key)) {
+                        take(Some(entries), passed_plain, &mut found);
+                        break 'words;
+                    }
+                    passed_plain |= plain;
+                }
+            }
         }
         // `apt-get "${options[@]}" update` with options from elsewhere, or
         // `apt-get $action`: the word that says what the command does is

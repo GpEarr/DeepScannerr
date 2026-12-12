@@ -426,6 +426,8 @@ modules = ["playwright.sync_api", "playwright.async_api", "selenium.webdriver", 
 call = [
   # The page a driven browser opens: page.goto(url), driver.get(url).
   { names = ["goto", "get"], argument = 0, any_receiver = true },
+  # The browser started or reached: `playwright.chromium.launch()`.
+  { names = ["launch", "launch_persistent_context", "connect", "connect_over_cdp"], any_receiver = true },
 ]
 
 # The GitHub API through PyGithub.

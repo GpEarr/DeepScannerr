@@ -147,3 +147,8 @@ func newOrdersClient() *ordersClient {
 		http: http.DefaultClient, // EXPECT http
 	}
 }
+
+func sendGreeting(conn net.Conn) error {
+	_, err := conn.Write([]byte("HELO orders\r\n")) // EXPECT socket
+	return err
+}

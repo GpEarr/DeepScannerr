@@ -135,18 +135,23 @@ fn analysed(source: &str) -> Facts {
             _ => {}
         }
     });
-    // A function of the script is not another program.
+    // A function of the script is usually not another program: the scan
+    // drops it with the functions of the whole project, unless the catalog
+    // knows the program (`function git {}` to mock it in one test).
     let functions = facts
         .symbols
         .iter()
         .map(|symbol| symbol.name.to_lowercase())
         .collect::<Vec<_>>();
-    facts.calls.retain(|call| {
-        call.callee != PROGRAM
-            || !call.arguments.first().is_some_and(|argument| {
+    for call in &mut facts.calls {
+        if call.callee == PROGRAM
+            && call.arguments.first().is_some_and(|argument| {
                 matches!(&argument.value, Value::Text(name) if functions.contains(&name.to_lowercase()))
             })
-    });
+        {
+            call.inferred = true;
+        }
+    }
     facts
 }
 

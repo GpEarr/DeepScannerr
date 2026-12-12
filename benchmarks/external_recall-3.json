@@ -1,0 +1,2414 @@
+{
+ "1": [
+  {
+   "start": 19,
+   "end": 19,
+   "category": "http",
+   "what": "cargo publish uploads each crate to the crates.io registry",
+   "sure": true
+  }
+ ],
+ "2": [
+  {
+   "start": 48,
+   "end": 48,
+   "category": "http",
+   "what": "gh release create calls GitHub API to create a draft release",
+   "sure": true
+  },
+  {
+   "start": 53,
+   "end": 53,
+   "category": "http",
+   "what": "gh release create calls GitHub API to create a draft release (manual version)",
+   "sure": true
+  },
+  {
+   "start": 162,
+   "end": 162,
+   "category": "process",
+   "what": "ci/ubuntu-install-packages script likely apt-installs packages (downloads)",
+   "sure": false
+  },
+  {
+   "start": 181,
+   "end": 181,
+   "category": "http",
+   "what": "curl downloads cross release tarball from github.com",
+   "sure": true
+  },
+  {
+   "start": 239,
+   "end": 242,
+   "category": "file_transfer",
+   "what": "docker run of remote image ghcr.io/cross-rs/<target> (pulls image) to run rg --version",
+   "sure": true
+  },
+  {
+   "start": 243,
+   "end": 247,
+   "category": "file_transfer",
+   "what": "docker run of ghcr.io/cross-rs image to generate bash completions",
+   "sure": true
+  },
+  {
+   "start": 248,
+   "end": 252,
+   "category": "file_transfer",
+   "what": "docker run of ghcr.io/cross-rs image to generate fish completions",
+   "sure": true
+  },
+  {
+   "start": 253,
+   "end": 257,
+   "category": "file_transfer",
+   "what": "docker run of ghcr.io/cross-rs image to generate nushell completions",
+   "sure": true
+  },
+  {
+   "start": 258,
+   "end": 262,
+   "category": "file_transfer",
+   "what": "docker run of ghcr.io/cross-rs image to generate powershell completions",
+   "sure": true
+  },
+  {
+   "start": 263,
+   "end": 267,
+   "category": "file_transfer",
+   "what": "docker run of ghcr.io/cross-rs image to generate zsh completions",
+   "sure": true
+  },
+  {
+   "start": 268,
+   "end": 272,
+   "category": "file_transfer",
+   "what": "docker run of ghcr.io/cross-rs image to generate man page",
+   "sure": true
+  },
+  {
+   "start": 303,
+   "end": 303,
+   "category": "http",
+   "what": "gh release upload uploads archive to GitHub release",
+   "sure": true
+  },
+  {
+   "start": 324,
+   "end": 324,
+   "category": "process",
+   "what": "ci/ubuntu-install-packages script likely apt-installs packages (downloads)",
+   "sure": false
+  },
+  {
+   "start": 335,
+   "end": 335,
+   "category": "http",
+   "what": "cargo install cargo-deb downloads crate from crates.io",
+   "sure": true
+  },
+  {
+   "start": 392,
+   "end": 392,
+   "category": "http",
+   "what": "gh release upload uploads deb package to GitHub release",
+   "sure": true
+  }
+ ],
+ "3": [],
+ "4": [],
+ "5": [],
+ "6": [],
+ "7": [],
+ "8": [],
+ "9": [],
+ "10": [
+  {
+   "start": 14,
+   "end": 14,
+   "category": "configuration",
+   "what": "build source repository URL https://github.com/alacritty/alacritty cloned by the CI",
+   "sure": true
+  },
+  {
+   "start": 21,
+   "end": 21,
+   "category": "http",
+   "what": "curl downloads rustup installer from https://sh.rustup.rs",
+   "sure": true
+  },
+  {
+   "start": 24,
+   "end": 24,
+   "category": "http",
+   "what": "rustup toolchain install nightly downloads toolchain",
+   "sure": true
+  },
+  {
+   "start": 38,
+   "end": 38,
+   "category": "http",
+   "what": "rustup toolchain install of oldstable downloads toolchain",
+   "sure": true
+  },
+  {
+   "start": 43,
+   "end": 43,
+   "category": "http",
+   "what": "rustup component add clippy downloads component",
+   "sure": true
+  }
+ ],
+ "11": [],
+ "12": [],
+ "13": [
+  {
+   "start": 293,
+   "end": 293,
+   "category": "http",
+   "what": "http.Get(testServer.URL) sends a real request to the httptest server",
+   "sure": false
+  }
+ ],
+ "14": [
+  {
+   "start": 58,
+   "end": 58,
+   "category": "configuration",
+   "what": "GOPROXY env set to https://proxy.golang.org, where go downloads modules",
+   "sure": true
+  }
+ ],
+ "15": [],
+ "16": [],
+ "17": [
+  {
+   "start": 170,
+   "end": 170,
+   "category": "process",
+   "what": "exec.Command(\"go\",\"run\",\"testdata/lockstate.go\",...) runs a competing locker process",
+   "sure": true
+  }
+ ],
+ "18": [
+  {
+   "start": 58,
+   "end": 58,
+   "category": "socket",
+   "what": "p.forward.Dial dials the HTTP proxy host",
+   "sure": true
+  },
+  {
+   "start": 76,
+   "end": 76,
+   "category": "http",
+   "what": "http.NewRequest builds a CONNECT request to the proxy",
+   "sure": true
+  },
+  {
+   "start": 94,
+   "end": 94,
+   "category": "http",
+   "what": "req.Write(c) sends the CONNECT request over the proxy connection",
+   "sure": true
+  },
+  {
+   "start": 100,
+   "end": 100,
+   "category": "http",
+   "what": "http.ReadResponse reads the proxy's reply from the connection",
+   "sure": true
+  },
+  {
+   "start": 141,
+   "end": 141,
+   "category": "socket",
+   "what": "proxy.FromURL builds a dialer for the proxy URL",
+   "sure": false
+  },
+  {
+   "start": 147,
+   "end": 147,
+   "category": "socket",
+   "what": "pd.Dial(\"tcp\", targetAddr) opens a TCP connection through the proxy",
+   "sure": true
+  }
+ ],
+ "19": [
+  {
+   "start": 91,
+   "end": 91,
+   "category": "http",
+   "what": "tfe.NewClient creates TFE API client (default address, may ping API)",
+   "sure": false
+  },
+  {
+   "start": 123,
+   "end": 123,
+   "category": "http",
+   "what": "tfe.NewClient creates TFE API client (default address, may ping API)",
+   "sure": false
+  },
+  {
+   "start": 146,
+   "end": 146,
+   "category": "http",
+   "what": "tfe.NewClient creates TFE API client (default address, may ping API)",
+   "sure": false
+  }
+ ],
+ "20": [],
+ "21": [
+  {
+   "start": 350,
+   "end": 350,
+   "category": "process",
+   "what": "exec.CommandContext builds a python process to render the Jinja template",
+   "sure": true
+  },
+  {
+   "start": 355,
+   "end": 355,
+   "category": "process",
+   "what": "command.Run runs the python subprocess",
+   "sure": true
+  }
+ ],
+ "22": [
+  {
+   "start": 52,
+   "end": 52,
+   "category": "process",
+   "what": "exec.Command builds command to launch copilot CLI",
+   "sure": true
+  },
+  {
+   "start": 59,
+   "end": 59,
+   "category": "process",
+   "what": "cmd.Run starts the copilot CLI process",
+   "sure": true
+  },
+  {
+   "start": 66,
+   "end": 66,
+   "category": "configuration",
+   "what": "COPILOT_PROVIDER_BASE_URL env var points child at Ollama host /v1",
+   "sure": false
+  }
+ ],
+ "23": [],
+ "24": [],
+ "25": [
+  {
+   "start": 30,
+   "end": 30,
+   "category": "configuration",
+   "what": "registry-url https://registry.npmjs.org for setup-node",
+   "sure": true
+  },
+  {
+   "start": 33,
+   "end": 33,
+   "category": "http",
+   "what": "pnpm install downloads packages from the npm registry",
+   "sure": true
+  }
+ ],
+ "26": [
+  {
+   "start": 19,
+   "end": 19,
+   "category": "http",
+   "what": "req.continue() lets intercepted browser requests go through to the network",
+   "sure": false
+  },
+  {
+   "start": 30,
+   "end": 30,
+   "category": "http",
+   "what": "puppeteer page.goto navigates browser to example page (file:// URL)",
+   "sure": false
+  }
+ ],
+ "27": [],
+ "28": [],
+ "29": [],
+ "30": [],
+ "31": [],
+ "32": [],
+ "33": [
+  {
+   "start": 195,
+   "end": 199,
+   "category": "process",
+   "what": "execSync runs pyftmerge to merge fonts",
+   "sure": true
+  }
+ ],
+ "34": [
+  {
+   "start": 4,
+   "end": 21,
+   "category": "process",
+   "what": "child_process exec runs git diff --name-only HEAD^ HEAD",
+   "sure": true
+  }
+ ],
+ "35": [],
+ "36": [],
+ "37": [
+  {
+   "start": 93,
+   "end": 93,
+   "category": "process",
+   "what": "child_process exec runs a shell command (execRead helper)",
+   "sure": true
+  },
+  {
+   "start": 23,
+   "end": 23,
+   "category": "http",
+   "what": "runs `npm whoami`, which queries the npm registry",
+   "sure": false
+  },
+  {
+   "start": 27,
+   "end": 27,
+   "category": "http",
+   "what": "runs `npm owner ls <pkg>`, which queries the npm registry",
+   "sure": false
+  }
+ ],
+ "38": [
+  {
+   "start": 10,
+   "end": 13,
+   "category": "process",
+   "what": "execSync runs 'yarn build' for eslint-plugin-react-hooks",
+   "sure": true
+  }
+ ],
+ "39": [],
+ "40": [
+  {
+   "start": 58,
+   "end": 58,
+   "category": "http",
+   "what": "fetchFileWithCaching(sourceURL) fetches the source file",
+   "sure": false
+  },
+  {
+   "start": 93,
+   "end": 95,
+   "category": "http",
+   "what": "fetchFileWithCaching(sourceMapURL) fetches the source map",
+   "sure": false
+  }
+ ],
+ "41": [],
+ "42": [
+  {
+   "start": 39,
+   "end": 39,
+   "category": "process",
+   "what": "npm install downloads dev dependencies from the registry in CI lint job",
+   "sure": true
+  },
+  {
+   "start": 71,
+   "end": 71,
+   "category": "process",
+   "what": "npm install downloads dependencies from the registry in CI test job",
+   "sure": true
+  },
+  {
+   "start": 102,
+   "end": 102,
+   "category": "process",
+   "what": "sudo apt-get install lcov downloads a package",
+   "sure": true
+  }
+ ],
+ "43": [
+  {
+   "start": 20,
+   "end": 22,
+   "category": "http",
+   "what": "supertest POST /bar against the app on an ephemeral local server",
+   "sure": false
+  },
+  {
+   "start": 57,
+   "end": 59,
+   "category": "http",
+   "what": "supertest GET / against the app on an ephemeral local server",
+   "sure": false
+  }
+ ],
+ "44": [
+  {
+   "start": 22,
+   "end": 26,
+   "category": "http",
+   "what": "supertest sends GET / to the express app on an ephemeral port",
+   "sure": false
+  },
+  {
+   "start": 37,
+   "end": 41,
+   "category": "http",
+   "what": "supertest sends GET / to the express app on an ephemeral port",
+   "sure": false
+  },
+  {
+   "start": 58,
+   "end": 62,
+   "category": "http",
+   "what": "supertest sends GET / to the express app on an ephemeral port",
+   "sure": false
+  },
+  {
+   "start": 78,
+   "end": 82,
+   "category": "http",
+   "what": "supertest sends GET / to the express app on an ephemeral port",
+   "sure": false
+  },
+  {
+   "start": 94,
+   "end": 98,
+   "category": "http",
+   "what": "supertest sends GET / to the express app on an ephemeral port",
+   "sure": false
+  },
+  {
+   "start": 114,
+   "end": 118,
+   "category": "http",
+   "what": "supertest sends GET / to the express app on an ephemeral port",
+   "sure": false
+  }
+ ],
+ "45": [
+  {
+   "start": 18,
+   "end": 18,
+   "category": "process",
+   "what": "child_process.execSync runs 'node build.js' in each example dir",
+   "sure": true
+  }
+ ],
+ "46": [
+  {
+   "start": 41,
+   "end": 44,
+   "category": "process",
+   "what": "spawnSync runs git apply --check on a patch",
+   "sure": true
+  }
+ ],
+ "47": [],
+ "48": [],
+ "49": [
+  {
+   "start": 23,
+   "end": 23,
+   "category": "http",
+   "what": "_factory.CreateClient creates HttpClient against WebApplicationFactory test server",
+   "sure": false
+  },
+  {
+   "start": 26,
+   "end": 26,
+   "category": "http",
+   "what": "client.GetFromJsonAsync GET /Items/Filters2 on test server",
+   "sure": false
+  }
+ ],
+ "50": [
+  {
+   "start": 110,
+   "end": 110,
+   "category": "database",
+   "what": "CreateDbContextAsync opens the Jellyfin EF Core DB context",
+   "sure": false
+  },
+  {
+   "start": 121,
+   "end": 121,
+   "category": "database",
+   "what": "dupQuery.Count() executes a grouped count query",
+   "sure": false
+  },
+  {
+   "start": 132,
+   "end": 136,
+   "category": "database",
+   "what": "await foreach over dupQuery.Take().AsAsyncEnumerable() executes the query",
+   "sure": false
+  },
+  {
+   "start": 146,
+   "end": 148,
+   "category": "database",
+   "what": "ExecuteUpdateAsync rewrites PeopleBaseItemMap rows",
+   "sure": false
+  },
+  {
+   "start": 149,
+   "end": 149,
+   "category": "database",
+   "what": "ExecuteDeleteAsync deletes duplicate people",
+   "sure": false
+  },
+  {
+   "start": 161,
+   "end": 164,
+   "category": "database",
+   "what": "ExecuteDeleteAsync deletes orphaned people",
+   "sure": false
+  },
+  {
+   "start": 191,
+   "end": 191,
+   "category": "database",
+   "what": "CreateDbContextAsync opens a DB context",
+   "sure": false
+  },
+  {
+   "start": 196,
+   "end": 206,
+   "category": "database",
+   "what": "ToListAsync query of BaseItems needing refresh",
+   "sure": false
+  }
+ ],
+ "51": [],
+ "52": [],
+ "53": [
+  {
+   "start": 6,
+   "end": 6,
+   "category": "configuration",
+   "what": "NuGet package source https://api.nuget.org/v3/index.json",
+   "sure": true
+  }
+ ],
+ "54": [],
+ "55": [],
+ "56": [
+  {
+   "start": 64,
+   "end": 64,
+   "category": "rpc",
+   "what": "SteamAPI.IsSteamRunning queries the Steam client (IPC)",
+   "sure": false
+  },
+  {
+   "start": 70,
+   "end": 70,
+   "category": "rpc",
+   "what": "SteamAPI.IsSteamRunning queries the Steam client (IPC)",
+   "sure": false
+  },
+  {
+   "start": 75,
+   "end": 75,
+   "category": "rpc",
+   "what": "SteamAPI.Init connects to the running Steam client",
+   "sure": false
+  },
+  {
+   "start": 94,
+   "end": 94,
+   "category": "rpc",
+   "what": "SteamAPI.Shutdown disconnects from the Steam client",
+   "sure": false
+  },
+  {
+   "start": 208,
+   "end": 208,
+   "category": "rpc",
+   "what": "new ManagementClass(\"Win32_Process\") binds to WMI service",
+   "sure": false
+  },
+  {
+   "start": 217,
+   "end": 217,
+   "category": "process",
+   "what": "WMI Win32_Process.Create InvokeMethod launches ShareX.exe",
+   "sure": true
+  },
+  {
+   "start": 232,
+   "end": 232,
+   "category": "process",
+   "what": "Helpers.WinExec launches ShareX.exe (helper in other file)",
+   "sure": false
+  },
+  {
+   "start": 265,
+   "end": 265,
+   "category": "process",
+   "what": "process.Start runs cmd.exe /C start ShareX.exe",
+   "sure": true
+  },
+  {
+   "start": 288,
+   "end": 288,
+   "category": "process",
+   "what": "process.Start launches ShareX.exe via shell execute",
+   "sure": true
+  },
+  {
+   "start": 322,
+   "end": 322,
+   "category": "process",
+   "what": "process.Start launches ShareX.exe -uninstall",
+   "sure": true
+  }
+ ],
+ "57": [
+  {
+   "start": 114,
+   "end": 114,
+   "category": "process",
+   "what": "process.Start() launches the configured external program",
+   "sure": true
+  }
+ ],
+ "58": [],
+ "59": [],
+ "60": [],
+ "61": [
+  {
+   "start": 37,
+   "end": 41,
+   "category": "http",
+   "what": "RestClient GET http://localhost:<managementPort>/actuator/health",
+   "sure": true
+  }
+ ],
+ "62": [],
+ "63": [],
+ "64": [
+  {
+   "start": 5,
+   "end": 9,
+   "category": "process",
+   "what": "./mvnw clean install downloads Maven and dependencies from remote repos",
+   "sure": false
+  },
+  {
+   "start": 10,
+   "end": 15,
+   "category": "process",
+   "what": "./mvnw -f android clean install downloads dependencies",
+   "sure": false
+  },
+  {
+   "start": 20,
+   "end": 22,
+   "category": "process",
+   "what": "./mvnw initialize -P print-java-11-home may download JDK 11 toolchain",
+   "sure": false
+  },
+  {
+   "start": 25,
+   "end": 27,
+   "category": "process",
+   "what": "./mvnw initialize -P print-java-17-home may download JDK 17 toolchain",
+   "sure": false
+  },
+  {
+   "start": 54,
+   "end": 54,
+   "category": "http",
+   "what": "./gradlew wrapper --gradle-version downloads Gradle distribution",
+   "sure": true
+  },
+  {
+   "start": 55,
+   "end": 55,
+   "category": "process",
+   "what": "./gradlew testClasspath resolves/downloads dependencies",
+   "sure": false
+  }
+ ],
+ "65": [],
+ "66": [],
+ "67": [],
+ "68": [
+  {
+   "start": 42,
+   "end": 46,
+   "category": "http",
+   "what": "HttpRequest builder GET http://localhost:51515/information",
+   "sure": true
+  },
+  {
+   "start": 47,
+   "end": 47,
+   "category": "http",
+   "what": "HttpClient.newHttpClient() creates the HTTP client",
+   "sure": true
+  },
+  {
+   "start": 49,
+   "end": 49,
+   "category": "http",
+   "what": "client.send(request) calls the information microservice",
+   "sure": true
+  }
+ ],
+ "69": [],
+ "70": [],
+ "71": [],
+ "72": [
+  {
+   "start": 222,
+   "end": 222,
+   "category": "process",
+   "what": "subprocess.run executes fake mysql client script",
+   "sure": true
+  }
+ ],
+ "73": [
+  {
+   "start": 37,
+   "end": 37,
+   "category": "http",
+   "what": "curl downloads the checksum file from media.djangoproject.com",
+   "sure": true
+  },
+  {
+   "start": 41,
+   "end": 41,
+   "category": "http",
+   "what": "gpg --recv-keys fetches a key from a keyserver",
+   "sure": true
+  },
+  {
+   "start": 55,
+   "end": 55,
+   "category": "http",
+   "what": "curl --head resolves the artifact redirect URL",
+   "sure": true
+  },
+  {
+   "start": 56,
+   "end": 56,
+   "category": "http",
+   "what": "curl downloads each release artifact",
+   "sure": true
+  },
+  {
+   "start": 76,
+   "end": 76,
+   "category": "http",
+   "what": "pip install of the tarball downloads its dependencies from PyPI",
+   "sure": false
+  },
+  {
+   "start": 89,
+   "end": 89,
+   "category": "http",
+   "what": "pip install of the wheel downloads its dependencies from PyPI",
+   "sure": false
+  }
+ ],
+ "74": [],
+ "75": [],
+ "76": [
+  {
+   "start": 30,
+   "end": 30,
+   "category": "http",
+   "what": "Github(token) PyGithub client for the GitHub API",
+   "sure": true
+  },
+  {
+   "start": 31,
+   "end": 31,
+   "category": "http",
+   "what": "g.get_repo fetches the repository from GitHub API",
+   "sure": true
+  },
+  {
+   "start": 32,
+   "end": 32,
+   "category": "http",
+   "what": "g.search_repositories topic:fastapi (GitHub search API)",
+   "sure": true
+  },
+  {
+   "start": 33,
+   "end": 33,
+   "category": "http",
+   "what": "list(repos) pages through search results from GitHub API",
+   "sure": true
+  },
+  {
+   "start": 59,
+   "end": 59,
+   "category": "process",
+   "what": "subprocess git config user.name",
+   "sure": true
+  },
+  {
+   "start": 60,
+   "end": 63,
+   "category": "process",
+   "what": "subprocess git config user.email",
+   "sure": true
+  },
+  {
+   "start": 66,
+   "end": 66,
+   "category": "process",
+   "what": "subprocess git checkout -b",
+   "sure": true
+  },
+  {
+   "start": 68,
+   "end": 68,
+   "category": "process",
+   "what": "subprocess git add",
+   "sure": true
+  },
+  {
+   "start": 71,
+   "end": 71,
+   "category": "process",
+   "what": "subprocess git commit",
+   "sure": true
+  },
+  {
+   "start": 73,
+   "end": 73,
+   "category": "file_transfer",
+   "what": "subprocess git push origin branch",
+   "sure": true
+  },
+  {
+   "start": 75,
+   "end": 75,
+   "category": "http",
+   "what": "r.create_pull creates a PR via GitHub API",
+   "sure": true
+  }
+ ],
+ "77": [
+  {
+   "start": 10,
+   "end": 10,
+   "category": "process",
+   "what": "playwright.chromium.launch starts a Chromium browser process",
+   "sure": true
+  },
+  {
+   "start": 13,
+   "end": 13,
+   "category": "process",
+   "what": "playwright.chromium.launch starts a second Chromium browser process",
+   "sure": true
+  },
+  {
+   "start": 16,
+   "end": 16,
+   "category": "http",
+   "what": "page.goto navigates browser to http://localhost:8000/docs",
+   "sure": true
+  },
+  {
+   "start": 28,
+   "end": 30,
+   "category": "process",
+   "what": "subprocess.Popen runs 'fastapi run' to start the app server",
+   "sure": true
+  },
+  {
+   "start": 34,
+   "end": 34,
+   "category": "http",
+   "what": "httpx.get polls http://localhost:8000/docs",
+   "sure": true
+  }
+ ],
+ "78": [
+  {
+   "start": 19,
+   "end": 19,
+   "category": "http",
+   "what": "FastAPI TestClient created against the app (in-process ASGI)",
+   "sure": false
+  },
+  {
+   "start": 24,
+   "end": 24,
+   "category": "http",
+   "what": "client.put /items/foo via TestClient",
+   "sure": false
+  },
+  {
+   "start": 30,
+   "end": 30,
+   "category": "http",
+   "what": "client.put /items/red via TestClient",
+   "sure": false
+  }
+ ],
+ "79": [],
+ "80": [
+  {
+   "start": 7,
+   "end": 7,
+   "category": "file_transfer",
+   "what": "asdf plugin add uv clones the uv plugin git repo",
+   "sure": true
+  },
+  {
+   "start": 8,
+   "end": 8,
+   "category": "http",
+   "what": "asdf install uv latest downloads uv",
+   "sure": true
+  },
+  {
+   "start": 10,
+   "end": 10,
+   "category": "process",
+   "what": "uv run --group docs installs docs dependencies from PyPI",
+   "sure": false
+  }
+ ],
+ "81": [
+  {
+   "start": 3,
+   "end": 3,
+   "category": "http",
+   "what": "python venv --upgrade-deps downloads latest pip from PyPI",
+   "sure": false
+  },
+  {
+   "start": 5,
+   "end": 5,
+   "category": "http",
+   "what": "pip install -r requirements/dev.txt downloads packages",
+   "sure": true
+  },
+  {
+   "start": 6,
+   "end": 6,
+   "category": "http",
+   "what": "pip install -e . may download build/runtime deps",
+   "sure": false
+  },
+  {
+   "start": 7,
+   "end": 7,
+   "category": "file_transfer",
+   "what": "pre-commit install --install-hooks clones hook repos",
+   "sure": true
+  }
+ ],
+ "82": [],
+ "83": [
+  {
+   "start": 170,
+   "end": 170,
+   "category": "http",
+   "what": "Flask test client GET / (in-process WSGI)",
+   "sure": false
+  },
+  {
+   "start": 195,
+   "end": 195,
+   "category": "http",
+   "what": "app.test_client().get(\"/\") in-process WSGI request",
+   "sure": false
+  },
+  {
+   "start": 237,
+   "end": 237,
+   "category": "http",
+   "what": "app.test_client() creates Flask test client",
+   "sure": false
+  },
+  {
+   "start": 240,
+   "end": 240,
+   "category": "http",
+   "what": "test_client.post /set",
+   "sure": false
+  },
+  {
+   "start": 242,
+   "end": 242,
+   "category": "http",
+   "what": "test_client.post /set_dynamic_cookie",
+   "sure": false
+  },
+  {
+   "start": 248,
+   "end": 248,
+   "category": "http",
+   "what": "test_client.get /get",
+   "sure": false
+  },
+  {
+   "start": 249,
+   "end": 249,
+   "category": "http",
+   "what": "test_client.get /get_dynamic_cookie",
+   "sure": false
+  }
+ ],
+ "84": [
+  {
+   "start": 77,
+   "end": 77,
+   "category": "http",
+   "what": "curl -I https://nodejs.org/dist/",
+   "sure": true
+  },
+  {
+   "start": 82,
+   "end": 82,
+   "category": "http",
+   "what": "curl downloads nvm install.sh from raw.githubusercontent.com and runs it",
+   "sure": true
+  },
+  {
+   "start": 102,
+   "end": 102,
+   "category": "http",
+   "what": "nvm install downloads Node.js",
+   "sure": true
+  },
+  {
+   "start": 110,
+   "end": 110,
+   "category": "http",
+   "what": "nvm install (in a subshell) downloads Node.js",
+   "sure": true
+  }
+ ],
+ "85": [
+  {
+   "start": 15,
+   "end": 15,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint github.com:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 16,
+   "end": 16,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint raw.githubusercontent.com:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 17,
+   "end": 17,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint nodejs.org:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 18,
+   "end": 18,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint registry.npmjs.org:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 32,
+   "end": 32,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint ghcr.io:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 33,
+   "end": 33,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint github.com:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 34,
+   "end": 34,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint raw.githubusercontent.com:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 35,
+   "end": 35,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint pkg-containers.githubusercontent.com:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 36,
+   "end": 36,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint nodejs.org:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 37,
+   "end": 37,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint registry.npmjs.org:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 51,
+   "end": 51,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint github.com:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 52,
+   "end": 52,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint raw.githubusercontent.com:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 53,
+   "end": 53,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint nodejs.org:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 54,
+   "end": 54,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint registry.npmjs.org:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 68,
+   "end": 68,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint github.com:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 69,
+   "end": 69,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint raw.githubusercontent.com:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 80,
+   "end": 80,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint github.com:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 81,
+   "end": 81,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint raw.githubusercontent.com:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 82,
+   "end": 82,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint nodejs.org:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  },
+  {
+   "start": 83,
+   "end": 83,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint registry.npmjs.org:443 (allowlist of hosts the job reaches)",
+   "sure": false
+  }
+ ],
+ "86": [],
+ "87": [],
+ "88": [
+  {
+   "start": 28,
+   "end": 28,
+   "category": "configuration",
+   "what": "TEST_ACME_Server selects the Let's Encrypt staging ACME server",
+   "sure": false
+  },
+  {
+   "start": 49,
+   "end": 49,
+   "category": "http",
+   "what": "brew install socat downloads a package",
+   "sure": true
+  },
+  {
+   "start": 60,
+   "end": 60,
+   "category": "file_transfer",
+   "what": "git clone https://github.com/acmesh-official/acmetest.git",
+   "sure": true
+  },
+  {
+   "start": 65,
+   "end": 65,
+   "category": "http",
+   "what": "letest.sh runs ACME tests against the CA server",
+   "sure": false
+  }
+ ],
+ "89": [
+  {
+   "start": 60,
+   "end": 60,
+   "category": "http",
+   "what": "_post to https://api.gcore.com/iam/auth/jwt/login gets a JWT (acme.sh helper defined elsewhere)",
+   "sure": false
+  },
+  {
+   "start": 74,
+   "end": 74,
+   "category": "http",
+   "what": "_get https://api.gcore.com/cdn/resources lists CDN resources (acme.sh helper)",
+   "sure": false
+  },
+  {
+   "start": 106,
+   "end": 106,
+   "category": "http",
+   "what": "_post to https://api.gcore.com/cdn/sslData uploads the new certificate (acme.sh helper)",
+   "sure": false
+  },
+  {
+   "start": 121,
+   "end": 121,
+   "category": "http",
+   "what": "_post PUT https://api.gcore.com/cdn/resources/<id> updates the CDN resource (acme.sh helper)",
+   "sure": false
+  },
+  {
+   "start": 137,
+   "end": 137,
+   "category": "http",
+   "what": "_post DELETE https://api.gcore.com/cdn/sslData/<id> deletes the old certificate (acme.sh helper)",
+   "sure": false
+  }
+ ],
+ "90": [
+  {
+   "start": 83,
+   "end": 83,
+   "category": "http",
+   "what": "_post renews the Vault token (auth/token/renew-self)",
+   "sure": false
+  },
+  {
+   "start": 99,
+   "end": 99,
+   "category": "http",
+   "what": "_post writes cert and key to Vault (Fabio mode, KV v2)",
+   "sure": false
+  },
+  {
+   "start": 106,
+   "end": 106,
+   "category": "http",
+   "what": "_post writes cert and key to Vault (Fabio mode, KV v1)",
+   "sure": false
+  },
+  {
+   "start": 116,
+   "end": 116,
+   "category": "http",
+   "what": "_post writes cert.pem to Vault (KV v2)",
+   "sure": false
+  },
+  {
+   "start": 124,
+   "end": 124,
+   "category": "http",
+   "what": "_post writes cert.key to Vault (KV v2)",
+   "sure": false
+  },
+  {
+   "start": 132,
+   "end": 132,
+   "category": "http",
+   "what": "_post writes ca.pem to Vault (KV v2)",
+   "sure": false
+  },
+  {
+   "start": 140,
+   "end": 140,
+   "category": "http",
+   "what": "_post writes fullchain.pem to Vault (KV v2)",
+   "sure": false
+  },
+  {
+   "start": 148,
+   "end": 148,
+   "category": "http",
+   "what": "_post writes cert.pem to Vault (KV v1)",
+   "sure": false
+  },
+  {
+   "start": 156,
+   "end": 156,
+   "category": "http",
+   "what": "_post writes cert.key to Vault (KV v1)",
+   "sure": false
+  },
+  {
+   "start": 164,
+   "end": 164,
+   "category": "http",
+   "what": "_post writes ca.pem to Vault (KV v1)",
+   "sure": false
+  },
+  {
+   "start": 172,
+   "end": 172,
+   "category": "http",
+   "what": "_post writes fullchain.pem to Vault (KV v1)",
+   "sure": false
+  },
+  {
+   "start": 181,
+   "end": 181,
+   "category": "http",
+   "what": "_get reads legacy chain.pem from Vault",
+   "sure": false
+  },
+  {
+   "start": 185,
+   "end": 185,
+   "category": "http",
+   "what": "_post updates chain.pem in Vault (KV v2)",
+   "sure": false
+  },
+  {
+   "start": 192,
+   "end": 192,
+   "category": "http",
+   "what": "_post updates chain.pem in Vault (KV v1)",
+   "sure": false
+  }
+ ],
+ "91": [
+  {
+   "start": 15,
+   "end": 15,
+   "category": "configuration",
+   "what": "default bergdns API base URL https://bergdns.at/v1",
+   "sure": false
+  },
+  {
+   "start": 319,
+   "end": 319,
+   "category": "http",
+   "what": "_get GET request to the bergdns API endpoint",
+   "sure": true
+  },
+  {
+   "start": 322,
+   "end": 322,
+   "category": "http",
+   "what": "_post POST/DELETE request to the bergdns API endpoint",
+   "sure": true
+  }
+ ],
+ "92": [
+  {
+   "start": 77,
+   "end": 77,
+   "category": "file_transfer",
+   "what": "git fetch from the oh-my-zsh remote",
+   "sure": true
+  },
+  {
+   "start": 113,
+   "end": 113,
+   "category": "http",
+   "what": "curl GitHub API commits endpoint for remote HEAD",
+   "sure": true
+  },
+  {
+   "start": 115,
+   "end": 115,
+   "category": "http",
+   "what": "wget GitHub API commits endpoint for remote HEAD",
+   "sure": true
+  },
+  {
+   "start": 117,
+   "end": 117,
+   "category": "http",
+   "what": "fetch GitHub API commits endpoint for remote HEAD",
+   "sure": true
+  },
+  {
+   "start": 163,
+   "end": 163,
+   "category": "file_transfer",
+   "what": "runs upgrade.sh which pulls updates from git remote",
+   "sure": false
+  },
+  {
+   "start": 169,
+   "end": 169,
+   "category": "file_transfer",
+   "what": "runs upgrade.sh silently which pulls updates from git remote",
+   "sure": false
+  }
+ ],
+ "93": [
+  {
+   "start": 210,
+   "end": 210,
+   "category": "configuration",
+   "what": "git remote set-url sets upstream to https://github.com/ohmyzsh/ohmyzsh.git",
+   "sure": false
+  },
+  {
+   "start": 212,
+   "end": 212,
+   "category": "configuration",
+   "what": "git remote set-url sets upstream to https://github.com/ohmyzsh/ohmyzsh.git",
+   "sure": false
+  },
+  {
+   "start": 214,
+   "end": 214,
+   "category": "configuration",
+   "what": "git remote set-url sets upstream to git@github.com:ohmyzsh/ohmyzsh.git",
+   "sure": false
+  },
+  {
+   "start": 249,
+   "end": 249,
+   "category": "file_transfer",
+   "what": "git fetch from the oh-my-zsh remote",
+   "sure": true
+  },
+  {
+   "start": 263,
+   "end": 263,
+   "category": "file_transfer",
+   "what": "git pull --rebase from the oh-my-zsh remote",
+   "sure": true
+  }
+ ],
+ "94": [],
+ "95": [],
+ "96": [
+  {
+   "start": 19,
+   "end": 19,
+   "category": "process",
+   "what": "runs choco list external program",
+   "sure": true
+  },
+  {
+   "start": 46,
+   "end": 46,
+   "category": "process",
+   "what": "runs winget list --accept-source-agreements (may update sources online)",
+   "sure": true
+  }
+ ],
+ "97": [
+  {
+   "start": 230,
+   "end": 230,
+   "category": "process",
+   "what": "& invokes the New-WinUtilIcon.ps1 helper script (likely in-process)",
+   "sure": false
+  },
+  {
+   "start": 238,
+   "end": 238,
+   "category": "process",
+   "what": "& invokes the New-WinUtilIcon.ps1 helper script with an unknown key (likely in-process)",
+   "sure": false
+  }
+ ],
+ "98": [],
+ "99": [],
+ "100": [
+  {
+   "start": 19,
+   "end": 19,
+   "category": "http",
+   "what": "New-Object Net.Webclient creates a web client",
+   "sure": true
+  },
+  {
+   "start": 21,
+   "end": 21,
+   "category": "http",
+   "what": "$wc.DownloadData fetches the meta-refresh redirect page",
+   "sure": true
+  }
+ ],
+ "101": [],
+ "102": [
+  {
+   "start": 27,
+   "end": 27,
+   "category": "http",
+   "what": "manifest $AppName $Bucket $Uri may download a remote manifest from Uri (helper defined elsewhere)",
+   "sure": false
+  }
+ ],
+ "103": [],
+ "104": [
+  {
+   "start": 65,
+   "end": 65,
+   "category": "process",
+   "what": "runs git init --bare",
+   "sure": true
+  },
+  {
+   "start": 66,
+   "end": 66,
+   "category": "process",
+   "what": "runs git init",
+   "sure": true
+  },
+  {
+   "start": 67,
+   "end": 67,
+   "category": "process",
+   "what": "runs git config user.name",
+   "sure": true
+  },
+  {
+   "start": 68,
+   "end": 68,
+   "category": "process",
+   "what": "runs git config user.email",
+   "sure": true
+  },
+  {
+   "start": 69,
+   "end": 69,
+   "category": "process",
+   "what": "runs git config commit.gpgsign",
+   "sure": true
+  },
+  {
+   "start": 70,
+   "end": 70,
+   "category": "process",
+   "what": "runs git config tag.gpgsign",
+   "sure": true
+  },
+  {
+   "start": 71,
+   "end": 71,
+   "category": "process",
+   "what": "runs git config core.autocrlf",
+   "sure": true
+  },
+  {
+   "start": 81,
+   "end": 81,
+   "category": "process",
+   "what": "runs git add",
+   "sure": true
+  },
+  {
+   "start": 82,
+   "end": 82,
+   "category": "process",
+   "what": "runs git commit",
+   "sure": true
+  },
+  {
+   "start": 83,
+   "end": 83,
+   "category": "process",
+   "what": "runs git remote add origin (local bare repo)",
+   "sure": true
+  },
+  {
+   "start": 84,
+   "end": 84,
+   "category": "file_transfer",
+   "what": "git push to the local bare origin repository",
+   "sure": false
+  },
+  {
+   "start": 86,
+   "end": 86,
+   "category": "process",
+   "what": "runs git rev-parse HEAD",
+   "sure": true
+  },
+  {
+   "start": 97,
+   "end": 97,
+   "category": "process",
+   "what": "git wrapper function invokes the real git executable (incl. push/ls-remote to local origin)",
+   "sure": true
+  }
+ ],
+ "105": [
+  {
+   "start": 3,
+   "end": 3,
+   "category": "process",
+   "what": "Start-Job starts a background PowerShell job process",
+   "sure": false
+  }
+ ],
+ "106": [],
+ "107": [],
+ "108": [
+  {
+   "start": 158,
+   "end": 158,
+   "category": "http",
+   "what": "new ApiApplicationFactory (WebApplicationFactory test host)",
+   "sure": false
+  },
+  {
+   "start": 164,
+   "end": 164,
+   "category": "database",
+   "what": "IUserRepository.GetByEmailAsync reads user from DB",
+   "sure": false
+  },
+  {
+   "start": 191,
+   "end": 191,
+   "category": "database",
+   "what": "IDistributedCache GetAsync of verification code",
+   "sure": false
+  },
+  {
+   "start": 192,
+   "end": 192,
+   "category": "database",
+   "what": "IDistributedCache RemoveAsync of verification code",
+   "sure": false
+  },
+  {
+   "start": 199,
+   "end": 199,
+   "category": "http",
+   "what": "factory.CreateClient() test server HttpClient",
+   "sure": false
+  },
+  {
+   "start": 212,
+   "end": 212,
+   "category": "http",
+   "what": "client.SendAsync POST /accounts/resend-new-device-otp",
+   "sure": false
+  }
+ ],
+ "109": [
+  {
+   "start": 38,
+   "end": 38,
+   "category": "database",
+   "what": "orgRepo.CreateAsync inserts organization into test DB",
+   "sure": false
+  },
+  {
+   "start": 44,
+   "end": 44,
+   "category": "database",
+   "what": "orgApiKeyRepo.CreateAsync inserts API key into test DB",
+   "sure": false
+  },
+  {
+   "start": 47,
+   "end": 53,
+   "category": "http",
+   "what": "_factory.Server.PostAsync /connect/token client_credentials on TestServer",
+   "sure": false
+  },
+  {
+   "start": 72,
+   "end": 72,
+   "category": "database",
+   "what": "database.Users.FirstAsync EF Core query for user",
+   "sure": false
+  },
+  {
+   "start": 75,
+   "end": 84,
+   "category": "http",
+   "what": "localFactory.Server.PostAsync /connect/token user client_credentials",
+   "sure": false
+  },
+  {
+   "start": 109,
+   "end": 120,
+   "category": "http",
+   "what": "localFactory.Server.PostAsync /connect/token authorization_code",
+   "sure": false
+  },
+  {
+   "start": 145,
+   "end": 156,
+   "category": "http",
+   "what": "localFactory.Server.PostAsync /connect/token authorization_code without 2FA",
+   "sure": false
+  },
+  {
+   "start": 161,
+   "end": 175,
+   "category": "http",
+   "what": "localFactory.Server.PostAsync /connect/token with two-factor token",
+   "sure": false
+  }
+ ],
+ "110": [],
+ "111": [],
+ "112": [
+  {
+   "start": 32,
+   "end": 32,
+   "category": "http",
+   "what": "gh pr view fetches PR body from GitHub API",
+   "sure": true
+  },
+  {
+   "start": 36,
+   "end": 36,
+   "category": "http",
+   "what": "gh pr view fetches PR files from GitHub API",
+   "sure": true
+  },
+  {
+   "start": 39,
+   "end": 39,
+   "category": "http",
+   "what": "gh pr view fetches PR file list from GitHub API",
+   "sure": true
+  },
+  {
+   "start": 53,
+   "end": 53,
+   "category": "http",
+   "what": "gh pr view fetches PR reviews from GitHub API",
+   "sure": true
+  },
+  {
+   "start": 54,
+   "end": 70,
+   "category": "http",
+   "what": "gh api graphql queries approvals from GitHub GraphQL API",
+   "sure": true
+  },
+  {
+   "start": 90,
+   "end": 92,
+   "category": "http",
+   "what": "gh run list queries workflow runs from GitHub API",
+   "sure": true
+  },
+  {
+   "start": 93,
+   "end": 93,
+   "category": "http",
+   "what": "gh run rerun reruns failed workflow via GitHub API",
+   "sure": true
+  }
+ ],
+ "113": [
+  {
+   "start": 19,
+   "end": 19,
+   "category": "http",
+   "what": "pip install pglast downloads package from PyPI",
+   "sure": true
+  }
+ ],
+ "114": [],
+ "115": [],
+ "116": [
+  {
+   "start": 8,
+   "end": 11,
+   "category": "database",
+   "what": "dblink_connect(text) opens a connection to a remote PostgreSQL server (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 13,
+   "end": 16,
+   "category": "database",
+   "what": "dblink_connect(text,text) opens a named remote connection (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 21,
+   "end": 24,
+   "category": "database",
+   "what": "dblink_connect_u(text) opens a remote connection (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 26,
+   "end": 29,
+   "category": "database",
+   "what": "dblink_connect_u(text,text) opens a named remote connection (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 34,
+   "end": 37,
+   "category": "database",
+   "what": "dblink_disconnect() closes the remote connection (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 39,
+   "end": 42,
+   "category": "database",
+   "what": "dblink_disconnect(text) closes a named remote connection (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 44,
+   "end": 47,
+   "category": "database",
+   "what": "dblink_open opens a cursor on the remote server (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 49,
+   "end": 52,
+   "category": "database",
+   "what": "dblink_open opens a cursor on the remote server (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 54,
+   "end": 57,
+   "category": "database",
+   "what": "dblink_open opens a cursor on a named remote connection (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 59,
+   "end": 62,
+   "category": "database",
+   "what": "dblink_open opens a cursor on a named remote connection (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 64,
+   "end": 67,
+   "category": "database",
+   "what": "dblink_fetch fetches rows from a remote cursor (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 69,
+   "end": 72,
+   "category": "database",
+   "what": "dblink_fetch fetches rows from a remote cursor (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 74,
+   "end": 77,
+   "category": "database",
+   "what": "dblink_fetch fetches rows from a remote cursor on a named connection (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 79,
+   "end": 82,
+   "category": "database",
+   "what": "dblink_fetch fetches rows from a remote cursor on a named connection (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 84,
+   "end": 87,
+   "category": "database",
+   "what": "dblink_close closes a remote cursor (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 89,
+   "end": 92,
+   "category": "database",
+   "what": "dblink_close closes a remote cursor (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 94,
+   "end": 97,
+   "category": "database",
+   "what": "dblink_close closes a remote cursor on a named connection (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 99,
+   "end": 102,
+   "category": "database",
+   "what": "dblink_close closes a remote cursor on a named connection (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 104,
+   "end": 107,
+   "category": "database",
+   "what": "dblink(text,text) runs a query on a remote database (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 109,
+   "end": 112,
+   "category": "database",
+   "what": "dblink(text,text,boolean) runs a query on a remote database (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 114,
+   "end": 117,
+   "category": "database",
+   "what": "dblink(text) runs a query on the remote database (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 119,
+   "end": 122,
+   "category": "database",
+   "what": "dblink(text,boolean) runs a query on the remote database (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 124,
+   "end": 127,
+   "category": "database",
+   "what": "dblink_exec(text,text) executes a command on a remote database (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 129,
+   "end": 132,
+   "category": "database",
+   "what": "dblink_exec(text,text,boolean) executes a command on a remote database (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 134,
+   "end": 137,
+   "category": "database",
+   "what": "dblink_exec(text) executes a command on the remote database (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 139,
+   "end": 142,
+   "category": "database",
+   "what": "dblink_exec(text,boolean) executes a command on the remote database (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 171,
+   "end": 174,
+   "category": "database",
+   "what": "dblink_send_query sends an async query to the remote server (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 176,
+   "end": 179,
+   "category": "database",
+   "what": "dblink_is_busy polls the remote connection (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 181,
+   "end": 184,
+   "category": "database",
+   "what": "dblink_get_result reads async query results from the remote server (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 186,
+   "end": 189,
+   "category": "database",
+   "what": "dblink_get_result reads async query results from the remote server (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 196,
+   "end": 199,
+   "category": "database",
+   "what": "dblink_cancel_query cancels a query on the remote server (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 206,
+   "end": 213,
+   "category": "database",
+   "what": "dblink_get_notify reads notifications from the remote connection (function declaration binding the C implementation)",
+   "sure": false
+  },
+  {
+   "start": 215,
+   "end": 223,
+   "category": "database",
+   "what": "dblink_get_notify reads notifications from a named remote connection (function declaration binding the C implementation)",
+   "sure": false
+  }
+ ],
+ "117": [],
+ "118": [],
+ "119": [],
+ "120": [
+  {
+   "start": 104,
+   "end": 107,
+   "category": "http",
+   "what": "hyper client.request forwards WebDriver request to the native driver",
+   "sure": true
+  },
+  {
+   "start": 201,
+   "end": 205,
+   "category": "http",
+   "what": "hyper Client::builder(...).build_http() creates the proxy HTTP client",
+   "sure": true
+  }
+ ],
+ "121": [
+  {
+   "start": 18,
+   "end": 18,
+   "category": "http",
+   "what": "curl downloads libffi tarball from github.com",
+   "sure": true
+  },
+  {
+   "start": 37,
+   "end": 37,
+   "category": "http",
+   "what": "curl downloads util-linux tarball from kernel.org",
+   "sure": true
+  },
+  {
+   "start": 57,
+   "end": 57,
+   "category": "process",
+   "what": "yum install -y gettext downloads package",
+   "sure": true
+  },
+  {
+   "start": 59,
+   "end": 59,
+   "category": "http",
+   "what": "curl downloads attr tarball from download.savannah.nongnu.org",
+   "sure": true
+  },
+  {
+   "start": 82,
+   "end": 82,
+   "category": "http",
+   "what": "curl downloads libcap tarball from kernel.org",
+   "sure": true
+  },
+  {
+   "start": 100,
+   "end": 100,
+   "category": "http",
+   "what": "curl downloads pixman tarball from cairographics.org",
+   "sure": true
+  },
+  {
+   "start": 119,
+   "end": 129,
+   "category": "process",
+   "what": "install_packages (lib.sh helper) installs build packages via package manager",
+   "sure": false
+  },
+  {
+   "start": 131,
+   "end": 150,
+   "category": "process",
+   "what": "install_packages on CentOS installs dev packages via package manager",
+   "sure": false
+  },
+  {
+   "start": 152,
+   "end": 152,
+   "category": "http",
+   "what": "curl downloads config.guess from git.savannah.gnu.org",
+   "sure": true
+  },
+  {
+   "start": 153,
+   "end": 153,
+   "category": "http",
+   "what": "curl downloads config.sub from git.savannah.gnu.org",
+   "sure": true
+  },
+  {
+   "start": 162,
+   "end": 172,
+   "category": "process",
+   "what": "install_packages on Ubuntu installs dev packages via package manager",
+   "sure": false
+  },
+  {
+   "start": 179,
+   "end": 179,
+   "category": "process",
+   "what": "install_packages ninja-build via package manager",
+   "sure": false
+  },
+  {
+   "start": 187,
+   "end": 187,
+   "category": "http",
+   "what": "curl downloads qemu tarball from download.qemu.org",
+   "sure": true
+  }
+ ],
+ "122": [],
+ "123": [],
+ "124": [
+  {
+   "start": 116,
+   "end": 116,
+   "category": "http",
+   "what": "http.NewRequest POST to annotation API server URL (sent to a stub round tripper)",
+   "sure": false
+  },
+  {
+   "start": 122,
+   "end": 122,
+   "category": "http",
+   "what": "rt.RoundTrip sends request through wrapped transport to stub round tripper",
+   "sure": false
+  },
+  {
+   "start": 158,
+   "end": 158,
+   "category": "http",
+   "what": "http.NewRequestWithContext POST to annotations URL (sent to a stub round tripper)",
+   "sure": false
+  },
+  {
+   "start": 161,
+   "end": 161,
+   "category": "http",
+   "what": "rt.RoundTrip sends request through wrapped transport to stub round tripper",
+   "sure": false
+  },
+  {
+   "start": 250,
+   "end": 250,
+   "category": "http",
+   "what": "c.Create sends POST to httptest server via annotation API client",
+   "sure": false
+  },
+  {
+   "start": 270,
+   "end": 270,
+   "category": "http",
+   "what": "c.Update sends PUT to httptest server via annotation API client",
+   "sure": false
+  },
+  {
+   "start": 286,
+   "end": 286,
+   "category": "http",
+   "what": "c.Delete sends DELETE to httptest server via annotation API client",
+   "sure": false
+  },
+  {
+   "start": 296,
+   "end": 305,
+   "category": "http",
+   "what": "c.Search sends GET search to httptest server",
+   "sure": false
+  },
+  {
+   "start": 329,
+   "end": 329,
+   "category": "http",
+   "what": "c.Search sends GET search to httptest server",
+   "sure": false
+  },
+  {
+   "start": 339,
+   "end": 339,
+   "category": "http",
+   "what": "c.GetByLegacyID sends search request to httptest server",
+   "sure": false
+  },
+  {
+   "start": 355,
+   "end": 355,
+   "category": "http",
+   "what": "c.GetByLegacyID sends search request to httptest server",
+   "sure": false
+  },
+  {
+   "start": 362,
+   "end": 362,
+   "category": "http",
+   "what": "c.ListTags sends GET tags to httptest server",
+   "sure": false
+  },
+  {
+   "start": 381,
+   "end": 381,
+   "category": "http",
+   "what": "c.ListTags sends GET tags to httptest server",
+   "sure": false
+  },
+  {
+   "start": 405,
+   "end": 405,
+   "category": "http",
+   "what": "c.Create call against httptest server returning rejection",
+   "sure": false
+  },
+  {
+   "start": 406,
+   "end": 406,
+   "category": "http",
+   "what": "c.Update call against httptest server returning rejection",
+   "sure": false
+  },
+  {
+   "start": 407,
+   "end": 407,
+   "category": "http",
+   "what": "c.Delete call against httptest server returning rejection",
+   "sure": false
+  },
+  {
+   "start": 408,
+   "end": 408,
+   "category": "http",
+   "what": "c.Search call against httptest server returning rejection",
+   "sure": false
+  },
+  {
+   "start": 409,
+   "end": 409,
+   "category": "http",
+   "what": "c.ListTags call against httptest server returning rejection",
+   "sure": false
+  },
+  {
+   "start": 461,
+   "end": 461,
+   "category": "http",
+   "what": "c.Search for org 7 sends GET to httptest server",
+   "sure": false
+  }
+ ],
+ "125": [
+  {
+   "start": 142,
+   "end": 148,
+   "category": "http",
+   "what": "http.Transport with net.Dialer for the remote renderer client",
+   "sure": false
+  },
+  {
+   "start": 164,
+   "end": 166,
+   "category": "http",
+   "what": "http.Client with otelhttp transport for the remote image renderer",
+   "sure": true
+  }
+ ],
+ "126": [],
+ "127": [],
+ "128": [
+  {
+   "start": 16,
+   "end": 16,
+   "category": "process",
+   "what": "runs cmd /c echo ~",
+   "sure": true
+  },
+  {
+   "start": 20,
+   "end": 20,
+   "category": "process",
+   "what": "runs cmd /c echo ~/foo",
+   "sure": true
+  },
+  {
+   "start": 21,
+   "end": 21,
+   "category": "process",
+   "what": "runs cmd /c echo ~\\foo",
+   "sure": true
+  },
+  {
+   "start": 25,
+   "end": 25,
+   "category": "process",
+   "what": "runs cmd /c echo '~'",
+   "sure": true
+  },
+  {
+   "start": 26,
+   "end": 26,
+   "category": "process",
+   "what": "runs cmd /c echo \"~\"",
+   "sure": true
+  },
+  {
+   "start": 27,
+   "end": 27,
+   "category": "process",
+   "what": "runs cmd /c echo '~/foo'",
+   "sure": true
+  },
+  {
+   "start": 28,
+   "end": 28,
+   "category": "process",
+   "what": "runs cmd /c echo \"~/foo\"",
+   "sure": true
+  },
+  {
+   "start": 29,
+   "end": 29,
+   "category": "process",
+   "what": "runs cmd /c echo '~\\foo'",
+   "sure": true
+  },
+  {
+   "start": 30,
+   "end": 30,
+   "category": "process",
+   "what": "runs cmd /c echo \"~\\foo\"",
+   "sure": true
+  }
+ ],
+ "129": [],
+ "130": [],
+ "131": []
+}

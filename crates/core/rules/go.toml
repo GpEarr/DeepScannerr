@@ -12,6 +12,8 @@ call = [
   { names = ["Get", "Post", "PostForm", "Head", "Client.Get", "Client.Post", "Client.PostForm", "Client.Head", "DefaultClient.Get", "DefaultClient.Post"], argument = 0 },
   { names = ["NewRequest"], argument = 1, construction = true, maybe_local_if_imports = ["net/http/httptest"] },
   { names = ["NewRequestWithContext"], argument = 2, construction = true, maybe_local_if_imports = ["net/http/httptest"] },
+  # A response read from a connection the program opened.
+  { names = ["ReadResponse"] },
   { names = ["Client.Do", "DefaultClient.Do", "Transport.RoundTrip", "DefaultTransport.RoundTrip"] },
   { names = ["Client"], construction = true, maybe_local_if_imports = ["net/http/httptest"] },
   # The shared client handed over as a value: `http: http.DefaultClient`.
@@ -193,6 +195,34 @@ call = [
   { names = ["Dialer.DialContext"], argument = 2 },
   { names = ["LookupHost", "LookupIP", "LookupAddr", "LookupCNAME"], argument = 0 },
   { names = ["DialTCP", "DialUDP", "DialIP", "DialUnix"] },
+  # A dialer made elsewhere: `p.forward.Dial(network, host)`; in a file
+  # with bufconn perhaps a listener in memory.
+  { names = ["Dial", "DialContext"], argument = 1, any_receiver = true, maybe_local_if_imports = ["google.golang.org/grpc/test/bufconn"] },
+]
+
+# Reads and writes on a connection, in a file that imports `net`:
+# `req.Write(conn)` sends a request over a connection opened elsewhere.
+[[rule]]
+id = "go-net-streams"
+import_is_evidence = false
+languages = ["go"]
+category = "socket"
+library = "net"
+modules = ["net"]
+call = [
+  { names = ["Read", "Write", "ReadFrom", "WriteTo", "ReadFromUDP", "WriteToUDP"], any_receiver = true },
+]
+
+[[rule]]
+id = "go-net-proxy"
+import_is_evidence = false
+languages = ["go"]
+category = "socket"
+library = "golang.org/x/net/proxy"
+modules = ["golang.org/x/net/proxy"]
+call = [
+  { names = ["FromURL", "SOCKS5", "FromEnvironment", "FromEnvironmentUsing"], argument = 0, construction = true },
+  { names = ["Dial", "DialContext"], argument = 1, any_receiver = true },
 ]
 
 [[rule]]

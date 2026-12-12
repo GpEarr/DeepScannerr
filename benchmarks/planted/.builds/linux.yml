@@ -1,0 +1,10 @@
+image: archlinux
+
+packages:
+  - cmake
+
+tasks:
+  - toolchain: |
+      rustup toolchain install nightly -c rustfmt # EXPECT http
+  - test: |
+      cargo test

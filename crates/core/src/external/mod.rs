@@ -294,9 +294,9 @@ fn source(
             default: symbol.default,
         });
     }
-    if calls::covers(format) {
-        result.invocations = calls::invocations(&facts);
-    }
+    // Bash is not in the call graph, but its functions may communicate for
+    // the scripts that call them.
+    result.invocations = calls::invocations(&facts);
     for reexport in &facts.reexports {
         result.reexports.push(Reexport {
             file: path.to_string(),
@@ -959,6 +959,7 @@ pub(crate) fn analyse(
     });
     let mut results = Vec::new();
     let mut calls = Vec::new();
+    let mut scripts = Vec::new();
     let mut entered = Vec::new();
     let mut flows = Vec::new();
     let mut accesses = Vec::new();
@@ -976,6 +977,15 @@ pub(crate) fn analyse(
                 None if known.is_some() => reuse.unchanged += 1,
                 None => reuse.analysed += 1,
             }
+        }
+        if let FileKind::Source { format } = file.kind
+            && matches!(format, Format::Bash | Format::PowerShell)
+        {
+            scripts.push(FileCalls {
+                file: file.path.clone(),
+                format,
+                calls: result.invocations.clone(),
+            });
         }
         if let FileKind::Source { format } = file.kind
             && calls::covers(format)
@@ -1048,11 +1058,17 @@ pub(crate) fn analyse(
         .map(|symbol| symbol.name.to_ascii_lowercase())
         .collect::<HashSet<_>>();
     let mut started = HashSet::new();
+    // A function named like a program the catalog knows (`function git {}`
+    // to mock it in a test) may hide it only in part of the scripts: the
+    // program is kept.
     pending.retain(|pending| {
         pending.call.rule != "shell-program"
-            || (!functions.contains(&pending.call.symbol.to_ascii_lowercase())
+            || ((!functions.contains(&pending.call.symbol.to_ascii_lowercase())
+                || catalog.knows_command(Format::PowerShell, &pending.call.symbol)
+                || catalog.knows_command(Format::Bash, &pending.call.symbol))
                 && started.insert((pending.call.file.clone(), pending.call.line)))
     });
+    shell_functions(&analysis, &scripts, &mut pending);
     analysis.external_calls = pending
         .into_iter()
         .map(|pending| resolve(pending, &settings))
@@ -1067,6 +1083,116 @@ pub(crate) fn analyse(
     analysis.external_calls.sort();
     analysis.external_calls.dedup();
     analysis
+}
+
+/// A function of a Bash or PowerShell script that communicates, itself or
+/// through another such function, makes every call of it an external call
+/// too, in any script of the project: `_get "$url"` in a DNS plugin of
+/// acme.sh, which defines `_get` in its main script.
+fn shell_functions(analysis: &Analysis, scripts: &[FileCalls], pending: &mut Vec<Pending>) {
+    if scripts.is_empty() {
+        return;
+    }
+    let files = scripts
+        .iter()
+        .map(|file| file.file.as_str())
+        .collect::<HashSet<_>>();
+    let functions = analysis
+        .symbols
+        .iter()
+        .filter(|symbol| symbol.kind.is_callable() && files.contains(symbol.file.as_str()))
+        .collect::<Vec<_>>();
+    // Each function that communicates, with one of its entries: a known
+    // command rather than a program or a URL given to a command.
+    let weak =
+        |call: &ExternalCall| matches!(call.rule.as_str(), "shell-program" | "shell-url-argument");
+    let mut communicating: HashMap<String, ExternalCall> = HashMap::new();
+    let offer =
+        |communicating: &mut HashMap<String, ExternalCall>, name: String, call: &ExternalCall| {
+            match communicating.get(&name) {
+                Some(known) if !weak(known) || weak(call) => false,
+                _ => {
+                    communicating.insert(name, call.clone());
+                    true
+                }
+            }
+        };
+    for function in &functions {
+        for inside in pending.iter().filter(|pending| {
+            pending.call.file == function.file
+                && function.line <= pending.call.line
+                && pending.call.line <= function.end_line
+        }) {
+            offer(
+                &mut communicating,
+                function.name.to_ascii_lowercase(),
+                &inside.call,
+            );
+        }
+    }
+    let name_at = |file: &str, line: u32| {
+        functions
+            .iter()
+            .find(|function| function.file == file && function.line == line)
+            .map(|function| function.name.to_ascii_lowercase())
+    };
+    loop {
+        let mut grown = false;
+        for script in scripts {
+            for invocation in &script.calls {
+                let Some(caller) = invocation
+                    .caller
+                    .and_then(|line| name_at(&script.file, line))
+                else {
+                    continue;
+                };
+                if caller == invocation.callee.to_ascii_lowercase() {
+                    continue;
+                }
+                if let Some(entry) = communicating.get(&invocation.callee.to_ascii_lowercase()) {
+                    let entry = entry.clone();
+                    grown |= offer(&mut communicating, caller, &entry);
+                }
+            }
+        }
+        if !grown {
+            break;
+        }
+    }
+    let mut taken = pending
+        .iter()
+        .map(|pending| (pending.call.file.clone(), pending.call.line))
+        .collect::<HashSet<_>>();
+    for script in scripts {
+        for invocation in &script.calls {
+            let callee = invocation.callee.to_ascii_lowercase();
+            let Some(entry) = communicating.get(&callee) else {
+                continue;
+            };
+            let caller = invocation
+                .caller
+                .and_then(|line| name_at(&script.file, line));
+            if caller.as_deref() == Some(callee.as_str())
+                || !taken.insert((script.file.clone(), invocation.line))
+            {
+                continue;
+            }
+            pending.push(Pending {
+                call: ExternalCall {
+                    file: script.file.clone(),
+                    line: invocation.line,
+                    symbol: invocation.callee.clone(),
+                    origin: Origin::Inferred,
+                    detail: Some(format!(
+                        "calls `{}`, a function of the project that communicates ({} at {}:{})",
+                        invocation.callee, entry.symbol, entry.file, entry.line
+                    )),
+                    ..entry.clone()
+                },
+                key: None,
+            });
+        }
+    }
 }
 
 #[cfg(test)]
