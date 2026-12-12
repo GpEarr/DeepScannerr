@@ -1,0 +1,2414 @@
+{
+ "1": [
+  {
+   "start": 37,
+   "end": 37,
+   "category": "process",
+   "what": "Command::new(\"git\") runs git rev-parse to get the commit hash",
+   "sure": true
+  }
+ ],
+ "2": [
+  {
+   "start": 102,
+   "end": 102,
+   "category": "process",
+   "what": "cargo install cross downloads and builds the cross crate from crates.io",
+   "sure": true
+  }
+ ],
+ "3": [
+  {
+   "start": 12,
+   "end": 12,
+   "category": "process",
+   "what": "TestCommand (helper in other file) runs the rg binary and captures stdout",
+   "sure": false
+  },
+  {
+   "start": 19,
+   "end": 23,
+   "category": "process",
+   "what": "TestCommand runs rg and asserts its exit code",
+   "sure": false
+  },
+  {
+   "start": 32,
+   "end": 35,
+   "category": "process",
+   "what": "TestCommand runs rg with piped stdin",
+   "sure": false
+  },
+  {
+   "start": 48,
+   "end": 48,
+   "category": "process",
+   "what": "TestCommand runs rg and asserts its exit code",
+   "sure": false
+  }
+ ],
+ "4": [],
+ "5": [
+  {
+   "start": 14,
+   "end": 26,
+   "category": "process",
+   "what": "Command::new(\"bash\") builds a child bash process with a script",
+   "sure": true
+  },
+  {
+   "start": 28,
+   "end": 28,
+   "category": "process",
+   "what": "cmd.kill_on_drop(true)...spawn() starts the bash child process",
+   "sure": true
+  }
+ ],
+ "6": [],
+ "7": [],
+ "8": [],
+ "9": [
+  {
+   "start": 17,
+   "end": 17,
+   "category": "process",
+   "what": "cargo install flamegraph downloads the crate from crates.io",
+   "sure": true
+  }
+ ],
+ "10": [
+  {
+   "start": 34,
+   "end": 41,
+   "category": "process",
+   "what": "Command::new(program).spawn() starts a detached background program (Windows)",
+   "sure": true
+  },
+  {
+   "start": 56,
+   "end": 57,
+   "category": "process",
+   "what": "Command::new(program) builds the command for a background program (Unix)",
+   "sure": true
+  },
+  {
+   "start": 64,
+   "end": 100,
+   "category": "process",
+   "what": "command.pre_exec(fork/setsid).spawn() launches the daemon program",
+   "sure": true
+  }
+ ],
+ "11": [],
+ "12": [],
+ "13": [
+  {
+   "start": 34,
+   "end": 36,
+   "category": "http",
+   "what": "curl to proxy.golang.org to trigger Go module reindex",
+   "sure": true
+  }
+ ],
+ "14": [
+  {
+   "start": 313,
+   "end": 313,
+   "category": "http",
+   "what": "http.NewRequest GET http://example.com built for header-masking test (never sent)",
+   "sure": false
+  },
+  {
+   "start": 323,
+   "end": 323,
+   "category": "http",
+   "what": "http.NewRequest GET http://example.com built for header-masking test (never sent)",
+   "sure": false
+  },
+  {
+   "start": 333,
+   "end": 333,
+   "category": "http",
+   "what": "http.NewRequest GET http://example.com built for header-masking test (never sent)",
+   "sure": false
+  },
+  {
+   "start": 343,
+   "end": 343,
+   "category": "http",
+   "what": "http.NewRequest GET http://example.com built for header-masking test (never sent)",
+   "sure": false
+  }
+ ],
+ "15": [],
+ "16": [],
+ "17": [
+  {
+   "start": 49,
+   "end": 51,
+   "category": "http",
+   "what": "curl fetches release list from api.github.com terraform-equivalence-testing releases",
+   "sure": true
+  },
+  {
+   "start": 57,
+   "end": 59,
+   "category": "http",
+   "what": "curl -L downloads release asset zip from api.github.com",
+   "sure": true
+  }
+ ],
+ "18": [
+  {
+   "start": 51,
+   "end": 51,
+   "category": "http",
+   "what": "retryablehttp.NewRequest builds the HTTP request to the remote state URL",
+   "sure": true
+  },
+  {
+   "start": 72,
+   "end": 72,
+   "category": "http",
+   "what": "c.Client.Do(req) sends the request to the remote state HTTP backend",
+   "sure": true
+  }
+ ],
+ "19": [],
+ "20": [],
+ "21": [
+  {
+   "start": 75,
+   "end": 78,
+   "category": "http",
+   "what": "ClientFromEnvironment builds client with http.DefaultClient targeting envconfig.Host() (OLLAMA_HOST)",
+   "sure": true
+  },
+  {
+   "start": 82,
+   "end": 85,
+   "category": "http",
+   "what": "NewClient builds API client from caller-supplied base URL and http.Client",
+   "sure": false
+  },
+  {
+   "start": 132,
+   "end": 132,
+   "category": "http",
+   "what": "http.NewRequestWithContext builds request to ollama server in do()",
+   "sure": true
+  },
+  {
+   "start": 145,
+   "end": 145,
+   "category": "http",
+   "what": "c.http.Do(request) sends REST request to ollama server",
+   "sure": true
+  },
+  {
+   "start": 198,
+   "end": 198,
+   "category": "http",
+   "what": "http.NewRequestWithContext builds streaming request to ollama server",
+   "sure": true
+  },
+  {
+   "start": 211,
+   "end": 211,
+   "category": "http",
+   "what": "c.http.Do(request) sends streaming request to ollama server",
+   "sure": true
+  }
+ ],
+ "22": [
+  {
+   "start": 424,
+   "end": 424,
+   "category": "process",
+   "what": "exec.Command runs Python interpreter to render Jinja2 template via transformers",
+   "sure": true
+  },
+  {
+   "start": 428,
+   "end": 428,
+   "category": "process",
+   "what": "cmd.Output() executes the Python child process",
+   "sure": true
+  }
+ ],
+ "23": [],
+ "24": [],
+ "25": [
+  {
+   "start": 7,
+   "end": 9,
+   "category": "process",
+   "what": "spawnSync runs git rev-parse to get the commit hash",
+   "sure": true
+  }
+ ],
+ "26": [
+  {
+   "start": 41,
+   "end": 41,
+   "category": "configuration",
+   "what": "npm registry-url https://registry.npmjs.org",
+   "sure": true
+  },
+  {
+   "start": 45,
+   "end": 45,
+   "category": "process",
+   "what": "pnpm install downloads dependencies from registry",
+   "sure": true
+  },
+  {
+   "start": 51,
+   "end": 51,
+   "category": "http",
+   "what": "pnpx pkg-pr-new publish uploads packages to pkg.pr.new",
+   "sure": true
+  }
+ ],
+ "27": [],
+ "28": [],
+ "29": [],
+ "30": [],
+ "31": [],
+ "32": [],
+ "33": [
+  {
+   "start": 20,
+   "end": 83,
+   "category": "http",
+   "what": "Sentry.init with sentry.io DSN sends error events to Sentry",
+   "sure": true
+  },
+  {
+   "start": 22,
+   "end": 22,
+   "category": "http",
+   "what": "hard-coded Sentry DSN endpoint https://...@sentry.io/5179260",
+   "sure": false
+  }
+ ],
+ "34": [
+  {
+   "start": 132,
+   "end": 132,
+   "category": "process",
+   "what": "execSync runs git rev-parse to get commit hash",
+   "sure": true
+  },
+  {
+   "start": 152,
+   "end": 152,
+   "category": "process",
+   "what": "execSync runs git add -u",
+   "sure": true
+  },
+  {
+   "start": 153,
+   "end": 155,
+   "category": "process",
+   "what": "execSync runs git commit",
+   "sure": true
+  },
+  {
+   "start": 170,
+   "end": 170,
+   "category": "process",
+   "what": "execSync runs pnpm install (downloads packages)",
+   "sure": true
+  },
+  {
+   "start": 173,
+   "end": 173,
+   "category": "process",
+   "what": "execSync runs pnpm rm:build",
+   "sure": true
+  },
+  {
+   "start": 177,
+   "end": 180,
+   "category": "process",
+   "what": "execSync runs pnpm run build:esm per package",
+   "sure": true
+  },
+  {
+   "start": 212,
+   "end": 215,
+   "category": "process",
+   "what": "execSync runs pnpm publish to npm registry",
+   "sure": true
+  }
+ ],
+ "35": [],
+ "36": [],
+ "37": [
+  {
+   "start": 32,
+   "end": 40,
+   "category": "process",
+   "what": "child_process.fork starts the runner.js child process",
+   "sure": true
+  }
+ ],
+ "38": [
+  {
+   "start": 91,
+   "end": 94,
+   "category": "process",
+   "what": "exec runs git archive",
+   "sure": true
+  },
+  {
+   "start": 106,
+   "end": 108,
+   "category": "process",
+   "what": "exec runs yarn build for extensions",
+   "sure": true
+  },
+  {
+   "start": 140,
+   "end": 140,
+   "category": "process",
+   "what": "exec runs rm -rf on core dist",
+   "sure": true
+  },
+  {
+   "start": 141,
+   "end": 141,
+   "category": "process",
+   "what": "exec runs yarn build for react-devtools-core",
+   "sure": true
+  },
+  {
+   "start": 183,
+   "end": 183,
+   "category": "process",
+   "what": "exec runs rm -rf on inline dist",
+   "sure": true
+  },
+  {
+   "start": 184,
+   "end": 184,
+   "category": "process",
+   "what": "exec runs yarn build for react-devtools-inline",
+   "sure": true
+  },
+  {
+   "start": 208,
+   "end": 208,
+   "category": "process",
+   "what": "exec runs yarn install (downloads dependencies)",
+   "sure": true
+  },
+  {
+   "start": 69,
+   "end": 69,
+   "category": "process",
+   "what": "execRead (helper from utils) runs git status",
+   "sure": false
+  },
+  {
+   "start": 76,
+   "end": 76,
+   "category": "process",
+   "what": "execRead (helper from utils) runs git rev-parse",
+   "sure": false
+  },
+  {
+   "start": 226,
+   "end": 228,
+   "category": "process",
+   "what": "execRead runs download-experimental-build.js which downloads React artifacts from CI",
+   "sure": false
+  }
+ ],
+ "39": [],
+ "40": [],
+ "41": [
+  {
+   "start": 18,
+   "end": 18,
+   "category": "database",
+   "what": "redis.createClient() creates a Redis client",
+   "sure": true
+  },
+  {
+   "start": 33,
+   "end": 33,
+   "category": "database",
+   "what": "db.connect() connects to Redis",
+   "sure": true
+  },
+  {
+   "start": 37,
+   "end": 37,
+   "category": "database",
+   "what": "Redis SADD ferret tobi",
+   "sure": true
+  },
+  {
+   "start": 38,
+   "end": 38,
+   "category": "database",
+   "what": "Redis SADD ferret loki",
+   "sure": true
+  },
+  {
+   "start": 39,
+   "end": 39,
+   "category": "database",
+   "what": "Redis SADD ferret jane",
+   "sure": true
+  },
+  {
+   "start": 40,
+   "end": 40,
+   "category": "database",
+   "what": "Redis SADD cat manny",
+   "sure": true
+  },
+  {
+   "start": 41,
+   "end": 41,
+   "category": "database",
+   "what": "Redis SADD cat luna",
+   "sure": true
+  },
+  {
+   "start": 54,
+   "end": 59,
+   "category": "database",
+   "what": "Redis SMEMBERS query for search",
+   "sure": true
+  }
+ ],
+ "42": [
+  {
+   "start": 45,
+   "end": 52,
+   "category": "http",
+   "what": "https.request GET to raw.githubusercontent.com to fetch a template",
+   "sure": true
+  }
+ ],
+ "43": [],
+ "44": [
+  {
+   "start": 16,
+   "end": 19,
+   "category": "http",
+   "what": "supertest GET / against express app with Host header",
+   "sure": false
+  },
+  {
+   "start": 29,
+   "end": 32,
+   "category": "http",
+   "what": "supertest GET / with IPv4 Host",
+   "sure": false
+  },
+  {
+   "start": 42,
+   "end": 45,
+   "category": "http",
+   "what": "supertest GET / with IPv6 Host",
+   "sure": false
+  },
+  {
+   "start": 57,
+   "end": 60,
+   "category": "http",
+   "what": "supertest GET / with Host example.com",
+   "sure": false
+  },
+  {
+   "start": 73,
+   "end": 75,
+   "category": "http",
+   "what": "supertest GET / with no host",
+   "sure": false
+  },
+  {
+   "start": 88,
+   "end": 91,
+   "category": "http",
+   "what": "supertest GET / with X-Forwarded-Host",
+   "sure": false
+  },
+  {
+   "start": 105,
+   "end": 108,
+   "category": "http",
+   "what": "supertest GET / with subdomain offset 0",
+   "sure": false
+  },
+  {
+   "start": 119,
+   "end": 122,
+   "category": "http",
+   "what": "supertest GET / with IPv4 and offset 0",
+   "sure": false
+  },
+  {
+   "start": 133,
+   "end": 136,
+   "category": "http",
+   "what": "supertest GET / with IPv6 and offset 0",
+   "sure": false
+  },
+  {
+   "start": 149,
+   "end": 152,
+   "category": "http",
+   "what": "supertest GET / with subdomain offset 3",
+   "sure": false
+  },
+  {
+   "start": 165,
+   "end": 168,
+   "category": "http",
+   "what": "supertest GET / with offset 3, short host",
+   "sure": false
+  }
+ ],
+ "45": [
+  {
+   "start": 12,
+   "end": 12,
+   "category": "http",
+   "what": "fetch(url) in TypeScript parsing fixture",
+   "sure": false
+  }
+ ],
+ "46": [
+  {
+   "start": 131,
+   "end": 131,
+   "category": "socket",
+   "what": "net.connect to 127.0.0.1:port to probe the dev server",
+   "sure": true
+  },
+  {
+   "start": 164,
+   "end": 180,
+   "category": "rpc",
+   "what": "page.evaluate runs script in Chrome over the DevTools protocol",
+   "sure": false
+  },
+  {
+   "start": 357,
+   "end": 357,
+   "category": "rpc",
+   "what": "browser.newPage opens a tab in Chrome over the DevTools protocol",
+   "sure": false
+  },
+  {
+   "start": 360,
+   "end": 362,
+   "category": "http",
+   "what": "page.goto navigates the browser to the local dev server http://127.0.0.1:port/",
+   "sure": true
+  },
+  {
+   "start": 368,
+   "end": 370,
+   "category": "rpc",
+   "what": "page.evaluate sets a marker in the page over the DevTools protocol",
+   "sure": false
+  },
+  {
+   "start": 459,
+   "end": 459,
+   "category": "process",
+   "what": "launchBrowser (helper in other file) launches Chrome",
+   "sure": false
+  }
+ ],
+ "47": [],
+ "48": [],
+ "49": [
+  {
+   "start": 38,
+   "end": 38,
+   "category": "http",
+   "what": "factory.CreateClient() creates HttpClient against WebApplicationFactory test server",
+   "sure": false
+  },
+  {
+   "start": 40,
+   "end": 40,
+   "category": "http",
+   "what": "client.GetAsync(\"/Startup/Configuration\") against test server",
+   "sure": false
+  },
+  {
+   "start": 56,
+   "end": 56,
+   "category": "http",
+   "what": "factory.CreateClient() creates HttpClient against test server (expected to throw)",
+   "sure": false
+  },
+  {
+   "start": 91,
+   "end": 91,
+   "category": "http",
+   "what": "factory.CreateClient() creates HttpClient against test server",
+   "sure": false
+  },
+  {
+   "start": 94,
+   "end": 94,
+   "category": "http",
+   "what": "client.GetAsync(\"/Startup/User\") against test server",
+   "sure": false
+  },
+  {
+   "start": 100,
+   "end": 100,
+   "category": "http",
+   "what": "client.PostAsJsonAsync(\"/Startup/User\") posts user to test server",
+   "sure": false
+  }
+ ],
+ "50": [],
+ "51": [],
+ "52": [],
+ "53": [
+  {
+   "start": 4,
+   "end": 4,
+   "category": "configuration",
+   "what": "Azure AD instance URL login.microsoftonline.com for the sign client",
+   "sure": true
+  },
+  {
+   "start": 9,
+   "end": 9,
+   "category": "configuration",
+   "what": "Code signing service URL codesign.dotnetfoundation.org",
+   "sure": true
+  },
+  {
+   "start": 10,
+   "end": 10,
+   "category": "configuration",
+   "what": "Sign service resource id URI (audience, not necessarily a destination)",
+   "sure": false
+  }
+ ],
+ "54": [
+  {
+   "start": 22,
+   "end": 22,
+   "category": "configuration",
+   "what": "nugetUrl property: download URL for nuget.exe",
+   "sure": false
+  },
+  {
+   "start": 108,
+   "end": 108,
+   "category": "process",
+   "what": "robocopy external exe copies build output",
+   "sure": true
+  },
+  {
+   "start": 132,
+   "end": 132,
+   "category": "process",
+   "what": "runs MSBuild.exe to build documentation",
+   "sure": true
+  },
+  {
+   "start": 140,
+   "end": 140,
+   "category": "process",
+   "what": "robocopy external exe copies sources",
+   "sure": true
+  },
+  {
+   "start": 141,
+   "end": 141,
+   "category": "process",
+   "what": "robocopy external exe copies build dir",
+   "sure": true
+  },
+  {
+   "start": 142,
+   "end": 142,
+   "category": "process",
+   "what": "robocopy external exe copies doc dir",
+   "sure": true
+  },
+  {
+   "start": 185,
+   "end": 185,
+   "category": "process",
+   "what": "dotnet msbuild /t:restore (restores NuGet packages)",
+   "sure": true
+  },
+  {
+   "start": 208,
+   "end": 208,
+   "category": "process",
+   "what": "dotnet msbuild build",
+   "sure": true
+  },
+  {
+   "start": 224,
+   "end": 226,
+   "category": "http",
+   "what": "Invoke-WebRequest downloads dotnet-install.ps1 from dot.net",
+   "sure": true
+  },
+  {
+   "start": 228,
+   "end": 228,
+   "category": "process",
+   "what": "runs dotnet-install.ps1 which downloads the .NET SDK",
+   "sure": true
+  },
+  {
+   "start": 236,
+   "end": 236,
+   "category": "http",
+   "what": "WebClient.DownloadFile downloads nuget.exe",
+   "sure": true
+  },
+  {
+   "start": 245,
+   "end": 245,
+   "category": "process",
+   "what": "nuget.exe install downloads a NuGet package",
+   "sure": true
+  },
+  {
+   "start": 251,
+   "end": 251,
+   "category": "process",
+   "what": "runs vswhere.exe to find Visual Studio",
+   "sure": true
+  },
+  {
+   "start": 282,
+   "end": 282,
+   "category": "process",
+   "what": "runs dotnet --version",
+   "sure": true
+  },
+  {
+   "start": 311,
+   "end": 311,
+   "category": "process",
+   "what": "runs dotnet test",
+   "sure": true
+  },
+  {
+   "start": 330,
+   "end": 330,
+   "category": "process",
+   "what": "runs nunit3-console.exe tests",
+   "sure": true
+  }
+ ],
+ "55": [],
+ "56": [
+  {
+   "start": 10,
+   "end": 10,
+   "category": "http",
+   "what": "dotnet tool install downloads the 'sign' tool package from NuGet",
+   "sure": true
+  },
+  {
+   "start": 19,
+   "end": 24,
+   "category": "cloud",
+   "what": "sign code azure-key-vault signs each package using an Azure Key Vault certificate at $signKeyVaultUrl",
+   "sure": true
+  }
+ ],
+ "57": [
+  {
+   "start": 60,
+   "end": 70,
+   "category": "http",
+   "what": "new SocketsHttpHandler with proxy settings for outbound HTTP connections",
+   "sure": false
+  },
+  {
+   "start": 77,
+   "end": 80,
+   "category": "http",
+   "what": "new HttpClient(handler) shared HTTP client creation",
+   "sure": true
+  }
+ ],
+ "58": [
+  {
+   "start": 210,
+   "end": 210,
+   "category": "http",
+   "what": "httpClient.PostAsync to OpenAI /v1/responses (api.openai.com or custom URL) to analyze image",
+   "sure": true
+  }
+ ],
+ "59": [
+  {
+   "start": 83,
+   "end": 83,
+   "category": "http",
+   "what": "SendRequestMultiPartAsync (base class helper) posts paste to slexy.org",
+   "sure": false
+  }
+ ],
+ "60": [],
+ "61": [
+  {
+   "start": 42,
+   "end": 42,
+   "category": "database",
+   "what": "new DefaultBridgedReactiveSession wrapping Cassandra CqlSession",
+   "sure": false
+  },
+  {
+   "start": 48,
+   "end": 48,
+   "category": "database",
+   "what": "new DefaultReactiveSessionFactory for reactive Cassandra session",
+   "sure": false
+  },
+  {
+   "start": 54,
+   "end": 54,
+   "category": "database",
+   "what": "new ReactiveCqlTemplate Cassandra CQL client",
+   "sure": false
+  },
+  {
+   "start": 61,
+   "end": 61,
+   "category": "database",
+   "what": "new ReactiveCassandraTemplate Cassandra data access client",
+   "sure": false
+  }
+ ],
+ "62": [
+  {
+   "start": 52,
+   "end": 52,
+   "category": "http",
+   "what": "RestClient.create().get() to /hello on the locally started Tomcat test server",
+   "sure": true
+  }
+ ],
+ "63": [
+  {
+   "start": 31,
+   "end": 35,
+   "category": "http",
+   "what": "RestTestClient GET / against the app running on a random port",
+   "sure": true
+  },
+  {
+   "start": 40,
+   "end": 44,
+   "category": "http",
+   "what": "RestTestClient GET /index.html against the app running on a random port",
+   "sure": true
+  }
+ ],
+ "64": [],
+ "65": [],
+ "66": [],
+ "67": [],
+ "68": [],
+ "69": [
+  {
+   "start": 31,
+   "end": 31,
+   "category": "configuration",
+   "what": "spring.kafka.bootstrap-servers localhost:9092 Kafka broker address",
+   "sure": true
+  }
+ ],
+ "70": [
+  {
+   "start": 114,
+   "end": 114,
+   "category": "socket",
+   "what": "new Socket connects via TCP to reactor server on local host port",
+   "sure": true
+  },
+  {
+   "start": 126,
+   "end": 127,
+   "category": "socket",
+   "what": "writes log request over the TCP socket and flushes",
+   "sure": true
+  },
+  {
+   "start": 130,
+   "end": 130,
+   "category": "socket",
+   "what": "reads server reply from TCP socket input stream",
+   "sure": true
+  },
+  {
+   "start": 156,
+   "end": 156,
+   "category": "socket",
+   "what": "InetAddress.getLocalHost resolves local host name for UDP target",
+   "sure": false
+  },
+  {
+   "start": 161,
+   "end": 161,
+   "category": "socket",
+   "what": "creates a UDP DatagramSocket",
+   "sure": true
+  },
+  {
+   "start": 168,
+   "end": 168,
+   "category": "socket",
+   "what": "sends UDP datagram to reactor server",
+   "sure": true
+  },
+  {
+   "start": 172,
+   "end": 172,
+   "category": "socket",
+   "what": "receives UDP reply from reactor server",
+   "sure": true
+  }
+ ],
+ "71": [],
+ "72": [],
+ "73": [
+  {
+   "start": 18,
+   "end": 18,
+   "category": "database",
+   "what": "Person.objects.all() ORM query (DB backend depends on settings, may be SQLite)",
+   "sure": false
+  },
+  {
+   "start": 24,
+   "end": 24,
+   "category": "database",
+   "what": "person.save() ORM insert (DB backend depends on settings)",
+   "sure": false
+  },
+  {
+   "start": 39,
+   "end": 39,
+   "category": "http",
+   "what": "urlopen(url + /subview/) HTTP request to live server",
+   "sure": true
+  },
+  {
+   "start": 44,
+   "end": 44,
+   "category": "http",
+   "what": "urlopen(url + /create_model_instance/) HTTP request to live server",
+   "sure": true
+  },
+  {
+   "start": 46,
+   "end": 46,
+   "category": "http",
+   "what": "urlopen(url + /model_view/) HTTP request to live server",
+   "sure": true
+  }
+ ],
+ "74": [
+  {
+   "start": 18,
+   "end": 18,
+   "category": "socket",
+   "what": "socket.getfqdn() performs DNS lookup of the host name",
+   "sure": true
+  }
+ ],
+ "75": [],
+ "76": [],
+ "77": [
+  {
+   "start": 8,
+   "end": 8,
+   "category": "database",
+   "what": "create_engine to postgresql+psycopg://postgres@localhost/db",
+   "sure": true
+  },
+  {
+   "start": 20,
+   "end": 20,
+   "category": "database",
+   "what": "Session(engine) opens a DB session",
+   "sure": false
+  },
+  {
+   "start": 25,
+   "end": 25,
+   "category": "database",
+   "what": "session.get(User, user_id) queries Postgres for the user",
+   "sure": true
+  }
+ ],
+ "78": [
+  {
+   "start": 8,
+   "end": 14,
+   "category": "process",
+   "what": "subprocess.run starts git with given args",
+   "sure": true
+  }
+ ],
+ "79": [],
+ "80": [],
+ "81": [
+  {
+   "start": 2,
+   "end": 2,
+   "category": "configuration",
+   "what": "pre-commit hook repo URL cloned from github (ruff-pre-commit)",
+   "sure": true
+  },
+  {
+   "start": 7,
+   "end": 7,
+   "category": "configuration",
+   "what": "pre-commit hook repo URL cloned from github (uv-pre-commit)",
+   "sure": true
+  },
+  {
+   "start": 11,
+   "end": 11,
+   "category": "configuration",
+   "what": "pre-commit hook repo URL cloned from github (codespell)",
+   "sure": true
+  },
+  {
+   "start": 17,
+   "end": 17,
+   "category": "configuration",
+   "what": "pre-commit hook repo URL cloned from github (pre-commit-hooks)",
+   "sure": true
+  }
+ ],
+ "82": [
+  {
+   "start": 26,
+   "end": 26,
+   "category": "process",
+   "what": "uv build may download the build backend from PyPI",
+   "sure": false
+  },
+  {
+   "start": 44,
+   "end": 44,
+   "category": "http",
+   "what": "gh release create creates a draft GitHub release via the API and uploads dist files",
+   "sure": true
+  },
+  {
+   "start": 51,
+   "end": 51,
+   "category": "configuration",
+   "what": "environment URL pypi.org/project/Flask (deployment target link)",
+   "sure": false
+  }
+ ],
+ "83": [],
+ "84": [],
+ "85": [
+  {
+   "start": 23,
+   "end": 23,
+   "category": "http",
+   "what": "curl downloads nvm install.sh from raw.githubusercontent.com",
+   "sure": true
+  },
+  {
+   "start": 25,
+   "end": 25,
+   "category": "process",
+   "what": "nvm install --lts downloads Node",
+   "sure": false
+  },
+  {
+   "start": 45,
+   "end": 45,
+   "category": "http",
+   "what": "curl downloads nvm install.sh",
+   "sure": true
+  },
+  {
+   "start": 47,
+   "end": 47,
+   "category": "http",
+   "what": "curl downloads nvm install.sh (script method)",
+   "sure": true
+  },
+  {
+   "start": 50,
+   "end": 50,
+   "category": "process",
+   "what": "nvm install downloads Node version",
+   "sure": true
+  },
+  {
+   "start": 62,
+   "end": 62,
+   "category": "configuration",
+   "what": "Cygwin mirror URL mirror.clarkson.edu",
+   "sure": false
+  },
+  {
+   "start": 63,
+   "end": 63,
+   "category": "configuration",
+   "what": "Cygwin mirror URL mirrors.kernel.org",
+   "sure": true
+  },
+  {
+   "start": 68,
+   "end": 68,
+   "category": "http",
+   "what": "curl downloads cygwin setup-x86_64.exe",
+   "sure": true
+  },
+  {
+   "start": 69,
+   "end": 69,
+   "category": "process",
+   "what": "Cygwin setup downloads packages from mirror",
+   "sure": true
+  },
+  {
+   "start": 78,
+   "end": 78,
+   "category": "http",
+   "what": "curl downloads nvm install.sh (in cygwin script)",
+   "sure": true
+  },
+  {
+   "start": 81,
+   "end": 81,
+   "category": "process",
+   "what": "nvm install --lts downloads Node (cygwin)",
+   "sure": true
+  },
+  {
+   "start": 86,
+   "end": 86,
+   "category": "http",
+   "what": "curl downloads nvm install.sh script method (cygwin)",
+   "sure": true
+  },
+  {
+   "start": 88,
+   "end": 88,
+   "category": "process",
+   "what": "nvm install 9 downloads Node (cygwin)",
+   "sure": true
+  },
+  {
+   "start": 176,
+   "end": 176,
+   "category": "process",
+   "what": "apt-get update fetches package indexes",
+   "sure": true
+  },
+  {
+   "start": 176,
+   "end": 176,
+   "category": "process",
+   "what": "apt-get install downloads packages",
+   "sure": true
+  },
+  {
+   "start": 184,
+   "end": 184,
+   "category": "process",
+   "what": "apt-get update in retry loop",
+   "sure": true
+  },
+  {
+   "start": 185,
+   "end": 185,
+   "category": "process",
+   "what": "apt-get install in retry loop",
+   "sure": true
+  },
+  {
+   "start": 224,
+   "end": 224,
+   "category": "configuration",
+   "what": "apt source deb.debian.org",
+   "sure": true
+  },
+  {
+   "start": 225,
+   "end": 225,
+   "category": "configuration",
+   "what": "apt source archive.debian.org/debian",
+   "sure": true
+  },
+  {
+   "start": 226,
+   "end": 226,
+   "category": "configuration",
+   "what": "apt source security.debian.org",
+   "sure": true
+  },
+  {
+   "start": 227,
+   "end": 227,
+   "category": "configuration",
+   "what": "apt source archive.debian.org/debian-security",
+   "sure": true
+  },
+  {
+   "start": 228,
+   "end": 228,
+   "category": "configuration",
+   "what": "apt source archive.debian.org/debian-security updates",
+   "sure": true
+  },
+  {
+   "start": 257,
+   "end": 257,
+   "category": "process",
+   "what": "apt-get update (Debian)",
+   "sure": true
+  },
+  {
+   "start": 258,
+   "end": 258,
+   "category": "process",
+   "what": "apt-get install packages (Debian)",
+   "sure": true
+  },
+  {
+   "start": 262,
+   "end": 262,
+   "category": "process",
+   "what": "apt-get update retry (Debian)",
+   "sure": true
+  },
+  {
+   "start": 263,
+   "end": 263,
+   "category": "process",
+   "what": "apt-get install retry (Debian)",
+   "sure": true
+  },
+  {
+   "start": 270,
+   "end": 270,
+   "category": "http",
+   "what": "curl downloads nvm install.sh on WSL",
+   "sure": true
+  },
+  {
+   "start": 272,
+   "end": 272,
+   "category": "http",
+   "what": "curl downloads nvm install.sh on WSL with METHOD",
+   "sure": true
+  },
+  {
+   "start": 275,
+   "end": 275,
+   "category": "process",
+   "what": "nvm install downloads Node on WSL",
+   "sure": true
+  },
+  {
+   "start": 291,
+   "end": 291,
+   "category": "configuration",
+   "what": "NVM_NODEJS_ORG_MIRROR unofficial-builds.nodejs.org",
+   "sure": true
+  },
+  {
+   "start": 321,
+   "end": 321,
+   "category": "http",
+   "what": "curl downloads nvm install.sh on WSL Alpine",
+   "sure": true
+  },
+  {
+   "start": 323,
+   "end": 323,
+   "category": "http",
+   "what": "curl downloads nvm install.sh on WSL Alpine with METHOD",
+   "sure": true
+  },
+  {
+   "start": 326,
+   "end": 326,
+   "category": "process",
+   "what": "nvm install downloads Node from unofficial mirror",
+   "sure": true
+  }
+ ],
+ "86": [
+  {
+   "start": 41,
+   "end": 41,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint github.com:443",
+   "sure": false
+  },
+  {
+   "start": 42,
+   "end": 42,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint registry.npmjs.org:443",
+   "sure": false
+  },
+  {
+   "start": 43,
+   "end": 43,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint raw.githubusercontent.com:443",
+   "sure": false
+  },
+  {
+   "start": 44,
+   "end": 44,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint nodejs.org:443",
+   "sure": false
+  },
+  {
+   "start": 45,
+   "end": 45,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint iojs.org:443",
+   "sure": false
+  },
+  {
+   "start": 46,
+   "end": 46,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint unofficial-builds.nodejs.org:443",
+   "sure": false
+  },
+  {
+   "start": 47,
+   "end": 47,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint dl-cdn.alpinelinux.org:443",
+   "sure": false
+  },
+  {
+   "start": 48,
+   "end": 48,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint dl-cdn.alpinelinux.org:80",
+   "sure": false
+  },
+  {
+   "start": 49,
+   "end": 49,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint registry-1.docker.io:443",
+   "sure": false
+  },
+  {
+   "start": 50,
+   "end": 50,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint auth.docker.io:443",
+   "sure": false
+  },
+  {
+   "start": 51,
+   "end": 51,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint mirror.gcr.io:443",
+   "sure": false
+  },
+  {
+   "start": 52,
+   "end": 52,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint production.cloudflare.docker.com:443",
+   "sure": false
+  },
+  {
+   "start": 53,
+   "end": 53,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint production.cloudfront.docker.com:443",
+   "sure": false
+  },
+  {
+   "start": 63,
+   "end": 63,
+   "category": "configuration",
+   "what": "git submodule set-url to https://github.com/nvm-sh/nvmrc.git",
+   "sure": false
+  },
+  {
+   "start": 65,
+   "end": 65,
+   "category": "file_transfer",
+   "what": "git submodule update --init clones submodules from GitHub",
+   "sure": true
+  },
+  {
+   "start": 77,
+   "end": 77,
+   "category": "http",
+   "what": "docker-image.sh resolve queries mirror.gcr.io registry for alpine image digests",
+   "sure": false
+  },
+  {
+   "start": 85,
+   "end": 85,
+   "category": "file_transfer",
+   "what": "docker-image.sh ensure pulls alpine image from mirror.gcr.io",
+   "sure": false
+  },
+  {
+   "start": 88,
+   "end": 95,
+   "category": "process",
+   "what": "docker run of remote image mirror.gcr.io/library/alpine",
+   "sure": true
+  },
+  {
+   "start": 99,
+   "end": 103,
+   "category": "process",
+   "what": "apk add --no-cache downloads packages from Alpine CDN",
+   "sure": true
+  },
+  {
+   "start": 153,
+   "end": 153,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint github.com:443",
+   "sure": false
+  },
+  {
+   "start": 154,
+   "end": 154,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint registry.npmjs.org:443",
+   "sure": false
+  },
+  {
+   "start": 155,
+   "end": 155,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint unofficial-builds.nodejs.org:443",
+   "sure": false
+  },
+  {
+   "start": 156,
+   "end": 156,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint dl-cdn.alpinelinux.org:443",
+   "sure": false
+  },
+  {
+   "start": 157,
+   "end": 157,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint dl-cdn.alpinelinux.org:80",
+   "sure": false
+  },
+  {
+   "start": 158,
+   "end": 158,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint registry-1.docker.io:443",
+   "sure": false
+  },
+  {
+   "start": 159,
+   "end": 159,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint auth.docker.io:443",
+   "sure": false
+  },
+  {
+   "start": 160,
+   "end": 160,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint mirror.gcr.io:443",
+   "sure": false
+  },
+  {
+   "start": 161,
+   "end": 161,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint production.cloudflare.docker.com:443",
+   "sure": false
+  },
+  {
+   "start": 162,
+   "end": 162,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint production.cloudfront.docker.com:443",
+   "sure": false
+  },
+  {
+   "start": 171,
+   "end": 171,
+   "category": "http",
+   "what": "docker-image.sh resolve queries mirror.gcr.io registry for alpine image digests",
+   "sure": false
+  },
+  {
+   "start": 179,
+   "end": 179,
+   "category": "file_transfer",
+   "what": "docker-image.sh ensure pulls alpine image from mirror.gcr.io",
+   "sure": false
+  },
+  {
+   "start": 182,
+   "end": 188,
+   "category": "process",
+   "what": "docker run of remote image mirror.gcr.io/library/alpine",
+   "sure": true
+  },
+  {
+   "start": 195,
+   "end": 197,
+   "category": "process",
+   "what": "apk add --no-cache downloads packages from Alpine CDN",
+   "sure": true
+  },
+  {
+   "start": 203,
+   "end": 203,
+   "category": "configuration",
+   "what": "NVM_NODEJS_ORG_MIRROR=https://unofficial-builds.nodejs.org/download/release download mirror",
+   "sure": true
+  },
+  {
+   "start": 205,
+   "end": 205,
+   "category": "http",
+   "what": "nvm install downloads node binary from the mirror",
+   "sure": true
+  }
+ ],
+ "87": [
+  {
+   "start": 34,
+   "end": 34,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint ghcr.io:443",
+   "sure": false
+  },
+  {
+   "start": 35,
+   "end": 35,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint github.com:443",
+   "sure": false
+  },
+  {
+   "start": 36,
+   "end": 36,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint pkg-containers.githubusercontent.com:443",
+   "sure": false
+  },
+  {
+   "start": 37,
+   "end": 37,
+   "category": "configuration",
+   "what": "harden-runner allowed endpoint formulae.brew.sh:443",
+   "sure": false
+  },
+  {
+   "start": 42,
+   "end": 42,
+   "category": "process",
+   "what": "brew install shellcheck downloads package",
+   "sure": true
+  }
+ ],
+ "88": [],
+ "89": [
+  {
+   "start": 28,
+   "end": 28,
+   "category": "configuration",
+   "what": "TEST_ACME_Server LetsEncrypt.org_test selects the ACME staging server to contact",
+   "sure": false
+  },
+  {
+   "start": 57,
+   "end": 57,
+   "category": "file_transfer",
+   "what": "git clone https://github.com/acmesh-official/acmetest.git",
+   "sure": true
+  },
+  {
+   "start": 65,
+   "end": 65,
+   "category": "http",
+   "what": "mport install socat curl wget downloads packages in the VM",
+   "sure": true
+  },
+  {
+   "start": 69,
+   "end": 70,
+   "category": "http",
+   "what": "./letest.sh runs acme.sh tests that request certificates from the ACME server",
+   "sure": false
+  }
+ ],
+ "90": [
+  {
+   "start": 28,
+   "end": 28,
+   "category": "configuration",
+   "what": "TEST_ACME_Server LetsEncrypt.org_test selects the Let's Encrypt staging ACME server",
+   "sure": false
+  },
+  {
+   "start": 33,
+   "end": 33,
+   "category": "configuration",
+   "what": "TEST_ACME_Server LetsEncrypt.org_test selects the Let's Encrypt staging ACME server",
+   "sure": false
+  },
+  {
+   "start": 63,
+   "end": 63,
+   "category": "file_transfer",
+   "what": "git clone of acmesh-official/acmetest from GitHub",
+   "sure": true
+  },
+  {
+   "start": 71,
+   "end": 71,
+   "category": "process",
+   "what": "pkg_add downloads socat curl wget libnghttp2 packages in the VM",
+   "sure": true
+  },
+  {
+   "start": 74,
+   "end": 76,
+   "category": "http",
+   "what": "letest.sh runs acme.sh tests that issue certificates against the ACME server",
+   "sure": false
+  }
+ ],
+ "91": [
+  {
+   "start": 189,
+   "end": 189,
+   "category": "http",
+   "what": "_post (acme.sh helper) sends POST/DELETE to Linode API",
+   "sure": false
+  },
+  {
+   "start": 191,
+   "end": 191,
+   "category": "http",
+   "what": "_get (acme.sh helper) sends GET to Linode API",
+   "sure": false
+  }
+ ],
+ "92": [
+  {
+   "start": 172,
+   "end": 172,
+   "category": "http",
+   "what": "_post sends POST/DELETE to the simply.com DNS API",
+   "sure": false
+  },
+  {
+   "start": 174,
+   "end": 174,
+   "category": "http",
+   "what": "_get fetches DNS records from the simply.com API",
+   "sure": false
+  }
+ ],
+ "93": [
+  {
+   "start": 37,
+   "end": 37,
+   "category": "process",
+   "what": "subprocess.call runs nc to connect to a host through the HTTP/SOCKS proxy",
+   "sure": true
+  }
+ ],
+ "94": [
+  {
+   "start": 24,
+   "end": 24,
+   "category": "process",
+   "what": "check_output(proxy_config) executes the proxy config script",
+   "sure": true
+  }
+ ],
+ "95": [
+  {
+   "start": 35,
+   "end": 35,
+   "category": "process",
+   "what": "apt-get update and apt-get install zsh download packages",
+   "sure": true
+  },
+  {
+   "start": 61,
+   "end": 61,
+   "category": "process",
+   "what": "pip install --upgrade pip downloads from PyPI",
+   "sure": true
+  },
+  {
+   "start": 62,
+   "end": 62,
+   "category": "process",
+   "what": "pip install -r requirements.txt downloads from PyPI",
+   "sure": true
+  }
+ ],
+ "96": [],
+ "97": [
+  {
+   "start": 402,
+   "end": 402,
+   "category": "process",
+   "what": "Start-Process opens the entry's documentation link (browser)",
+   "sure": true
+  },
+  {
+   "start": 530,
+   "end": 530,
+   "category": "process",
+   "what": "Start-Process opens the entry's documentation link (browser)",
+   "sure": true
+  }
+ ],
+ "98": [
+  {
+   "start": 36,
+   "end": 47,
+   "category": "process",
+   "what": "spawnSync runs bash with workflow script and mocked curl",
+   "sure": true
+  }
+ ],
+ "99": [],
+ "100": [],
+ "101": [
+  {
+   "start": 27,
+   "end": 27,
+   "category": "process",
+   "what": "Set-BuildEnvironment (BuildHelpers) runs git to collect build info",
+   "sure": false
+  },
+  {
+   "start": 36,
+   "end": 36,
+   "category": "process",
+   "what": "Get-GitChangedFile runs git to list changed files",
+   "sure": false
+  },
+  {
+   "start": 51,
+   "end": 51,
+   "category": "process",
+   "what": "runs 7z.exe to print version",
+   "sure": true
+  },
+  {
+   "start": 62,
+   "end": 62,
+   "category": "http",
+   "what": "Invoke-WebRequest downloads lessmsi zip from github.com releases",
+   "sure": true
+  },
+  {
+   "start": 63,
+   "end": 63,
+   "category": "process",
+   "what": "& 7z.exe extracts lessmsi.zip",
+   "sure": true
+  },
+  {
+   "start": 70,
+   "end": 70,
+   "category": "http",
+   "what": "Invoke-WebRequest downloads innounp rar from raw.githubusercontent.com",
+   "sure": true
+  },
+  {
+   "start": 71,
+   "end": 71,
+   "category": "process",
+   "what": "& 7z.exe extracts innounp.rar",
+   "sure": true
+  },
+  {
+   "start": 97,
+   "end": 97,
+   "category": "http",
+   "what": "Add-TestResultToAppveyor uploads test results to AppVeyor API",
+   "sure": false
+  }
+ ],
+ "102": [
+  {
+   "start": 8,
+   "end": 8,
+   "category": "process",
+   "what": "nuget install downloads packages from NuGet feed",
+   "sure": true
+  }
+ ],
+ "103": [
+  {
+   "start": 54,
+   "end": 54,
+   "category": "process",
+   "what": "runs external attrib.exe on leftover current link",
+   "sure": true
+  }
+ ],
+ "104": [],
+ "105": [
+  {
+   "start": 244,
+   "end": 244,
+   "category": "process",
+   "what": "Start-Process opens the GitHub new-issue URL in the browser",
+   "sure": true
+  },
+  {
+   "start": 246,
+   "end": 246,
+   "category": "process",
+   "what": "Start-Process opens the support link URL in the browser",
+   "sure": true
+  }
+ ],
+ "106": [
+  {
+   "start": 38,
+   "end": 38,
+   "category": "process",
+   "what": "Start-Process cmd.exe runs the Edge uninstaller command",
+   "sure": true
+  }
+ ],
+ "107": [],
+ "108": [],
+ "109": [],
+ "110": [
+  {
+   "start": 80,
+   "end": 82,
+   "category": "http",
+   "what": "Stripe adapter fetches subscription from Stripe API",
+   "sure": false
+  },
+  {
+   "start": 133,
+   "end": 133,
+   "category": "http",
+   "what": "payment service adjusts SM seats in Stripe",
+   "sure": false
+  },
+  {
+   "start": 140,
+   "end": 141,
+   "category": "http",
+   "what": "payment service adjusts service accounts in Stripe",
+   "sure": false
+  },
+  {
+   "start": 160,
+   "end": 161,
+   "category": "database",
+   "what": "organization user repository query for owners",
+   "sure": false
+  },
+  {
+   "start": 164,
+   "end": 164,
+   "category": "mail",
+   "what": "mail service sends seat limit email",
+   "sure": false
+  },
+  {
+   "start": 177,
+   "end": 178,
+   "category": "database",
+   "what": "organization user repository query for owners",
+   "sure": false
+  },
+  {
+   "start": 181,
+   "end": 181,
+   "category": "mail",
+   "what": "mail service sends machine account limit email",
+   "sure": false
+  },
+  {
+   "start": 299,
+   "end": 299,
+   "category": "database",
+   "what": "repository query for occupied SM seat count",
+   "sure": false
+  },
+  {
+   "start": 367,
+   "end": 367,
+   "category": "database",
+   "what": "repository query for service account count",
+   "sure": false
+  },
+  {
+   "start": 481,
+   "end": 481,
+   "category": "database",
+   "what": "repository query for occupied SM seat count",
+   "sure": false
+  },
+  {
+   "start": 482,
+   "end": 482,
+   "category": "database",
+   "what": "repository query for service account count",
+   "sure": false
+  }
+ ],
+ "111": [],
+ "112": [],
+ "113": [
+  {
+   "start": 79,
+   "end": 81,
+   "category": "database",
+   "what": "psql postgres://postgres@localhost:6543 queries timescaledb extversion",
+   "sure": true
+  },
+  {
+   "start": 85,
+   "end": 88,
+   "category": "database",
+   "what": "psql postgres://postgres@localhost:6543 queries select version()",
+   "sure": true
+  },
+  {
+   "start": 104,
+   "end": 104,
+   "category": "rpc",
+   "what": "docker info queries the Docker daemon",
+   "sure": true
+  },
+  {
+   "start": 111,
+   "end": 111,
+   "category": "rpc",
+   "what": "docker ps lists containers via the Docker daemon",
+   "sure": true
+  },
+  {
+   "start": 113,
+   "end": 113,
+   "category": "rpc",
+   "what": "docker rm -f removes the old container via the Docker daemon",
+   "sure": true
+  },
+  {
+   "start": 122,
+   "end": 122,
+   "category": "file_transfer",
+   "what": "docker pull timescale/timescaledb-ha:pg18 from registry",
+   "sure": true
+  },
+  {
+   "start": 142,
+   "end": 147,
+   "category": "rpc",
+   "what": "docker run starts the TimescaleDB container",
+   "sure": true
+  },
+  {
+   "start": 159,
+   "end": 159,
+   "category": "rpc",
+   "what": "docker exec pg_isready checks DB readiness inside the container",
+   "sure": true
+  }
+ ],
+ "114": [
+  {
+   "start": 30,
+   "end": 30,
+   "category": "configuration",
+   "what": "container image ubuntu:22.04 pulled from registry",
+   "sure": false
+  },
+  {
+   "start": 49,
+   "end": 49,
+   "category": "configuration",
+   "what": "rewrites apt mirror host to aws.archive.ubuntu",
+   "sure": false
+  },
+  {
+   "start": 62,
+   "end": 62,
+   "category": "process",
+   "what": "apt-get update fetches package lists",
+   "sure": true
+  },
+  {
+   "start": 63,
+   "end": 63,
+   "category": "process",
+   "what": "apt-get install downloads packages",
+   "sure": true
+  },
+  {
+   "start": 64,
+   "end": 64,
+   "category": "process",
+   "what": "pgdg apt.postgresql.org.sh adds PGDG repo and updates from network",
+   "sure": true
+  },
+  {
+   "start": 66,
+   "end": 67,
+   "category": "configuration",
+   "what": "adds packagecloud.io timescaledb apt repository URL",
+   "sure": true
+  },
+  {
+   "start": 68,
+   "end": 68,
+   "category": "http",
+   "what": "wget downloads timescaledb GPG key from packagecloud.io",
+   "sure": true
+  },
+  {
+   "start": 73,
+   "end": 73,
+   "category": "process",
+   "what": "apt-get update fetches package lists",
+   "sure": true
+  },
+  {
+   "start": 74,
+   "end": 75,
+   "category": "process",
+   "what": "apt-get install downloads timescaledb packages",
+   "sure": true
+  },
+  {
+   "start": 85,
+   "end": 85,
+   "category": "http",
+   "what": "wget queries GitHub API for latest release",
+   "sure": true
+  },
+  {
+   "start": 101,
+   "end": 101,
+   "category": "database",
+   "what": "pg_ctlcluster starts PostgreSQL cluster",
+   "sure": false
+  },
+  {
+   "start": 102,
+   "end": 103,
+   "category": "database",
+   "what": "psql creates extension and queries version",
+   "sure": true
+  },
+  {
+   "start": 104,
+   "end": 105,
+   "category": "database",
+   "what": "psql queries installed extension version",
+   "sure": true
+  },
+  {
+   "start": 111,
+   "end": 114,
+   "category": "database",
+   "what": "psql queries git commit of installed extension",
+   "sure": true
+  },
+  {
+   "start": 128,
+   "end": 128,
+   "category": "process",
+   "what": "apt install downloads postgresql-server-dev",
+   "sure": true
+  },
+  {
+   "start": 132,
+   "end": 132,
+   "category": "database",
+   "what": "make installcheck runs regression tests against the PostgreSQL server",
+   "sure": false
+  }
+ ],
+ "115": [],
+ "116": [],
+ "117": [
+  {
+   "start": 59,
+   "end": 59,
+   "category": "database",
+   "what": "psql \\c - opens a new connection to the PostgreSQL server",
+   "sure": false
+  }
+ ],
+ "118": [
+  {
+   "start": 530,
+   "end": 532,
+   "category": "database",
+   "what": "create foreign server/table on a dummy FDW and COPY into it (expected to error)",
+   "sure": false
+  }
+ ],
+ "119": [],
+ "120": [],
+ "121": [
+  {
+   "start": 94,
+   "end": 94,
+   "category": "process",
+   "what": "apt-get update fetches package lists",
+   "sure": true
+  },
+  {
+   "start": 95,
+   "end": 95,
+   "category": "process",
+   "what": "apt-get install downloads webkit2gtk and appindicator packages",
+   "sure": true
+  },
+  {
+   "start": 118,
+   "end": 118,
+   "category": "file_transfer",
+   "what": "cargo install cross --git fetches github.com/cross-rs/cross",
+   "sure": true
+  }
+ ],
+ "122": [
+  {
+   "start": 37,
+   "end": 40,
+   "category": "process",
+   "what": "Command::new(\"ps\") gets the process group",
+   "sure": true
+  },
+  {
+   "start": 85,
+   "end": 91,
+   "category": "process",
+   "what": "Command::new spawns the bundled test binary",
+   "sure": true
+  },
+  {
+   "start": 116,
+   "end": 116,
+   "category": "process",
+   "what": "tauri::process::restart relaunches the app binary",
+   "sure": false
+  }
+ ],
+ "123": [],
+ "124": [],
+ "125": [],
+ "126": [
+  {
+   "start": 92,
+   "end": 92,
+   "category": "database",
+   "what": "ExecContext deletes expired upload chunks",
+   "sure": true
+  },
+  {
+   "start": 104,
+   "end": 104,
+   "category": "database",
+   "what": "ExecContext deletes upload chunks during cleanup",
+   "sure": true
+  },
+  {
+   "start": 120,
+   "end": 120,
+   "category": "database",
+   "what": "ExecContext inserts a blob chunk",
+   "sure": true
+  },
+  {
+   "start": 140,
+   "end": 140,
+   "category": "database",
+   "what": "k.db.BeginTx starts DB transaction",
+   "sure": true
+  },
+  {
+   "start": 144,
+   "end": 144,
+   "category": "database",
+   "what": "tx.Rollback on deferred exit",
+   "sure": true
+  },
+  {
+   "start": 148,
+   "end": 148,
+   "category": "database",
+   "what": "ExecContext SET SESSION group_concat_max_len",
+   "sure": true
+  },
+  {
+   "start": 152,
+   "end": 152,
+   "category": "database",
+   "what": "ExecContext inserts resource_blob row",
+   "sure": true
+  },
+  {
+   "start": 155,
+   "end": 155,
+   "category": "database",
+   "what": "ExecContext assembles blob from staged chunks",
+   "sure": true
+  },
+  {
+   "start": 160,
+   "end": 160,
+   "category": "database",
+   "what": "QueryRowContext selects stored blob length",
+   "sure": true
+  },
+  {
+   "start": 170,
+   "end": 170,
+   "category": "database",
+   "what": "ExecContext deletes upload chunks after publish",
+   "sure": true
+  },
+  {
+   "start": 174,
+   "end": 174,
+   "category": "database",
+   "what": "tx.Commit commits transaction",
+   "sure": true
+  },
+  {
+   "start": 188,
+   "end": 188,
+   "category": "database",
+   "what": "k.db.QueryRowContext selects content_type and length",
+   "sure": true
+  },
+  {
+   "start": 211,
+   "end": 211,
+   "category": "database",
+   "what": "k.db.QueryRowContext reads blob slice",
+   "sure": true
+  }
+ ],
+ "127": [],
+ "128": [],
+ "129": [
+  {
+   "start": 17,
+   "end": 17,
+   "category": "file_transfer",
+   "what": "New-PSDrive -Persist maps a network share (SMB)",
+   "sure": true
+  },
+  {
+   "start": 21,
+   "end": 21,
+   "category": "file_transfer",
+   "what": "New-PSDrive -Persist maps a network share (SMB)",
+   "sure": true
+  },
+  {
+   "start": 22,
+   "end": 22,
+   "category": "process",
+   "what": "starts child pwsh process to get the drive",
+   "sure": true
+  },
+  {
+   "start": 32,
+   "end": 32,
+   "category": "file_transfer",
+   "what": "New-PSDrive -Persist to network share (expected to fail validation)",
+   "sure": false
+  }
+ ],
+ "130": [
+  {
+   "start": 102,
+   "end": 102,
+   "category": "process",
+   "what": "runs pwsh child process to print its CommandLine (Windows)",
+   "sure": true
+  },
+  {
+   "start": 110,
+   "end": 110,
+   "category": "process",
+   "what": "runs pwsh child process to print its CommandLine (non-Windows)",
+   "sure": true
+  },
+  {
+   "start": 144,
+   "end": 144,
+   "category": "process",
+   "what": "runs powershell exe to get Parent",
+   "sure": true
+  },
+  {
+   "start": 150,
+   "end": 150,
+   "category": "process",
+   "what": "runs powershell exe to get Parent.Id",
+   "sure": true
+  },
+  {
+   "start": 165,
+   "end": 165,
+   "category": "process",
+   "what": "runs native chmod +x on temp script",
+   "sure": true
+  },
+  {
+   "start": 167,
+   "end": 167,
+   "category": "process",
+   "what": "Start-Process launches temp shell script",
+   "sure": true
+  }
+ ],
+ "131": [],
+ "132": []
+}
