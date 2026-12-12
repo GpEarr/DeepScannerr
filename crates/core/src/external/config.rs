@@ -723,6 +723,32 @@ fn is_printed(command: &str, offset: usize) -> bool {
     !piped && !after.contains('>')
 }
 
+/// True when the line at `position` sits in a group of commands whose
+/// output goes to a file or a pipe: `{ echo "deb https://…"; } > list`,
+/// `( … ) | sh`, `for …; do echo …; done > file`.
+fn is_in_redirected_group(lines: &[&str], position: usize) -> bool {
+    let mut depth = 0usize;
+    for line in lines.iter().skip(position + 1).take(200) {
+        let line = line.trim();
+        let opens =
+            line.ends_with('{') || line == "(" || line.ends_with(" do") || line.ends_with("; do");
+        let closes = ["}", ")", "done"]
+            .iter()
+            .find(|close| line.starts_with(**close));
+        if let Some(close) = closes {
+            if depth == 0 {
+                let rest = &line[close.len()..];
+                return rest.contains('>') || rest.trim_start().starts_with('|');
+            }
+            depth -= 1;
+        }
+        if opens {
+            depth += 1;
+        }
+    }
+    false
+}
+
 /// True for the value that opens a YAML block scalar: `|`, `>-`, `|2`.
 pub(super) fn is_block_indicator(value: &str) -> bool {
     value.starts_with(['|', '>'])
@@ -758,6 +784,7 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
     // The indentation of the key of an open block of text for people.
     let mut block: Option<usize> = None;
     let mut read = Read::default();
+    let all = text.lines().collect::<Vec<_>>();
     for (position, line) in text.lines().enumerate() {
         if is_comment(line) {
             continue;
@@ -883,7 +910,8 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
                         && *category == Category::Http
                         && offset
                             .checked_sub(text_start)
-                            .is_some_and(|at| is_printed(text, at));
+                            .is_some_and(|at| is_printed(text, at))
+                        && !is_in_redirected_group(&all, position);
                     add(*category, "url", url, *partial, printed);
                 }
                 if let Some((key, value)) = &set
@@ -1198,6 +1226,14 @@ mod tests {
             is_printed(command, offset)
         };
         assert!(printed("echo https://x"));
+        let lines = [
+            "{",
+            "  echo \"deb https://x main\"",
+            "} > /etc/apt/sources.list",
+        ];
+        assert!(is_in_redirected_group(&lines, 1));
+        let lines = ["f() {", "  echo https://x", "}", "f > out"];
+        assert!(!is_in_redirected_group(&lines, 1));
         assert!(printed("printf '%s' https://x"));
         assert!(printed("Write-Host \"See https://x\""));
         assert!(printed("curl -s y | echo https://x"));

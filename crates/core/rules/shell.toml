@@ -136,5 +136,29 @@ category = "cloud"
 library = "cloud command line"
 call = [
   { names = ["aws", "awslocal", "eksctl", "sam", "cdk"], keyword = ["endpoint-url", "region"], argument = 0 },
-  { names = ["az", "azcopy", "func", "gcloud", "gsutil", "bq", "firebase", "oci", "doctl", "ibmcloud", "aliyun", "heroku", "flyctl", "fly", "vercel", "netlify", "wrangler", "terraform", "tofu", "pulumi", "ansible", "ansible-playbook", "kubectl", "oc", "helm", "k9s", "argocd", "istioctl", "gh", "glab", "s3cmd", "s5cmd", "mc", "sentry-cli", "datadog-ci", "snyk", "sonar-scanner", "twine upload", "jfrog", "jf"], keyword = ["server", "s", "context", "kubeconfig", "host", "url", "H", "repository-url", "account-name", "project"], argument = 0 },
+  { names = ["az", "azcopy", "func", "gcloud", "gsutil", "bq", "firebase", "oci", "doctl", "ibmcloud", "aliyun", "heroku", "flyctl", "fly", "vercel", "netlify", "wrangler", "terraform", "tofu", "pulumi", "ansible", "ansible-playbook", "kubectl", "oc", "helm", "k9s", "argocd", "istioctl", "gh", "glab", "s3cmd", "s5cmd", "mc", "sentry-cli", "datadog-ci", "snyk", "sonar-scanner", "twine upload", "jfrog", "jf", "sign code"], keyword = ["server", "s", "context", "kubeconfig", "host", "url", "H", "repository-url", "account-name", "project"], argument = 0 },
+]
+
+# A command the catalog does not name that is given a URL, such as an
+# installer told where its mirror is (`./setup.exe -s https://mirror/`). The
+# entry is kept only where no other rule reports the line.
+[[rule]]
+id = "shell-url-argument"
+languages = ["bash", "powershell"]
+category = "http"
+library = "command given a URL"
+call = [
+  { names = ["%url-argument"], find = "url" },
+]
+
+# A program started by its path (`./gradlew build`, `/opt/tool/install.sh`):
+# another process. The entry is kept only where no other rule reports the
+# line.
+[[rule]]
+id = "shell-program"
+languages = ["bash", "powershell"]
+category = "process"
+library = "program started by the script"
+call = [
+  { names = ["%program"], argument = 0 },
 ]

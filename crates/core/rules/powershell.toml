@@ -292,5 +292,5 @@ category = "cloud"
 library = "cloud command line"
 call = [
   { names = ["awslocal", "eksctl", "sam", "cdk"], keyword = ["endpoint-url", "region"], argument = 0 },
-  { names = ["func", "bq", "firebase", "oci", "doctl", "ibmcloud", "aliyun", "heroku", "flyctl", "fly", "vercel", "netlify", "wrangler", "tofu", "pulumi", "ansible", "ansible-playbook", "oc", "k9s", "argocd", "istioctl", "glab", "s3cmd", "s5cmd", "mc", "sentry-cli", "datadog-ci", "snyk", "sonar-scanner", "twine upload", "jfrog", "jf"], keyword = ["server", "s", "context", "kubeconfig", "host", "url", "H", "repository-url", "account-name", "project"], argument = 0 },
+  { names = ["func", "bq", "firebase", "oci", "doctl", "ibmcloud", "aliyun", "heroku", "flyctl", "fly", "vercel", "netlify", "wrangler", "tofu", "pulumi", "ansible", "ansible-playbook", "oc", "k9s", "argocd", "istioctl", "glab", "s3cmd", "s5cmd", "mc", "sentry-cli", "datadog-ci", "snyk", "sonar-scanner", "twine upload", "jfrog", "jf", "sign code"], keyword = ["server", "s", "context", "kubeconfig", "host", "url", "H", "repository-url", "account-name", "project"], argument = 0 },
 ]

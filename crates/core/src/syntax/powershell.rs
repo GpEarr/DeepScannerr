@@ -79,7 +79,268 @@ pub(super) fn analyse(source: &str) -> Facts {
             _ => {}
         }
     });
+    // A function of the script is not another program.
+    let functions = facts
+        .symbols
+        .iter()
+        .map(|symbol| symbol.name.to_lowercase())
+        .collect::<Vec<_>>();
+    facts.calls.retain(|call| {
+        call.callee != PROGRAM
+            || !call.arguments.first().is_some_and(|argument| {
+                matches!(&argument.value, Value::Text(name) if functions.contains(&name.to_lowercase()))
+            })
+    });
     facts
+}
+
+/// The name given to a program started by the script, for the catalog: the
+/// entry is kept only where no other rule reports the line.
+const PROGRAM: &str = "%program";
+
+/// Aliases and commands of PowerShell itself that a name without a verb may
+/// be: `ls`, `cd`, `echo`.
+const OWN: &[&str] = &[
+    "%",
+    "?",
+    "foreach",
+    "where",
+    "select",
+    "sort",
+    "group",
+    "measure",
+    "compare",
+    "diff",
+    "tee",
+    "ls",
+    "dir",
+    "gci",
+    "gi",
+    "gc",
+    "gp",
+    "gl",
+    "gm",
+    "gv",
+    "gu",
+    "gcm",
+    "gal",
+    "cat",
+    "type",
+    "echo",
+    "write",
+    "cls",
+    "clear",
+    "cp",
+    "copy",
+    "cpi",
+    "mv",
+    "move",
+    "mi",
+    "rm",
+    "del",
+    "erase",
+    "rd",
+    "rmdir",
+    "ri",
+    "ren",
+    "rni",
+    "md",
+    "mkdir",
+    "ni",
+    "pwd",
+    "pushd",
+    "popd",
+    "cd",
+    "chdir",
+    "sl",
+    "iex",
+    "icm",
+    "iwr",
+    "irm",
+    "curl",
+    "wget",
+    "sleep",
+    "start",
+    "saps",
+    "kill",
+    "spps",
+    "ps",
+    "gps",
+    "gsv",
+    "sasv",
+    "spsv",
+    "man",
+    "help",
+    "history",
+    "h",
+    "r",
+    "fl",
+    "ft",
+    "fw",
+    "fc",
+    "sv",
+    "set",
+    "si",
+    "ac",
+    "sc",
+    "clc",
+    "cli",
+    "clv",
+    "rvpa",
+    "sls",
+    "oh",
+    "ogv",
+    "epal",
+    "ipal",
+    "nal",
+    "sal",
+    "ipmo",
+    "rmo",
+    "gmo",
+    "nmo",
+    "exit",
+    "return",
+    "break",
+    "continue",
+    "throw",
+    "param",
+    "filter",
+    "trap",
+    "exsn",
+    "etsn",
+    "nsn",
+    "gsn",
+    "rsn",
+    "dbp",
+    "gjb",
+    "rcjb",
+    "rjb",
+    "sajb",
+    "spjb",
+    "wjb",
+    "nv",
+    "rv",
+    "ise",
+    "lp",
+    "mount",
+    "gdr",
+    "ndr",
+    "rdr",
+    "ihy",
+    "ghy",
+    "clhy",
+    "rp",
+    "sp",
+    "scb",
+    "gcb",
+    "gin",
+    "gtz",
+    "stz",
+    "pause",
+    "trace",
+    "vd",
+    // Pester.
+    "describe",
+    "context",
+    "it",
+    "should",
+    "mock",
+    "beforeall",
+    "beforeeach",
+    "afterall",
+    "aftereach",
+    "inmodulescope",
+];
+
+/// Words of the language that a broken line may leave in the place of a
+/// command.
+const KEYWORDS: &[&str] = &[
+    "if",
+    "else",
+    "elseif",
+    "switch",
+    "while",
+    "until",
+    "do",
+    "for",
+    "foreach",
+    "in",
+    "function",
+    "begin",
+    "process",
+    "end",
+    "try",
+    "catch",
+    "finally",
+    "data",
+    "dynamicparam",
+    "class",
+    "enum",
+    "using",
+    "workflow",
+    "parallel",
+    "sequence",
+    "inlinescript",
+    "configuration",
+];
+
+/// The program a command starts, when it is not a cmdlet, a function or an
+/// alias: `robocopy`, `& 7z.exe`, `& $nugetPath`, `.\sign`.
+fn program(written: &str, invoked: bool) -> Option<String> {
+    let lower = written.trim_matches(['"', '\'']).to_lowercase();
+    // A script run by its path may do anything a program does
+    // (`& .\dotnet-install.ps1`); a module is only loaded.
+    if lower.ends_with(".psm1") || lower.starts_with('{') {
+        return None;
+    }
+    let file = lower.rsplit(['\\', '/']).next().unwrap_or(&lower);
+    // `Microsoft.PowerShell.Management\Join-Path` is a cmdlet named with
+    // its module.
+    let path = file.len() < lower.len() && !(file.contains('-') && !file.contains('.'));
+    let executable = [".exe", ".cmd", ".bat", ".com"]
+        .iter()
+        .any(|ending| file.ends_with(ending));
+    let computed = lower.starts_with('$');
+    // A bare name: a program when written the way programs are named, in
+    // lower case (`robocopy`, `attrib`, `dotnet`). Functions and the
+    // commands of modules such as Pester are written in Pascal case
+    // (`Describe`, `Should`) or with `_` (`get_config`).
+    let bare = written.trim_matches(['"', '\'']);
+    let plain = !path
+        && !executable
+        && !computed
+        && !file.contains(['-', '_', '.'])
+        && !OWN.contains(&file)
+        && !KEYWORDS.contains(&file)
+        && bare.starts_with(|first: char| first.is_ascii_lowercase())
+        && bare
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric());
+    // `& $nugetPath`, `& $pwsh`: a variable named after a program; `& $sb`
+    // or `& $Logger` runs a script block.
+    let named_program = computed
+        && [
+            "path",
+            "exe",
+            "tool",
+            "cmd",
+            "bin",
+            "pwsh",
+            "powershell",
+            "git",
+            "nuget",
+            "msbuild",
+            "dotnet",
+            "program",
+            "file",
+            "installer",
+            "setup",
+            "command",
+        ]
+        .iter()
+        .any(|hint| lower.contains(hint));
+    (path || executable || (named_program && invoked) || plain)
+        .then(|| written.trim_matches(['"', '\'']).to_string())
 }
 
 /// Error ids of PowerShell that stop a command while its parameters are
@@ -199,8 +460,33 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
         });
         return;
     }
+    let invoked = parts
+        .iter()
+        .any(|part| part.kind() == "command_invokation_operator" && text(*part, source) == "&");
     if written.contains('$') {
-        // The command itself is computed: nothing can be said about it.
+        // The command itself is computed: only that a program starts is
+        // known, `& $nugetPath install`.
+        let resolved = match value(*name, source, constants) {
+            (Value::Text(text), _) => Some(text),
+            _ => None,
+        };
+        let started = resolved
+            .as_deref()
+            .and_then(|resolved| program(resolved, true))
+            .or_else(|| program(written, true));
+        if invoked && let Some(value) = started {
+            facts.calls.push(Call {
+                line: line(node),
+                callee: PROGRAM.to_string(),
+                inferred: true,
+                enclosed_by: Vec::new(),
+                arguments: vec![Argument {
+                    name: None,
+                    value: Value::Text(value),
+                    inferred: false,
+                }],
+            });
+        }
         return;
     }
     if refused_by_binding(node, source) {
@@ -324,6 +610,19 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
             }
         }
         _ => {}
+    }
+    if let Some(started) = program(written, invoked) {
+        facts.calls.push(Call {
+            line: line(node),
+            callee: PROGRAM.to_string(),
+            inferred: false,
+            enclosed_by: Vec::new(),
+            arguments: vec![Argument {
+                name: None,
+                value: Value::Text(started),
+                inferred: false,
+            }],
+        });
     }
     facts.calls.push(Call {
         line: line(node),

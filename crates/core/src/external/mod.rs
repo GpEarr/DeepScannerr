@@ -472,6 +472,9 @@ fn source(
                     },
                     symbol: match (skip_first, first) {
                         (true, Some(first)) => format!("{} {first}", call.callee),
+                        // A name given by the analysis, not by the code: the
+                        // command it stands for is its first word.
+                        (_, Some(first)) if call.callee.starts_with('%') => first.to_string(),
                         _ => call.callee.clone(),
                     },
                     destination: destination.text,
@@ -487,6 +490,48 @@ fn source(
             });
         }
     }
+    // A command given a URL, or a program started by its path, stands for
+    // a call only where nothing else on its line is reported.
+    let fallback = |rule: &str| matches!(rule, "shell-url-argument" | "shell-program");
+    let named = result
+        .pending
+        .iter()
+        .filter(|pending| !fallback(&pending.call.rule))
+        .map(|pending| pending.call.line)
+        .collect::<HashSet<_>>();
+    // A program given a URL is told where to connect: the URL says more.
+    let given_url = result
+        .pending
+        .iter()
+        .filter(|pending| pending.call.rule == "shell-url-argument")
+        .map(|pending| pending.call.line)
+        .collect::<HashSet<_>>();
+    let mut kept = HashSet::new();
+    result.pending.retain(|pending| {
+        let line = pending.call.line;
+        match pending.call.rule.as_str() {
+            "shell-url-argument" => !named.contains(&line) && kept.insert(line),
+            // One per line is kept once the functions of the project are
+            // known: `exec { & $msbuild … }` names a function of psake.
+            "shell-program" => !named.contains(&line) && !given_url.contains(&line),
+            _ => true,
+        }
+    });
+    // `Command::new("rsync").spawn()`: the use matched by its name alone
+    // repeats the call the line already reports.
+    let certain = result
+        .pending
+        .iter()
+        .filter(|pending| pending.call.origin != Origin::Inferred)
+        .map(|pending| (pending.call.line, pending.call.rule.clone()))
+        .collect::<HashSet<_>>();
+    result.pending.retain(|pending| {
+        pending.call.origin != Origin::Inferred
+            || pending.call.evidence != Evidence::Call
+            // Settled once the functions of the project are known.
+            || pending.call.rule == "shell-program"
+            || !certain.contains(&(pending.call.line, pending.call.rule.clone()))
+    });
     // A use matched by its name alone does not make a registration a call.
     let outgoing = result
         .pending
@@ -917,6 +962,23 @@ pub(crate) fn analyse(
             key: pending.key.clone(),
         }));
     }
+    // A command of PowerShell named like a function of the project, perhaps
+    // in a file it dot-sources, is that function, not another program.
+    let functions = analysis
+        .symbols
+        .iter()
+        .filter(|symbol| {
+            symbol.file.to_ascii_lowercase().ends_with(".ps1")
+                || symbol.file.to_ascii_lowercase().ends_with(".psm1")
+        })
+        .map(|symbol| symbol.name.to_ascii_lowercase())
+        .collect::<HashSet<_>>();
+    let mut started = HashSet::new();
+    pending.retain(|pending| {
+        pending.call.rule != "shell-program"
+            || (!functions.contains(&pending.call.symbol.to_ascii_lowercase())
+                && started.insert((pending.call.file.clone(), pending.call.line)))
+    });
     analysis.external_calls = pending
         .into_iter()
         .map(|pending| resolve(pending, &settings))

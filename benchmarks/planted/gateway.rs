@@ -63,6 +63,12 @@ pub fn archive(directory: &str) -> std::io::Result<std::process::ExitStatus> {
     Command::new("tar").args(["czf", "/tmp/orders.tgz", directory]).status() // EXPECT process
 }
 
+pub fn compress(directory: &str) -> std::io::Result<std::process::Child> {
+    let mut command = Command::new("gzip"); // EXPECT process
+    command.arg("-r").arg(directory);
+    command.spawn() // EXPECT process
+}
+
 pub fn notify(message: &lettre::Message) -> Result<(), lettre::transport::smtp::Error> {
     let mailer = SmtpTransport::relay("smtp.example.com")?.build(); // EXPECT mail @mail
     mailer.send(message).map(|_| ()) // ALLOW @mail

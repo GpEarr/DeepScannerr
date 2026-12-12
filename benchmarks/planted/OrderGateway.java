@@ -98,6 +98,12 @@ public class OrderGateway {
         return new Socket(host, 443); // EXPECT socket
     }
 
+    public void ping(Socket socket) throws IOException {
+        var writer = new java.io.PrintWriter(socket.getOutputStream()); // EXPECT socket
+        writer.println("PING"); // EXPECT socket
+        writer.flush(); // EXPECT socket
+    }
+
     public Session remote(String host) throws Exception {
         Session session = new JSch().getSession("deploy", host, 22); // EXPECT file_transfer @ssh
         session.connect(); // ALLOW @ssh

@@ -246,6 +246,19 @@ call = [
   { names = ["send", "receive", "getOutputStream", "getInputStream", "connect"], any_receiver = true },
 ]
 
+# Reads and writes on the streams of a socket, in a file that works with
+# sockets directly: the stream may be passed to another method.
+[[rule]]
+id = "java-socket-streams"
+import_is_evidence = false
+languages = ["java"]
+category = "socket"
+library = "java.net sockets"
+modules = ["java.net.Socket", "java.net.ServerSocket", "javax.net.ssl.SSLSocket"]
+call = [
+  { names = ["read", "readLine", "readFully", "readUTF", "readObject", "write", "writeBytes", "writeUTF", "writeObject", "print", "println", "printf", "flush"], any_receiver = true },
+]
+
 [[rule]]
 id = "java-websocket"
 languages = ["java"]

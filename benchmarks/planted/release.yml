@@ -32,7 +32,7 @@ lint:
       bash -c "curl -fsS https://lint.example.com/rules" # EXPECT http
   script:
     - command -v curl
-    - ./lint.sh
+    - ./lint.sh # EXPECT process
 services:
   web:
     command: ["sh", "-c", "wget -q https://seed.example.com/data.json"] # EXPECT http

@@ -47,3 +47,15 @@ docker run --rm alpine:3 sh -c ' # EXPECT file_transfer
   set -e
   apk add --no-cache git # EXPECT http
 '
+
+# Commands given indirectly.
+retry() { for attempt in 1 2 3; do "$@" && return; sleep 5; done; return 1; }
+retry apt-get update # EXPECT http
+packages=(install --yes git)
+apt-get "${packages[@]}" # EXPECT http
+if ! { apt-get update; }; then exit 1; fi # EXPECT http
+cat > /tmp/setup.sh <<SETUP
+nvm install --lts # EXPECT http
+SETUP
+./setup-x86_64.exe -q -s https://mirror.example.com/cygwin/ # EXPECT http
+./gradlew build # EXPECT process

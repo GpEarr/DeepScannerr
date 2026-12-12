@@ -57,4 +57,6 @@ Update-Help -Module SqlServer # EXPECT http
 dotnet tool install --global sign # EXPECT http
 pg_dump -h pg.example.com orders # EXPECT database
 rsync -az .\out deploy@backup.example.com:/srv/orders/ # EXPECT file_transfer
-& 7z.exe x tools.zip
+& 7z.exe x tools.zip # EXPECT process
+attrib +R .\out\orders.zip # EXPECT process
+& $nugetPath install Newtonsoft.Json # EXPECT process

@@ -9,6 +9,7 @@
 9 call new-object("System.Net.WebClient")
 9 call system.net.webclient()
 10 call system.net.dns.gethostentry("x")
+11 call %program("curl.exe")
 11 call curl("https://y.example.com")
 12 call start-process("notepad.exe")
 15 call restart-computer(computername=env:COMPUTERNAME)

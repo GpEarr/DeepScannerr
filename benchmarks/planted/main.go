@@ -91,6 +91,12 @@ func archive(directory string) error {
 	return exec.Command("tar", "czf", "/tmp/orders.tgz", directory).Run() // EXPECT process
 }
 
+func compress(directory string) ([]byte, error) {
+	command := exec.Command("gzip", "-r", directory) // EXPECT process
+	command.Dir = directory
+	return command.Output() // EXPECT process
+}
+
 func notify(message []byte) error {
 	return smtp.SendMail("smtp.example.com:587", nil, "orders@example.com", []string{"ops@example.com"}, message) // EXPECT mail
 }

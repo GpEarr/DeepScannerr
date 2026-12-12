@@ -375,6 +375,10 @@ pub struct Catalog {
     exact: HashMap<(Format, String), Vec<Entry>>,
     prefixed: Vec<Prefixed>,
     any_receiver: HashMap<(Format, String), Vec<Entry>>,
+    /// For commands named with their first word (`apt-get install`), the
+    /// first entry of each command alone: the one taken when that word is
+    /// computed at run time.
+    heads: HashMap<(Format, String), Entry>,
 }
 
 impl fmt::Debug for Catalog {
@@ -553,6 +557,7 @@ impl Catalog {
             exact: HashMap::new(),
             prefixed: Vec::new(),
             any_receiver: HashMap::new(),
+            heads: HashMap::new(),
         };
         for (rule_position, rule) in catalog.rules.iter().enumerate() {
             for (call_position, call) in rule.calls.iter().enumerate() {
@@ -570,6 +575,14 @@ impl Catalog {
                             continue;
                         }
                         if rule.modules.is_empty() {
+                            if matches!(format, Format::Bash | Format::PowerShell)
+                                && let Some((head, _)) = name.split_once(' ')
+                            {
+                                catalog
+                                    .heads
+                                    .entry((format, head.to_string()))
+                                    .or_insert(entry);
+                            }
                             catalog.exact.entry((format, name)).or_default().push(entry);
                             continue;
                         }
@@ -797,6 +810,22 @@ impl Catalog {
             let key = fold(format, &format!("{callee} {first}"));
             take(self.exact.get(&(format, key)), false, &mut found);
         }
+        // `apt-get "${options[@]}" update` with options from elsewhere, or
+        // `apt-get $action`: the word that says what the command does is
+        // computed, so the command alone is taken.
+        if found.is_empty()
+            && matches!(format, Format::Bash | Format::PowerShell)
+            && call.arguments.iter().any(|argument| {
+                argument.name.is_none() && !matches!(argument.value, Value::Text(_))
+            })
+            && let Some(&(rule, call)) = self.heads.get(&(format, callee.clone()))
+        {
+            found.push(Match {
+                rule,
+                call,
+                inferred: true,
+            });
+        }
         for prefixed in &self.prefixed {
             if prefixed.format != format || !callee.starts_with(&prefixed.prefix) {
                 continue;
@@ -849,7 +878,9 @@ impl Catalog {
                 take(self.exact.get(&(format, key)), true, &mut found);
             }
         }
-        if found.is_empty() {
+        // `t.Run` of a Go test is a subtest, whatever the file imports.
+        let test_framework = format == Format::Go && callee.starts_with("testing.");
+        if found.is_empty() && !test_framework {
             let last = callee.rsplit(join).next().unwrap_or(&callee);
             for &(rule, call) in self
                 .any_receiver

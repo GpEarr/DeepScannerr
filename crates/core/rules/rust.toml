@@ -143,6 +143,8 @@ library = "std::process"
 modules = ["std::process", "tokio::process", "async_process", "async_std::process"]
 call = [
   { names = ["Command::new"], argument = 0 },
+  # A command built on another line, started here: `cmd.kill_on_drop(true).spawn()`.
+  { names = ["spawn", "output", "status"], any_receiver = true },
 ]
 
 [[rule]]

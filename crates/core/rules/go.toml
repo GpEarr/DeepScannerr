@@ -230,6 +230,8 @@ modules = ["os/exec"]
 call = [
   { names = ["Command"], argument = 0 },
   { names = ["CommandContext"], argument = 1 },
+  # A command built on another line, started here: `cmd.Output()`.
+  { names = ["Run", "Start", "Output", "CombinedOutput"], any_receiver = true },
 ]
 
 [[rule]]
