@@ -17,10 +17,11 @@ use crate::calls::{CallEdge, Certainty};
 use crate::data::{self, DataAccess, Operation};
 use crate::discovery::{FileKind, Format};
 use crate::entrypoints::Entrypoint;
-use crate::external::{Category, Symbol};
+use crate::external::Category;
 use crate::flows;
 use crate::impact;
 use crate::query::{QueryError, is_function, page, spelled, under};
+use crate::shared::Symbol;
 use crate::syntax::SymbolKind;
 
 /// The claims one request may hold (K2.1).

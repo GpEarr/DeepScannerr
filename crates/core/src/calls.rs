@@ -26,7 +26,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::discovery::{DiscoveredFile, FileKind, Format};
-use crate::external::{Import, Reexport, Symbol};
+use crate::shared::{Import, Reexport, Symbol};
 use crate::syntax::{Facts, SymbolKind};
 
 /// Methods of the standard JavaScript types (arrays, strings, maps and

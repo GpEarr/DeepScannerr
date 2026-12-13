@@ -1504,7 +1504,7 @@ pub fn source(scan: &Scan, root: &Path, key: &SourceKey) -> Result<Value, QueryE
     let mut cut_line = false;
     for number in first..=last {
         let line = all.get(number as usize - 1).copied().unwrap_or("");
-        let mut line = crate::external::redact::redact(line);
+        let mut line = crate::shared::redact::redact(line);
         let numbered_len = |line: &str| format!("{number}| {line}\n").len();
         if shown.len() + numbered_len(&line) > budget {
             if !shown.is_empty() {

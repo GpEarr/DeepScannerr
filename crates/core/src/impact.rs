@@ -21,8 +21,8 @@ use crate::calls::{CallEdge, Certainty};
 use crate::data::DataAccess;
 use crate::discovery::{FileKind, Format};
 use crate::entrypoints::{Entrypoint, EntrypointKind};
-use crate::external::Symbol;
 use crate::flows::{self, FunctionFlow};
+use crate::shared::Symbol;
 use crate::syntax::SymbolKind;
 
 /// Something taken as changed.

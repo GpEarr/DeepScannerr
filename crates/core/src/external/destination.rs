@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::catalog::{CallRule, Find};
-use super::redact::redact;
+use crate::shared::redact::redact;
 use crate::syntax::{Argument, Call, Value};
 
 /// A destination longer than this is cut: a whole script passed to a shell

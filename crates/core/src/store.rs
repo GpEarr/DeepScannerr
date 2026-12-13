@@ -63,7 +63,7 @@ use crate::Scan;
 use crate::calls::Certainty;
 use crate::data::Operation;
 use crate::discovery::{FileKind, Format};
-use crate::external::Origin;
+use crate::shared::Origin;
 use crate::syntax::SymbolKind;
 
 /// Changes whenever tables, kinds or attributes change incompatibly.

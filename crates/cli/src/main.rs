@@ -10,8 +10,9 @@ use deepscannerr_core::diff::{self, Diff, Snapshot};
 use deepscannerr_core::discovery::{Ecosystem, FileKind, Format as SourceFormat};
 use deepscannerr_core::docplan;
 use deepscannerr_core::entrypoints::EntrypointKind;
-use deepscannerr_core::external::{Catalog, Category, DestinationState, Evidence, Origin};
+use deepscannerr_core::external::{Catalog, Category, DestinationState, Evidence};
 use deepscannerr_core::impact::Impact;
+use deepscannerr_core::shared::Origin;
 use deepscannerr_core::{Scan, query, report, store};
 
 mod incremental;

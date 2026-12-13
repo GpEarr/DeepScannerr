@@ -10,9 +10,9 @@ use serde_json::{Value, json};
 use crate::Scan;
 use crate::data::{DataAccess, Operation, ResourceKind};
 use crate::discovery::FileKind;
-use crate::external::Origin;
-use crate::external::redact::{is_secret_key, redact};
 use crate::query::{self, FlowKey, QueryError};
+use crate::shared::Origin;
+use crate::shared::redact::{is_secret_key, redact};
 use crate::syntax::decide::{Piece, RawCondition, RawDecision};
 
 pub use crate::syntax::decide::{DecisionKind, Exit};
@@ -429,7 +429,7 @@ pub fn decisions(
     }
     let bytes = std::fs::read(&path)
         .map_err(|error| QueryError(format!("{} cannot be read: {error}", flow.file)))?;
-    let text = crate::external::decode(&bytes);
+    let text = crate::shared::decode(&bytes);
 
     let read = crate::syntax::decisions(format, &flow.file, &text);
     let raws = read

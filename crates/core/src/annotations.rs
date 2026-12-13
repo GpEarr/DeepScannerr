@@ -12,8 +12,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::Scan;
-use crate::external::Symbol;
 use crate::query::QueryError;
+use crate::shared::Symbol;
 
 /// Where the annotations of a project are kept, from its root.
 pub const DEFAULT_FILE: &str = ".deepscannerr/annotations.json";

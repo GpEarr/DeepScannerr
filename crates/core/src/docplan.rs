@@ -12,9 +12,9 @@ use crate::Scan;
 use crate::annotations::{Annotation, Annotations, Status, Subject};
 use crate::calls::Certainty;
 use crate::discovery::{FileKind, Format};
-use crate::external::Symbol;
 use crate::flows;
 use crate::query::{self, QueryError};
+use crate::shared::Symbol;
 use crate::syntax::SymbolKind;
 
 /// What the plan is asked for.

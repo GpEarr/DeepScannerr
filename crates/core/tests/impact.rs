@@ -395,7 +395,7 @@ fn a_dataset_changes_the_paragraphs_that_use_it_and_the_job_that_runs_them() {
     // Every access, readers and writers alike, with how it was found.
     assert_eq!(impact.accesses.len(), 5);
     assert!(impact.accesses.iter().all(|access| {
-        access.origin == deepscannerr_core::external::Origin::Inferred
+        access.origin == deepscannerr_core::shared::Origin::Inferred
             && access.resource.as_deref() == Some("PROD.CUSTOMER.MASTER")
     }));
     assert_eq!(

@@ -24,6 +24,8 @@ pub mod impact;
 pub mod output;
 pub mod query;
 pub mod report;
+mod scan;
+pub mod shared;
 pub mod store;
 pub mod syntax;
 
@@ -32,8 +34,9 @@ use calls::CallEdge;
 use data::DataAccess;
 use discovery::{BinaryFile, DiscoveredFile, DiscoveryError, Warning};
 use entrypoints::Entrypoint;
-use external::{Catalog, ExternalCall, Import, SkippedFile, Symbol};
+use external::{Catalog, ExternalCall};
 use flows::FunctionFlow;
+use shared::{Import, SkippedFile, Symbol};
 
 /// The result of scanning a directory.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -90,7 +93,7 @@ pub fn scan_cached(
     cache: Option<&mut Cache>,
 ) -> Result<(Scan, CacheUse), DiscoveryError> {
     let discovery = discovery::discover(root)?;
-    let analysis = external::analyse(root, &discovery.files, catalog, cache);
+    let analysis = scan::analyse(root, &discovery.files, catalog, cache);
 
     // What a call reaches depends on every file: it is worked out again at
     // each scan, from what each file gave.

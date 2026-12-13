@@ -9,10 +9,10 @@
 use serde::{Deserialize, Serialize};
 
 use crate::Scan;
-use crate::external::Origin;
-use crate::external::Symbol;
-use crate::external::redact::redact;
 use crate::impact;
+use crate::shared::Origin;
+use crate::shared::Symbol;
+use crate::shared::redact::redact;
 use crate::syntax::sql::{self, Touched};
 use crate::syntax::{Call, SymbolKind, Value};
 

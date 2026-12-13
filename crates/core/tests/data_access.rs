@@ -8,8 +8,9 @@ use std::path::Path;
 use deepscannerr_core::cache::Cache;
 use deepscannerr_core::claims::{ClaimsKey, check_claims};
 use deepscannerr_core::data::{DataAccess, Operation, ResourceKind};
-use deepscannerr_core::external::{Catalog, Origin};
+use deepscannerr_core::external::Catalog;
 use deepscannerr_core::query::{DataUsageKey, data_usage};
+use deepscannerr_core::shared::Origin;
 use deepscannerr_core::{Scan, report, scan, scan_cached, store};
 use serde_json::{Value, json};
 

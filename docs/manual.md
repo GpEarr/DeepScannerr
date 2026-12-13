@@ -118,7 +118,7 @@ Shows what a change reaches: the functions that call what changes, directly or t
 
 ```
 Changed: 1
-  redact (core/src/external/redact.rs:159)
+  redact (core/src/shared/redact.rs:348)
 Reached: 0 entrypoints, 4 functions in 2 files, 0 in tests
 Functions, by how many calls away:
   1 tidy (core/src/external/destination.rs:59)  calls redact at line 60

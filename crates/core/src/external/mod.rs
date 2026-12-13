@@ -1,39 +1,32 @@
-//! What a program declares, imports and reaches outside itself.
+//! What a program reaches outside itself.
 //!
-//! Source files are parsed (see [`crate::syntax`]) and their calls compared
+//! The calls of a source file, as [`crate::syntax`] reads them, are compared
 //! with the rule [`Catalog`]; configuration files are searched for URLs,
-//! connection strings and host names. The tables and files a file reads and
-//! writes are kept with it, by name only. A destination that code reads from an
-//! environment variable or a configuration key is looked up among the keys
-//! the configuration files set.
+//! connection strings and host names, and their commands are read as scripts.
+//! A destination that code reads from an environment variable or a
+//! configuration key is looked up among the keys the configuration files set.
+//! Reading the files and putting the analyses together is [`crate::scan`]'s.
 //!
 //! Every destination is redacted before it is kept: no password, token or
 //! key found here reaches the scan result.
 
 use std::collections::{HashMap, HashSet};
-use std::fs;
-use std::path::Path;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::thread;
 
 use serde::{Deserialize, Serialize};
 
 pub mod catalog;
 mod config;
 mod destination;
-pub(crate) mod redact;
 mod script;
 
 pub use catalog::{CallRule, Catalog, CatalogError, Category, Find, Rule};
 pub use destination::DestinationState;
+pub(crate) use script::scripts;
 
-use crate::cache::{self, Cache, CacheUse};
-use crate::calls::{self, FileCalls, Invocation};
-use crate::data::{self, Dataset, Seen};
-use crate::discovery::{DiscoveredFile, FileKind, Format, Warning};
-use crate::entrypoints::{self, Found};
-use crate::syntax::flow::Flow;
-use crate::syntax::{self, Call, MAX_SOURCE_BYTES, SymbolKind, Value};
+use crate::calls::FileCalls;
+use crate::discovery::Format;
+use crate::shared::{Origin, Symbol};
+use crate::syntax::{Call, Facts, Value};
 
 /// What shows that a file reaches outside.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -62,23 +55,6 @@ impl Evidence {
     }
 }
 
-/// Whether a fact was read as written or worked out.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Origin {
-    Extracted,
-    Inferred,
-}
-
-impl Origin {
-    pub fn name(self) -> &'static str {
-        match self {
-            Origin::Extracted => "extracted",
-            Origin::Inferred => "inferred",
-        }
-    }
-}
-
 /// A point where the program communicates with something outside itself.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct ExternalCall {
@@ -103,222 +79,50 @@ pub struct ExternalCall {
     pub detail: Option<String>,
 }
 
-/// Something a source file declares.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub struct Symbol {
-    pub file: String,
-    pub line: u32,
-    pub kind: SymbolKind,
-    pub name: String,
-    /// The last line of the declaration; `line` when it is not known.
-    pub end_line: u32,
-    /// The type a function or a method belongs to.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub container: Option<String>,
-    /// The types a class is declared to extend, named as the file names
-    /// them through its imports.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub bases: Vec<String>,
-    /// Whether its module exports it as its default (JavaScript and
-    /// TypeScript).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub default: bool,
-}
-
-/// A module, package or file that a source file imports.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub struct Import {
-    pub file: String,
-    pub line: u32,
-    pub module: String,
-}
-
-/// Names a JavaScript or TypeScript file passes on from another module:
-/// `export * from './b'`, `export { a, b as c } from './b'`.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub(crate) struct Reexport {
-    pub file: String,
-    pub module: String,
-    /// Each name the file exports with the name it has in `module`; `None`
-    /// for every name but the default one.
-    pub names: Option<Vec<(String, String)>>,
-}
-
-/// A file found by discovery and left out of the analysis.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
-pub struct SkippedFile {
-    pub file: String,
-    pub reason: String,
-}
-
-#[derive(Debug, Default)]
-pub(crate) struct Analysis {
-    /// How much of the analysis came from the cache.
-    pub reuse: CacheUse,
-    pub skipped_files: Vec<SkippedFile>,
-    pub symbols: Vec<Symbol>,
-    pub imports: Vec<Import>,
-    pub reexports: Vec<Reexport>,
-    pub external_calls: Vec<ExternalCall>,
-    /// The calls of each source file whose calls are linked.
-    pub calls: Vec<FileCalls>,
-    /// The entrypoints each source file shows, before their functions are
-    /// looked up.
-    pub entrypoints: Vec<(String, Vec<Found>)>,
-    /// The steps of the functions of each source file.
-    pub flows: Vec<(String, Vec<Flow>)>,
-    /// The data accesses of each source file, before their function is known.
-    pub accesses: Vec<(String, Vec<Seen>)>,
-    /// The datasets each job gives its programs.
-    pub datasets: Vec<(String, Vec<Dataset>)>,
-    pub warnings: Vec<Warning>,
-}
-
 /// An external call whose destination may still be found in a setting.
 #[derive(Serialize, Deserialize)]
-struct Pending {
-    call: ExternalCall,
+pub(crate) struct Pending {
+    pub(crate) call: ExternalCall,
     key: Option<String>,
 }
 
-struct Setting {
+/// A key a configuration file sets, which code may read a destination from.
+pub(crate) struct Setting {
     file: String,
     setting: config::Setting,
 }
 
-/// What one file gave. For a source file it depends on nothing but the
-/// file, the catalog and this program, which is what lets it be kept from
-/// one scan to the next.
-#[derive(Default, Serialize, Deserialize)]
-struct FileResult {
-    /// Never kept: whether a file can be read is asked at every scan.
-    #[serde(skip)]
-    skipped: Option<SkippedFile>,
-    symbols: Vec<Symbol>,
-    imports: Vec<Import>,
-    /// What a JavaScript or TypeScript file passes on from other modules.
-    #[serde(default)]
-    reexports: Vec<Reexport>,
-    /// The calls that may reach another function of the project.
-    #[serde(default)]
-    invocations: Vec<Invocation>,
-    /// Where the program is entered, as this file shows it.
-    #[serde(default)]
-    entrypoints: Vec<Found>,
-    /// The steps of each function of the file.
-    #[serde(default)]
-    flows: Vec<Flow>,
-    /// The tables and files the file reads or writes.
-    #[serde(default)]
-    accesses: Vec<Seen>,
-    /// The datasets a job gives its programs.
-    #[serde(default)]
-    datasets: Vec<Dataset>,
-    pending: Vec<Pending>,
-    /// Never kept: these are values of configuration files as written,
-    /// secrets included.
-    #[serde(skip)]
-    settings: Vec<Setting>,
-    warnings: Vec<Warning>,
+/// The external calls of one source file, before the routes it registers
+/// are known.
+pub(crate) struct SourceCalls {
+    pub(crate) pending: Vec<Pending>,
+    /// The rules some call of the file matched, reported or not.
+    matched: Vec<usize>,
+    /// The calls matched by a rule of databases, whose SQL says which
+    /// tables they read and write.
+    pub(crate) database_calls: Vec<usize>,
 }
 
-/// Text of a file, whatever Unicode encoding it was saved in. Bytes that
-/// are not valid are replaced, never fatal: one odd character must not hide
-/// a whole file from an audit.
-pub(crate) fn decode(bytes: &[u8]) -> String {
-    let utf16 = |bytes: &[u8], read: fn([u8; 2]) -> u16| {
-        let units = bytes
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|pair| read(*pair))
-            .collect::<Vec<_>>();
-        String::from_utf16_lossy(&units)
-    };
-    match bytes {
-        [0xEF, 0xBB, 0xBF, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
-        [0xFF, 0xFE, rest @ ..] => utf16(rest, u16::from_le_bytes),
-        [0xFE, 0xFF, rest @ ..] => utf16(rest, u16::from_be_bytes),
-        _ => String::from_utf8_lossy(bytes).into_owned(),
-    }
-}
-
-/// Reads a file to analyse, or says why it is left out.
-pub(crate) fn load(root: &Path, path: &str) -> Result<Vec<u8>, SkippedFile> {
-    let full = root.join(path);
-    let skip = |reason: String| SkippedFile {
-        file: path.to_string(),
-        reason,
-    };
-    let size = fs::metadata(&full)
-        .map_err(|error| skip(error.to_string()))?
-        .len();
-    if size > MAX_SOURCE_BYTES {
-        return Err(skip(format!(
-            "larger than {} MiB",
-            MAX_SOURCE_BYTES / (1024 * 1024)
-        )));
-    }
-    fs::read(&full).map_err(|error| skip(error.to_string()))
-}
-
-fn source(
+/// The external calls of a source file: its calls matched with the catalog,
+/// those of the code of other languages it runs (`embedded`, already read
+/// at the lines of the file), and the addresses written in its strings.
+pub(crate) fn calls_in_source(
     path: &str,
     format: Format,
     text: &str,
+    facts: &Facts,
     catalog: &Catalog,
-    patterns: &[String],
-) -> FileResult {
-    let facts = syntax::analyse(format, path, text, patterns);
-    let mut result = FileResult {
-        accesses: facts.accesses.clone(),
-        datasets: facts.datasets.clone(),
-        ..Default::default()
-    };
-    if let Some(line) = facts.error_line {
-        result.warnings.push(Warning {
-            message: format!(
-                "{path}: syntax not understood at line {line}; what the file declares and calls may be incomplete"
-            ),
-        });
-    }
-    for symbol in &facts.symbols {
-        result.symbols.push(Symbol {
-            file: path.to_string(),
-            line: symbol.line,
-            kind: symbol.kind,
-            name: symbol.name.clone(),
-            end_line: symbol.end_line,
-            container: symbol.container.clone(),
-            bases: symbol.bases.clone(),
-            default: symbol.default,
-        });
-    }
-    // Bash is not in the call graph, but its functions may communicate for
-    // the scripts that call them.
-    result.invocations = calls::invocations(&facts);
-    for reexport in &facts.reexports {
-        result.reexports.push(Reexport {
-            file: path.to_string(),
-            module: reexport.module.clone(),
-            names: reexport.names.clone(),
-        });
-    }
-    for import in &facts.imports {
-        result.imports.push(Import {
-            file: path.to_string(),
-            line: import.line,
-            module: import.module.clone(),
-        });
-    }
-
+    embedded: Vec<Pending>,
+) -> SourceCalls {
+    let mut pending = Vec::new();
+    let mut database_calls = Vec::new();
     let ignore_case = matches!(
         format,
         Format::PowerShell | Format::Sql | Format::Cobol | Format::Jcl | Format::Csd
     );
     let test = crate::impact::is_test(path);
     let mut matched = Vec::new();
-    for call in &facts.calls {
+    for (index, call) in facts.calls.iter().enumerate() {
         let mut sql_read = false;
         let matches = catalog.matches(format, call, &facts.wildcards, &facts.imports);
         // -WhatIf: the command only says what it would do.
@@ -383,7 +187,7 @@ fn source(
             }
             if rule.category == Category::Database && !sql_read {
                 sql_read = true;
-                result.accesses.extend(data::sql_in_call(call));
+                database_calls.push(index);
             }
             // An engine inside the process: its SQL is read, it is not
             // reported, and the import is not reported in its place.
@@ -458,7 +262,7 @@ fn source(
                 continue;
             }
             let inferred = found.inferred || call.inferred || destination.inferred;
-            result.pending.push(Pending {
+            pending.push(Pending {
                 call: ExternalCall {
                     file: path.to_string(),
                     line: call.line,
@@ -492,15 +296,7 @@ fn source(
     }
     // Code of another language the file runs, `node <<EOF`, read with the
     // rules of that language at the lines of the file.
-    for embedded in &facts.embedded {
-        let found = source(path, embedded.format, &embedded.text, catalog, patterns);
-        result.pending.extend(
-            found
-                .pending
-                .into_iter()
-                .filter(|pending| pending.call.evidence != Evidence::Import),
-        );
-    }
+    pending.extend(embedded);
     // `broker_url="redis://localhost"`: the address of a database, a queue
     // or another service that is not the web, written in the code as a
     // string, where nothing else on the line is reported.
@@ -514,8 +310,7 @@ fn source(
             | Format::CSharp
             | Format::Rust
     ) {
-        let reported = result
-            .pending
+        let reported = pending
             .iter()
             .map(|pending| pending.call.line)
             .collect::<HashSet<_>>();
@@ -540,7 +335,7 @@ fn source(
                 {
                     continue;
                 }
-                result.pending.push(Pending {
+                pending.push(Pending {
                     call: ExternalCall {
                         file: path.to_string(),
                         line: number,
@@ -567,21 +362,19 @@ fn source(
     // A command given a URL, or a program started by its path, stands for
     // a call only where nothing else on its line is reported.
     let fallback = |rule: &str| matches!(rule, "shell-url-argument" | "shell-program");
-    let named = result
-        .pending
+    let named = pending
         .iter()
         .filter(|pending| !fallback(&pending.call.rule))
         .map(|pending| pending.call.line)
         .collect::<HashSet<_>>();
     // A program given a URL is told where to connect: the URL says more.
-    let given_url = result
-        .pending
+    let given_url = pending
         .iter()
         .filter(|pending| pending.call.rule == "shell-url-argument")
         .map(|pending| pending.call.line)
         .collect::<HashSet<_>>();
     let mut kept = HashSet::new();
-    result.pending.retain(|pending| {
+    pending.retain(|pending| {
         let line = pending.call.line;
         match pending.call.rule.as_str() {
             "shell-url-argument" => !named.contains(&line) && kept.insert(line),
@@ -593,39 +386,53 @@ fn source(
     });
     // `Command::new("rsync").spawn()`: the use matched by its name alone
     // repeats the call the line already reports.
-    let certain = result
-        .pending
+    let certain = pending
         .iter()
         .filter(|pending| pending.call.origin != Origin::Inferred)
         .map(|pending| (pending.call.line, pending.call.rule.clone()))
         .collect::<HashSet<_>>();
-    result.pending.retain(|pending| {
+    pending.retain(|pending| {
         pending.call.origin != Origin::Inferred
             || pending.call.evidence != Evidence::Call
             // Settled once the functions of the project are known.
             || pending.call.rule == "shell-program"
             || !certain.contains(&(pending.call.line, pending.call.rule.clone()))
     });
-    // A use matched by its name alone does not make a registration a call.
-    let outgoing = result
-        .pending
+    SourceCalls {
+        pending,
+        matched,
+        database_calls,
+    }
+}
+
+/// The lines where a call is certain, not matched by its name alone: a
+/// registration there is a call, not a route.
+pub(crate) fn outgoing(pending: &[Pending]) -> Vec<u32> {
+    pending
         .iter()
         .filter(|pending| pending.call.origin != Origin::Inferred)
         .map(|pending| pending.call.line)
-        .collect::<Vec<_>>();
-    result.entrypoints = entrypoints::detect(path, format, text, &facts, &outgoing);
-    // `app.get("/orders", list)` registers a route: a client sends nothing
-    // with a handler of the project.
-    let routes = result
-        .entrypoints
-        .iter()
-        .filter_map(Found::route_line)
-        .collect::<HashSet<_>>();
-    result.pending.retain(|pending| {
+        .collect()
+}
+
+/// Completes the external calls of a source file once the lines where it
+/// registers routes are known: a use there matched by its name alone
+/// registers a handler, and a library imported with none of its calls
+/// reported is reported by its import.
+pub(crate) fn settle(
+    path: &str,
+    format: Format,
+    facts: &Facts,
+    catalog: &Catalog,
+    found: &mut SourceCalls,
+    routes: &HashSet<u32>,
+) {
+    let SourceCalls {
+        pending, matched, ..
+    } = found;
+    pending.retain(|pending| {
         pending.call.origin != Origin::Inferred || !routes.contains(&pending.call.line)
     });
-    result.flows = facts.flows;
-
     // A library shown by a call needs no import to show it again, even when
     // the call and the import are named by different rules.
     let shown = matched
@@ -633,7 +440,7 @@ fn source(
         .map(|&rule| &catalog.rules()[rule])
         .map(|rule| (rule.category, rule.library.as_str()))
         .collect::<Vec<_>>();
-    for (rule, import) in catalog.imported(format, &facts.imports, &matched) {
+    for (rule, import) in catalog.imported(format, &facts.imports, matched) {
         let rule = &catalog.rules()[rule];
         if shown.contains(&(rule.category, rule.library.as_str())) {
             continue;
@@ -641,7 +448,7 @@ fn source(
         if rule.not_in.iter().any(|ending| excluded_by(path, ending)) {
             continue;
         }
-        result.pending.push(Pending {
+        pending.push(Pending {
             call: ExternalCall {
                 file: path.to_string(),
                 line: import.line,
@@ -660,8 +467,6 @@ fn source(
             key: None,
         });
     }
-    data::redacted(&mut result.accesses, &mut result.datasets);
-    result
 }
 
 /// True when a PowerShell command is given -WhatIf, not turned off with
@@ -746,12 +551,19 @@ fn server_relative(text: &str) -> bool {
         && !first.eq_ignore_ascii_case("localhost")
 }
 
-fn configuration(path: &str, text: &str, catalog: &Catalog, patterns: &[String]) -> FileResult {
+/// The destinations a configuration file writes, and the keys it sets.
+/// `commands` are the external calls of the commands it holds, read as
+/// scripts at the lines of the file.
+pub(crate) fn in_configuration(
+    path: &str,
+    text: &str,
+    commands: Vec<Pending>,
+) -> (Vec<Pending>, Vec<Setting>) {
     let read = config::read(path, text);
-    let mut result = FileResult::default();
+    let mut pending = Vec::new();
     for found in read.found {
         let destination = destination::tidy(&found.value);
-        result.pending.push(Pending {
+        pending.push(Pending {
             call: ExternalCall {
                 file: path.to_string(),
                 line: found.line,
@@ -772,20 +584,9 @@ fn configuration(path: &str, text: &str, catalog: &Catalog, patterns: &[String])
             key: None,
         });
     }
-    // The commands of a CI step or of a service, read as a script is read.
-    let mut commands = Vec::new();
-    for script in script::scripts(path, text) {
-        let found = source(path, script.format, &script.text, catalog, patterns);
-        commands.extend(
-            found
-                .pending
-                .into_iter()
-                .filter(|pending| pending.call.evidence != Evidence::Import),
-        );
-    }
     // A URL written in a command that a rule reports, with that URL or with
     // a destination of the same kind, is the same call.
-    result.pending.retain(|written| {
+    pending.retain(|written| {
         !commands.iter().any(|command| {
             command.call.line == written.call.line
                 && (command.call.destination == written.call.destination
@@ -793,47 +594,16 @@ fn configuration(path: &str, text: &str, catalog: &Catalog, patterns: &[String])
                         && command.call.destination.is_some()))
         })
     });
-    result.pending.extend(commands);
-    for setting in read.settings {
-        result.settings.push(Setting {
+    pending.extend(commands);
+    let settings = read
+        .settings
+        .into_iter()
+        .map(|setting| Setting {
             file: path.to_string(),
             setting,
-        });
-    }
-    result
-}
-
-/// Runs `work` on every item, on as many threads as the machine offers, and
-/// returns the results in the order of the items. Each thread takes the
-/// next item not yet taken, so one slow file does not hold the others back.
-fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let threads = thread::available_parallelism()
-        .map_or(1, usize::from)
-        .min(items.len().max(1));
-    let next = AtomicUsize::new(0);
-    let (work, next) = (&work, &next);
-    let mut done = thread::scope(|scope| {
-        let handles = (0..threads)
-            .map(|_| {
-                scope.spawn(move || {
-                    let mut done = Vec::new();
-                    loop {
-                        let position = next.fetch_add(1, Ordering::Relaxed);
-                        let Some(item) = items.get(position) else {
-                            return done;
-                        };
-                        done.push((position, work(item)));
-                    }
-                })
-            })
-            .collect::<Vec<_>>();
-        handles
-            .into_iter()
-            .flat_map(|handle| handle.join().expect("analysing a file does not panic"))
-            .collect::<Vec<_>>()
-    });
-    done.sort_by_key(|(position, _)| *position);
-    done.into_iter().map(|(_, result)| result).collect()
+        })
+        .collect();
+    (pending, settings)
 }
 
 /// Fills in the destinations that code reads by key, from the settings the
@@ -892,164 +662,28 @@ fn resolve(pending: Pending, settings: &HashMap<&str, Vec<&Setting>>) -> Externa
     call
 }
 
-/// Analyses the source and configuration files of a scan. With a cache,
-/// a source file whose content is the one analysed last time is not
-/// analysed again.
-pub(crate) fn analyse(
-    root: &Path,
-    files: &[DiscoveredFile],
+/// The external calls of the project, from those of every file: commands
+/// named like a function of the project dropped, the calls of the script
+/// functions that communicate added, destinations read by key looked up
+/// among the settings. `symbols` and `scripts` are those of every file, in
+/// the order of the files.
+pub(crate) fn finish(
     catalog: &Catalog,
-    mut cache: Option<&mut Cache>,
-) -> Analysis {
-    let patterns = catalog.sql_patterns();
-    let wanted = files
-        .iter()
-        .filter(|file| !matches!(file.kind, FileKind::Manifest { .. }))
-        .collect::<Vec<_>>();
-    let mut reuse = CacheUse::default();
-    let known = match cache.as_deref().map(Cache::entries) {
-        Some(Ok(known)) => Some(known),
-        Some(Err(error)) => {
-            reuse.problem = Some(error.to_string());
-            cache = None;
-            None
-        }
-        None => None,
-    };
-    // For each file what it gave and, when it was analysed and can be kept,
-    // its hash and what to keep.
-    let outcomes = in_parallel(&wanted, |file| {
-        let bytes = match load(root, &file.path) {
-            Ok(bytes) => bytes,
-            Err(skipped) => {
-                let result = FileResult {
-                    warnings: vec![Warning {
-                        message: format!("{}: not analysed, {}", skipped.file, skipped.reason),
-                    }],
-                    skipped: Some(skipped),
-                    ..FileResult::default()
-                };
-                return (result, None);
-            }
-        };
-        match file.kind {
-            FileKind::Source { format } => {
-                let Some(known) = &known else {
-                    let text = decode(&bytes);
-                    return (source(&file.path, format, &text, catalog, &patterns), None);
-                };
-                let hash = cache::hash(&bytes);
-                let kept = known
-                    .get(&file.path)
-                    .filter(|entry| entry.hash == hash)
-                    .and_then(|entry| serde_json::from_str::<FileResult>(&entry.result).ok());
-                if let Some(kept) = kept {
-                    return (kept, None);
-                }
-                let result = source(&file.path, format, &decode(&bytes), catalog, &patterns);
-                let keep = serde_json::to_string(&result).expect("a result is plain data");
-                (result, Some((hash, keep)))
-            }
-            FileKind::Configuration => (
-                configuration(&file.path, &decode(&bytes), catalog, &patterns),
-                None,
-            ),
-            FileKind::Manifest { .. } => (FileResult::default(), None),
-        }
-    });
-    let mut results = Vec::new();
-    let mut calls = Vec::new();
-    let mut scripts = Vec::new();
-    let mut entered = Vec::new();
-    let mut flows = Vec::new();
-    let mut accesses = Vec::new();
-    let mut datasets = Vec::new();
-    let mut analysed = Vec::new();
-    let mut present = HashSet::new();
-    for (file, (result, keep)) in wanted.iter().zip(outcomes) {
-        if matches!(file.kind, FileKind::Source { .. }) && result.skipped.is_none() {
-            present.insert(file.path.as_str());
-            match keep {
-                Some((hash, keep)) => {
-                    reuse.analysed += 1;
-                    analysed.push((file.path.as_str(), hash, keep));
-                }
-                None if known.is_some() => reuse.unchanged += 1,
-                None => reuse.analysed += 1,
-            }
-        }
-        if let FileKind::Source { format } = file.kind
-            && matches!(format, Format::Bash | Format::PowerShell)
-        {
-            scripts.push(FileCalls {
-                file: file.path.clone(),
-                format,
-                calls: result.invocations.clone(),
-            });
-        }
-        if let FileKind::Source { format } = file.kind
-            && calls::covers(format)
-        {
-            calls.push(FileCalls {
-                file: file.path.clone(),
-                format,
-                calls: result.invocations.clone(),
-            });
-        }
-        if !result.flows.is_empty() {
-            flows.push((file.path.clone(), result.flows.clone()));
-        }
-        if !result.accesses.is_empty() {
-            accesses.push((file.path.clone(), result.accesses.clone()));
-        }
-        if !result.datasets.is_empty() {
-            datasets.push((file.path.clone(), result.datasets.clone()));
-        }
-        if !result.entrypoints.is_empty() {
-            entered.push((file.path.clone(), result.entrypoints.clone()));
-        }
-        results.push(result);
-    }
-    if let Some(cache) = cache
-        && let Err(error) = cache.update(&analysed, &present)
-    {
-        reuse.problem = Some(error.to_string());
-    }
-
-    let mut settings: HashMap<&str, Vec<&Setting>> = HashMap::new();
-    for setting in results.iter().flat_map(|result| &result.settings) {
-        settings
+    symbols: &[Symbol],
+    scripts: &[FileCalls],
+    mut pending: Vec<Pending>,
+    settings: &[&Setting],
+) -> Vec<ExternalCall> {
+    let mut by_key: HashMap<&str, Vec<&Setting>> = HashMap::new();
+    for setting in settings {
+        by_key
             .entry(setting.setting.key.as_str())
             .or_default()
             .push(setting);
     }
-    let mut analysis = Analysis {
-        reuse,
-        calls,
-        entrypoints: entered,
-        flows,
-        accesses,
-        datasets,
-        ..Analysis::default()
-    };
-    let mut pending = Vec::new();
-    for result in &results {
-        analysis.symbols.extend(result.symbols.iter().cloned());
-        analysis.imports.extend(result.imports.iter().cloned());
-        analysis.reexports.extend(result.reexports.iter().cloned());
-        analysis.warnings.extend(result.warnings.iter().cloned());
-        analysis
-            .skipped_files
-            .extend(result.skipped.iter().cloned());
-        pending.extend(result.pending.iter().map(|pending| Pending {
-            call: pending.call.clone(),
-            key: pending.key.clone(),
-        }));
-    }
     // A command of PowerShell named like a function of the project, perhaps
     // in a file it dot-sources, is that function, not another program.
-    let functions = analysis
-        .symbols
+    let functions = symbols
         .iter()
         .filter(|symbol| {
             symbol.file.to_ascii_lowercase().ends_with(".ps1")
@@ -1068,28 +702,21 @@ pub(crate) fn analyse(
                 || catalog.knows_command(Format::Bash, &pending.call.symbol))
                 && started.insert((pending.call.file.clone(), pending.call.line)))
     });
-    shell_functions(&analysis, &scripts, &mut pending);
-    analysis.external_calls = pending
+    shell_functions(symbols, scripts, &mut pending);
+    let mut calls = pending
         .into_iter()
-        .map(|pending| resolve(pending, &settings))
-        .collect();
-
-    analysis.symbols.sort();
-    analysis.symbols.dedup();
-    analysis.imports.sort();
-    analysis.imports.dedup();
-    analysis.reexports.sort();
-    analysis.reexports.dedup();
-    analysis.external_calls.sort();
-    analysis.external_calls.dedup();
-    analysis
+        .map(|pending| resolve(pending, &by_key))
+        .collect::<Vec<_>>();
+    calls.sort();
+    calls.dedup();
+    calls
 }
 
 /// A function of a Bash or PowerShell script that communicates, itself or
 /// through another such function, makes every call of it an external call
 /// too, in any script of the project: `_get "$url"` in a DNS plugin of
 /// acme.sh, which defines `_get` in its main script.
-fn shell_functions(analysis: &Analysis, scripts: &[FileCalls], pending: &mut Vec<Pending>) {
+fn shell_functions(symbols: &[Symbol], scripts: &[FileCalls], pending: &mut Vec<Pending>) {
     if scripts.is_empty() {
         return;
     }
@@ -1097,8 +724,7 @@ fn shell_functions(analysis: &Analysis, scripts: &[FileCalls], pending: &mut Vec
         .iter()
         .map(|file| file.file.as_str())
         .collect::<HashSet<_>>();
-    let functions = analysis
-        .symbols
+    let functions = symbols
         .iter()
         .filter(|symbol| symbol.kind.is_callable() && files.contains(symbol.file.as_str()))
         .collect::<Vec<_>>();
@@ -1197,7 +823,7 @@ fn shell_functions(analysis: &Analysis, scripts: &[FileCalls], pending: &mut Vec
 
 #[cfg(test)]
 mod tests {
-    use super::{decode, excluded_by, in_process_argument, is_set, server_relative, simulated};
+    use super::{excluded_by, in_process_argument, is_set, server_relative, simulated};
     use crate::syntax::{Argument, Call, Value};
 
     fn call(callee: &str, line: u32, arguments: &[(Option<&str>, &str)]) -> Call {
@@ -1327,13 +953,5 @@ mod tests {
         assert!(excluded_by("pkg\\generated\\listers\\job.go", "listers/"));
         assert!(!excluded_by("pkg/mylisters/job.go", "listers/"));
         assert!(!excluded_by("pkg/listers.go", "listers/"));
-    }
-
-    #[test]
-    fn files_saved_as_utf16_or_with_a_byte_order_mark_are_read() {
-        assert_eq!(decode(b"\xEF\xBB\xBFcurl x"), "curl x");
-        assert_eq!(decode(b"\xFF\xFEc\x00u\x00"), "cu");
-        assert_eq!(decode(b"\xFE\xFF\x00c\x00u"), "cu");
-        assert_eq!(decode(b"caf\xE9"), "caf\u{FFFD}");
     }
 }

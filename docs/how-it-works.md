@@ -86,7 +86,9 @@ The MCP server (`serve`) keeps the scan in memory and answers the tools of the [
 | `crates/core/src/discovery.rs` | Walking the directory, classifying files, `.deepscannerrignore`. |
 | `crates/core/src/syntax/` | One module per format: tree-sitter extraction, the SQL, COBOL and JCL scanners, control flow. |
 | `crates/core/src/data.rs` | Reads and writes of tables, files and datasets. |
-| `crates/core/src/external/` | Rule catalog, destinations, configuration lookup, redaction. |
+| `crates/core/src/scan.rs` | Reading the files, the cache and the threads; putting together the analyses of each file and of the project. |
+| `crates/core/src/shared/` | What every analysis shares: symbols, imports, how sure a fact is, decoding of file text, redaction of secrets. |
+| `crates/core/src/external/` | External calls only: rule catalog, matching, destinations, configuration lookup, commands in YAML files. |
 | `crates/core/rules/` | The built-in rule catalog, one TOML file per language. |
 | `crates/core/src/calls.rs`, `entrypoints.rs`, `flows.rs`, `impact.rs` | Call graph, entrypoints, flows, impact. |
 | `crates/core/src/store.rs`, `cache.rs` | The SQLite graph and the incremental cache. |

@@ -86,7 +86,9 @@ Le serveur MCP (`serve`) garde l'analyse en mémoire et répond à partir d'elle
 | `crates/core/src/discovery.rs` | Parcours du répertoire, classement des fichiers, `.deepscannerrignore`. |
 | `crates/core/src/syntax/` | Un module par format : extraction tree-sitter, scanners SQL, COBOL et JCL, flux de contrôle. |
 | `crates/core/src/data.rs` | Lectures et écritures de tables, fichiers et jeux de données. |
-| `crates/core/src/external/` | Catalogue de règles, destinations, recherche dans la configuration, masquage. |
+| `crates/core/src/scan.rs` | Lecture des fichiers, cache et threads ; assemblage des analyses de chaque fichier et du projet. |
+| `crates/core/src/shared/` | Ce que toutes les analyses partagent : symboles, imports, degré de certitude d'un fait, décodage du texte des fichiers, masquage des secrets. |
+| `crates/core/src/external/` | Seulement les appels externes : catalogue de règles, correspondance, destinations, recherche dans la configuration, commandes des fichiers YAML. |
 | `crates/core/rules/` | Le catalogue de règles intégré, un fichier TOML par langage. |
 | `crates/core/src/calls.rs`, `entrypoints.rs`, `flows.rs`, `impact.rs` | Graphe d'appels, points d'entrée, flux, impact. |
 | `crates/core/src/store.rs`, `cache.rs` | Le graphe SQLite et le cache incrémental. |

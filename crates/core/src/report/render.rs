@@ -9,7 +9,8 @@ use crate::annotations::Annotation;
 use crate::data::{Operation, ResourceKind};
 use crate::discovery::BinaryKind;
 use crate::entrypoints::EntrypointKind;
-use crate::external::{Category, DestinationState, Evidence, ExternalCall, Origin};
+use crate::external::{Category, DestinationState, Evidence, ExternalCall};
+use crate::shared::Origin;
 
 /// Binary files listed one by one in the readable forms of the report;
 /// the JSON report lists them all.

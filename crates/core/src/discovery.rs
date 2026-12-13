@@ -15,7 +15,7 @@ use ignore::gitignore::{Gitignore, GitignoreBuilder};
 use ignore::{DirEntry, WalkBuilder};
 use serde::{Deserialize, Serialize};
 
-use crate::external::SkippedFile;
+use crate::shared::SkippedFile;
 
 /// Name of the tool's own exclusion file. Same syntax as `.gitignore`. Only
 /// the one at the root of the scan is applied: one in a subdirectory belongs
