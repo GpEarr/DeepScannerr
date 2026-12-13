@@ -8,9 +8,9 @@ category = "http"
 library = "System.Net.Http"
 modules = ["System.Net.Http"]
 call = [
-  { names = ["HttpClient.GetAsync", "HttpClient.GetStringAsync", "HttpClient.GetStreamAsync", "HttpClient.GetByteArrayAsync", "HttpClient.PostAsync", "HttpClient.PutAsync", "HttpClient.DeleteAsync", "HttpClient.PatchAsync", "HttpClient.GetFromJsonAsync", "HttpClient.PostAsJsonAsync", "HttpClient.PutAsJsonAsync"], argument = 0, keyword = ["requestUri"], maybe_local_if_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
+  { names = ["HttpClient.GetAsync", "HttpClient.GetStringAsync", "HttpClient.GetStreamAsync", "HttpClient.GetByteArrayAsync", "HttpClient.PostAsync", "HttpClient.PutAsync", "HttpClient.DeleteAsync", "HttpClient.PatchAsync", "HttpClient.GetFromJsonAsync", "HttpClient.PostAsJsonAsync", "HttpClient.PutAsJsonAsync", "HttpClient.PatchAsJsonAsync", "HttpClient.DeleteFromJsonAsync"], argument = 0, keyword = ["requestUri"], maybe_local_if_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
   { names = ["HttpRequestMessage"], argument = 1, keyword = ["requestUri"], maybe_local_if_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
-  { names = ["HttpClient", "HttpClient.SendAsync", "HttpClient.Send", "HttpClientHandler", "SocketsHttpHandler"], maybe_local_if_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
+  { names = ["HttpClient", "HttpClient.SendAsync", "HttpClient.Send", "HttpMessageInvoker.SendAsync", "HttpMessageInvoker.Send", "HttpClientHandler", "SocketsHttpHandler"], maybe_local_if_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["SendAsync", "Send"], any_receiver = true },
 ]
@@ -23,7 +23,7 @@ category = "http"
 library = "System.Net.Http"
 modules = ["System.Net.Http", "System.Net.Http.Json"]
 call = [
-  { names = ["GetAsync", "GetStringAsync", "GetStreamAsync", "GetByteArrayAsync", "PostAsync", "PutAsync", "DeleteAsync", "PatchAsync", "GetFromJsonAsync", "PostAsJsonAsync", "PutAsJsonAsync"], argument = 0, keyword = ["requestUri"], any_receiver = true, maybe_local_if_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
+  { names = ["GetAsync", "GetStringAsync", "GetStreamAsync", "GetByteArrayAsync", "PostAsync", "PutAsync", "DeleteAsync", "PatchAsync", "GetFromJsonAsync", "PostAsJsonAsync", "PutAsJsonAsync", "PatchAsJsonAsync", "DeleteFromJsonAsync"], argument = 0, keyword = ["requestUri"], any_receiver = true, maybe_local_if_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
 ]
 
 [[rule]]
@@ -34,8 +34,10 @@ category = "http"
 library = "System.Net"
 modules = ["System.Net"]
 call = [
-  { names = ["WebRequest.Create", "WebRequest.CreateHttp", "HttpWebRequest.Create", "HttpWebRequest.CreateHttp", "WebClient.DownloadString", "WebClient.DownloadData", "WebClient.DownloadFile", "WebClient.DownloadStringTaskAsync", "WebClient.DownloadFileTaskAsync", "WebClient.DownloadDataTaskAsync", "WebClient.UploadString", "WebClient.UploadData", "WebClient.UploadFile", "WebClient.UploadValues", "WebClient.OpenRead", "WebClient.OpenWrite"], argument = 0, keyword = ["requestUriString", "address", "requestUri"] },
-  { names = ["WebClient"] },
+  { names = ["WebRequest.Create", "WebRequest.CreateHttp", "HttpWebRequest.Create", "HttpWebRequest.CreateHttp", "WebClient.DownloadString", "WebClient.DownloadData", "WebClient.DownloadFile", "WebClient.DownloadStringTaskAsync", "WebClient.DownloadFileTaskAsync", "WebClient.DownloadDataTaskAsync", "WebClient.UploadString", "WebClient.UploadData", "WebClient.UploadFile", "WebClient.UploadValues", "WebClient.OpenRead", "WebClient.OpenWrite", "WebClient.DownloadStringAsync", "WebClient.DownloadDataAsync", "WebClient.DownloadFileAsync", "WebClient.UploadStringAsync", "WebClient.UploadDataAsync", "WebClient.UploadFileAsync", "WebClient.UploadValuesAsync", "WebClient.OpenReadAsync", "WebClient.OpenWriteAsync", "WebClient.OpenReadTaskAsync", "WebClient.OpenWriteTaskAsync", "WebClient.UploadStringTaskAsync", "WebClient.UploadDataTaskAsync", "WebClient.UploadFileTaskAsync", "WebClient.UploadValuesTaskAsync"], argument = 0, keyword = ["requestUriString", "address", "requestUri"] },
+  { names = ["WebClient", "HttpWebRequest"] },
+  # A request made elsewhere: the call that sends it.
+  { names = ["GetResponse", "GetResponseAsync", "BeginGetResponse", "GetRequestStream", "GetRequestStreamAsync"], any_receiver = true },
 ]
 
 [[rule]]
@@ -43,10 +45,12 @@ id = "csharp-http-clients"
 languages = ["csharp"]
 category = "http"
 library = "RestSharp, Flurl or Refit"
-modules = ["RestSharp", "Flurl.Http", "Refit", "GraphQL.Client.Http"]
+modules = ["RestSharp", "Flurl.Http", "Flurl", "Refit", "GraphQL.Client.Http"]
 call = [
   { names = ["RestClient", "RestRequest", "RestClientOptions", "FlurlClient", "GraphQLHttpClient"], argument = 0, keyword = ["baseUrl", "resource"] },
   { names = ["RestService.For"], argument = 0, keyword = ["hostUrl"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Execute", "ExecuteAsync", "ExecuteGet", "ExecuteGetAsync", "ExecutePost", "ExecutePostAsync", "ExecutePut", "ExecutePutAsync", "ExecuteDelete", "ExecuteDeleteAsync", "ExecutePatch", "ExecutePatchAsync", "ExecuteHead", "ExecuteHeadAsync", "DownloadData", "DownloadDataAsync", "DownloadStream", "DownloadStreamAsync", "GetJsonAsync", "GetStringAsync", "GetBytesAsync", "GetStreamAsync", "PostJsonAsync", "PostStringAsync", "PostUrlEncodedAsync", "PostMultipartAsync", "PutJsonAsync", "PatchJsonAsync", "DownloadFileAsync", "SendQueryAsync", "SendMutationAsync"], any_receiver = true },
 ]
 
 [[rule]]
@@ -60,8 +64,12 @@ call = [
   # The first argument of SqlDataAdapter is the SELECT text, not the server: the connection is the second.
   { names = ["SqlDataAdapter"], argument = 1 },
   { names = ["SqlConnectionStringBuilder"], argument = 0, keyword = ["connectionString"], construction = true },
+  # A command only holds SQL text and a connection until it is executed.
+  { names = ["SqlCommand", "SqlBatch", "SqlCommandBuilder"], construction = true },
+  { names = ["SqlDependency.Start", "SqlDependency.Stop", "SqlConnection.ChangePassword", "SqlClientFactory.Instance.CreateConnection"], argument = 0, keyword = ["connectionString"] },
+  { names = ["SqlDataSourceEnumerator.Instance.GetDataSources"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["ExecuteReader", "ExecuteReaderAsync", "ExecuteNonQuery", "ExecuteNonQueryAsync", "ExecuteScalar", "ExecuteScalarAsync", "Open", "OpenAsync", "BeginTransaction", "BeginTransactionAsync", "Commit", "CommitAsync", "Rollback", "RollbackAsync", "WriteToServer", "WriteToServerAsync", "Fill"], any_receiver = true },
+  { names = ["ExecuteReader", "ExecuteReaderAsync", "ExecuteNonQuery", "ExecuteNonQueryAsync", "ExecuteScalar", "ExecuteScalarAsync", "ExecuteXmlReader", "ExecuteXmlReaderAsync", "ExecuteDbDataReader", "Open", "OpenAsync", "BeginTransaction", "BeginTransactionAsync", "Commit", "CommitAsync", "Rollback", "RollbackAsync", "WriteToServer", "WriteToServerAsync", "Fill", "FillSchema", "Update", "CreateCommand"], any_receiver = true },
 ]
 
 [[rule]]
@@ -69,12 +77,14 @@ id = "csharp-sql-drivers"
 languages = ["csharp"]
 category = "database"
 library = "ADO.NET driver"
-modules = ["Npgsql", "MySql.Data.MySqlClient", "MySqlConnector", "Oracle.ManagedDataAccess.Client", "Oracle.DataAccess.Client", "System.Data.OracleClient", "System.Data.Odbc", "System.Data.OleDb", "IBM.Data.DB2", "IBM.Data.DB2.Core", "FirebirdSql.Data.FirebirdClient", "Snowflake.Data.Client", "Teradata.Client.Provider"]
+modules = ["Npgsql", "MySql.Data.MySqlClient", "MySqlConnector", "Oracle.ManagedDataAccess.Client", "Oracle.DataAccess.Client", "System.Data.OracleClient", "System.Data.Odbc", "System.Data.OleDb", "IBM.Data.DB2", "IBM.Data.DB2.Core", "FirebirdSql.Data.FirebirdClient", "Snowflake.Data.Client", "Teradata.Client.Provider", "Npgsql.Replication", "MySql.Data.MySqlClient.Memcached", "Sap.Data.Hana", "Sybase.Data.AseClient", "AdoNetCore.AseClient", "Microsoft.Data.Odbc", "ClickHouse.Client.ADO", "Vertica.Data.VerticaClient", "Informix.Net.Core", "Devart.Data.Oracle", "Devart.Data.MySql", "Devart.Data.PostgreSql", "InterSystems.Data.IRISClient", "Trino.Data.ADO.Client"]
 call = [
   { names = ["NpgsqlConnectionStringBuilder", "MySqlConnectionStringBuilder"], argument = 0, keyword = ["connectionString"], construction = true },
-  { names = ["NpgsqlConnection", "NpgsqlDataSource.Create", "NpgsqlDataSourceBuilder", "MySqlConnection", "OracleConnection", "OdbcConnection", "OleDbConnection", "DB2Connection", "FbConnection", "SnowflakeDbConnection", "TdConnection"], argument = 0, keyword = ["connectionString"] },
+  { names = ["NpgsqlConnection", "NpgsqlDataSource.Create", "NpgsqlDataSourceBuilder", "MySqlConnection", "OracleConnection", "OdbcConnection", "OleDbConnection", "DB2Connection", "FbConnection", "SnowflakeDbConnection", "TdConnection", "HanaConnection", "AseConnection", "ClickHouseConnection", "VerticaConnection", "IfxConnection", "IRISConnection", "TrinoConnection", "LogicalReplicationConnection", "PhysicalReplicationConnection", "MySqlConnector.MySqlDataSource", "MySqlDataSource", "MySqlDataSourceBuilder"], argument = 0, keyword = ["connectionString"] },
+  # The command, batch and adapter of each driver hold SQL text and a connection until executed.
+  { names = ["NpgsqlCommand", "NpgsqlBatch", "NpgsqlBatchCommand", "NpgsqlCommandBuilder", "NpgsqlDataAdapter", "MySqlCommand", "MySqlBatch", "MySqlBatchCommand", "MySqlCommandBuilder", "MySqlDataAdapter", "MySqlBulkCopy", "MySqlBulkLoader", "OdbcCommand", "OdbcDataAdapter", "OdbcCommandBuilder", "OleDbCommand", "OleDbDataAdapter", "OleDbCommandBuilder", "OracleCommand", "OracleDataAdapter", "OracleBulkCopy", "OracleCommandBuilder", "DB2Command", "DB2DataAdapter", "FbCommand", "FbDataAdapter", "FbBatchExecution", "SnowflakeDbCommand", "SnowflakeDbDataAdapter", "TdCommand", "TdDataAdapter", "HanaCommand", "HanaDataAdapter", "AseCommand", "AseDataAdapter", "ClickHouseCommand"], construction = true },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["ExecuteReader", "ExecuteReaderAsync", "ExecuteNonQuery", "ExecuteNonQueryAsync", "ExecuteScalar", "ExecuteScalarAsync", "Open", "OpenAsync", "BeginTransaction", "BeginTransactionAsync", "Commit", "CommitAsync", "Rollback", "RollbackAsync", "Fill"], any_receiver = true },
+  { names = ["ExecuteReader", "ExecuteReaderAsync", "ExecuteNonQuery", "ExecuteNonQueryAsync", "ExecuteScalar", "ExecuteScalarAsync", "ExecuteDbDataReader", "ExecuteXmlReader", "Open", "OpenAsync", "BeginTransaction", "BeginTransactionAsync", "Commit", "CommitAsync", "Rollback", "RollbackAsync", "Fill", "FillSchema", "CreateCommand", "CreateBatch", "CreateConnection", "OpenConnection", "OpenConnectionAsync", "BeginBinaryImport", "BeginBinaryImportAsync", "BeginBinaryExport", "BeginBinaryExportAsync", "BeginTextImport", "BeginTextImportAsync", "BeginTextExport", "BeginTextExportAsync", "BeginRawBinaryCopy", "BeginRawBinaryCopyAsync", "WaitAsync", "WriteToServer", "WriteToServerAsync", "LoadAsync", "Load"], any_receiver = true },
 ]
 
 [[rule]]
@@ -215,12 +225,12 @@ id = "csharp-mail"
 languages = ["csharp"]
 category = "mail"
 library = "System.Net.Mail or MailKit"
-modules = ["System.Net.Mail", "MailKit.Net.Smtp", "MailKit.Net.Imap", "MailKit.Net.Pop3", "SendGrid", "FluentEmail.Smtp", "Microsoft.Exchange.WebServices.Data"]
+modules = ["System.Net.Mail", "MailKit", "MailKit.Security", "MailKit.Net.Smtp", "MailKit.Net.Imap", "MailKit.Net.Pop3", "MailKit.Net.Proxy", "SendGrid", "SendGrid.Helpers.Mail", "FluentEmail.Smtp", "FluentEmail.Core", "FluentEmail.Mailgun", "FluentEmail.SendGrid", "Microsoft.Exchange.WebServices.Data", "Postmark", "PostmarkDotNet", "Mailjet.Client", "MailChimp.Net", "MailgunSharp", "AWSSDK.SimpleEmail"]
 call = [
-  { names = ["SmtpClient", "SmtpClient.Connect", "SmtpClient.ConnectAsync", "ImapClient.Connect", "ImapClient.ConnectAsync", "Pop3Client.Connect", "Pop3Client.ConnectAsync", "SendGridClient"], argument = 0, keyword = ["host"] },
-  { names = ["SmtpClient.Send", "SmtpClient.SendAsync", "SmtpClient.SendMailAsync", "ExchangeService"] },
+  { names = ["SmtpClient", "SmtpClient.Connect", "SmtpClient.ConnectAsync", "ImapClient.Connect", "ImapClient.ConnectAsync", "Pop3Client.Connect", "Pop3Client.ConnectAsync", "SendGridClient", "MailKit.Net.Smtp.SmtpClient.Connect", "MailKit.Net.Smtp.SmtpClient.ConnectAsync", "MailKit.Net.Imap.ImapClient.Connect", "MailKit.Net.Imap.ImapClient.ConnectAsync", "MailKit.Net.Pop3.Pop3Client.Connect", "MailKit.Net.Pop3.Pop3Client.ConnectAsync", "PostmarkClient", "MailjetClient"], argument = 0, keyword = ["host", "server"] },
+  { names = ["SmtpClient.Send", "SmtpClient.SendAsync", "SmtpClient.SendMailAsync", "ExchangeService", "SmtpDeliveryMethod"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["Send", "SendAsync", "SendMailAsync", "Connect", "ConnectAsync", "Authenticate", "AuthenticateAsync"], any_receiver = true },
+  { names = ["Send", "SendAsync", "SendMailAsync", "SendEmailAsync", "Connect", "ConnectAsync", "Authenticate", "AuthenticateAsync", "Disconnect", "DisconnectAsync", "NoOp", "NoOpAsync", "GetMessage", "GetMessageAsync", "GetMessages", "GetMessagesAsync", "IdleAsync"], any_receiver = true },
 ]
 
 [[rule]]
@@ -235,7 +245,7 @@ id = "csharp-azure"
 languages = ["csharp"]
 category = "cloud"
 library = "Azure SDK"
-modules = ["Azure.*", "Microsoft.Azure.*", "Microsoft.WindowsAzure.*", "Microsoft.Graph", "Microsoft.Graph.*", "Microsoft.Identity.Client", "Microsoft.Identity.Web"]
+modules = ["Azure.*", "Microsoft.Azure.*", "Microsoft.WindowsAzure.*", "Microsoft.Graph", "Microsoft.Graph.*", "Microsoft.Identity.Client", "Microsoft.Identity.Web", "Microsoft.Extensions.Azure", "Microsoft.Extensions.Azure.*", "Microsoft.Kiota.*", "Microsoft.SemanticKernel.Connectors.AzureOpenAI", "Microsoft.SemanticKernel.Connectors.AzureAISearch", "Microsoft.SemanticKernel.Connectors.CosmosDB", "Microsoft.SemanticKernel.Connectors.AzureCosmosDBNoSQL", "Microsoft.SemanticKernel.Connectors.AzureCosmosDBMongoDB", "CommunityToolkit.VectorData.AzureAISearch", "CommunityToolkit.VectorData.AzureCosmosDBNoSQL", "CommunityToolkit.VectorData.AzureCosmosDBMongoDB"]
 
 [[rule]]
 id = "csharp-google-cloud"
@@ -260,4 +270,340 @@ modules = ["OpenQA.Selenium", "OpenQA.Selenium.*", "Microsoft.Playwright", "Pupp
 call = [
   # The page a driven browser opens: driver.Navigate().GoToUrl(url), page.GotoAsync(url).
   { names = ["GoToUrl", "GotoAsync", "GoToAsync"], argument = 0, any_receiver = true },
+]
+
+# ------------------------------------------------------------------ C#: from the 30 most-starred repositories of C#
+
+# Seen in: DapperLib_Dapper/benchmarks/Dapper.Tests.Performance/Benchmarks.ServiceStack.cs:17,
+# DapperLib_Dapper/benchmarks/Dapper.Tests.Performance/LegacyTests.cs:251 (OrmLiteConnectionFactory),
+# DapperLib_Dapper/benchmarks/Dapper.Tests.Performance/NHibernate/NHibernateHelper.cs:17-27,
+# DapperLib_Dapper/benchmarks/Dapper.Tests.Performance/Benchmarks.XPO.cs:20 (XpoDefault.GetDataLayer).
+# Other ORMs and data-access helpers that open a database connection of their own.
+[[rule]]
+id = "csharp-orm-data-access"
+languages = ["csharp"]
+category = "database"
+library = "ORM or data-access helper"
+modules = ["ServiceStack.OrmLite", "ServiceStack.Data", "ServiceStack.OrmLite.*", "Microsoft.ApplicationBlocks.Data", "Microsoft.Practices.EnterpriseLibrary.Data", "Microsoft.Practices.EnterpriseLibrary.Data.*", "Belgrade.SqlClient", "Belgrade.SqlClient.*", "DevExpress.Xpo", "DevExpress.Xpo.DB", "NHibernate", "NHibernate.Cfg", "NHibernate.Linq", "NHibernate.Criterion", "FluentNHibernate", "FluentNHibernate.Cfg", "RepoDb", "Norm", "Mighty", "PetaPoco", "Insight.Database", "SqlSugar", "FreeSql", "Linq2Db", "LinqToDB.Data", "Susanoo", "Dashing", "Z.EntityFramework.Plus", "Chinook", "Marten", "Weasel.Postgresql", "Simple.Data", "Massive", "NPoco", "AsyncPoco", "Dapper.Contrib.Extensions", "Dapper.Contrib", "Dapper.Transaction", "Dapper.FluentMap", "ServiceStack.OrmLite.Dapper"]
+call = [
+  # Microsoft Application Blocks: SqlHelper.ExecuteX(connectionString | connection | transaction, ...)
+  { names = ["SqlHelper.ExecuteNonQuery", "SqlHelper.ExecuteReader", "SqlHelper.ExecuteScalar", "SqlHelper.ExecuteDataset", "SqlHelper.ExecuteXmlReader", "SqlHelper.FillDataset", "SqlHelper.UpdateDataset", "SqlHelper.ExecuteNonQueryTypedParams", "SqlHelper.ExecuteDatasetTypedParams", "SqlHelper.ExecuteReaderTypedParams", "SqlHelper.ExecuteScalarTypedParams", "SqlHelperParameterCache.GetSpParameterSet", "DatabaseFactory.CreateDatabase", "DatabaseProviderFactory.Create", "XpoDefault.GetDataLayer", "XpoDefault.GetConnectionProvider", "XpoDefault.GetConnectionPoolString", "XpoDefault.GetDataLayerAsync", "SimpleDataLayer", "ThreadSafeDataLayer", "OrmLiteConnectionFactory", "DbConnectionFactory", "Database.Open", "Database.OpenConnection", "Database.OpenNamedConnection", "SqlDb"], argument = 0, keyword = ["connectionString", "connectionStringName", "nameOrConnectionString"] },
+  { names = ["Configuration.BuildSessionFactory", "Configuration.Configure", "Fluently.Configure"], construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["OpenDbConnection", "OpenDbConnectionAsync", "OpenDbConnectionString", "CreateDbConnection", "OpenSession", "OpenStatelessSession", "BuildSessionFactory", "SqlList", "SqlColumn", "SqlScalar", "ExecuteSql", "ExecuteSqlAsync", "ExecuteNonQuery", "ExecuteNonQueryAsync", "ExecuteReader", "ExecuteScalar", "ExecuteScalarAsync", "ExecuteDataSet", "ExecuteDataSetAsync", "ExecuteStoredProcedure", "ExecuteStoredProcedureAsync", "CreateSQLQuery", "CreateCriteria", "QueryOver", "ToListAsync"], any_receiver = true },
+]
+
+# Seen in: netchx_netch/Netch.Core/Utils/DnsUtils.cs:174 (new LookupClient(new LookupClientOptions(endpoint))),
+# BeyondDimension_SteamTools/.../Net/DnsAnalysisServiceImpl.cs:10,22,33 (LookupClient, DnsQuestion),
+# BeyondDimension_SteamTools/.../Net/DnsDohAnalysisService.cs (Ae.Dns.Protocol, DNS over HTTPS).
+[[rule]]
+id = "csharp-dns-clients"
+languages = ["csharp"]
+category = "socket"
+library = "DNS client"
+modules = ["DnsClient", "DnsClient.Protocol", "Ae.Dns.Client", "Ae.Dns.Protocol", "Ae.Dns.Protocol.*", "DNS.Client", "DNS.Protocol", "DNS.Protocol.*", "ARSoft.Tools.Net.Dns", "Makaretu.Dns", "Heijden.Dns", "Heijden.DNS"]
+call = [
+  { names = ["LookupClient", "DnsUdpClient", "DnsHttpClient", "DnsRawClient", "DnsClient.LookupClient", "UdpRequestResolver", "TcpRequestResolver", "DnsClient", "ClientRequest", "DnsStubClient", "MulticastService", "ServiceDiscovery"], argument = 0, keyword = ["nameServer", "endpoint", "server", "address", "dns", "httpClient"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Query", "QueryAsync", "QueryReverse", "QueryReverseAsync", "QueryServer", "QueryServerAsync", "QueryServerReverse", "QueryServerReverseAsync", "ResolveService", "ResolveServiceAsync", "GetHostEntry", "GetHostEntryAsync", "GetHostName", "GetHostNameAsync", "SendQueryAsync"], any_receiver = true },
+]
+
+# Seen in: ppy_osu/osu.Desktop/DiscordRichPresence.cs:78,103,127, OpenRA_OpenRA/OpenRA.Mods.Common/DiscordService.cs:66.
+# Discord Rich Presence talks to the Discord client of the machine over a local pipe, and through it to Discord.
+[[rule]]
+id = "csharp-discord-rpc"
+languages = ["csharp"]
+category = "rpc"
+library = "Discord RPC"
+modules = ["DiscordRPC", "DiscordRPC.Message", "DiscordRPC.Logging", "DiscordRPC.Events", "DiscordRPC.IO", "DiscordRPC.Unity", "DiscordRPC.Registry"]
+call = [
+  { names = ["DiscordRpcClient"], argument = 0, keyword = ["applicationID", "clientId"] },
+  { names = ["Initialize", "SetPresence", "UpdateButtons", "UpdateDetails", "UpdateState", "UpdateStartTime", "UpdateParty", "UpdateSecrets", "UpdateLargeAsset", "UpdateSmallAsset", "RespondSpectate", "SubscribeTo", "ClearPresence"], any_receiver = true },
+]
+
+# Seen in: microsoft_semantic-kernel/dotnet/src/Connectors/Connectors.Ollama/Extensions/OllamaServiceCollectionExtensions.cs:158,195,275,
+# microsoft_semantic-kernel/dotnet/samples/Concepts (ollamaClient.GetResponseAsync).
+# LLM API clients: OllamaSharp, Microsoft.Extensions.AI chat/embedding clients, Google Gen AI, Microsoft Agents CopilotStudio client,
+# Mistral, Anthropic.SDK, LLamaSharp remote, HuggingFace, Cohere, Gemini.
+[[rule]]
+id = "csharp-llm-clients"
+languages = ["csharp"]
+category = "http"
+library = "LLM API client"
+modules = ["OllamaSharp", "OllamaSharp.Models", "OllamaSharp.Models.Chat", "OllamaSharp.Models.Exceptions", "Microsoft.Extensions.AI", "Microsoft.Agents.AI", "Microsoft.Agents.AI.*", "Microsoft.Agents.CopilotStudio.Client", "Google.GenAI", "Google.GenAI.Types", "Mistral.SDK", "Mistral.SDK.*", "Anthropic.SDK", "Anthropic.SDK.*", "Cohere", "Cohere.*", "LangChain.Providers.*", "OpenAI_API", "Betalgo.Ranul.OpenAI", "Betalgo.OpenAI", "GroqSharp", "Together", "HuggingfaceClient", "HuggingFace", "Replicate", "Gemini.Net", "Google_GenerativeAI", "GenerativeAI", "Microsoft.SemanticKernel.Connectors.Ollama", "Microsoft.SemanticKernel.Connectors.Google", "Microsoft.SemanticKernel.Connectors.HuggingFace", "Microsoft.SemanticKernel.Connectors.MistralAI", "Microsoft.SemanticKernel.Connectors.Amazon"]
+call = [
+  { names = ["OllamaApiClient", "CopilotClient", "MistralClient", "AnthropicClient", "HuggingFaceClient", "CohereClient", "OpenAIClient", "OpenAIAPI", "Google.GenAI.Client", "GenerativeModel", "GoogleAi", "VertexAI", "GroqClient", "TogetherClient", "ReplicateClient"], argument = 0, keyword = ["uri", "endpoint", "baseUri", "httpClient", "settings"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["GetResponseAsync", "GetStreamingResponseAsync", "GenerateAsync", "GenerateEmbeddingAsync", "GenerateEmbeddingsAsync", "GenerateVectorAsync", "GetEmbeddingsAsync", "GenerateContentAsync", "GenerateContentStreamAsync", "GenerateContent", "EmbedContentAsync", "GenerateImagesAsync", "ChatAsync", "GenerateTextAsync", "GetChatMessageContentsAsync", "GetStreamingChatMessageContentsAsync", "GetTextContentsAsync", "GetStreamingTextContentsAsync", "StartConversationAsync", "AskQuestionAsync", "PullModelAsync", "ListLocalModelsAsync", "ListRunningModelsAsync", "ShowModelAsync", "CopyModelAsync", "DeleteModelAsync", "CreateModelAsync", "PushModelAsync", "IsRunningAsync", "GetVersionAsync", "RunStreamingAsync"], any_receiver = true },
+]
+
+# Seen in: microsoft_semantic-kernel/dotnet/samples/Demos/ModelContextProtocolPlugin/Program.cs:23-31 (McpClient.CreateAsync, StdioClientTransport, ListToolsAsync),
+# microsoft_semantic-kernel/dotnet/samples/Demos/ModelContextProtocolPluginAuth/Program.cs:41,54 (HttpClientTransport),
+# microsoft_semantic-kernel/dotnet/samples/Demos/ModelContextProtocolClientServer/MCPClient/Samples/MCPResourcesSample.cs:35 (ListResourcesAsync).
+# A Model Context Protocol client: it starts a server process or calls one over HTTP/SSE.
+[[rule]]
+id = "csharp-mcp-client"
+import_is_evidence = false
+languages = ["csharp"]
+category = "rpc"
+library = "Model Context Protocol client"
+modules = ["ModelContextProtocol.Client", "ModelContextProtocol", "ModelContextProtocol.Protocol", "ModelContextProtocol.Core.Client"]
+call = [
+  { names = ["McpClient.CreateAsync", "McpClientFactory.CreateAsync", "McpClient"], argument = 0, keyword = ["clientTransport", "transport"] },
+  { names = ["HttpClientTransport", "SseClientTransport", "StdioClientTransport", "StreamClientTransport"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["CallToolAsync", "ListToolsAsync", "EnumerateToolsAsync", "ListResourcesAsync", "EnumerateResourcesAsync", "ListResourceTemplatesAsync", "ReadResourceAsync", "ListPromptsAsync", "EnumeratePromptsAsync", "GetPromptAsync", "SubscribeToResourceAsync", "UnsubscribeFromResourceAsync", "SetLoggingLevel", "CompleteAsync", "PingAsync", "SendRequestAsync", "SendNotificationAsync"], any_receiver = true },
+]
+
+# Seen in: microsoft_semantic-kernel/dotnet/samples/Concepts/Memory/VectorStore_DynamicDataModel_Interop.cs:48 (new QdrantClient("localhost")),
+# VectorStore_VectorSearch_MultiStore_Qdrant.cs:46 (AddQdrantVectorStore),
+# dotnet/samples/GettingStartedWithVectorStores/Step3_Switch_VectorStore.cs:56 (RedisVectorStore).
+# CommunityToolkit.VectorData.InMemory and SqliteVec stay in the process and are not listed.
+[[rule]]
+id = "csharp-vector-stores"
+languages = ["csharp"]
+category = "database"
+library = "vector store"
+modules = ["Qdrant.Client", "Qdrant.Client.Grpc", "CommunityToolkit.VectorData.Qdrant", "CommunityToolkit.VectorData.Redis", "CommunityToolkit.VectorData.PgVector", "CommunityToolkit.VectorData.Pinecone", "CommunityToolkit.VectorData.Weaviate", "CommunityToolkit.VectorData.MongoDB", "CommunityToolkit.VectorData.SqlServer", "CommunityToolkit.VectorData.Elasticsearch", "CommunityToolkit.VectorData.Milvus", "CommunityToolkit.VectorData.Chroma", "CommunityToolkit.VectorData.Oracle", "Microsoft.SemanticKernel.Connectors.Qdrant", "Microsoft.SemanticKernel.Connectors.Redis", "Microsoft.SemanticKernel.Connectors.PgVector", "Microsoft.SemanticKernel.Connectors.Pinecone", "Microsoft.SemanticKernel.Connectors.Weaviate", "Microsoft.SemanticKernel.Connectors.MongoDB", "Microsoft.SemanticKernel.Connectors.SqlServer", "Microsoft.SemanticKernel.Connectors.Milvus", "Microsoft.SemanticKernel.Connectors.Chroma", "Pinecone", "Weaviate.Client", "ChromaDB.Client", "Milvus.Client"]
+call = [
+  { names = ["QdrantClient", "PineconeClient", "WeaviateClient", "ChromaClient", "MilvusClient"], argument = 0, keyword = ["host", "address", "endpoint", "url"] },
+  { names = ["AddQdrantVectorStore", "AddRedisVectorStore", "AddPgVectorStore", "AddPineconeVectorStore", "AddWeaviateVectorStore", "AddMongoVectorStore", "AddSqlServerVectorStore", "AddQdrantCollection", "AddRedisJsonCollection", "AddRedisHashSetCollection"], argument = 0, keyword = ["host", "connectionString", "endpoint"], any_receiver = true },
+  { names = ["QdrantVectorStore", "RedisVectorStore", "PostgresVectorStore", "PineconeVectorStore", "WeaviateVectorStore", "MongoVectorStore", "SqlServerVectorStore"], construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["UpsertAsync", "SearchAsync", "QueryAsync", "ScrollAsync", "RetrieveAsync", "CreateCollectionAsync", "DeleteCollectionAsync", "CollectionExistsAsync", "ListCollectionsAsync", "GetCollectionInfoAsync", "EnsureCollectionExistsAsync", "EnsureCollectionDeletedAsync", "VectorizedSearchAsync", "SearchEmbeddingAsync", "UpsertBatchAsync", "GetBatchAsync", "DeleteBatchAsync"], any_receiver = true },
+]
+
+# Seen in: Tyrrrz_YoutubeDownloader/YoutubeDownloader.Core/Downloading/VideoDownloader.cs:18,26,73,
+# Tyrrrz_YoutubeDownloader/YoutubeDownloader.Core/Resolving/QueryResolver.cs:18,36,37,50,61,62.
+[[rule]]
+id = "csharp-youtubeexplode"
+languages = ["csharp"]
+category = "http"
+library = "YoutubeExplode"
+modules = ["YoutubeExplode", "YoutubeExplode.Converter"]
+call = [
+  { names = ["YoutubeClient"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["GetManifestAsync", "GetAsync", "DownloadAsync", "GetByHandleAsync", "GetByUserAsync", "GetBySlugAsync", "GetUploadsAsync", "GetVideosAsync", "GetChannelsAsync", "GetPlaylistsAsync", "GetResultsAsync", "GetResultBatchesAsync", "GetHttpLiveStreamUrlAsync", "GetClosedCaptionManifestAsync"], any_receiver = true },
+]
+
+# Seen in: BeyondDimension_SteamTools/src/BD.WTTS.Client.Plugins.Accelerator/Services.Implementation/NetworkTestService.cs:251
+# (new StunClient3489(...), STUN NAT-type test over UDP).
+[[rule]]
+id = "csharp-stun"
+languages = ["csharp"]
+category = "socket"
+library = "STUN client"
+modules = ["STUN", "STUN.Client", "STUN.Enums", "STUN.StunResult", "STUN.Proxy", "STUN.Messages"]
+call = [
+  { names = ["StunClient3489", "StunClient5389UDP", "StunClient5389TCP", "StunClient5389TLS", "StunClient5389", "StunClient", "StunServer"], argument = 0, keyword = ["server", "serverHost", "remote", "stunServer"] },
+  { names = ["QueryAsync", "BindingTestAsync", "ConnectionBehaviorTestAsync", "MappingBehaviorTestAsync", "FilteringBehaviorTestAsync", "ReloadAsync"], any_receiver = true },
+]
+
+# Seen in: BeyondDimension_SteamTools/.../ReverseProxy/Services.Implementation/HttpServer/Middleware/HttpReverseProxyMiddleware.cs:70,141
+# (IHttpForwarder.SendAsync, already reported through the generic Send), BeyondDimension_SteamTools YARP startup.
+[[rule]]
+id = "csharp-yarp-forwarder"
+languages = ["csharp"]
+category = "http"
+library = "YARP reverse proxy"
+modules = ["Yarp.ReverseProxy.Forwarder", "Yarp.ReverseProxy", "Yarp.ReverseProxy.Configuration", "Yarp.ReverseProxy.Transforms", "Yarp.ReverseProxy.Transforms.Builder"]
+call = [
+  { names = ["IHttpForwarder.SendAsync", "HttpForwarder.SendAsync"], argument = 1, keyword = ["destinationPrefix"] },
+  { names = ["SendAsync"], argument = 1, keyword = ["destinationPrefix"], any_receiver = true },
+  { names = ["ForwarderHttpClientFactory", "ForwarderRequestConfig", "AddReverseProxy", "AddHttpForwarder", "LoadFromMemory", "LoadFromConfig", "MapReverseProxy"], construction = true, any_receiver = true },
+]
+
+# Seen in: 2dust_v2rayN/v2rayN/ServiceLib/Manager/WebDavManager.cs:54,72,110,139,164 (WebDavClient, Mkcol, PutFile, GetRawFile).
+[[rule]]
+id = "csharp-webdav"
+languages = ["csharp"]
+category = "file_transfer"
+library = "WebDAV client"
+modules = ["WebDav", "WebDAVClient", "WebDAVClient.*", "WebDav.Client"]
+call = [
+  { names = ["WebDavClient", "WebDAVClient.Client"], argument = 0, keyword = ["baseAddress", "endpoint", "server"] },
+  { names = ["WebDavClientParams"], construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Propfind", "Proppatch", "Mkcol", "PutFile", "GetRawFile", "GetProcessedFile", "CreateDir", "DeleteFolder", "DeleteFile", "UploadFile", "DownloadFile"], any_receiver = true },
+]
+
+# Seen in: 2dust_v2rayN/v2rayN/ServiceLib/Helper/DownloaderHelper.cs:38,47,70 (new DownloadService(opts), DownloadFileTaskAsync(url)).
+[[rule]]
+id = "csharp-downloader-lib"
+languages = ["csharp"]
+category = "http"
+library = "Downloader"
+modules = ["Downloader"]
+call = [
+  { names = ["DownloadService.DownloadFileTaskAsync", "DownloadService.DownloadFileAsync", "DownloadBuilder.New", "DownloadBuilder.WithUrl", "DownloadBuilder.WithUrls"], argument = 0, keyword = ["address", "url"] },
+  { names = ["DownloadService", "DownloadBuilder", "DownloadConfiguration"], construction = true },
+  { names = ["DownloadFileTaskAsync", "DownloadFileAsync"], argument = 0, keyword = ["address", "url"], any_receiver = true },
+]
+
+# Seen in: ILSpy/ILSpy/NuGetFeeds/NuGetFeedClient.cs:53 (Repository.Factory.GetCoreV3(feedUrl)),
+# ILSpy/ICSharpCode.Decompiler.Tests/Helpers/RoslynToolset.cs:54-55, AvaloniaUI_Avalonia/nukebuild/ApiDiffHelper.cs:401.
+[[rule]]
+id = "csharp-nuget-protocol"
+languages = ["csharp"]
+category = "http"
+library = "NuGet client"
+modules = ["NuGet.Protocol", "NuGet.Protocol.Core.Types", "NuGet.Protocol.Core", "NuGet.Protocol.Plugins", "NuGet.Configuration"]
+call = [
+  { names = ["Repository.Factory.GetCoreV3", "Repository.Factory.GetCoreV2", "Repository.CreateSource", "Repository.Factory.GetCoreV3Async", "PackageSource", "SourceRepository"], argument = 0, keyword = ["sourceUrl", "source", "packageSource", "path"] },
+  { names = ["PackageSourceProvider", "SourceRepositoryProvider"], construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["GetResourceAsync", "GetAllVersionsAsync", "CopyNupkgToStreamAsync", "DoesPackageExistAsync", "GetDependencyInfoAsync", "GetMetadataAsync", "SearchAsync", "GetPackageMetadataAsync", "GetPackageDownloaderAsync", "PushAsync", "GetDownloadResourceResultAsync", "GetVersionsAsync"], any_receiver = true },
+]
+
+# Seen in: ppy_osu/osu.Desktop/Updater/VelopackUpdateManager.cs:58,64,116 (GithubSource, CheckForUpdatesAsync, DownloadUpdatesAsync).
+[[rule]]
+id = "csharp-velopack-updater"
+languages = ["csharp"]
+category = "http"
+library = "Velopack updater"
+modules = ["Velopack", "Velopack.Sources", "Velopack.Locators", "Onova", "Onova.Services", "Squirrel", "Squirrel.Sources", "AutoUpdaterDotNET", "NetSparkleUpdater", "NetSparkleUpdater.SparkleUpdater", "Clowd.Squirrel"]
+call = [
+  { names = ["GithubSource", "GiteaSource", "GitlabSource", "SimpleWebSource", "HttpSource", "UpdateManager", "WebPackageResolver", "GithubPackageResolver", "GithubRepository", "AzureBlobSource"], argument = 0, keyword = ["repoUrl", "baseUrl", "url", "urlOrPath", "repoOwner", "source"] },
+  { names = ["UpdateManager.CheckForUpdatesAsync", "UpdateManager.DownloadUpdatesAsync", "AutoUpdater.Start", "SparkleUpdater"], argument = 0, keyword = ["appcastUrl", "url"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["CheckForUpdatesAsync", "DownloadUpdatesAsync", "PrepareUpdateAsync", "LaunchUpdaterAsync", "DownloadUpdate"], any_receiver = true },
+]
+
+# Seen in: CoplayDev_unity-mcp/MCPForUnity/Editor/Setup/RoslynInstaller.cs:91 (UnityWebRequest.Get(url)),
+# CoplayDev_unity-mcp/MCPForUnity/Editor/Services/AssetGen/Http/UnityWebRequestTransport.cs:22 (new UnityWebRequest(spec.Url, method)).
+[[rule]]
+id = "csharp-unity-webrequest"
+languages = ["csharp"]
+category = "http"
+library = "UnityWebRequest"
+modules = ["UnityEngine.Networking"]
+call = [
+  { names = ["UnityWebRequest", "UnityWebRequest.Get", "UnityWebRequest.Post", "UnityWebRequest.PostWwwForm", "UnityWebRequest.Put", "UnityWebRequest.Delete", "UnityWebRequest.Head", "UnityWebRequestTexture.GetTexture", "UnityWebRequestAssetBundle.GetAssetBundle", "UnityWebRequestMultimedia.GetAudioClip", "UnityWebRequest.Post", "WWW"], argument = 0, keyword = ["uri", "url"] },
+  { names = ["SendWebRequest", "Send"], any_receiver = true },
+]
+
+# Seen in: files-community_Files/src/Files.App/Views/ReleaseNotesPage.xaml.cs:101 (BlogPostWebView.Source = new Uri(url)),
+# QL-Win_QuickLook/QuickLook.Plugin/QuickLook.Plugin.HtmlViewer/WebpagePanel.cs:112 (_webView.Source = uri).
+# A WebView2 control loads a page from the network when it is navigated to an http(s) address.
+[[rule]]
+id = "csharp-webview2"
+languages = ["csharp"]
+category = "http"
+library = "WebView2"
+modules = ["Microsoft.Web.WebView2.Core", "Microsoft.Web.WebView2.Wpf", "Microsoft.Web.WebView2.WinForms"]
+call = [
+  { names = ["CoreWebView2.Navigate", "WebView2.CoreWebView2.Navigate"], argument = 0, keyword = ["uri"] },
+  { names = ["Navigate", "NavigateWithHttpRequestMessage"], argument = 0, keyword = ["uri"], any_receiver = true },
+]
+
+# Seen in: ardalis_CleanArchitecture/tests/Clean.Architecture.FunctionalTests/SqlServerOnLinuxTests.cs:34 (new MsSqlBuilder(image)),
+# ardalis_CleanArchitecture/tests/Clean.Architecture.FunctionalTests/DockerAvailabilityTests.cs:17.
+# Testcontainers talks to the Docker daemon and starts containers.
+[[rule]]
+id = "csharp-testcontainers"
+languages = ["csharp"]
+category = "process"
+library = "Testcontainers"
+modules = ["DotNet.Testcontainers", "DotNet.Testcontainers.*", "Testcontainers", "Testcontainers.*"]
+call = [
+  { names = ["ContainerBuilder", "MsSqlBuilder", "PostgreSqlBuilder", "MySqlBuilder", "MariaDbBuilder", "RedisBuilder", "MongoDbBuilder", "RabbitMqBuilder", "KafkaBuilder", "ElasticsearchBuilder", "CosmosDbBuilder", "AzuriteBuilder", "LocalStackBuilder", "MinioBuilder", "OracleBuilder", "Neo4jBuilder", "CouchbaseBuilder", "NatsBuilder", "ServiceBusBuilder", "QdrantBuilder", "ClickHouseBuilder", "MilvusBuilder", "WeaviateBuilder", "ImageFromDockerfileBuilder", "NetworkBuilder", "VolumeBuilder", "ComposeBuilder", "DockerComposeBuilder", "CompositeBuilder"], argument = 0, keyword = ["image"] },
+  { names = ["StartAsync", "StopAsync", "ExecAsync", "PauseAsync", "UnpauseAsync", "CopyAsync", "CreateAsync", "GetLogsAsync", "ReadFileAsync"], any_receiver = true },
+]
+
+# Seen in: BCUninstaller_Bulk-Crap-Uninstaller/source/WinUpdateHelper/UpdateManager.cs:21,71 (new UpdateSessionClass()).
+# The Windows Update Agent searches, downloads and installs updates from Microsoft or a WSUS server.
+[[rule]]
+id = "csharp-windows-update-agent"
+languages = ["csharp"]
+category = "http"
+library = "Windows Update Agent"
+modules = ["WUApiLib"]
+call = [
+  { names = ["UpdateSession", "UpdateSessionClass", "UpdateServiceManager", "UpdateServiceManagerClass", "WindowsUpdateAgentInfo"] },
+  { names = ["CreateUpdateSearcher", "CreateUpdateDownloader", "CreateUpdateInstaller", "AddScanPackageService", "AddService2", "BeginSearch", "BeginDownload", "BeginInstall", "Search", "Download", "Install", "QueryHistory"], any_receiver = true },
+]
+
+# Seen in: shadowsocks_shadowsocks-windows (no call), BeyondDimension_SteamTools/src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/
+# Services.Implementation/PacketIntercept/TcpInterceptor.cs:41,64,79 and DnsInterceptor.cs:32,48,67 (WinDivert.WinDivertOpen, WinDivertRecv, WinDivertSend).
+# WinDivert captures and re-injects packets of the network stack of the machine.
+[[rule]]
+id = "csharp-windivert"
+languages = ["csharp"]
+category = "socket"
+library = "WinDivert packet capture"
+modules = ["WinDivertSharp"]
+call = [
+  { names = ["WinDivert.WinDivertOpen", "WinDivert.WinDivertRecv", "WinDivert.WinDivertRecvEx", "WinDivert.WinDivertSend", "WinDivert.WinDivertSendEx"] },
+]
+
+# Seen in: OpenRA_OpenRA/OpenRA.Mods.Common/ServerTraits/MasterServerPinger.cs:60,88 (Beacon),
+# OpenRA_OpenRA/OpenRA.Mods.Common/Widgets/Logic/ServerListLogic.cs:111,411 (new Probe("OpenRALANGame")).
+# BeaconLib announces and discovers peers by UDP broadcast on the local network.
+[[rule]]
+id = "csharp-beaconlib"
+languages = ["csharp"]
+category = "socket"
+library = "BeaconLib"
+modules = ["BeaconLib"]
+call = [
+  { names = ["Beacon", "Probe"], argument = 0, keyword = ["beaconType"] },
+  { names = ["Start", "Stop"], any_receiver = true },
+]
+
+# Seen in: AvaloniaUI_Avalonia/src/Headless/Avalonia.Headless.Vnc/HeadlessVncPlatformExtensions.cs (VNC server only, no client call).
+# RemoteViewing: VncClient connects to a VNC server; the server side listens and is not listed.
+[[rule]]
+id = "csharp-vnc-client"
+import_is_evidence = false
+languages = ["csharp"]
+category = "socket"
+library = "RemoteViewing VNC"
+modules = ["RemoteViewing.Vnc", "RemoteViewing.Windows.Forms"]
+call = [
+  { names = ["VncClient.Connect", "VncClient.ConnectAsync"], argument = 0, keyword = ["host", "hostname"] },
+  { names = ["VncClient"] },
+]
+
+# Seen in: BeyondDimension_SteamTools (SteamKit2 imported as global using in ImplicitUsings.Steam.cs:9 and ImplicitUsings.ArchiSteamFarm.cs:22;
+# no direct call of SteamClient in the tree). Steam network client: connects to the Steam servers.
+[[rule]]
+id = "csharp-steamkit2"
+languages = ["csharp"]
+category = "socket"
+library = "SteamKit2"
+modules = ["SteamKit2", "SteamKit2.Authentication", "SteamKit2.DepotManifest", "SteamKit2.Internal", "SteamKit2.CDN", "SteamKit2.GC", "SteamKit2.Discovery", "SteamKit2.WebUI.Internal"]
+call = [
+  { names = ["SteamClient", "SteamConfiguration.Create", "SteamConfiguration", "CDNClient"], construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["Connect", "Disconnect", "LogOn", "LogOnAnonymous", "LogOff", "BeginAuthSessionViaCredentialsAsync", "BeginAuthSessionViaQRAsync", "GetDepotManifestAsync", "GetManifestRequestCodeAsync", "DownloadDepotChunkAsync", "RequestFreeAppLicense", "PICSGetProductInfo", "PICSGetAccessTokens", "SendUnifiedMessage"], any_receiver = true },
+]
+
+# Seen in: files-community_Files, netchx_netch/Netch.App/Pages/AboutPage.xaml.cs:147 (local services only: ServiceController(name)).
+# Controlling a service on another machine: new ServiceController(name, machineName).
+[[rule]]
+id = "csharp-service-controller-remote"
+import_is_evidence = false
+languages = ["csharp"]
+category = "rpc"
+library = "System.ServiceProcess"
+modules = ["System.ServiceProcess"]
+call = [
+  { names = ["ServiceController"], argument = 1, keyword = ["machineName"], require_keyword = true },
+  { names = ["ServiceController.GetServices", "ServiceController.GetDevices"], argument = 0, keyword = ["machineName"], require_keyword = true },
+]
+
+# Seen in: BeyondDimension_SteamTools/src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy (Microsoft.Extensions.Http),
+# microsoft_semantic-kernel/dotnet/src/IntegrationTests (IHttpClientFactory), v2rayN/v2rayN.WebAPI/Tests (CreateClient(app), in-process).
+# Registering or creating a named or typed HttpClient does not send anything yet.
+[[rule]]
+id = "csharp-httpclient-di"
+import_is_evidence = false
+languages = ["csharp"]
+category = "http"
+library = "System.Net.Http"
+modules = ["Microsoft.Extensions.Http", "Microsoft.Extensions.DependencyInjection", "System.Net.Http"]
+call = [
+  { names = ["AddHttpClient", "AddTypedClient", "ConfigureHttpClient", "ConfigurePrimaryHttpMessageHandler", "AddRefitClient"], construction = true, any_receiver = true, maybe_local_if_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
+  { names = ["IHttpClientFactory.CreateClient", "HttpClientFactory.Create"], construction = true, maybe_local_if_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
 ]

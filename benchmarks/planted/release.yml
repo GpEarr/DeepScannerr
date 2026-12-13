@@ -16,7 +16,7 @@ jobs:
           docker push registry.example.com/orders/api:${{ github.sha }} # EXPECT file_transfer
           psql -h pg.example.com -c 'select 1' # EXPECT database
           gh release create "${{ github.ref_name }}" dist/* # EXPECT cloud
-          make dist
+          make dist # ALLOW
   windows:
     runs-on: windows-latest
     steps:

@@ -172,3 +172,176 @@ library = "Apple notary service"
 call = [
   { names = ["xcrun notarytool", "xcrun altool", "xcrun stapler", "notarytool", "altool", "stapler"] },
 ]
+
+# ------------------------------------------------------------------ Shell: from the 30 most-starred repositories of Shell
+
+# Seen in: community-scripts_ProxmoxVE, termux_termux-packages, hwdsl2_setup-ipsec-vpn,
+# pyenv_pyenv, tw93_Mole, VSCodium_vscodium, mack-a_v2ray-agent, Nyr_openvpn-install.
+# Package managers the default rule does not name (or names only with a subcommand
+# that a flag can hide: `apk add`, `pacman -Syu`, `rpm -ivh http://...`).
+[[rule]]
+id = "shell-package-manager-more"
+languages = ["bash"]
+category = "http"
+library = "package manager"
+call = [
+  { names = ["apk", "pacman", "yay", "paru", "pamac", "yum", "dnf", "zypper", "aptitude", "apt-file", "apt-add-repository", "yum-config-manager", "dnf-config-manager", "rpm", "rpm2cpio", "pkg", "pkgin", "pkg_add", "opkg", "emerge", "xbps-install", "xbps-query", "nix", "nix-env", "nix-shell", "nix-build", "nix-channel", "nixos-rebuild", "flatpak", "snap", "snapcraft", "tlmgr", "cpan", "cpanm", "luarocks", "opam", "cabal", "ghcup", "mix", "pip", "pip2", "pip3", "pipenv", "pdm", "hatch", "mamba", "micromamba", "conda", "corepack", "gem", "bundle", "bundler", "composer", "rbenv install", "nodenv install", "goenv install", "phpenv install", "luaenv install", "perlbrew install", "nodeenv", "debootstrap", "mmdebstrap", "pacstrap", "dpkg-source", "yarn", "bun", "deno", "pnpm", "npm", "go mod", "go build", "go run", "go test", "go generate", "go env", "go list", "cargo build", "cargo run", "cargo test", "cargo check", "cargo search", "cargo login", "cargo add", "cargo vendor", "cargo-audit", "cargo audit", "gradle", "mvn", "ant", "sbt", "dotnet build", "dotnet run", "dotnet publish", "dotnet test", "dotnet new", "twine", "vsce", "ovsx", "gh-pages", "dput", "codecov"] },
+]
+
+# Seen in: tw93_Mole, community-scripts_ProxmoxVE, VSCodium_vscodium, termux_termux-packages.
+# Programs that fetch a URL given on the command line (media tools, tunnels, LLM clients).
+[[rule]]
+id = "shell-url-clients"
+languages = ["bash"]
+category = "http"
+library = "command line downloader or API client"
+call = [
+  { names = ["yt-dlp", "youtube-dl", "gallery-dl", "you-get", "youtubedr", "ffmpeg", "ffprobe", "ffplay", "mpv", "vlc", "cvlc", "mplayer", "w3m", "elinks", "axel", "curlie", "aria2", "lwp-request", "lwp-download", "chromedriver", "newman", "speedtest", "speedtest-cli", "ngrok", "cloudflared", "localtunnel", "ollama pull", "ollama run", "ollama push", "ollama create", "ollama serve", "ollama show", "ollama cp", "ollama list", "ollama ps", "huggingface-cli", "hf", "hf_transfer", "claude", "codex", "gemini", "opencode", "aider", "llm", "git-lfs", "git-annex", "certbot", "acme.sh", "lego", "ntfy", "apprise", "telegram-send", "httpx", "xh", "hurl", "grpcurl", "oha", "bombardier", "vegeta"], find = "url" },
+]
+
+# Seen in: mack-a_v2ray-agent, 233boy_v2ray, Nyr_openvpn-install, hwdsl2_setup-ipsec-vpn,
+# pi-hole_pi-hole, community-scripts_ProxmoxVE (wireguard, tailscale, netbird add-ons).
+# VPN and proxy programs that open connections to a remote peer.
+[[rule]]
+id = "shell-vpn-proxy"
+languages = ["bash"]
+category = "socket"
+library = "VPN or proxy program"
+call = [
+  { names = ["tailscale", "tailscaled", "wg-quick", "wg set", "wg setconf", "wg syncconf", "wg show", "wg showconf", "netbird", "zerotier-cli", "nebula", "openvpn", "ipsec", "xl2tpd", "strongswan", "swanctl", "charon-cmd", "xray", "sing-box", "v2ray", "trojan", "trojan-go", "hysteria", "hysteria2", "clash", "mihomo", "tor", "torify", "proxychains", "proxychains4", "tsocks", "ssserver", "sslocal", "ss-local", "ss-server", "gost", "frpc", "frps", "openconnect", "pppd", "dhclient", "dhcpcd", "udhcpc", "pump", "wpa_supplicant", "ipfs daemon", "ipfs add", "ipfs get", "ipfs pin", "ipfs swarm", "ipfs cat", "ipfs pubsub", "ipfs name", "ipfs dag", "ipfs dht", "ipfs ls", "ipfs id", "ipfs files", "ipfs object", "ipfs block", "ipfs bitswap", "ipfs ping", "transmission-cli", "transmission-remote", "transmission-daemon", "rtorrent", "qbittorrent-nox"], keyword = ["endpoint", "server", "s", "remote", "host", "h"] },
+]
+
+# Seen in: pi-hole_pi-hole, romkatv_powerlevel10k, community-scripts_ProxmoxVE, CISOfy_lynis.
+# Name servers, time servers and probes not in the default network tool rule.
+[[rule]]
+id = "shell-network-probe-more"
+languages = ["bash"]
+category = "socket"
+library = "network tool"
+call = [
+  { names = ["drill", "kdig", "dog", "unbound-host", "delv", "resolvectl", "systemd-resolve", "ntpdate", "sntp", "ntpq", "chronyc", "rdate", "arp-scan", "tracert", "traceroute6", "tcping", "tcptraceroute", "paping", "nbtscan", "smbtree", "ipmitool", "redfishtool", "racadm", "rpcinfo", "ypcat", "snmptrap", "snmpbulkwalk", "snmpbulkget", "snmpgetnext", "snmptable", "snmpstatus", "snmpdelta", "snmptest", "wakeonlan", "etherwake", "ether-wake", "wol", "ssh-keyscan", "testssl", "testssl.sh", "sslscan", "sslyze", "nikto", "sqlmap", "hydra"], find = "host", options = ["p", "s", "w", "i", "x", "q", "e", "c", "I", "W", "t", "m", "H", "U", "P", "u", "p", "r", "t", "s", "S", "o"] },
+]
+
+# Seen in: community-scripts_ProxmoxVE (backup and storage tools), tw93_Mole (cloud drive clients).
+# File transfer and backup tools that talk to a remote store.
+[[rule]]
+id = "shell-remote-storage"
+languages = ["bash"]
+category = "file_transfer"
+library = "remote storage tool"
+call = [
+  { names = ["rclone", "restic", "borg", "borgmatic", "duplicity", "rdiff-backup", "kopia", "megatools", "megacmd", "mega-cmd", "mega-login", "mega-get", "mega-put", "dropbox", "dropbox-cli", "gdrive", "b2", "backblaze-b2", "azcopy", "ftpput", "ftpget", "wput", "lftpget", "pscp.exe", "git-scp", "git-rscp", "rsync-ssh", "sshfs", "mount.davfs", "davfs2", "cadaver", "smbget", "nfsstat", "mount.glusterfs", "rbd", "ceph", "cephadm", "pveam"], find = "remote", options = ["i", "P", "o", "l", "F", "J", "c", "S", "e", "r", "repo", "config", "password-file", "bwlimit", "transfers", "checkers", "log-file", "exclude", "include", "filter", "p", "b", "t", "x", "u", "w"] },
+]
+
+# Seen in: community-scripts_ProxmoxVE (pct, qm, pvesh, pvesm, pveam, vzdump in vm/, ct/, tools/pve/),
+# kholia_OSX-KVM, quickemu-project_quickemu, dockur_windows, dockur_macos.
+# Proxmox, libvirt, VirtualBox, LXC, qemu: the management daemon is another process.
+[[rule]]
+id = "shell-virtualization"
+languages = ["bash"]
+category = "rpc"
+library = "virtualization manager"
+call = [
+  { names = ["pct", "qm", "pvesh", "pvesm", "pvecm", "pveum", "pvenode", "pvesr", "pveceph", "vzdump", "qmrestore", "pct restore", "lxc", "lxc-info", "lxc-attach", "lxc-start", "lxc-stop", "lxc-create", "lxc-ls", "lxc-execute", "lxc-usernsexec", "lxd", "incus", "multipass", "virsh", "virt-install", "virt-customize", "virt-manager", "virt-clone", "virt-sysprep", "VBoxManage", "vboxmanage", "VBoxHeadless", "vagrant", "vmrun", "kvm", "qemu-system-x86_64", "qemu-system-aarch64", "qemu-system-i386", "qemu-system-arm", "qemu-system-riscv64", "quickemu", "quickget", "limactl", "colima"] },
+]
+
+# Seen in: community-scripts_ProxmoxVE, docker-mailserver_docker-mailserver, tw93_Mole, romkatv_powerlevel10k.
+# Container engine sub commands the default rules do not list.
+[[rule]]
+id = "shell-container-more"
+languages = ["bash"]
+category = "rpc"
+library = "container engine"
+call = [
+  { names = ["docker manifest", "docker search", "docker trust", "docker scout", "docker swarm", "docker service", "docker stack", "docker node", "docker secret", "docker config", "docker plugin", "docker commit", "docker diff", "docker export", "docker import", "docker history", "docker pause", "docker unpause", "docker port", "docker rename", "docker update", "docker builder", "docker version", "docker-compose down", "docker-compose logs", "docker-compose ps", "docker-compose exec", "docker-compose build", "docker-compose run", "docker-compose restart", "docker-compose stop", "docker-compose start", "docker-compose config", "docker-compose rm", "docker-compose kill", "docker-compose version", "docker-machine", "docker-buildx", "docker-credential-helper", "podman-compose", "podman build", "podman machine", "podman system", "podman network", "podman volume", "podman pod", "podman kube", "podman cp", "podman image", "podman container", "podman commit", "podman tag", "podman save", "podman load", "podman info", "podman version", "podman images", "nerdctl", "ctr", "crictl", "buildah", "skopeo", "cosign", "oras", "regctl", "crane", "trivy", "grype", "syft", "dive", "lazydocker", "ctop", "dockerd", "containerd", "runc", "systemd-nspawn", "machinectl", "nsenter"] },
+]
+
+# Seen in: pi-hole_pi-hole (gravity DB, sqlite), community-scripts_ProxmoxVE (mariadb, postgres setup),
+# deviantony_docker-elk (Elasticsearch), docker-mailserver_docker-mailserver.
+# Database clients and tools that connect to a server and that the default rules do not name.
+[[rule]]
+id = "shell-database-more"
+languages = ["bash"]
+category = "database"
+library = "database client"
+call = [
+  { names = ["createuser", "dropuser", "reindexdb", "clusterdb", "pg_receivewal", "pg_recvlogical", "pg_amcheck", "pgcli", "pgloader", "pg_upgrade", "mycli", "mysqlshow", "mysqlbinlog", "mysqlslap", "mysql_upgrade", "mysql_secure_installation", "mariadb-admin", "mariadb-import", "mariadb-check", "mariadb-show", "mariadb-slap", "mariadb-upgrade", "mariadb-binlog", "usql", "sqlline", "sqsh", "cypher-shell", "arangosh", "arangodump", "arangorestore", "nodetool", "sstableloader", "beeline", "impala-shell", "trino", "presto", "hdfs", "hadoop", "hbase", "spark-submit", "flyway", "liquibase", "sqitch", "dbt", "dbmate", "cockroach", "clickhouse", "clickhouse-benchmark", "elasticsearch-setup-passwords", "elasticsearch-reset-password", "elasticsearch-users", "memcached-tool", "mongoimport", "psql.exe", "litestream"], keyword = ["host", "h", "H", "uri", "url", "u", "s", "server", "hostname"], find = "url", options = ["U", "username", "p", "password", "port", "d", "database", "c", "f", "file", "e", "execute", "o", "output", "P", "user", "w", "D"] },
+]
+
+# Seen in: community-scripts_ProxmoxVE, docker-mailserver_docker-mailserver, deviantony_docker-elk.
+# Message broker tools not in the default queue rule.
+[[rule]]
+id = "shell-queues-more"
+languages = ["bash"]
+category = "queue"
+library = "message broker tool"
+call = [
+  { names = ["kafka-run-class", "kafka-run-class.sh", "kafka-producer-perf-test", "kafka-producer-perf-test.sh", "kafka-consumer-perf-test", "kafka-consumer-perf-test.sh", "kafka-broker-api-versions", "kafka-broker-api-versions.sh", "kafka-delete-records.sh", "kafka-reassign-partitions.sh", "kafka-features.sh", "kafka-metadata-quorum.sh", "kafka-log-dirs.sh", "kafka-mirror-maker.sh", "kafka-leader-election.sh", "kafka-transactions.sh", "kafka-get-offsets.sh", "kafka-dump-log.sh", "zookeeper-shell", "zookeeper-shell.sh", "kafka-avro-console-producer", "kafka-avro-console-consumer", "rabbitmq-diagnostics", "rabbitmq-queues", "rabbitmq-streams", "rabbitmq-upgrade", "rabbitmq-plugins", "nsc", "nats-bench", "nats-top", "mosquitto_rr", "mosquitto_ctrl", "mqttx", "pulsar-perf", "pulsar-daemon", "nsqd", "nsq_to_file", "beanstalkd", "activemq", "artemis", "celery", "faktory"], keyword = ["bootstrap-server", "broker-list", "bootstrap-servers", "b", "brokers", "zookeeper", "H", "host", "h", "server", "s", "url", "u", "broker"] },
+]
+
+# Seen in: community-scripts_ProxmoxVE, VSCodium_vscodium, tw93_Mole, a2aproject_A2A.
+# Cloud and deployment command lines not in the default cloud rule.
+[[rule]]
+id = "shell-cloud-more"
+languages = ["bash"]
+category = "cloud"
+library = "cloud command line"
+call = [
+  { names = ["azd", "eb", "sls", "serverless", "supabase", "pscale", "turso", "neonctl", "railway", "scw", "linode-cli", "vultr-cli", "hcloud", "upctl", "kops", "minikube", "kind", "k3s", "k3d", "k0s", "kubeadm", "kubectx", "kubens", "kustomize", "skaffold", "tilt", "flux", "fluxctl", "helmfile", "velero", "rancher", "nomad", "packer", "vagrant-cloud", "boundary", "waypoint", "terragrunt", "cdktf", "crossplane", "okteto", "telepresence", "stern", "kubeseal", "openstack", "ibmcloud-cli", "expo", "eas", "hub", "tea", "az.cmd", "aws.exe", "gcloud.cmd", "kubectl.exe", "gam", "gsutil.py", "gcloud-storage", "mgc", "ecs-cli", "copilot", "awsume", "saml2aws", "aws-vault", "doppler", "infisical", "chamber", "sops", "age-plugin-yubikey", "cfssl", "smallstep", "consul-template", "envconsul", "vault-agent", "teleport", "tsh", "tctl", "tbot", "session-manager-plugin", "mssh", "gcloud-ssh"], keyword = ["server", "s", "context", "kubeconfig", "host", "url", "H", "repository-url", "project", "region", "endpoint"], argument = 0 },
+]
+
+# Seen in: community-scripts_ProxmoxVE (Ansible, Salt, Puppet, Chef add-ons), hwdsl2_setup-ipsec-vpn.
+# Configuration managers and remote shells that reach other hosts.
+[[rule]]
+id = "shell-config-management"
+languages = ["bash"]
+category = "rpc"
+library = "configuration management tool"
+call = [
+  { names = ["ansible-pull", "ansible-galaxy", "ansible-inventory", "ansible-console", "salt", "salt-call", "salt-ssh", "salt-key", "salt-minion", "salt-master", "salt-cloud", "puppet", "chef-client", "chef-solo", "knife", "chef-run", "cinc-client", "pssh", "parallel-ssh", "parallel-scp", "parallel-rsync", "pdsh", "clush", "mussh", "mitogen", "pyinfra", "cfengine", "cf-agent", "cf-runagent"], keyword = ["server", "s", "host", "h", "i", "inventory", "hosts"] },
+]
+
+# Seen in: pi-hole_pi-hole, docker-mailserver_docker-mailserver, termux_termux-packages (sendxmpp).
+# Mail and messaging tools not in the default mail rule.
+[[rule]]
+id = "shell-mail-more"
+languages = ["bash"]
+category = "mail"
+library = "mail tool"
+call = [
+  { names = ["git send-email", "git-send-email", "neomutt", "heirloom-mailx", "bsd-mailx", "blat", "mailsend", "mhsendmail", "sendxmpp", "getmail", "getmail_fetch", "offlineimap", "mbsync", "isync", "imapsync", "mailq", "postqueue", "doveadm", "exim", "exim4", "opendkim-testkey", "swaks.pl", "mutt_dotlock", "sendmail.postfix", "sendmail.exim", "s-nail", "mailutils"], keyword = ["server", "s", "S", "host", "smtp", "h"], find = "host", options = ["s", "a", "A", "c", "b", "r", "f", "F", "t", "to", "from", "header", "body", "attach", "S", "u", "m", "o", "xu", "xp", "e", "i", "q", "port", "auth", "au", "ap", "data", "tls"] },
+]
+
+# Seen in: svn/hg/git helpers of pyenv_pyenv (python-build), tj_git-extras, termux_termux-packages.
+# Version control sub commands and clients that reach a remote repository.
+[[rule]]
+id = "shell-vcs-more"
+languages = ["bash"]
+category = "file_transfer"
+library = "version control"
+call = [
+  { names = ["svn export", "svn up", "svn switch", "svn info", "svn log", "svn ls", "svn list", "svn cat", "svn import", "svn merge", "svn copy", "svn cp", "svn diff", "svn blame", "svn propget", "svnlite", "svnadmin", "svnsync", "svnrdump", "hg update", "hg incoming", "hg outgoing", "hg serve", "hg bundle", "hg import", "hg export", "hg identify", "bzr branch", "bzr pull", "bzr push", "bzr checkout", "cvs checkout", "cvs update", "cvs co", "fossil clone", "fossil pull", "fossil push", "fossil sync", "git svn", "git archive", "git bundle", "git request-pull", "git daemon", "git http-fetch", "git http-push", "git imap-send", "git instaweb", "git fetch-pack", "git send-pack", "git fast-import", "git subtree", "git-extras", "git fork", "git sync", "git-sync", "git-remote-https", "git-remote-http", "git-remote-ssh", "git-upload-pack", "git-receive-pack", "git-upload-archive", "gitstatusd", "git credential"], find = "url", options = ["b", "branch", "depth", "o", "origin", "c", "config", "C", "j", "jobs", "u", "upstream", "reference", "shallow-since", "filter", "username", "password", "r", "revision", "m", "message"] },
+]
+
+# Seen in: community-scripts_ProxmoxVE (all install and ct scripts), docker-mailserver_docker-mailserver,
+# termux_termux-packages. Service managers: `systemctl start` starts or signals another process.
+[[rule]]
+id = "shell-service-manager"
+languages = ["bash"]
+category = "process"
+library = "service manager"
+call = [
+  { names = ["systemctl start", "systemctl restart", "systemctl stop", "systemctl reload", "systemctl reload-or-restart", "systemctl try-restart", "systemctl kill", "systemctl enable", "systemctl disable", "systemctl isolate", "systemctl daemon-reload", "systemctl mask", "systemctl unmask", "systemctl edit", "systemctl poweroff", "systemctl reboot", "systemctl set-default", "service", "rc-service", "rc-update", "update-rc.d", "runsv", "supervisorctl", "supervisord", "s6-svc", "launchctl", "initctl", "monit", "pm2", "forever", "crontab", "run-parts", "systemd-run", "loginctl", "machinectl", "busctl", "gdbus", "qdbus", "dbus-send", "dbus-launch", "dbus-run-session", "sshd", "nginx", "apache2", "apachectl", "httpd", "caddy", "haproxy", "squid", "dnsmasq", "unbound", "named", "postfix", "dovecot", "redis-server", "mysqld", "mysqld_safe", "postgres", "memcached", "php-fpm", "php-fpm8.4", "gunicorn", "uvicorn", "hypercorn", "daphne", "waitress-serve", "http-server", "live-server", "nodemon", "rackup", "puma", "unicorn"], argument = 0 },
+]
+
+# Seen in: community-scripts_ProxmoxVE (~1,500 call sites), termux_termux-packages, tw93_Mole,
+# VSCodium_vscodium, pyenv_pyenv, tj_n, kholia_OSX-KVM.
+# Interpreters, shells, privilege wrappers, build tools and launchers: they start another program.
+[[rule]]
+id = "shell-process-more"
+languages = ["bash"]
+category = "process"
+library = "program started by the script"
+call = [
+  { names = ["python", "python2", "python3", "python3.10", "python3.11", "python3.12", "python3.13", "pypy", "pypy3", "ipython", "node", "nodejs", "perl", "php", "ruby", "irb", "lua", "luajit", "tclsh", "expect", "osascript", "Rscript", "julia", "groovy", "swift", "dart", "flutter", "java", "javac", "jshell", "jar", "dotnet", "mono", "wine", "wine64", "bash", "sh", "dash", "zsh", "ksh", "fish", "ash", "busybox", "pwsh", "powershell", "tmux", "screen", "byobu", "make", "gmake", "cmake", "ninja", "meson", "bazel", "rake", "gcc", "g++", "cc", "c++", "clang", "clang++", "rustc", "nasm", "pytest", "tox", "nox", "npx", "xdg-open", "open", "gio open", "gnome-open", "sensible-browser", "chromium", "chromium-browser", "google-chrome", "firefox", "firefox-esr", "xterm", "x-terminal-emulator", "gnome-terminal", "kitty", "wezterm", "alacritty", "gdb", "lldb", "strace", "ltrace", "valgrind", "xvfb-run", "Xvfb", "startx", "openbox", "sway", "godot", "node-gyp", "pkgconf", "pkg-config"], argument = 0 },
+]

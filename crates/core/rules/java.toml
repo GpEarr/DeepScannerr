@@ -24,6 +24,7 @@ call = [
   { names = ["HttpClient.send", "HttpClient.sendAsync", "HttpClient.newHttpClient", "HttpClient.newBuilder"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["send", "sendAsync"], any_receiver = true },
+  { names = ["uri"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -37,6 +38,9 @@ call = [
   { names = ["HttpClients.createDefault", "HttpClients.custom", "HttpClientBuilder.create", "CloseableHttpClient.execute", "DefaultHttpClient"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["execute"], any_receiver = true },
+  { names = ["HttpClientBuilder.build", "HttpClients.createSystem", "HttpClients.createMinimal", "CloseableHttpClient", "HttpClientBuilder", "HttpClients.custom"] },
+  { names = ["HttpTrace", "HttpUriRequestBase"], argument = 0 },
+  { names = ["executeOpen", "doExecute"], any_receiver = true },
 ]
 
 [[rule]]
@@ -51,6 +55,8 @@ call = [
   { names = ["OkHttpClient", "OkHttpClient.newCall", "Request.Builder", "Retrofit.Builder", "Feign.builder"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["newCall", "execute", "enqueue"], any_receiver = true },
+  { names = ["OkHttpClient.Builder", "OkHttpClient.Builder.build", "OkHttpClient.newBuilder", "Retrofit.Builder.build"] },
+  { names = ["url", "baseUrl", "newWebSocket"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -66,6 +72,7 @@ call = [
   { names = ["getForObject", "getForEntity", "postForObject", "postForEntity", "postForLocation", "exchange", "put", "patchForObject", "retrieve", "exchangeToMono", "exchangeToFlux"], argument = 0, any_receiver = true },
   # The request a test client sends: restTestClient.get().uri("/"), webTestClient.post().uri(..).
   { names = ["uri"], argument = 0, any_receiver = true },
+  { names = ["execute", "delete", "headForHeaders", "optionsForAllow", "bodyToMono", "bodyToFlux", "toEntity", "toBodilessEntity"], any_receiver = true },
 ]
 
 [[rule]]
@@ -92,6 +99,7 @@ call = [
   { names = ["DataSource.getConnection", "DriverManager.registerDriver"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["executeQuery", "executeUpdate", "execute", "executeBatch", "executeLargeUpdate", "prepareStatement", "prepareCall", "createStatement", "commit", "rollback"], any_receiver = true },
+  { names = ["getConnection", "setAutoCommit", "getGeneratedKeys", "getMoreResults", "executeLargeBatch", "addBatch"], any_receiver = true },
 ]
 
 [[rule]]
@@ -105,6 +113,7 @@ call = [
   { names = ["HikariDataSource", "HikariConfig", "BasicDataSource", "ComboPooledDataSource", "DataSourceBuilder.create"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["getConnection"], any_receiver = true },
+  { names = ["setJdbcUrl", "setUrl", "setURL", "setJdbcURL", "setServerName", "setServerNames"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -118,6 +127,7 @@ call = [
   { names = ["Configuration.buildSessionFactory", "Configuration.configure", "SqlSessionFactoryBuilder.build"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["persist", "merge", "find", "createQuery", "createNativeQuery", "createNamedQuery", "getResultList", "getSingleResult", "executeUpdate", "flush", "remove", "refresh", "save", "saveOrUpdate", "update", "delete", "get", "load", "selectList", "selectOne", "insert", "fetch", "fetchOne", "fetchInto", "execute"], any_receiver = true },
+  { names = ["fetchOptional", "fetchAny", "fetchMap", "fetchGroups", "fetchLazy", "fetchStream", "fetchCount", "fetchSingle", "fetchArray", "fetchSet", "fetchValue", "fetchExists", "selectFrom", "insertInto", "deleteFrom", "selectCount", "selectOne", "select", "transactionResult", "transaction", "batch", "selectMap", "selectCursor", "openSession", "getMapper", "createSQLQuery", "createCriteria", "createEntityManager", "createStoredProcedureQuery", "createNamedStoredProcedureQuery", "getReference", "createMutationQuery", "createSelectionQuery", "doWork", "doReturningWork", "beginTransaction", "getCurrentSession"], any_receiver = true },
 ]
 
 [[rule]]
@@ -144,6 +154,7 @@ call = [
   { names = ["Redisson.create"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["get", "set", "setex", "del", "exists", "expire", "incr", "hget", "hset", "hgetAll", "hdel", "lpush", "rpush", "lpop", "rpop", "lrange", "sadd", "smembers", "srem", "zadd", "zrange", "publish", "subscribe", "eval", "evalsha", "keys", "mget", "mset", "sync", "async", "getBucket", "getMap", "persist", "flushdb", "flushall", "ttl", "pttl", "rename", "getset", "append", "strlen", "incrbyfloat", "hincrby", "hkeys", "hvals", "hlen", "hexists", "llen", "lindex", "lrem", "ltrim", "lset", "scard", "spop", "srandmember", "sunion", "sinter", "sdiff", "zcard", "zscore", "zincrby", "zrevrange", "zrank", "zcount", "zremrangebyscore", "xadd", "xread", "xreadgroup", "xack", "xrange", "xlen", "ping", "info", "dbsize", "watch", "multi", "unwatch", "unlink", "touch", "getdel", "getex", "bitcount", "pfadd", "pfcount", "geoadd", "script_load", "pexpire", "expireat", "setbit", "getbit", "hsetnx", "sscan", "hscan", "zscan", "object", "memory_usage"], any_receiver = true },
+  { names = ["getResource", "setnx", "hmset", "hmget", "brpop", "blpop", "tryLock", "lock", "unlock", "lockAsync", "getLock", "getFairLock", "getAtomicLong", "getTopic", "getQueue", "getBlockingQueue", "getList", "getSet", "getSortedSet", "getRateLimiter", "getSemaphore", "getCountDownLatch", "getReadWriteLock", "getBloomFilter", "getKeys", "getScript", "getBatch", "createBatch", "getReliableTopic", "getStream", "getDeque", "getMultiLock", "getAtomicDouble", "getLongAdder"], any_receiver = true },
 ]
 
 [[rule]]
@@ -158,6 +169,9 @@ call = [
   { names = ["RestClient.builder", "CqlSession.builder", "Cluster.builder", "ConnectionFactory.createConnection", "MemcachedClient"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["search", "index", "bulk", "execute", "executeAsync", "run"], any_receiver = true },
+  { names = ["connectString"], argument = 0, any_receiver = true },
+  { names = ["CuratorFrameworkFactory.builder"] },
+  { names = ["forPath", "blockUntilConnected", "getZookeeperClient"], any_receiver = true },
 ]
 
 [[rule]]
@@ -171,6 +185,8 @@ call = [
   { names = ["ConnectionFactory", "ConnectionFactory.newConnection", "ConnectionFactory.createConnection", "ConnectionFactory.createContext", "JmsTemplate.convertAndSend", "JmsTemplate.send", "RabbitTemplate.convertAndSend", "RabbitTemplate.send", "MessageProducer.send"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["basicPublish", "basicConsume", "basicGet", "queueDeclare", "exchangeDeclare", "queueBind", "createChannel", "send", "receive", "convertAndSend", "receiveAndConvert"], any_receiver = true },
+  # Added: names called on connections and channels made elsewhere.
+  { names = ["createConnection", "createSession", "createProducer", "createConsumer", "createContext", "createTopicConnection", "createQueueConnection", "newConnection", "basicAck", "basicNack", "basicReject", "basicQos", "basicCancel", "confirmSelect", "queueDeclarePassive", "queueDelete", "queuePurge", "exchangeDelete", "convertSendAndReceive", "sendAndReceive", "receiveAndReply"], any_receiver = true },
 ]
 
 [[rule]]
@@ -184,6 +200,8 @@ call = [
   { names = ["KafkaProducer", "KafkaConsumer", "AdminClient.create", "KafkaStreams", "KafkaTemplate.send", "KafkaProducer.send", "PulsarClient.builder"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["send", "poll", "subscribe", "commitSync", "commitAsync", "assign", "createTopics", "flush"], any_receiver = true },
+  { names = ["AsyncKafkaConsumer", "ClassicKafkaConsumer", "KafkaShareConsumer", "KafkaStreams.start"] },
+  { names = ["listTopics", "describeTopics", "describeCluster", "deleteTopics", "listConsumerGroups", "describeConsumerGroups", "alterConfigs", "incrementalAlterConfigs", "describeConfigs", "listOffsets", "createPartitions", "deleteRecords", "beginTransaction", "commitTransaction", "abortTransaction", "initTransactions", "sendOffsetsToTransaction", "partitionsFor", "position", "committed", "seekToBeginning", "seekToEnd", "endOffsets", "beginningOffsets", "offsetsForTimes", "unsubscribe", "sendDefault", "executeInTransaction", "createTopic", "bootstrapServers", "produceKeyValuesSynchronously", "produceValuesSynchronously", "waitUntilMinKeyValueRecordsReceived", "waitUntilMinValuesRecordsReceived"], any_receiver = true },
 ]
 
 [[rule]]
@@ -196,6 +214,7 @@ call = [
   { names = ["MqttClient", "MqttAsyncClient", "Nats.connect", "ZMQ.Socket.connect"], argument = 0 },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["publish", "subscribe", "connect", "request"], any_receiver = true },
+  { names = ["disconnect", "reconnect", "unsubscribe", "connectWith", "subscribeWith", "publishWith", "toAsync", "toBlocking", "disconnectForcibly"], any_receiver = true },
 ]
 
 [[rule]]
@@ -206,6 +225,7 @@ library = "gRPC"
 modules = ["io.grpc", "io.grpc.netty", "io.grpc.netty.shaded.io.grpc.netty", "io.grpc.okhttp"]
 call = [
   { names = ["ManagedChannelBuilder.forAddress", "ManagedChannelBuilder.forTarget", "NettyChannelBuilder.forAddress", "NettyChannelBuilder.forTarget", "OkHttpChannelBuilder.forAddress", "Grpc.newChannelBuilder", "Grpc.newChannelBuilderForAddress"], argument = 0 },
+  { names = ["newBlockingStub", "newStub", "newFutureStub", "newCall", "newBlockingV2Stub"], any_receiver = true },
 ]
 
 [[rule]]
@@ -217,6 +237,7 @@ modules = ["java.rmi", "java.rmi.registry", "javax.naming", "javax.naming.direct
 call = [
   { names = ["Naming.lookup", "Naming.bind", "Naming.rebind", "LocateRegistry.getRegistry", "InitialContext.lookup", "Context.lookup", "InitialDirContext.lookup", "JMXServiceURL", "LDAPConnection"], argument = 0 },
   { names = ["InitialContext", "InitialDirContext", "InitialLdapContext", "JMXConnectorFactory.connect"] },
+  { names = ["lookup", "lookupLink", "list", "listBindings", "search", "bind", "rebind", "unbind", "getAttributes", "modifyAttributes", "createSubcontext", "destroySubcontext", "getMBeanServerConnection"], any_receiver = true },
 ]
 
 [[rule]]
@@ -229,6 +250,7 @@ call = [
   { names = ["Service.create", "Call.setTargetEndpointAddress", "EndpointReference", "JaxWsProxyFactoryBean.setAddress", "WebClient.create", "WebServiceTemplate.marshalSendAndReceive", "WebServiceTemplate.setDefaultUri", "TSocket", "THttpClient"], argument = 0 },
   { names = ["SOAPConnection.call"], argument = 1 },
   { names = ["Service", "WebServiceTemplate", "SOAPConnectionFactory.newInstance"] },
+  { names = ["call", "invoke", "invokeAsync", "invokeOneWay", "getPort", "createDispatch"], any_receiver = true },
 ]
 
 [[rule]]
@@ -269,6 +291,7 @@ call = [
   { names = ["WebSocketContainer.connectToServer"], argument = 1 },
   { names = ["WebSocketClient", "StandardWebSocketClient.execute", "Bootstrap.connect", "WebSocket.Builder.buildAsync"], argument = 0 },
   { names = ["ContainerProvider.getWebSocketContainer", "Bootstrap"] },
+  { names = ["connect", "connectAsync", "doHandshake", "connectToServer", "buildAsync"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -284,6 +307,7 @@ call = [
   { names = ["JSch", "FTPClient", "FTPSClient", "SSHClient", "SshClient.setUpDefaultClient", "Git.cloneRepository"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["connect", "openChannel", "retrieveFile", "storeFile", "login", "put", "get"], any_receiver = true },
+  { names = ["retrieveFileStream", "storeFileStream", "listFiles", "listNames", "changeWorkingDirectory", "enterLocalPassiveMode", "enterLocalActiveMode", "deleteFile", "makeDirectory", "appendFile", "logout", "completePendingCommand", "cd", "ls", "rm", "rmdir", "mkdir", "rename", "newSFTPClient", "newSessionChannel", "startSession", "authPassword", "authPublickey", "authenticate", "lsRemoteRepository", "push", "pull", "fetch"], any_receiver = true },
 ]
 
 [[rule]]
@@ -321,6 +345,7 @@ call = [
   { names = ["Transport.send", "Session.getInstance", "Session.getDefaultInstance", "JavaMailSender.send", "JavaMailSenderImpl.send", "JavaMailSenderImpl", "MailSender.send", "Email.send", "MailerBuilder.withSMTPServer"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["send", "sendMessage"], any_receiver = true },
+  { names = ["testConnection", "sendMail", "sendAsync"], any_receiver = true },
 ]
 
 [[rule]]
@@ -374,4 +399,416 @@ modules = ["org.openqa.selenium", "org.openqa.selenium.*", "com.microsoft.playwr
 call = [
   # The page a driven browser opens: driver.get(url), driver.navigate().to(url), page.navigate(url).
   { names = ["get", "to", "navigate"], argument = 0, any_receiver = true },
+]
+
+# ------------------------------------------------------------------ Java: from the 30 most-starred repositories of Java and Kotlin
+
+# Seen in: spring-projects_spring-framework, alibaba_nacos, YunaiV_ruoyi-vue-pro, apolloconfig_apollo, alibaba_spring-cloud-alibaba, conductor-oss_conductor
+[[rule]]
+id = "java-spring-jdbc"
+languages = ["java"]
+category = "database"
+library = "Spring JdbcTemplate, NamedParameterJdbcTemplate, JdbcClient"
+modules = ["org.springframework.jdbc.core", "org.springframework.jdbc.object", "org.springframework.jdbc.support.JdbcUtils", "org.springframework.jdbc.core.simple"]
+call = [
+  { names = ["JdbcClient.create", "JdbcClient.builder"] },
+  { names = ["JdbcTemplate", "NamedParameterJdbcTemplate", "SimpleJdbcInsert", "SimpleJdbcCall", "JdbcTemplate.setDataSource", "JdbcClient.sql"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["queryForObject", "queryForList", "queryForMap", "queryForRowSet", "queryForStream", "queryForInt", "queryForLong", "query", "update", "batchUpdate", "execute", "call", "sql", "executeAndReturnKey", "executeAndReturnKeyHolder", "executeBatch", "updateAndReturnKey"], any_receiver = true },
+]
+
+# Seen in: spring-projects_spring-framework, halo-dev_halo
+[[rule]]
+id = "java-r2dbc"
+languages = ["java"]
+category = "database"
+library = "R2DBC and Spring DatabaseClient"
+modules = ["io.r2dbc.spi", "io.r2dbc.pool", "io.r2dbc.postgresql", "io.r2dbc.mssql", "io.asyncer.r2dbc.mysql", "org.mariadb.r2dbc", "org.springframework.r2dbc", "org.springframework.data.r2dbc"]
+call = [
+  { names = ["ConnectionFactories.get", "ConnectionFactoryOptions.parse"], argument = 0 },
+  { names = ["DatabaseClient.create", "DatabaseClient.builder", "R2dbcEntityTemplate", "ConnectionPool", "PostgresqlConnectionFactory", "H2ConnectionFactory"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["sql", "createStatement", "createBatch", "execute", "inConnection", "inConnectionMany", "beginTransaction", "create", "getDatabaseClient"], any_receiver = true },
+]
+
+# Seen in: apolloconfig_apollo, alibaba_nacos
+[[rule]]
+id = "java-spring-ldap"
+languages = ["java"]
+category = "rpc"
+library = "Spring LDAP"
+modules = ["org.springframework.ldap", "org.apache.directory.ldap", "org.apache.directory.api.ldap", "org.ldaptive"]
+call = [
+  { names = ["LdapContextSource.setUrl", "LdapContextSource.setUrls", "LdapContextSource.setBase", "LdapConnection", "LdapNetworkConnection", "DefaultConnectionFactory"], argument = 0 },
+  { names = ["LdapTemplate", "LdapContextSource", "LdapContextSource.afterPropertiesSet", "LdapConnectionPool"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["search", "searchForObject", "searchForContext", "authenticate", "lookup", "lookupContext", "findByDn", "bind", "rebind", "unbind", "modifyAttributes", "rename", "list", "listBindings"], any_receiver = true },
+]
+
+# Seen in: alibaba_nacos, YunaiV_ruoyi-vue-pro, binarywang_WxJava, conductor-oss_conductor, kestra-io_kestra, floci-io_floci
+[[rule]]
+id = "java-apache-httpclient5-async"
+languages = ["java"]
+category = "http"
+library = "Apache HttpClient 5 async and core5"
+modules = ["org.apache.hc.client5.http.async", "org.apache.hc.client5.http.impl.async", "org.apache.hc.client5.http.impl.nio", "org.apache.hc.core5.http.nio", "org.apache.hc.core5.http.impl.bootstrap", "org.apache.hc.core5.http.impl.nio", "org.apache.hc.core5.http.message", "org.apache.hc.core5.http.support", "org.apache.hc.core5.http.io.support", "org.apache.hc.core5.reactor", "org.apache.hc.client5.http.classic.methods.ClassicHttpRequests", "org.apache.hc.client5.http.fluent", "org.apache.hc.client5.http.impl.classic"]
+call = [
+  { names = ["SimpleRequestBuilder.get", "SimpleRequestBuilder.post", "SimpleRequestBuilder.put", "SimpleRequestBuilder.delete", "SimpleRequestBuilder.head", "SimpleRequestBuilder.patch", "SimpleRequestBuilder.options", "SimpleRequestBuilder.trace", "AsyncRequestBuilder.get", "AsyncRequestBuilder.post", "AsyncRequestBuilder.put", "AsyncRequestBuilder.delete", "AsyncRequestBuilder.head", "ClassicRequestBuilder.get", "ClassicRequestBuilder.post", "ClassicRequestBuilder.put", "ClassicRequestBuilder.delete", "ClassicRequestBuilder.head", "ClassicRequestBuilder.patch", "ClassicRequestBuilder.options", "ClassicHttpRequests.get", "ClassicHttpRequests.post", "ClassicHttpRequests.put", "ClassicHttpRequests.delete", "ClassicHttpRequests.head", "SimpleHttpRequests.get", "SimpleHttpRequests.post", "SimpleHttpRequests.put", "SimpleHttpRequests.delete", "SimpleHttpRequests.head", "Request.get", "Request.post", "Request.put", "Request.delete", "Request.head", "Request.patch"], argument = 0 },
+  { names = ["SimpleHttpRequest.create", "HttpUriRequestBase", "BasicClassicHttpRequest", "BasicHttpRequest", "ClassicRequestBuilder.create", "SimpleRequestBuilder.create", "AsyncRequestBuilder.create", "BasicRequestProducer"], argument = 1 },
+  { names = ["HttpHost", "HttpHost.create"], argument = 0, construction = true },
+  { names = ["HttpAsyncClients.createDefault", "HttpAsyncClients.custom", "HttpAsyncClients.createHttp2Default", "HttpAsyncClients.createHttp2System", "HttpAsyncClients.createMinimal", "HttpAsyncClients.createHttp2Minimal", "HttpAsyncClients.createSystem", "HttpAsyncClientBuilder.create", "H2AsyncClientBuilder.create", "CloseableHttpAsyncClient.execute", "HttpAsyncClient.execute", "AsyncHttpRequester", "HttpAsyncRequester", "AsyncRequesterBootstrap.bootstrap", "RequesterBootstrap.bootstrap", "HttpRequester.execute", "HttpClients.createSystem", "HttpClients.createMinimal", "HttpClientBuilder.build"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["execute", "executeOpen", "doExecute"], any_receiver = true },
+]
+
+# Seen in: spring-projects_spring-framework (Jetty client, Jetty WebSocket client), binarywang_WxJava
+[[rule]]
+id = "java-jetty-client"
+languages = ["java"]
+category = "http"
+library = "Jetty HttpClient and WebSocket client"
+modules = ["org.eclipse.jetty.client", "org.eclipse.jetty.websocket.client", "org.eclipse.jetty.websocket.api", "org.eclipse.jetty.http2.client", "org.eclipse.jetty.http3.client", "org.eclipse.jetty.ee10.websocket.client", "org.eclipse.jetty.ee11.websocket.client"]
+call = [
+  { names = ["HttpClient.newRequest", "HttpClient.GET", "HttpClient.POST", "HttpClient.FORM"], argument = 0 },
+  { names = ["HttpClient", "WebSocketClient", "HTTP2Client", "JettyClientHttpConnector", "HttpClient.start", "WebSocketClient.start"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["newRequest", "GET", "POST", "FORM", "send", "connect", "connectToServer"], argument = 0, any_receiver = true },
+  { names = ["send", "sendString", "sendText", "sendBinary", "sendPartialString", "sendPing", "sendPong"], any_receiver = true },
+]
+
+# Seen in: spring-projects_spring-framework, halo-dev_halo, YunaiV_ruoyi-vue-pro
+[[rule]]
+id = "java-reactor-netty"
+languages = ["java"]
+category = "http"
+library = "Reactor Netty client"
+modules = ["reactor.netty.http.client", "reactor.netty.tcp", "reactor.netty.udp", "reactor.netty.http.websocket", "reactor.netty.transport"]
+call = [
+  { names = ["HttpClient.create", "HttpClient.newConnection", "HttpClient.prepare", "TcpClient.create", "TcpClient.newConnection", "UdpClient.create", "UdpClient.newConnection"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["uri", "baseUrl", "remoteAddress"], argument = 0, any_receiver = true },
+  { names = ["connect", "connectNow", "responseSingle", "responseContent", "responseConnection", "websocket", "sendForm"], any_receiver = true },
+]
+
+# Seen in: floci-io_floci, YunaiV_ruoyi-vue-pro
+[[rule]]
+id = "java-vertx-clients"
+languages = ["java"]
+category = "http"
+library = "Vert.x HTTP, TCP and UDP clients"
+modules = ["io.vertx.core.http", "io.vertx.core.net", "io.vertx.core.datagram", "io.vertx.ext.web.client", "io.vertx.mutiny.ext.web.client", "io.vertx.mutiny.core.http", "io.vertx.mutiny.core.net", "io.vertx.uritemplate"]
+call = [
+  { names = ["WebClient.create", "WebClient.wrap", "WebClientSession.create"] },
+  { names = ["Vertx.createHttpClient", "Vertx.createNetClient", "Vertx.createDatagramSocket", "HttpClient.request", "HttpClient.webSocket", "HttpClient.webSocketAbs", "HttpClient.get", "HttpClient.post", "NetClient.connect"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["createHttpClient", "createNetClient", "createDatagramSocket", "requestAbs", "webSocket", "webSocketAbs", "getAbs", "postAbs", "putAbs", "deleteAbs", "headAbs", "patchAbs", "sendJson", "sendJsonObject", "sendBuffer", "sendForm", "sendMultipartForm", "sendStream"], any_receiver = true },
+  { names = ["request", "get", "post", "put", "delete", "head", "patch", "send"], any_receiver = true, argument = 0 },
+]
+
+# Seen in: YunaiV_ruoyi-vue-pro
+[[rule]]
+id = "java-vertx-mqtt"
+languages = ["java"]
+category = "queue"
+library = "Vert.x MQTT client"
+modules = ["io.vertx.mqtt", "io.vertx.mutiny.mqtt"]
+call = [
+  { names = ["MqttClient.create"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["connect", "publish", "subscribe", "unsubscribe"], any_receiver = true },
+]
+
+# Seen in: YunaiV_ruoyi-vue-pro (Spring AI, 150+ files), conductor-oss_conductor, xuxueli_xxl-job, kestra-io_kestra (LangChain4j), alibaba_nacos (AgentScope)
+[[rule]]
+id = "java-llm-clients"
+languages = ["java"]
+category = "http"
+library = "LLM API clients: Spring AI, LangChain4j, AgentScope, DashScope"
+modules = ["org.springframework.ai.chat.model", "org.springframework.ai.chat.client", "org.springframework.ai.image", "org.springframework.ai.embedding", "org.springframework.ai.audio", "org.springframework.ai.moderation", "org.springframework.ai.vectorstore", "org.springframework.ai.openai", "org.springframework.ai.deepseek", "org.springframework.ai.anthropic", "org.springframework.ai.ollama", "org.springframework.ai.azure", "org.springframework.ai.vertexai", "org.springframework.ai.zhipuai", "org.springframework.ai.minimax", "org.springframework.ai.stabilityai", "org.springframework.ai.mistralai", "org.springframework.ai.qianfan", "org.springframework.ai.dashscope", "org.springframework.ai.huggingface", "org.springframework.ai.bedrock", "dev.langchain4j.model", "dev.langchain4j.http", "dev.langchain4j.service", "dev.langchain4j.store", "dev.langchain4j.rag", "io.agentscope.core.model", "io.agentscope.core.ReActAgent", "com.alibaba.dashscope", "com.openai", "com.anthropic", "com.azure.ai.openai", "com.google.genai", "ai.djl"]
+call = [
+  { names = ["OpenAiApi.builder", "OpenAiChatModel.builder", "OpenAiImageApi.builder", "ChatClient.create", "ChatClient.builder", "OpenAiChatModel", "AiServices.create", "AiServices.builder"] },
+  { names = ["baseUrl", "url", "endpoint", "setBaseUrl", "apiBase"], argument = 0, any_receiver = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["call", "stream", "chatResponse", "chatClientResponse", "embed", "embedForResponse", "embedAll", "chat", "doChat", "generate", "similaritySearch", "moderate", "transcribe", "speech", "createImage", "createVideo", "execute", "asyncCall", "streamCall", "getBaseUrl"], any_receiver = true },
+]
+
+# Seen in: YunaiV_ruoyi-vue-pro, alibaba_nacos, alibaba_arthas
+[[rule]]
+id = "java-mcp-client"
+languages = ["java"]
+category = "http"
+library = "Model Context Protocol client"
+modules = ["io.modelcontextprotocol.client", "dev.langchain4j.mcp", "org.springframework.ai.mcp"]
+call = [
+  { names = ["HttpClientSseClientTransport.builder", "HttpClientStreamableHttpTransport.builder", "WebClientStreamableHttpTransport.builder", "WebFluxSseClientTransport.builder", "WebFluxSseClientTransport", "HttpClientSseClientTransport", "HttpClientStreamableHttpTransport", "StreamableHttpMcpTransport.builder", "HttpMcpTransport.builder"], argument = 0 },
+  { names = ["McpClient.sync", "McpClient.async", "StdioClientTransport", "StdioMcpTransport.builder", "DefaultMcpClient.builder"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["initialize", "listTools", "callTool", "listResources", "readResource", "listPrompts", "getPrompt", "listResourceTemplates", "subscribeResource", "ping", "executeTool"], any_receiver = true },
+]
+
+# Seen in: alibaba_spring-cloud-alibaba, YunaiV_ruoyi-vue-pro, alibaba_canal
+[[rule]]
+id = "java-rocketmq"
+languages = ["java"]
+category = "queue"
+library = "RocketMQ client"
+modules = ["org.apache.rocketmq", "com.aliyun.openservices.ons", "com.aliyun.openservices.ons.api", "com.alibaba.rocketmq", "com.alibaba.mq", "org.apache.rocketmq.spring"]
+call = [
+  { names = ["DefaultMQProducer.setNamesrvAddr", "DefaultMQPushConsumer.setNamesrvAddr", "DefaultMQPullConsumer.setNamesrvAddr", "DefaultLitePullConsumer.setNamesrvAddr", "DefaultMQAdminExt.setNamesrvAddr", "ClientConfiguration.newBuilder().setEndpoints", "ClientConfigurationBuilder.setEndpoints", "RocketMQTemplate.setNameServer", "setNamesrvAddr", "setNameServer", "setEndpoints"], argument = 0 },
+  { names = ["DefaultMQProducer", "DefaultMQPushConsumer", "DefaultMQPullConsumer", "DefaultLitePullConsumer", "TransactionMQProducer", "DefaultMQAdminExt", "RocketMQTemplate", "ClientServiceProvider.loadService", "ONSFactory.createProducer", "ONSFactory.createConsumer", "ONSFactory.createPushConsumer"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["send", "syncSend", "asyncSend", "sendOneWay", "syncSendOrderly", "asyncSendOrderly", "sendMessageInTransaction", "sendAndReceive", "convertAndSend", "start", "subscribe", "poll", "pull", "pullBlockIfNotFound", "fetchSubscribeMessageQueues", "fetchPublishMessageQueues", "createTopic", "queryMessage", "viewMessage", "updateConsumeOffset", "commitSync", "seek"], any_receiver = true },
+]
+
+# Seen in: YunaiV_ruoyi-vue-pro (pay module), macrozheng_mall, alibaba_nacos
+[[rule]]
+id = "java-alipay"
+languages = ["java"]
+category = "cloud"
+library = "Alipay SDK"
+modules = ["com.alipay.api", "com.alipay.easysdk"]
+call = [
+  { names = ["DefaultAlipayClient", "Factory.setOptions"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["execute", "pageExecute", "sdkExecute", "certificateExecute", "parseAppSyncResult"], any_receiver = true },
+]
+
+# Seen in: binarywang_WxJava (jodd.http, 47 files)
+[[rule]]
+id = "java-jodd-http"
+languages = ["java"]
+category = "http"
+library = "Jodd HTTP"
+modules = ["jodd.http"]
+call = [
+  { names = ["HttpRequest.get", "HttpRequest.post", "HttpRequest.put", "HttpRequest.delete", "HttpRequest.patch", "HttpRequest.head", "HttpRequest.options", "HttpRequest.create", "HttpRequest.connect", "HttpRequest.trace", "HttpRequest.set"], argument = 0 },
+  { names = ["HttpRequest.create"], argument = 1 },
+  { names = ["HttpRequest", "HttpBrowser", "HttpConnectionProvider"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["send", "sendAsync", "open", "browser"], any_receiver = true },
+  { names = ["target", "host", "port"], argument = 0, any_receiver = true },
+]
+
+# Seen in: YunaiV_ruoyi-vue-pro (46 files), chinabugotech_hutool (own code, 37 files)
+[[rule]]
+id = "java-hutool-http"
+languages = ["java"]
+category = "http"
+library = "Hutool HTTP"
+modules = ["cn.hutool.http", "org.dromara.hutool.http"]
+call = [
+  { names = ["HttpUtil.get", "HttpUtil.post", "HttpUtil.createGet", "HttpUtil.createPost", "HttpUtil.createRequest", "HttpUtil.downloadFile", "HttpUtil.downloadString", "HttpUtil.downloadBytes", "HttpUtil.download", "HttpUtil.downloadFileFromUrl", "HttpUtil.getClient", "HttpRequest.get", "HttpRequest.post", "HttpRequest.put", "HttpRequest.delete", "HttpRequest.patch", "HttpRequest.head", "HttpRequest.options", "HttpRequest.trace", "HttpRequest", "UrlBuilder.of"], argument = 0 },
+  { names = ["HttpUtil.toParams", "HttpUtil.encodeParams"], argument = 0, construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["execute", "executeAsync", "send"], any_receiver = true },
+]
+
+# Seen in: spring-projects_spring-framework (htmlunit with MockMvc)
+[[rule]]
+id = "java-htmlunit"
+languages = ["java"]
+category = "http"
+library = "HtmlUnit"
+modules = ["org.htmlunit", "com.gargoylesoftware.htmlunit"]
+call = [
+  { names = ["WebClient.getPage", "WebRequest", "HttpWebConnection.getResponse", "WebConnection.getResponse", "WebClient.loadWebResponse", "WebClient.download"], argument = 0, maybe_local_if_imports = ["org.springframework.test.web.servlet.htmlunit"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["getPage", "loadWebResponse", "getResponse"], any_receiver = true, argument = 0, maybe_local_if_imports = ["org.springframework.test.web.servlet.htmlunit"] },
+]
+
+# Seen in: bumptech_glide, yuliskov_SmartTube
+[[rule]]
+id = "java-android-http"
+languages = ["java"]
+category = "http"
+library = "Cronet, Volley and Android WebView"
+modules = ["org.chromium.net", "com.android.volley", "android.webkit.WebView", "com.google.android.gms.net"]
+call = [
+  { names = ["StringRequest", "JsonObjectRequest", "JsonArrayRequest", "ImageRequest", "InputStreamRequest"], argument = 1 },
+  { names = ["WebView.loadUrl", "WebView.postUrl", "CronetEngine.newUrlRequestBuilder", "CronetEngine.openConnection", "Volley.newRequestQueue"], argument = 0 },
+  { names = ["CronetEngine.Builder", "CronetProvider"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["loadUrl", "postUrl", "newUrlRequestBuilder", "openConnection", "loadDataWithBaseURL"], argument = 0, any_receiver = true },
+  { names = ["add", "start", "followRedirect"], any_receiver = true },
+]
+
+# Seen in: alibaba_canal, apache_dubbo
+[[rule]]
+id = "java-jboss-netty"
+languages = ["java"]
+category = "socket"
+library = "Netty 3 client"
+modules = ["org.jboss.netty.bootstrap", "org.jboss.netty.channel.socket"]
+call = [
+  { names = ["ClientBootstrap.connect", "ConnectionlessBootstrap.connect"], argument = 0 },
+  { names = ["ClientBootstrap", "ConnectionlessBootstrap", "NioClientSocketChannelFactory", "OioClientSocketChannelFactory"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["connect"], argument = 0, any_receiver = true },
+]
+
+# Seen in: spring-projects_spring-framework
+[[rule]]
+id = "java-rsocket"
+languages = ["java"]
+category = "rpc"
+library = "RSocket client"
+modules = ["io.rsocket.core", "io.rsocket.transport.netty.client", "io.rsocket.transport.local", "io.rsocket.RSocket", "io.rsocket.loadbalance"]
+call = [
+  { names = ["TcpClientTransport.create", "WebsocketClientTransport.create", "RSocketConnector.connectWith", "RSocketConnector.connect", "RSocketClient.from"], argument = 0 },
+  { names = ["RSocketConnector.create", "RSocketConnector", "RSocketClient"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["connect", "connectWith", "requestResponse", "requestStream", "requestChannel", "fireAndForget", "metadataPush"], any_receiver = true },
+]
+
+# Seen in: alibaba_canal, alibaba_nacos, apache_dubbo
+[[rule]]
+id = "java-zookeeper-etcd"
+languages = ["java"]
+category = "database"
+library = "ZkClient, etcd, Kudu and IoTDB clients"
+modules = ["org.I0Itec.zkclient", "io.etcd.jetcd", "org.apache.kudu.client", "org.apache.iotdb.session", "org.apache.iotdb.jdbc", "org.apache.curator.framework"]
+call = [
+  { names = ["ZkClient", "ZkConnection", "KuduClient.KuduClientBuilder", "CuratorFrameworkFactory.builder().connectString", "CuratorFrameworkFactory.newClient", "Session.Builder.host", "Client.builder().endpoints", "Client.builder"], argument = 0 },
+  { names = ["Client.builder", "CuratorFrameworkFactory.builder", "ZkClient"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["connectString", "endpoints", "readData", "writeData", "createPersistent", "createEphemeral", "subscribeChildChanges", "subscribeDataChanges", "getChildren", "getKVClient", "getWatchClient", "getLeaseClient", "newSession", "openTable", "createTable", "insertRow"], any_receiver = true },
+]
+
+# Seen in: netty_netty (resolver tests)
+[[rule]]
+id = "java-dnsjava"
+languages = ["java"]
+category = "socket"
+library = "dnsjava"
+modules = ["org.xbill.DNS"]
+call = [
+  { names = ["SimpleResolver", "Lookup", "ExtendedResolver"], argument = 0 },
+  { names = ["Lookup.run"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["send", "sendAsync", "run", "lookup", "setResolver"], any_receiver = true },
+]
+
+# Seen in: YunaiV_ruoyi-vue-pro (IoT gateway)
+[[rule]]
+id = "java-modbus-opcua"
+languages = ["java"]
+category = "socket"
+library = "Modbus and OPC UA clients"
+modules = ["com.ghgande.j2mod", "com.serotonin.modbus4j", "org.eclipse.milo.opcua.sdk.client", "org.eclipse.milo.opcua.stack.client", "org.apache.plc4x", "com.digitalpetri.modbus"]
+call = [
+  { names = ["ModbusTCPMaster", "ModbusUDPMaster", "ModbusSerialMaster", "OpcUaClient.create", "DiscoveryClient.getEndpoints"], argument = 0 },
+  { names = ["ModbusFactory", "TCPMasterConnection", "OpcUaClient"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["connect", "readMultipleRegisters", "readInputRegisters", "readCoils", "readInputDiscretes", "writeSingleRegister", "writeMultipleRegisters", "writeCoil", "writeMultipleCoils", "readValue", "readValues", "writeValue", "writeValues", "browse", "call", "createSubscription"], any_receiver = true },
+]
+
+# Seen in: alibaba_spring-cloud-alibaba, apache_dubbo, alibaba_nacos
+[[rule]]
+id = "java-nacos-client"
+languages = ["java"]
+category = "rpc"
+library = "Nacos client"
+modules = ["com.alibaba.nacos.api.NacosFactory", "com.alibaba.nacos.api.config.ConfigService", "com.alibaba.nacos.api.naming.NamingService", "com.alibaba.nacos.api.naming.NamingFactory", "com.alibaba.nacos.api.config.ConfigFactory", "com.alibaba.nacos.api.ai.AiService", "com.alibaba.nacos.api.ai.AiFactory", "com.alibaba.nacos.client", "com.alibaba.nacos.maintainer.client", "com.alibaba.nacos.common.http.client", "com.alibaba.nacos.common.remote.client", "com.alibaba.cloud.nacos.NacosConfigManager", "com.alibaba.cloud.nacos.NacosServiceManager"]
+call = [
+  { names = ["NacosFactory.createConfigService", "NacosFactory.createNamingService", "NacosFactory.createMaintainService", "NacosFactory.createAiService", "NamingFactory.createNamingService", "ConfigFactory.createConfigService", "AiFactory.createAiService", "AiMaintainerFactory.createAiMaintainerService", "NamingMaintainerFactory.createNamingMaintainerService", "ConfigMaintainerFactory.createConfigMaintainerService"], argument = 0 },
+  { names = ["NacosRestTemplate", "NacosAsyncRestTemplate", "HttpClientBeanHolder.getNacosRestTemplate", "HttpClientBeanHolder.getNacosAsyncRestTemplate", "RpcClientFactory.createClient", "RpcClientFactory.getClient"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["getConfig", "getConfigAndSignListener", "publishConfig", "publishConfigCas", "removeConfig", "addListener", "registerInstance", "batchRegisterInstance", "deregisterInstance", "updateInstance", "getAllInstances", "selectInstances", "selectOneHealthyInstance", "getServicesOfServer", "getSubscribeServices", "subscribe", "unsubscribe", "fuzzyWatch", "getServerStatus"], any_receiver = true },
+  { names = ["getLarge", "postForm", "postJson", "putForm", "putJson", "deleteLarge", "exchangeForm"], argument = 0, any_receiver = true },
+]
+
+# Seen in: apolloconfig_apollo, apache_dubbo
+[[rule]]
+id = "java-apollo-client"
+languages = ["java"]
+category = "rpc"
+library = "Apollo config client"
+modules = ["com.ctrip.framework.apollo.ConfigService", "com.ctrip.framework.apollo.Config", "com.ctrip.framework.apollo.core.utils", "com.ctrip.framework.apollo.internals", "com.ctrip.framework.apollo.openapi.client", "com.ctrip.framework.apollo.spring.config"]
+call = [
+  { names = ["ConfigService.getConfig", "ConfigService.getAppConfig", "ConfigService.getConfigFile", "ApolloOpenApiClient.newBuilder", "ApolloOpenApiClient.Builder.withPortalUrl"], argument = 0 },
+  { names = ["ApolloOpenApiClient", "RemoteConfigRepository", "ConfigServiceLocator"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["getAppConfig", "getConfigFile", "doGet", "doPost", "withPortalUrl", "withToken"], any_receiver = true },
+]
+
+# Seen in: apache_dubbo, alibaba_spring-cloud-alibaba
+[[rule]]
+id = "java-dubbo-client"
+languages = ["java"]
+category = "rpc"
+library = "Dubbo consumer"
+modules = ["org.apache.dubbo.config.ReferenceConfig", "org.apache.dubbo.config.ReferenceConfigBase", "org.apache.dubbo.rpc.service.GenericService", "org.apache.dubbo.rpc.cluster", "org.apache.dubbo.registry", "org.apache.dubbo.remoting", "org.apache.dubbo.rpc.Protocol", "org.apache.dubbo.config.bootstrap"]
+call = [
+  { names = ["ReferenceConfig", "ReferenceConfigBase", "DubboBootstrap.start", "ReferenceConfig.get", "ReferenceConfig.setUrl", "ReferenceConfig.setInterface"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["$invoke", "$invokeAsync", "refer", "connect", "request", "send"], any_receiver = true },
+]
+
+# Seen in: spring-projects_spring-framework, YunaiV_ruoyi-vue-pro, alibaba_spring-cloud-alibaba
+[[rule]]
+id = "java-feign-spring-cloud"
+languages = ["java"]
+category = "http"
+library = "Spring Cloud OpenFeign and LoadBalancer"
+modules = ["org.springframework.cloud.openfeign", "org.springframework.cloud.client.loadbalancer", "org.springframework.cloud.loadbalancer", "org.springframework.cloud.stream.function.StreamBridge", "org.springframework.cloud.client.discovery"]
+call = [
+  { names = ["FeignClientBuilder.forType", "StreamBridge.send"], argument = 0 },
+  { names = ["FeignClientBuilder", "LoadBalancerClient.execute", "DiscoveryClient.getInstances"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["getInstances", "choose", "reserve"], any_receiver = true },
+]
+
+# Seen in: alibaba_canal, YunaiV_ruoyi-vue-pro
+[[rule]]
+id = "java-opensearch-elasticsearch-api"
+languages = ["java"]
+category = "database"
+library = "OpenSearch and Elasticsearch clients"
+modules = ["org.opensearch.client", "org.opensearch.action", "org.elasticsearch.action", "org.elasticsearch.transport", "org.elasticsearch.client.transport", "org.elasticsearch.client.RestHighLevelClient", "org.elasticsearch.client.Request", "org.elasticsearch.client.RestClient", "org.springframework.data.elasticsearch.client", "co.elastic.clients.transport"]
+call = [
+  { names = ["RestClient.builder", "RestHighLevelClient", "RestClientBuilder", "TransportClient", "PreBuiltTransportClient", "InetSocketTransportAddress", "TransportAddress"], argument = 0 },
+  { names = ["RestClient.builder", "RestHighLevelClient", "PreBuiltTransportClient", "RestClientTransport", "RestClientBuilder.build", "RestClientBuilder.setHttpClientConfigCallback"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["search", "index", "bulk", "msearch", "scroll", "clearScroll", "mget", "multiGet", "deleteByQuery", "updateByQuery", "performRequest", "performRequestAsync", "ping", "prepareSearch", "prepareIndex", "prepareBulk", "prepareGet", "prepareDelete", "prepareUpdate", "bulkAsync", "searchAsync", "indexAsync", "execute"], any_receiver = true },
+]
+
+# Seen in: alibaba_spring-cloud-alibaba, halo-dev_halo
+[[rule]]
+id = "java-testcontainers"
+languages = ["java"]
+category = "process"
+library = "Testcontainers"
+modules = ["org.testcontainers.containers", "org.testcontainers.DockerClientFactory", "org.testcontainers.elasticsearch", "org.testcontainers.kafka", "org.testcontainers.postgresql", "org.testcontainers.mysql", "org.testcontainers.junit.jupiter", "org.testcontainers.utility", "org.testcontainers.lifecycle", "org.testcontainers.localstack"]
+call = [
+  { names = ["GenericContainer", "DockerComposeContainer", "ComposeContainer", "PostgreSQLContainer", "MySQLContainer", "KafkaContainer", "ElasticsearchContainer", "LocalStackContainer", "CassandraContainer", "RabbitMQContainer", "DockerClientFactory.instance"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["start", "execInContainer", "copyFileToContainer", "copyFileFromContainer", "getHost", "getMappedPort", "withCommand"], any_receiver = true },
+]
+
+# Seen in: apolloconfig_apollo, alibaba_nacos (ZooKeeper, Eureka, Consul via Spring Cloud); alibaba_spring-cloud-alibaba
+[[rule]]
+id = "java-zipkin-prometheus-push"
+languages = ["java"]
+category = "http"
+library = "Zipkin reporter, Prometheus push and OpenTelemetry exporters"
+modules = ["zipkin2.reporter", "io.prometheus.client.exporter", "io.opentelemetry.exporter", "io.micrometer.prometheusmetrics.PrometheusMeterRegistry", "io.prometheus.metrics.exporter.pushgateway"]
+call = [
+  { names = ["URLConnectionSender.create", "OkHttpSender.create", "PushGateway", "OtlpHttpSpanExporter.builder", "OtlpGrpcSpanExporter.builder", "ZipkinSpanExporter.builder", "OtlpHttpMetricExporter.builder", "OtlpHttpLogRecordExporter.builder"], argument = 0 },
+  { names = ["AsyncReporter.create", "AsyncReporter.builder", "OtlpHttpSpanExporter", "OtlpGrpcSpanExporter"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["setEndpoint", "push", "pushAdd", "delete", "pushAll"], any_receiver = true },
+]
+
+# Seen in: floci-io_floci (1,700 files: given().when().get("/path"))
+[[rule]]
+id = "java-rest-assured"
+languages = ["java"]
+category = "http"
+library = "REST Assured"
+modules = ["io.restassured"]
+call = [
+  { names = ["RestAssured.get", "RestAssured.post", "RestAssured.put", "RestAssured.delete", "RestAssured.patch", "RestAssured.head", "RestAssured.options", "RestAssured.request"], argument = 0 },
+  { names = ["baseUri", "baseUrl"], argument = 0, construction = true, any_receiver = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get", "post", "put", "delete", "patch", "head", "options", "request"], argument = 0, any_receiver = true },
 ]

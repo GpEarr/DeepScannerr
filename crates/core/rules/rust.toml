@@ -23,7 +23,9 @@ modules = ["ureq", "isahc", "surf", "attohttpc", "minreq", "awc", "curl::easy", 
 call = [
   { names = ["get", "post", "put", "delete", "patch", "head", "get_async", "post_async", "Client::get", "Client::post", "Agent::get", "Agent::post", "Easy::url", "Request::get", "Request::post"], argument = 0 },
   { names = ["request", "Agent::request"], argument = 1 },
-  { names = ["agent", "Agent::new", "AgentBuilder::new", "Client::new", "Client::builder", "Easy::new", "Client::request", "client"] },
+  { names = ["agent", "Agent::new", "AgentBuilder::new", "Client::new", "Client::builder", "Easy::new", "Client::request", "client", "Agent::with_parts", "Agent::config_builder", "Agent::new_with_defaults", "Agent::new_with_config"] },
+  # Added: calls on a client made elsewhere (hyper connection handshakes, ureq requests).
+  { names = ["send_request", "call", "send_json", "send_form", "send_bytes", "send_empty", "send_string", "handshake", "client::conn::http1::handshake", "client::conn::http2::handshake", "conn::http1::handshake", "conn::http2::handshake"], any_receiver = true },
 ]
 
 [[rule]]
@@ -156,6 +158,8 @@ modules = ["duct", "xshell", "subprocess", "cmd_lib", "portable_pty", "nix::unis
 call = [
   { names = ["cmd", "Exec::cmd", "Exec::shell", "Popen::create", "CommandBuilder::new", "execv", "execvp", "execve"], argument = 0 },
   { names = ["Shell::new"] },
+  # Added: xshell's Shell::cmd, a command built elsewhere and started here (portable_pty).
+  { names = ["cmd", "spawn_command"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -177,6 +181,11 @@ languages = ["rust"]
 category = "cloud"
 library = "AWS SDK"
 modules = ["aws_sdk_*", "aws_config", "aws_config::*", "aws_types", "rusoto_*", "aws_smithy_*", "aws_credential_types", "lambda_runtime", "object_store", "object_store::*"]
+call = [
+  { names = ["load_defaults", "from_env", "defaults", "AmazonS3Builder::new", "AmazonS3Builder::from_env", "GoogleCloudStorageBuilder::new", "GoogleCloudStorageBuilder::from_env", "MicrosoftAzureBuilder::new", "MicrosoftAzureBuilder::from_env", "HttpBuilder::new", "http::HttpBuilder::new", "Client::new", "Client::from_conf"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["send", "put", "put_opts", "put_multipart", "put_multipart_opts", "get_opts", "get_range", "get_ranges", "head", "list", "list_with_delimiter", "delete", "delete_stream"], any_receiver = true },
+]
 
 [[rule]]
 id = "rust-google-cloud"
@@ -198,3 +207,231 @@ languages = ["rust"]
 category = "cloud"
 library = "hosted service SDK"
 modules = ["async_openai", "async_openai::*", "openai_api_rs", "stripe", "octocrab", "octocrab::*", "sentry", "sentry::*", "kube", "kube::*", "k8s_openapi", "bollard", "bollard::*", "vaultrs", "slack_morphism", "opentelemetry_otlp"]
+call = [
+  { names = ["Octocrab::builder", "Octocrab::default", "octocrab::instance", "Client::new", "Client::with_config", "Client::try_default", "Client::try_from", "SpanExporter::builder", "MetricExporter::builder", "LogExporter::builder", "Docker::connect_with_defaults", "Docker::connect_with_local_defaults", "Docker::connect_with_http_defaults", "Docker::connect_with_unix_defaults"] },
+  { names = ["Docker::connect_with_http", "Docker::connect_with_unix", "Docker::connect_with_socket"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["send", "create_stream", "with_endpoint", "with_tonic", "with_http", "chat", "create_embedding", "create_image", "create_speech", "create_transcription"], any_receiver = true },
+]
+
+# ------------------------------------------------------------------ Rust: from the 30 most-starred repositories of Rust
+
+# Seen in: warpdotdev_warp (crates/mcp/src/runtime.rs), storytold_photocraft (automation tests), meilisearch
+[[rule]]
+id = "rust-rmcp"
+languages = ["rust"]
+category = "rpc"
+library = "rmcp (Model Context Protocol client)"
+modules = ["rmcp", "rmcp::*"]
+call = [
+  { names = ["StreamableHttpClientTransport::from_uri", "SseClientTransport::start", "StreamableHttpClientTransport::with_client", "transport::StreamableHttpClientTransport::from_uri", "transport::SseClientTransport::start"], argument = 0 },
+  { names = ["TokioChildProcess::new", "transport::TokioChildProcess::new"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["call_tool", "list_tools", "list_all_tools", "read_resource", "list_resources", "list_all_resources", "list_resource_templates", "get_prompt", "list_prompts", "list_all_prompts", "complete", "subscribe", "serve", "serve_client"], any_receiver = true },
+]
+
+# Seen in: cjpais_Handy (src-tauri/src/managers/model.rs), meilisearch_meilisearch (crates/milli/src/vector/embedder/hf.rs)
+[[rule]]
+id = "rust-hf-hub"
+languages = ["rust"]
+category = "http"
+library = "hf-hub (Hugging Face model download)"
+modules = ["hf_hub", "hf_hub::*"]
+call = [
+  { names = ["Api::new", "ApiBuilder::new", "ApiBuilder::from_env", "Api::from_env", "api::tokio::Api::new", "api::sync::Api::new", "api::tokio::ApiBuilder::from_env", "api::sync::ApiBuilder::from_env", "api::tokio::ApiBuilder::new", "api::sync::ApiBuilder::new"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["download", "download_with_progress", "info", "model", "dataset", "space", "repo"], argument = 0, any_receiver = true },
+]
+
+# Seen in: dani-garcia_vaultwarden (src/storage.rs, src/db/models/attachment.rs)
+[[rule]]
+id = "rust-opendal"
+languages = ["rust"]
+category = "cloud"
+library = "OpenDAL (object storage)"
+modules = ["opendal", "opendal::*", "opendal_http_transport_reqwest"]
+call = [
+  { names = ["Operator::from_uri", "Operator::via_iter", "Operator::from_iter"], argument = 0 },
+  { names = ["Operator::new", "HttpTransporter::new"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["read", "write", "write_with", "read_with", "stat", "list", "list_with", "lister", "delete", "remove_all", "copy", "rename", "presign_read", "presign_write", "presign_stat", "reader", "writer", "create_dir", "exists", "is_exist", "check"], argument = 0, any_receiver = true },
+]
+
+# Seen in: meilisearch_meilisearch (crates/index-scheduler/.../s3.rs), astral-sh_uv (crates/uv-auth/src/credentials.rs)
+[[rule]]
+id = "rust-s3-signing"
+languages = ["rust"]
+category = "cloud"
+library = "rusty-s3 or reqsign (signed object storage requests)"
+modules = ["rusty_s3", "rusty_s3::*", "reqsign", "reqsign::*", "reqsign_core", "reqsign_aws_v4", "reqsign_google_service_account", "reqsign_azure_storage"]
+call = [
+  { names = ["Bucket::new"], argument = 0, construction = true },
+  { names = ["Credentials::new", "Credentials::from_env", "DefaultSigner::new", "aws::DefaultSigner::new", "azure::DefaultSigner::new", "google::DefaultSigner::new", "Signer::new"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["sign", "sign_request", "load_credential", "credential"], any_receiver = true },
+]
+
+# Seen in: h4ckf0r0day_obscura (crates/obscura-net/src/wreq_client.rs), meilisearch_meilisearch (reqwest-eventsource), astral-sh_uv (reqwest_retry), denoland_deno/farion1231_cc-switch (hyper_rustls), tw93_Pake (tauri_plugin_http)
+[[rule]]
+id = "rust-http-extras"
+languages = ["rust"]
+category = "http"
+library = "wreq, reqwest add-ons or tauri http plugin"
+modules = ["wreq", "wreq::*", "wreq_util", "reqwest_eventsource", "reqwest_retry", "reqwest_ext", "hyper_rustls", "hyper_tls", "tauri_plugin_http", "tauri_plugin_http::*", "http_client", "opentelemetry_http"]
+call = [
+  { names = ["get", "Client::get", "Client::post", "Client::put", "Client::delete", "Client::patch", "Client::head", "EventSource::get", "reqwest::get", "reqwest::Client::get", "reqwest::Client::post"], argument = 0 },
+  { names = ["Client::request", "EventSource::new", "reqwest::Client::request"], argument = 1 },
+  { names = ["Client::new", "Client::builder", "ClientBuilder::new", "HttpsConnectorBuilder::new", "HttpsConnector::new", "reqwest::Client::new", "reqwest::Client::builder", "reqwest::ClientBuilder::new"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["send", "request", "execute"], argument = 0, any_receiver = true },
+]
+
+# Seen in: farion1231_cc-switch (src/app_update.rs), cjpais_Handy (src/lib.rs); uv self update (axoupdater)
+[[rule]]
+id = "rust-updaters"
+languages = ["rust"]
+category = "http"
+library = "tauri updater or axoupdater"
+modules = ["tauri_plugin_updater", "tauri_plugin_updater::*", "axoupdater", "axoupdater::*", "self_update", "self_update::*"]
+call = [
+  { names = ["AxoUpdater::new_for", "AxoUpdater::new_for_updater_executable"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["updater", "updater_builder", "check", "download_and_install", "download", "is_update_needed", "run", "run_sync", "fetch_release", "load_receipt", "update", "get_latest_release", "download_to"], any_receiver = true },
+]
+
+# Seen in: ultraworkers_claw-code (crates/claw-rag-service/src/qdrant_index.rs)
+[[rule]]
+id = "rust-vector-db"
+languages = ["rust"]
+category = "database"
+library = "Qdrant client"
+modules = ["qdrant_client", "qdrant_client::*"]
+call = [
+  { names = ["Qdrant::from_url"], argument = 0 },
+  { names = ["Qdrant::new", "QdrantConfig::from_url"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["create_collection", "delete_collection", "upsert_points", "search_points", "query", "scroll", "delete_points", "collection_info", "list_collections", "count", "set_payload", "get_points", "health_check", "collection_exists"], any_receiver = true },
+]
+
+# Seen in: denoland_deno (ext/fetch/proxy.rs, ext/net/ops.rs), rustdesk_rustdesk (src/common.rs), warpdotdev_warp (crates/websocket/src/wasm.rs), denoland_deno (tests/integration/jupyter_client.rs, cli/tools/desktop_devtools.rs)
+[[rule]]
+id = "rust-socket-extras"
+languages = ["rust"]
+category = "socket"
+library = "SOCKS, vsock, STUN, WebSocket or ZeroMQ client"
+modules = ["tokio_socks", "tokio_socks::*", "fast_socks5", "fast_socks5::client", "tokio_vsock", "stunclient", "fastwebsockets", "ws_stream_wasm", "graphql_ws_client", "zeromq", "web_transport_proto", "web_transport", "wtransport"]
+call = [
+  { names = ["Socks5Stream::connect", "Socks5Stream::connect_with_password", "Socks5Stream::connect_with_socket", "Socks4Stream::connect", "Socks5Stream::use_stream", "VsockStream::connect", "WsMeta::connect", "StunClient::new", "handshake::client", "client::Socks5Stream::connect", "Socks5Stream::connect_with_password_and_socket", "ReqSocket::connect", "Endpoint::connect"], argument = 0 },
+  { names = ["ReqSocket::new", "DealerSocket::new", "SubSocket::new", "PubSocket::new", "PushSocket::new", "PullSocket::new", "RepSocket::new", "RouterSocket::new", "Client::build"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["query_external_address", "query_external_address_async"], any_receiver = true },
+]
+
+# Seen in: herdrdev_herdr (src/server/headless.rs), rustdesk_rustdesk (src/server/uinput.rs, clipboard_service.rs), sxyazi_yazi (yazi-dds/src/stream.rs)
+[[rule]]
+id = "rust-local-ipc"
+languages = ["rust"]
+category = "socket"
+library = "local socket IPC (interprocess, parity-tokio-ipc, uds_windows)"
+modules = ["interprocess", "interprocess::*", "parity_tokio_ipc", "uds_windows", "tokio_uds", "ipc_channel", "ipc_channel::*"]
+call = [
+  { names = ["Stream::connect", "local_socket::Stream::connect", "local_socket::tokio::Stream::connect", "UnixStream::connect", "Endpoint::connect", "connect"], argument = 0 },
+  { names = ["Endpoint::new"], argument = 0, construction = true },
+  { names = ["IpcSender::connect", "IpcOneShotServer::new"] },
+]
+
+# Seen in: storytold_photocraft (apps/photocraft/src/external_svg_portal.rs, monitor_profile.rs), rustdesk_rustdesk (libs/scrap/src/wayland/request_portal.rs)
+[[rule]]
+id = "rust-dbus"
+languages = ["rust"]
+category = "rpc"
+library = "D-Bus client (zbus, dbus)"
+modules = ["zbus", "zbus::*", "dbus", "dbus::*"]
+call = [
+  { names = ["Connection::session", "Connection::system", "Connection::new_session", "Connection::new_system", "blocking::Connection::session", "blocking::Connection::system", "connection::Builder::session", "connection::Builder::system", "Builder::session", "Builder::system", "Builder::address"], argument = 0 },
+  { names = ["Channel::get_private", "Channel::open_private"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["call_method", "call", "call_noreply", "get_property", "set_property", "method_call", "with_proxy", "request_name", "emit_signal", "receive_signal", "add_match"], any_receiver = true },
+]
+
+# Seen in: warpdotdev_warp (crates/warp_server_client/src/auth), dani-garcia_vaultwarden (src/sso_client.rs)
+[[rule]]
+id = "rust-oauth"
+languages = ["rust"]
+category = "http"
+library = "oauth2 or openidconnect"
+modules = ["oauth2", "oauth2::*", "openidconnect", "openidconnect::*"]
+call = [
+  { names = ["CoreProviderMetadata::discover", "CoreProviderMetadata::discover_async", "ProviderMetadata::discover", "ProviderMetadata::discover_async"], argument = 0 },
+  { names = ["BasicClient::new", "CoreClient::from_provider_metadata", "Client::new"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["exchange_code", "exchange_refresh_token", "exchange_device_code", "exchange_client_credentials", "exchange_password", "request", "request_async", "revoke_token", "user_info", "discover_async", "introspect", "exchange_device_access_token", "request_device_code"], any_receiver = true },
+]
+
+# Seen in: farion1231_cc-switch (src/services/mcp_connectivity.rs, acp_login.rs), storytold_craft-anything (crates/platform/src/process.rs)
+[[rule]]
+id = "rust-process-extras"
+import_is_evidence = false
+languages = ["rust"]
+category = "process"
+library = "process-wrap, command-group, rexpect"
+modules = ["process_wrap", "process_wrap::*", "command_group", "command_group::*", "rexpect", "rexpect::*", "expectrl", "expectrl::*"]
+call = [
+  { names = ["CommandWrap::with_new", "TokioCommandWrap::with_new", "StdCommandWrap::with_new", "spawn_command", "spawn", "spawn_bash", "spawn_python", "session::spawn_command", "session::spawn_bash", "PtySession::spawn", "Session::spawn"], argument = 0 },
+  { names = ["CommandWrap::from", "TokioCommandWrap::from", "StdCommandWrap::from"] },
+  # A command built on another line, started here.
+  { names = ["spawn", "group_spawn", "group_output", "group_status"], any_receiver = true },
+]
+
+# Seen in: denoland_deno (cli/tools/serve.rs), tw93_Pake (src-tauri/src/app/menu.rs), lencx_ChatGPT (src-tauri/src/core/setup.rs)
+[[rule]]
+id = "rust-open-external"
+import_is_evidence = false
+languages = ["rust"]
+category = "process"
+library = "open, opener or tauri shell/opener plugin (starts the system opener)"
+modules = ["open", "opener", "webbrowser", "tauri_plugin_opener", "tauri_plugin_opener::*", "tauri_plugin_shell", "tauri_plugin_shell::*"]
+call = [
+  { names = ["that", "that_detached", "with", "with_detached", "open::that", "open::that_detached", "open::with", "open::with_detached", "open", "open_browser", "open::commands", "reveal_item_in_dir", "opener::open", "opener::reveal", "webbrowser::open", "open_browser_with"], argument = 0 },
+  # Uses of a handle made elsewhere: the name on any object of a file that imports the library.
+  { names = ["open_url", "open_path", "reveal_item_in_dir", "sidecar", "command", "open"], argument = 0, any_receiver = true },
+]
+
+# Seen in: Fuels rs (FuelLabs_fuels-rs/packages/fuels-accounts/src/provider/retryable_client.rs)
+[[rule]]
+id = "rust-fuel-client"
+languages = ["rust"]
+category = "rpc"
+library = "fuel-core GraphQL client"
+modules = ["fuel_core_client", "fuel_core_client::*"]
+call = [
+  { names = ["FuelClient::new", "FuelClient::with_urls", "FuelClient::from", "FuelClient::from_str"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["health", "chain_info", "node_info", "submit", "submit_and_await_commit", "balance", "balances", "coins", "coins_to_spend", "transaction", "transactions", "block", "blocks", "dry_run", "dry_run_opt", "produce_blocks", "da_compressed_block", "estimate_gas_price", "latest_gas_price", "send_message"], any_receiver = true },
+]
+
+# Seen in: helix-editor_helix (helix-vcs/src/git.rs), sharkdp_bat (src/diff.rs): mostly local use; only the network entry points
+[[rule]]
+id = "rust-gix"
+import_is_evidence = false
+languages = ["rust"]
+category = "file_transfer"
+library = "gitoxide"
+modules = ["gix", "gix::*", "gix_transport", "gix_protocol"]
+call = [
+  { names = ["prepare_clone", "prepare_clone_bare", "clone::PrepareFetch::new", "PrepareFetch::new", "transport::connect", "connect"], argument = 0 },
+  # Uses of a repository made elsewhere: the name on any object of a file that imports the library.
+  { names = ["fetch_only", "fetch_then_checkout", "find_fetch_remote", "find_default_remote", "remote_at", "prepare_fetch", "prepare_push", "connect"], any_receiver = true },
+]
+
+# Seen in: bevyengine_bevy (crates/bevy_asset/src/io/web.rs: AGENT.get(uri).call()), nushell_nushell (crates/nu-command/src/network/http/client.rs)
+[[rule]]
+id = "rust-http-agent-clients"
+languages = ["rust"]
+category = "http"
+library = "ureq, isahc, attohttpc, minreq or surf agent"
+modules = ["ureq", "ureq::*", "isahc", "isahc::*", "attohttpc", "minreq", "surf", "awc"]
+call = [
+  # Uses of an agent or client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get", "post", "put", "patch", "delete", "head", "options", "request", "send", "call", "run", "send_json", "send_form", "send_bytes", "send_empty", "send_string"], argument = 0, any_receiver = true },
+]

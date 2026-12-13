@@ -8,9 +8,10 @@ library = "requests"
 modules = ["requests"]
 call = [
   { names = ["get", "post", "put", "delete", "head", "patch", "options"], argument = 0, keyword = ["url"] },
-  { names = ["Session.get", "Session.post", "Session.put", "Session.delete", "Session.head", "Session.patch", "Session.options"], argument = 0, keyword = ["url"] },
-  { names = ["request", "Session.request"], argument = 1, keyword = ["url"] },
-  { names = ["Session"] },
+  { names = ["Session.get", "Session.post", "Session.put", "Session.delete", "Session.head", "Session.patch", "Session.options", "sessions.Session.get", "sessions.Session.post", "sessions.Session.put", "sessions.Session.delete", "sessions.Session.head", "sessions.Session.patch", "sessions.Session.options"], argument = 0, keyword = ["url"] },
+  { names = ["request", "Session.request", "api.request", "sessions.Session.request"], argument = 1, keyword = ["url"] },
+  { names = ["Session", "session", "sessions.Session", "sessions.session"] },
+  { names = ["Request", "models.Request"], argument = 1, keyword = ["url"], construction = true },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["get", "post", "put", "patch", "delete", "head", "options", "request", "send"], argument = 0, any_receiver = true },
 ]
@@ -23,9 +24,10 @@ library = "httpx"
 modules = ["httpx"]
 call = [
   { names = ["get", "post", "put", "delete", "head", "patch", "options", "stream"], argument = 0, keyword = ["url"] },
-  { names = ["Client.get", "Client.post", "Client.put", "Client.delete", "Client.head", "Client.patch", "AsyncClient.get", "AsyncClient.post", "AsyncClient.put", "AsyncClient.delete", "AsyncClient.head", "AsyncClient.patch"], argument = 0, keyword = ["url"] },
+  { names = ["Client.get", "Client.post", "Client.put", "Client.delete", "Client.head", "Client.patch", "Client.options", "Client.stream", "AsyncClient.get", "AsyncClient.post", "AsyncClient.put", "AsyncClient.delete", "AsyncClient.head", "AsyncClient.patch", "AsyncClient.options", "AsyncClient.stream"], argument = 0, keyword = ["url"] },
   { names = ["request", "Client.request", "AsyncClient.request"], argument = 1, keyword = ["url"] },
   { names = ["Client", "AsyncClient"], keyword = ["base_url"], unless_argument = ["ASGITransport", "WSGITransport"] },
+  { names = ["Request"], argument = 1, keyword = ["url"], construction = true },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["get", "post", "put", "patch", "delete", "head", "options", "request", "send", "stream"], argument = 0, any_receiver = true },
 ]
@@ -38,6 +40,7 @@ library = "urllib"
 modules = ["urllib.request", "urllib2"]
 call = [
   { names = ["urlopen", "urlretrieve", "Request"], argument = 0, keyword = ["url"] },
+  { names = ["build_opener", "install_opener", "OpenerDirector", "URLopener", "FancyURLopener"] },
 ]
 
 [[rule]]
@@ -84,11 +87,11 @@ id = "python-postgresql"
 languages = ["python"]
 category = "database"
 library = "PostgreSQL driver"
-modules = ["psycopg2", "psycopg", "asyncpg", "pg8000", "aiopg"]
+modules = ["psycopg2", "psycopg", "asyncpg", "pg8000", "aiopg", "psycopg_pool", "psycopg2cffi", "pgdb", "py_postgresql"]
 call = [
-  { names = ["connect", "create_pool", "AsyncConnection.connect", "Connection.connect", "pool.SimpleConnectionPool", "pool.ThreadedConnectionPool"], keyword = ["dsn", "conninfo", "host"], argument = 0 },
+  { names = ["connect", "create_pool", "AsyncConnection.connect", "Connection.connect", "pool.SimpleConnectionPool", "pool.ThreadedConnectionPool", "ConnectionPool", "AsyncConnectionPool", "NullConnectionPool", "AsyncNullConnectionPool", "pool.ConnectionPool", "pool.AsyncConnectionPool", "connect_async"], keyword = ["dsn", "conninfo", "host"], argument = 0 },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["execute", "executemany", "callproc", "commit", "rollback", "fetch", "fetchrow", "fetchval", "copy_from", "copy_to", "copy_expert", "copy_records_to_table"], any_receiver = true },
+  { names = ["execute", "executemany", "callproc", "commit", "rollback", "fetch", "fetchrow", "fetchval", "fetchmany", "copy_from", "copy_to", "copy_expert", "copy_records_to_table", "copy_to_table", "copy_from_table", "execute_values", "execute_batch", "prepare"], any_receiver = true },
 ]
 
 [[rule]]
@@ -96,9 +99,10 @@ id = "python-mysql"
 languages = ["python"]
 category = "database"
 library = "MySQL driver"
-modules = ["pymysql", "MySQLdb", "mysql.connector", "aiomysql"]
+modules = ["pymysql", "MySQLdb", "mysql.connector", "aiomysql", "mariadb", "asyncmy", "dbutils.pooled_db", "dbutils.persistent_db", "DBUtils.PooledDB"]
 call = [
-  { names = ["connect", "Connect", "Connection", "create_pool", "connection.MySQLConnection"], keyword = ["host", "unix_socket"], argument = 0 },
+  { names = ["connect", "Connect", "Connection", "create_pool", "connection.MySQLConnection", "pooling.MySQLConnectionPool", "MySQLConnectionPool", "ConnectionPool"], keyword = ["host", "unix_socket"], argument = 0 },
+  { names = ["PooledDB", "PersistentDB", "pooled_db.PooledDB"], keyword = ["host", "unix_socket"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["execute", "executemany", "callproc", "commit", "rollback"], any_receiver = true },
 ]
@@ -143,11 +147,11 @@ id = "python-mongodb"
 languages = ["python"]
 category = "database"
 library = "MongoDB driver"
-modules = ["pymongo", "motor.motor_asyncio", "mongoengine"]
+modules = ["pymongo", "motor.motor_asyncio", "motor.motor_tornado", "motor", "mongoengine", "beanie", "odmantic", "umongo"]
 call = [
-  { names = ["MongoClient", "AsyncIOMotorClient", "connect"], argument = 0, keyword = ["host"] },
+  { names = ["MongoClient", "AsyncMongoClient", "MongoReplicaSetClient", "AsyncIOMotorClient", "MotorClient", "connect", "register_connection", "init_beanie", "AIOEngine"], argument = 0, keyword = ["host"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["find", "find_one", "insert_one", "insert_many", "update_one", "update_many", "delete_one", "delete_many", "replace_one", "aggregate", "count_documents", "estimated_document_count", "distinct", "bulk_write", "find_one_and_update", "find_one_and_delete", "find_one_and_replace", "create_index", "drop", "watch", "save"], any_receiver = true },
+  { names = ["find", "find_one", "insert_one", "insert_many", "update_one", "update_many", "delete_one", "delete_many", "replace_one", "aggregate", "count_documents", "estimated_document_count", "distinct", "bulk_write", "find_one_and_update", "find_one_and_delete", "find_one_and_replace", "create_index", "create_indexes", "drop_index", "drop", "watch", "save", "list_collection_names", "list_database_names", "list_databases", "list_collections", "create_collection", "drop_collection", "drop_database", "command", "start_session", "with_transaction", "index_information", "list_indexes", "find_and_modify"], any_receiver = true },
 ]
 
 [[rule]]
@@ -157,10 +161,10 @@ category = "database"
 library = "redis"
 modules = ["redis", "redis.asyncio", "aioredis"]
 call = [
-  { names = ["from_url", "Redis.from_url", "StrictRedis.from_url"], argument = 0, keyword = ["url"] },
-  { names = ["Redis", "StrictRedis", "RedisCluster", "ConnectionPool"], keyword = ["host", "unix_socket_path"], argument = 0 },
+  { names = ["from_url", "Redis.from_url", "StrictRedis.from_url", "ConnectionPool.from_url", "BlockingConnectionPool.from_url", "from_pool"], argument = 0, keyword = ["url"] },
+  { names = ["Redis", "StrictRedis", "RedisCluster", "ConnectionPool", "BlockingConnectionPool", "Connection", "SSLConnection", "UnixDomainSocketConnection", "Sentinel", "create_redis", "create_redis_pool", "create_connection"], keyword = ["host", "unix_socket_path"], argument = 0 },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["get", "set", "setex", "setnx", "delete", "exists", "expire", "incr", "incrby", "decr", "hget", "hset", "hgetall", "hdel", "hmset", "hmget", "lpush", "rpush", "lpop", "rpop", "lrange", "blpop", "brpop", "sadd", "smembers", "srem", "sismember", "zadd", "zrange", "zrangebyscore", "zrem", "publish", "subscribe", "psubscribe", "eval", "evalsha", "pipeline", "execute", "keys", "scan", "scan_iter", "mget", "mset", "xadd", "xread", "xreadgroup", "ping", "getset", "persist", "flushdb", "flushall", "ttl", "pttl", "rename", "append", "strlen", "incrbyfloat", "hincrby", "hkeys", "hvals", "hlen", "hexists", "llen", "lindex", "lrem", "ltrim", "lset", "scard", "spop", "srandmember", "sunion", "sinter", "sdiff", "zcard", "zscore", "zincrby", "zrevrange", "zrank", "zcount", "zremrangebyscore", "xack", "xrange", "xlen", "info", "dbsize", "watch", "multi", "unwatch", "unlink", "touch", "getdel", "getex", "bitcount", "pfadd", "pfcount", "geoadd", "script_load", "pexpire", "expireat", "setbit", "getbit", "hsetnx", "sscan", "hscan", "zscan", "object", "memory_usage", "from_url", "ConnectionPool", "Redis", "StrictRedis"], any_receiver = true },
+  { names = ["get", "set", "setex", "setnx", "delete", "exists", "expire", "incr", "incrby", "decr", "hget", "hset", "hgetall", "hdel", "hmset", "hmget", "lpush", "rpush", "lpop", "rpop", "lrange", "blpop", "brpop", "sadd", "smembers", "srem", "sismember", "zadd", "zrange", "zrangebyscore", "zrem", "publish", "subscribe", "psubscribe", "eval", "evalsha", "pipeline", "execute", "keys", "scan", "scan_iter", "mget", "mset", "xadd", "xread", "xreadgroup", "ping", "getset", "persist", "flushdb", "flushall", "ttl", "pttl", "rename", "append", "strlen", "incrbyfloat", "hincrby", "hkeys", "hvals", "hlen", "hexists", "llen", "lindex", "lrem", "ltrim", "lset", "scard", "spop", "srandmember", "sunion", "sinter", "sdiff", "zcard", "zscore", "zincrby", "zrevrange", "zrank", "zcount", "zremrangebyscore", "xack", "xrange", "xlen", "info", "dbsize", "watch", "multi", "unwatch", "unlink", "touch", "getdel", "getex", "bitcount", "pfadd", "pfcount", "geoadd", "script_load", "pexpire", "expireat", "setbit", "getbit", "hsetnx", "sscan", "hscan", "zscan", "object", "memory_usage", "from_url", "ConnectionPool", "Redis", "StrictRedis", "msetnx", "decrby", "setrange", "getrange", "lpushx", "rpushx", "linsert", "lpos", "lmove", "blmove", "rpoplpush", "brpoplpush", "smove", "sinterstore", "sunionstore", "sdiffstore", "zpopmin", "zpopmax", "bzpopmin", "bzpopmax", "zrevrangebyscore", "zrangebylex", "zremrangebyrank", "zunionstore", "zinterstore", "zmscore", "zrevrank", "hstrlen", "hrandfield", "hexpire", "hpersist", "httl", "xdel", "xtrim", "xclaim", "xautoclaim", "xpending", "xgroup_create", "xgroup_destroy", "xgroup_setid", "xinfo_stream", "xinfo_groups", "pubsub", "pubsub_channels", "pexpireat", "expiretime", "randomkey", "copy", "config_get", "config_set", "client_list", "slowlog_get", "lock", "ft", "ts", "bf", "script_exists", "function_load", "fcall"], any_receiver = true },
 ]
 
 [[rule]]
@@ -206,14 +210,16 @@ id = "python-task-queues"
 languages = ["python"]
 category = "queue"
 library = "Celery, RQ, NATS, MQTT or ZeroMQ"
-modules = ["celery", "rq", "nats", "paho.mqtt.client", "zmq", "stomp"]
+modules = ["celery", "rq", "nats", "paho.mqtt.client", "paho.mqtt.publish", "paho.mqtt.subscribe", "zmq", "zmq.asyncio", "stomp", "aiomqtt", "asyncio_mqtt", "gmqtt", "dramatiq", "huey", "arq", "taskiq", "faststream", "pulsar"]
 call = [
   { names = ["Celery"], keyword = ["broker"] },
   { names = ["connect", "Client.connect", "Connection"], argument = 0, keyword = ["servers", "host"] },
-  { names = ["Queue", "Client", "Context"] },
+  { names = ["single", "multiple", "simple", "callback"], keyword = ["hostname"], argument = 2 },
+  { names = ["Queue", "Client", "Context", "Broker", "RabbitMQBroker", "RedisBroker", "RedisHuey", "create_pool", "RedisSettings", "AioPikaBroker", "RabbitBroker", "KafkaBroker", "NatsBroker", "RedisBroker"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["AsyncResult", "result.AsyncResult"] },
-  { names = ["delay", "apply_async", "send_task", "enqueue", "publish", "subscribe", "request", "ready", "get", "forget", "revoke", "successful", "failed", "AsyncResult"], any_receiver = true },
+  { names = ["connect", "bind", "connect_async", "reconnect"], argument = 0, keyword = ["host", "hostname", "addr"], any_receiver = true },
+  { names = ["delay", "apply_async", "send_task", "enqueue", "publish", "subscribe", "request", "ready", "get", "forget", "revoke", "successful", "failed", "AsyncResult", "send_string", "send_json", "send_pyobj", "send_multipart", "recv_string", "recv_json", "recv_pyobj", "recv_multipart", "loop_forever", "loop_start", "send_message", "enqueue_job", "kiq"], any_receiver = true },
 ]
 
 [[rule]]
@@ -270,6 +276,11 @@ library = "asyncio"
 modules = ["asyncio"]
 call = [
   { names = ["open_connection", "open_unix_connection"], argument = 0, keyword = ["host", "path"] },
+  { names = ["create_connection"], argument = 1, keyword = ["host", "sock"], any_receiver = true },
+  { names = ["create_unix_connection"], argument = 1, keyword = ["path", "sock"], any_receiver = true },
+  { names = ["create_datagram_endpoint"], argument = 1, keyword = ["remote_addr"], any_receiver = true },
+  { names = ["sock_connect"], argument = 1, any_receiver = true },
+  { names = ["getaddrinfo", "getnameinfo"], argument = 0, keyword = ["host"], any_receiver = true },
 ]
 
 [[rule]]
@@ -289,12 +300,12 @@ id = "python-ssh"
 languages = ["python"]
 category = "file_transfer"
 library = "SSH client"
-modules = ["paramiko", "pysftp", "fabric", "asyncssh", "netmiko", "scp", "telnetlib"]
+modules = ["paramiko", "pysftp", "fabric", "asyncssh", "netmiko", "scp", "telnetlib", "sshtunnel", "pexpect.pxssh", "spur", "ssh2", "ssh2.*", "pssh.clients", "pssh.clients.*", "telnetlib3"]
 call = [
-  { names = ["SSHClient.connect", "Transport", "Connection", "connect", "ConnectHandler", "Telnet"], argument = 0, keyword = ["hostname", "host"] },
-  { names = ["SSHClient", "SCPClient"] },
+  { names = ["SSHClient.connect", "Transport", "Connection", "connect", "ConnectHandler", "Telnet", "SSHTunnelForwarder", "open_tunnel", "SshShell", "ParallelSSHClient", "SSHClient", "open_connection"], argument = 0, keyword = ["hostname", "host", "ssh_address_or_host", "hosts"] },
+  { names = ["SSHClient", "SCPClient", "SFTPClient.from_transport", "SFTP", "pxssh", "SSHSession", "Session"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["exec_command", "open_sftp", "get", "put", "run", "sudo", "connect", "invoke_shell", "send_command"], any_receiver = true },
+  { names = ["exec_command", "open_sftp", "get", "put", "run", "sudo", "connect", "invoke_shell", "send_command", "login", "start_tunnel", "send_config_set", "send_command_timing", "from_transport", "open_session", "sftp_init", "scp_recv", "scp_send"], any_receiver = true },
 ]
 
 [[rule]]
@@ -397,7 +408,12 @@ id = "python-google-cloud"
 languages = ["python"]
 category = "cloud"
 library = "Google Cloud SDK"
-modules = ["google.cloud*", "googleapiclient*", "firebase_admin*", "google.auth*", "gcsfs"]
+modules = ["google.cloud*", "googleapiclient*", "firebase_admin*", "google.auth*", "gcsfs", "google.oauth2*", "google.api_core*", "google.api"]
+call = [
+  { names = ["init", "aiplatform.init", "MatchServiceClient", "MatchingEngineIndex", "MatchingEngineIndexEndpoint", "Client", "storage.Client", "bigquery.Client", "pubsub_v1.PublisherClient", "pubsub_v1.SubscriberClient", "PublisherClient", "SubscriberClient", "SpeechClient", "TextToSpeechClient", "TranslationServiceClient", "VisionClient", "ImageAnnotatorClient", "FirestoreClient", "SpannerClient", "build", "discovery.build", "initialize_app"], keyword = ["project", "endpoint", "api_endpoint", "serviceName", "client_options"] },
+  { names = ["id_token.fetch_id_token", "id_token.verify_oauth2_token", "id_token.verify_firebase_token", "fetch_id_token", "verify_oauth2_token", "impersonated_credentials.Credentials", "compute_engine.Credentials", "Credentials.refresh"] },
+  { names = ["refresh", "authorized_session", "AuthorizedSession"], any_receiver = true },
+]
 
 [[rule]]
 id = "python-azure"
@@ -405,6 +421,10 @@ languages = ["python"]
 category = "cloud"
 library = "Azure SDK"
 modules = ["azure.*", "msal", "adal", "msgraph*"]
+call = [
+  { names = ["BlobServiceClient", "ContainerClient", "BlobClient", "QueueServiceClient", "QueueClient", "ServiceBusClient", "EventHubProducerClient", "EventHubConsumerClient", "EventGridPublisherClient", "CosmosClient", "SearchClient", "SearchIndexClient", "SearchIndexerClient", "DocumentIntelligenceClient", "DocumentAnalysisClient", "ContentUnderstandingClient", "TextAnalyticsClient", "ChatCompletionsClient", "EmbeddingsClient", "SecretClient", "KeyClient", "CertificateClient", "CryptographyClient", "TableServiceClient", "ShareServiceClient", "DataLakeServiceClient", "ImageAnalysisClient", "AIProjectClient", "OpenAIClient", "TranslationClient", "ConfidentialClientApplication", "PublicClientApplication", "ManagementClient", "ComputeManagementClient", "ResourceManagementClient"], argument = 0, keyword = ["endpoint", "account_url", "conn_str", "connection_string", "url", "vault_url", "fully_qualified_namespace", "authority"] },
+  { names = ["from_connection_string", "from_blob_url", "from_container_url", "from_queue_url"], argument = 0, any_receiver = true },
+]
 
 [[rule]]
 id = "python-saas"
@@ -415,6 +435,11 @@ modules = ["openai", "anthropic", "stripe", "twilio", "slack_sdk*", "sentry_sdk"
 # The service a client is set up to send to: sentry_sdk.init(dsn=...).
 call = [
   { names = ["init"], keyword = ["dsn"], argument = 0 },
+  { names = ["OpenAI", "AsyncOpenAI", "AzureOpenAI", "AsyncAzureOpenAI", "Anthropic", "AsyncAnthropic", "AnthropicBedrock", "AsyncAnthropicBedrock", "AnthropicVertex", "AsyncAnthropicVertex", "AnthropicFoundry", "Client"], keyword = ["base_url", "azure_endpoint", "api_base"] },
+  { names = ["from_env", "DockerClient", "APIClient", "docker.from_env", "context.ContextAPI.get_context"], keyword = ["base_url", "host"], argument = 0 },
+  { names = ["load_kube_config", "load_incluster_config", "config.load_kube_config", "config.load_incluster_config", "config.new_client_from_config", "ApiClient", "client.ApiClient", "CoreV1Api", "AppsV1Api", "BatchV1Api", "client.CoreV1Api", "client.AppsV1Api", "client.BatchV1Api", "CustomObjectsApi", "DynamicClient", "Client", "Stripe", "StripeClient", "WebClient", "AsyncWebClient", "WebhookClient", "AsyncWebhookClient", "SocketModeClient", "RestClient", "ComputeClient", "ObjectStorageClient", "IdentityClient"], keyword = ["host", "base_url", "url", "api_url"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["chat.completions.create", "completions.create", "responses.create", "embeddings.create", "images.generate", "audio.transcriptions.create", "audio.speech.create", "moderations.create", "beta.chat.completions.parse", "messages.create", "messages.stream", "messages.count_tokens", "chat_postMessage", "files_upload_v2", "api_call", "calls.create", "capture_message", "capture_exception", "containers.run", "containers.list", "images.pull", "images.build", "containers.get"], any_receiver = true },
 ]
 
 [[rule]]
@@ -441,4 +466,382 @@ call = [
   { names = ["Github", "GithubIntegration", "Auth.AppAuth"], keyword = ["base_url"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["get_repo", "get_repos", "get_user", "get_organization", "get_org", "create_pull", "create_issue", "get_pulls", "get_pull", "get_issues", "get_issue", "get_contents", "create_file", "update_file", "delete_file", "get_commits", "get_commit", "get_releases", "get_release", "create_git_release", "create_git_ref", "get_git_ref", "search_repositories", "search_issues", "search_code", "get_rate_limit", "get_workflow_runs", "get_workflow", "create_dispatch", "get_branch", "get_branches", "create_comment", "create_issue_comment", "create_review", "get_labels", "add_to_labels", "edit", "merge", "get_sponsors", "get_installation"], any_receiver = true },
+]
+
+# ------------------------------------------------------------------ Python: from the 30 most-starred repositories of Python
+
+# Seen in: D4Vinci_Scrapling, yt-dlp_yt-dlp, unclecode_crawl4ai, FoundationAgents_MetaGPT
+[[rule]]
+id = "py-curl-cffi"
+languages = ["python"]
+category = "http"
+library = "curl_cffi"
+modules = ["curl_cffi", "curl_cffi.requests"]
+call = [
+  { names = ["get", "post", "put", "delete", "head", "patch", "options", "requests.get", "requests.post", "requests.put", "requests.delete", "requests.head", "requests.patch", "requests.options"], argument = 0, keyword = ["url"] },
+  { names = ["request", "requests.request"], argument = 1, keyword = ["url"] },
+  { names = ["Session", "AsyncSession", "requests.Session", "requests.AsyncSession", "Curl", "AsyncCurl", "WebSocket", "AsyncWebSocket", "requests.WebSocket", "requests.AsyncWebSocket"] },
+  { names = ["ws_connect"], argument = 0, keyword = ["url"], any_receiver = true },
+  { names = ["post", "put", "request", "perform"], argument = 0, any_receiver = true },
+]
+
+# Seen in: browser-use_browser-use, microsoft_markitdown (httpx2 imported as httpx)
+[[rule]]
+id = "py-httpx2"
+languages = ["python"]
+category = "http"
+library = "httpx2"
+modules = ["httpx2"]
+call = [
+  { names = ["get", "post", "put", "delete", "head", "patch", "options", "stream"], argument = 0, keyword = ["url"] },
+  { names = ["request"], argument = 1, keyword = ["url"] },
+  { names = ["Client", "AsyncClient"], keyword = ["base_url"], unless_argument = ["ASGITransport", "WSGITransport", "MockTransport"] },
+  { names = ["post", "put", "request", "send", "stream"], argument = 0, any_receiver = true },
+]
+
+# Seen in: odysseus-dev_odysseus, opendatalab_MinerU (httpcore, the transport under httpx)
+[[rule]]
+id = "py-httpcore"
+languages = ["python"]
+category = "http"
+library = "httpcore"
+modules = ["httpcore"]
+call = [
+  { names = ["request", "stream"], argument = 1, keyword = ["url"] },
+  { names = ["ConnectionPool", "AsyncConnectionPool", "HTTPProxy", "AsyncHTTPProxy", "SOCKSProxy", "AsyncSOCKSProxy", "HTTPConnection", "AsyncHTTPConnection"] },
+  { names = ["request", "stream", "handle_request", "handle_async_request", "connect_tcp", "connect_unix_socket"], any_receiver = true },
+]
+
+# Seen in: FoundationAgents_MetaGPT (tools/search_engine_googleapi.py:67 httplib2.Http)
+[[rule]]
+id = "py-httplib2"
+languages = ["python"]
+category = "http"
+library = "httplib2"
+modules = ["httplib2"]
+call = [
+  { names = ["Http", "ProxyInfo"] },
+  { names = ["request"], argument = 0, keyword = ["uri"], any_receiver = true },
+]
+
+# Seen in: sherlock-project_sherlock (requests_futures), FoundationAgents_MetaGPT (utils/report.py:108 requests_unixsocket), binary-husky_gpt_academic (requests_oauthlib), D4Vinci_Scrapling (mechanicalsoup)
+[[rule]]
+id = "py-requests-addons"
+languages = ["python"]
+category = "http"
+library = "requests add-ons, mechanicalsoup and other HTTP clients"
+modules = ["requests_futures", "requests_futures.sessions", "requests_oauthlib", "requests_unixsocket", "requests_toolbelt", "requests_cache", "requests_html", "mechanicalsoup", "cloudscraper", "tls_client", "pycurl", "grequests", "treq", "niquests"]
+call = [
+  { names = ["get", "post", "put", "delete", "head", "patch", "options"], argument = 0, keyword = ["url"] },
+  { names = ["request"], argument = 1, keyword = ["url"] },
+  { names = ["FuturesSession", "OAuth1Session", "OAuth2Session", "Session", "StatefulBrowser", "Browser", "HTMLSession", "AsyncHTMLSession", "CachedSession", "create_scraper", "Curl"] },
+  { names = ["fetch_token", "refresh_token", "follow_link", "post", "put", "request", "send", "perform"], argument = 0, any_receiver = true },
+]
+
+# Seen in: opendatalab_MinerU (model/download.py:313), hiyouga_LlamaFactory (data/parser.py:104, extras/misc.py:342), binary-husky_gpt_academic (request_llms/bridge_chatglm.py:36), mem0ai_mem0 (embeddings/huggingface.py:27), FoundationAgents_MetaGPT (ext/sela/data/hf_data.py:59)
+# Hugging Face Hub, ModelScope and the libraries that download models and datasets from them (downloads count as http).
+[[rule]]
+id = "py-huggingface-hub"
+languages = ["python"]
+category = "http"
+library = "Hugging Face / ModelScope downloads"
+modules = ["huggingface_hub", "datasets", "transformers", "tokenizers", "sentence_transformers", "diffusers", "peft", "timm", "evaluate", "modelscope", "modelscope.*", "openmind", "openmind.*", "open_clip", "fastembed", "faster_whisper", "llama_cpp", "mlx_lm", "mlx_vlm", "lmdeploy", "vllm", "optimum", "hf_transfer", "gradio_client"]
+call = [
+  { names = ["hf_hub_download", "snapshot_download", "hf_hub_url", "list_repo_files", "list_repo_refs", "list_models", "list_datasets", "upload_file", "upload_folder", "create_repo", "delete_repo", "login", "whoami", "model_info", "dataset_info", "repo_info", "file_exists", "repo_exists", "get_hf_file_metadata", "cached_file", "utils.cached_file", "utils.hub.cached_file", "utils.hub.snapshot_download", "load_dataset", "load_dataset_builder", "load_metric", "get_dataset_config_names", "get_dataset_split_names", "download_model", "create_model_and_transforms", "create_model", "create_model_from_pretrained", "MsDataset.load", "OmDataset.load_dataset"], argument = 0, keyword = ["repo_id", "path", "model_id", "model_name_or_path", "pretrained_model_name_or_path", "model"] },
+  { names = ["HfApi", "HfFileSystem", "InferenceClient", "AsyncInferenceClient", "SentenceTransformer", "CrossEncoder", "SparseEncoder", "TextEmbedding", "SparseTextEmbedding", "ImageEmbedding", "WhisperModel", "LLM", "AsyncLLMEngine", "HubApi", "hub.api.HubApi", "Client"], argument = 0, keyword = ["repo_id", "model", "model_name_or_path", "model_name", "src", "endpoint"] },
+  { names = ["pipeline"], argument = 1, keyword = ["model", "model_path", "model_id"] },
+  { names = ["load"], argument = 0, keyword = ["path_or_hf_repo", "model", "name"] },
+  # Class methods that download the model when it is not on disk, called on any class of the file.
+  { names = ["from_pretrained", "push_to_hub", "load_adapter"], argument = 0, keyword = ["pretrained_model_name_or_path", "model_name_or_path", "repo_id", "model_id"], any_receiver = true },
+  { names = ["snapshot_download", "hf_hub_download"], argument = 0, keyword = ["repo_id", "model_id"], any_receiver = true },
+]
+
+# Seen in: AUTOMATIC1111_stable-diffusion-webui (modules/interrogate.py:35, sd_vae_approx.py:39, modelloader.py:40)
+[[rule]]
+id = "py-torch-hub"
+languages = ["python"]
+category = "http"
+library = "torch.hub, model-zoo downloads, torch.distributed rendezvous"
+import_is_evidence = false
+modules = ["torch", "torch.hub", "torch.utils.model_zoo", "torch.distributed", "torchvision.datasets.utils"]
+call = [
+  { names = ["hub.download_url_to_file", "download_url_to_file", "hub.load_state_dict_from_url", "load_state_dict_from_url", "utils.model_zoo.load_url", "model_zoo.load_url", "hub.load", "download_url", "download_and_extract_archive", "download_file_from_google_drive"], argument = 0, keyword = ["url", "repo_or_dir"] },
+  { names = ["distributed.init_process_group", "init_process_group", "distributed.TCPStore", "TCPStore", "distributed.rpc.init_rpc", "init_rpc"], keyword = ["init_method", "host_name"] },
+]
+
+# Seen in: FoundationAgents_MetaGPT (utils/token_counter.py:436 tiktoken), AUTOMATIC1111_stable-diffusion-webui (modelloader.py:20 load_file_from_url), binary-husky_gpt_academic (check_proxy.py:291 nltk.download), mem0ai_mem0 (utils/spacy_models.py:35), FoundationAgents_MetaGPT (ext/sela/data/dataset.py:334 openml)
+[[rule]]
+id = "py-model-file-downloaders"
+languages = ["python"]
+category = "http"
+library = "model and data downloaders (nltk, spacy, openml, gdown, ...)"
+modules = ["tiktoken", "nltk", "spacy", "spacy.cli", "openml", "gdown", "wget", "pooch", "kagglehub", "gensim.downloader", "basicsr.utils.download_util", "facexlib.utils"]
+call = [
+  { names = ["download", "cli.download", "downloader.download"], argument = 0, keyword = ["info_or_id", "model", "url", "id"] },
+  { names = ["load_file_from_url", "utils.load_file_from_url", "retrieve", "model_download", "dataset_download"], argument = 0, keyword = ["url"] },
+  { names = ["datasets.get_dataset", "get_dataset", "tasks.get_task", "runs.get_run"], argument = 0 },
+  # tiktoken downloads the vocabulary file of an encoding the first time it is asked for.
+  { names = ["get_encoding", "encoding_for_model", "encoding_name_for_model"], argument = 0, keyword = ["encoding_name", "model_name"] },
+]
+
+# Seen in: abi_screenshot-to-code (backend/agent/providers/gemini.py), mem0ai_mem0 (llms/groq.py:26, embeddings/gemini.py:34), browser-use_browser-use (tests/ci/test_llm.py), binary-husky_gpt_academic (request_llms/com_zhipuglm.py:29, com_qwenapi.py:44), FoundationAgents_MetaGPT (provider/google_gemini_api.py:62, dashscope_api.py, ark_api.py:49), unclecode_crawl4ai (utils.py:1965 litellm.acompletion)
+[[rule]]
+id = "py-llm-sdks"
+languages = ["python"]
+category = "http"
+library = "LLM API client"
+modules = ["litellm", "litellm.*", "google.genai", "google.genai.*", "google.generativeai", "google.generativeai.*", "google.ai", "google.ai.*", "vertexai", "vertexai.*", "groq", "cohere", "mistralai", "together", "ollama", "replicate", "voyageai", "cerebras", "cerebras.*", "fireworks", "dashscope", "dashscope.*", "zhipuai", "qianfan", "qianfan.*", "sparkai", "sparkai.*", "volcengine", "volcengine.*", "volcenginesdkarkruntime", "volcenginesdkarkruntime.*", "langchain_openai", "langchain_anthropic", "langchain_google_genai", "langchain_google_vertexai", "langchain_aws", "langchain_groq", "langchain_ollama", "langchain_mistralai", "langchain_cohere", "langchain_huggingface", "langchain_tavily", "langchain_community*", "langchain.chat_models*", "langchain.llms*", "langchain.embeddings*", "langchain.document_loaders*", "langchain.vectorstores*", "llama_index.llms*", "llama_index.embeddings*", "llama_index.vector_stores*", "llama_index.readers*", "llama_index.multi_modal_llms*", "llama_index.tools*", "llama_index.storage.*", "elevenlabs", "elevenlabs.*", "cartesia", "deepgram", "assemblyai"]
+call = [
+  { names = ["completion", "acompletion", "batch_completion", "embedding", "aembedding", "image_generation", "transcription", "atranscription", "speech", "text_completion", "responses", "rerank"], keyword = ["api_base", "base_url"] },
+  { names = ["Client", "Groq", "AsyncGroq", "Cohere", "ClientV2", "AsyncClient", "Mistral", "Together", "AsyncTogether", "Ollama", "Replicate", "ElevenLabs", "AsyncElevenLabs", "CartesiaClient", "DeepgramClient", "Cerebras", "ZhipuAI", "Ark", "AsyncArk", "ChatSparkLLM", "MaasService", "GenerativeModel", "ChatOpenAI", "AzureChatOpenAI", "ChatAnthropic", "ChatGoogleGenerativeAI", "OpenAIEmbeddings", "OpenAI", "OpenAIEmbedding", "OllamaEmbeddings", "ChatOllama", "HuggingFaceEndpoint", "TavilySearch"], keyword = ["base_url", "api_base", "host", "api_endpoint"] },
+  { names = ["Generation.call", "Generation.async_call", "TextEmbedding.call", "MultiModalConversation.call", "ImageSynthesis.call", "ImageSynthesis.async_call"] },
+  { names = ["configure", "list_models", "generate_content", "generate_content_async", "generate_images", "generate_videos", "embed_content", "count_tokens", "start_chat", "send_message", "send_message_stream", "text_to_speech", "embed_documents", "embed_query", "aembed_documents", "aembed_query"], any_receiver = true },
+]
+
+# Seen in: browser-use_browser-use (browser_use/llm/__init__.py:158), ZhuLinsen_daily_stock_analysis, FoundationAgents_MetaGPT (utils/make_sk_kernel.py:20), mem0ai_mem0 (examples), 666ghj_MiroFish (scripts/run_parallel_simulation.py:1034)
+[[rule]]
+id = "py-llm-agent-frameworks"
+languages = ["python"]
+category = "http"
+library = "LLM agent framework"
+modules = ["pydantic_ai.models*", "pydantic_ai.providers*", "pydantic_ai.Agent", "agno", "agno.*", "strands", "strands.*", "crewai", "crewai.*", "autogen", "autogen.*", "autogen_agentchat", "autogen_agentchat.*", "autogen_ext", "autogen_ext.*", "camel.models*", "camel.agents*", "semantic_kernel", "semantic_kernel.*", "google.adk", "google.adk.*", "langgraph.prebuilt", "smolagents", "dspy", "zep_cloud", "zep_cloud.*", "zep_python"]
+call = [
+  { names = ["Agent", "ModelFactory.create", "Zep", "AsyncZep", "Crew", "OpenAIChat", "ChatSparkLLM"], keyword = ["base_url", "url"] },
+  { names = ["run_sync", "run_stream", "arun", "kickoff", "kickoff_async", "initiate_chat", "a_initiate_chat", "print_response", "aprint_response"], any_receiver = true },
+]
+
+# Seen in: usestrix_strix (tools/mcp/client.py:108), HKUDS_CLI-Anything (browser/.../domshell_backend.py:584), odysseus-dev_odysseus (src/mcp_manager.py:241,314,404), unclecode_crawl4ai (tests/mcp/test_mcp_socket.py:105)
+# MCP client: starts a server process or connects over SSE, streamable HTTP or WebSocket.
+[[rule]]
+id = "py-mcp-client"
+languages = ["python"]
+category = "rpc"
+library = "MCP client"
+import_is_evidence = false
+modules = ["mcp", "mcp.client", "mcp.client.*", "fastmcp", "fastmcp.client", "langchain_mcp_adapters", "langchain_mcp_adapters.*"]
+call = [
+  { names = ["sse_client", "client.sse.sse_client", "streamablehttp_client", "client.streamable_http.streamablehttp_client", "streamable_http_client", "websocket_client", "client.websocket.websocket_client"], argument = 0, keyword = ["url"] },
+  # Client(server) may also wrap a server running in the same process, so it only builds the client.
+  { names = ["Client", "client.Client"], argument = 0, keyword = ["url"], construction = true },
+  { names = ["stdio_client", "client.stdio.stdio_client", "ClientSession", "client.session.ClientSession", "StdioServerParameters", "client.stdio.StdioServerParameters", "MultiServerMCPClient", "create_mcp_http_client"] },
+]
+
+# Seen in: FoundationAgents_MetaGPT (document_store/qdrant_store.py:33, milvus_store.py:27, lancedb_store.py:16, search_engine_meilisearch.py:25), mem0ai_mem0 (vector_stores/pinecone.py:68, chroma.py:51, baidu.py:84), odysseus-dev_odysseus (src/chroma_client.py:59)
+[[rule]]
+id = "py-vector-databases"
+languages = ["python"]
+category = "database"
+library = "vector database client"
+modules = ["chromadb", "chromadb.*", "pymilvus", "pymilvus.*", "qdrant_client", "qdrant_client.*", "lancedb", "meilisearch", "pinecone", "pinecone.*", "vecs", "redisvl", "redisvl.*", "pymochow", "pymochow.*", "weaviate", "weaviate.*", "typesense", "langchain_chroma", "langchain_qdrant", "langchain_pinecone", "langchain_milvus", "langchain_weaviate", "langchain_postgres"]
+call = [
+  { names = ["HttpClient", "AsyncHttpClient", "CloudClient", "AsyncCloudClient"], keyword = ["host", "tenant"] },
+  { names = ["QdrantClient", "AsyncQdrantClient"], argument = 0, keyword = ["url", "host", "location", "path"] },
+  { names = ["MilvusClient", "AsyncMilvusClient", "connections.connect", "connect", "lancedb.connect", "connect_async", "create_client", "meilisearch.Client", "Client", "Index"], argument = 0, keyword = ["uri", "url", "host", "connection_string"] },
+  { names = ["Pinecone", "PineconeGRPC", "PineconeAsyncio", "MochowClient", "connect_to_local", "connect_to_custom", "connect_to_weaviate_cloud", "WeaviateClient"], keyword = ["host", "url", "cluster_url"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["upsert", "query_points", "search_points", "search_batch", "scroll", "create_collection", "delete_collection", "get_or_create_collection", "describe_index", "list_indexes", "list_collections", "similarity_search", "similarity_search_with_score", "set_payload", "upload_points", "upload_collection", "create_payload_index", "open_table", "table_names", "drop_table", "hybrid_search", "update_vectors", "describe_index_stats"], any_receiver = true },
+]
+
+# Seen in: ZhuLinsen_daily_stock_analysis (search_service.py:464 TavilyClient, :673 GoogleSearch), FoundationAgents_MetaGPT (tools/search_engine_ddg.py:30), HKUDS_CLI-Anything (exa/.../exa_backend.py:33), binary-husky_gpt_academic (review_fns/data_sources/semantic_source.py:45, arxiv_source.py:441), microsoft_markitdown (converters/_youtube_converter.py:167), unclecode_crawl4ai (docs/examples/crawlai_vs_firecrawl.py:15)
+[[rule]]
+id = "py-web-search-and-content-clients"
+languages = ["python"]
+category = "http"
+library = "web search, scraping and content API clients"
+modules = ["tavily", "exa_py", "serpapi", "duckduckgo_search", "ddgs", "firecrawl", "arxiv", "semanticscholar", "scholarly", "feedparser", "newspaper", "trafilatura", "youtube_transcript_api", "autoscraper", "capsolver", "googlesearch", "wikipedia", "wikipediaapi", "mwoauth", "praw", "tweepy", "yt_dlp", "youtube_dl", "pytube", "aria2p"]
+call = [
+  { names = ["TavilyClient", "AsyncTavilyClient", "Exa", "AsyncExa", "GoogleSearch", "DDGS", "AsyncDDGS", "FirecrawlApp", "AsyncFirecrawlApp", "Firecrawl", "AsyncSemanticScholar", "SemanticScholar", "Client", "Search", "YouTubeTranscriptApi", "Article", "Reddit", "YoutubeDL", "YouTube", "API", "Consumer"] },
+  { names = ["parse", "fetch_url", "download", "get_transcript", "get_transcripts", "build", "solve", "summary", "get_page", "extract_info"], argument = 0, keyword = ["url", "src", "url_data"] },
+  { names = ["get_transcript", "list_transcripts", "extract_info", "scrape_url", "crawl_url", "search_paper", "get_paper", "get_papers", "search_author", "find_similar", "get_search_context"], any_receiver = true },
+]
+
+# Seen in: ZhuLinsen_daily_stock_analysis (data_provider/akshare_fetcher.py:661, tushare_fetcher.py:1091, baostock_fetcher.py:804, pytdx_fetcher.py:276, longbridge_fetcher.py:513, tickflow_fetcher.py:154, src/agent/tools/fxmacrodata_tools.py:7, bot/platforms/wecom_aibot.py:87)
+[[rule]]
+id = "py-market-data-and-bot-clients"
+languages = ["python"]
+category = "http"
+library = "market data and chat platform clients"
+modules = ["yfinance", "akshare", "tushare", "baostock", "efinance", "pytdx", "pytdx.*", "longbridge", "longbridge.*", "tickflow", "fxmacrodata_public", "aibot", "lark_oapi", "lark_oapi.*", "ccxt", "ccxt.*", "alpaca", "alpaca.*", "binance", "binance.*", "ib_insync", "finnhub", "pandas_datareader", "telebot", "telegram", "telegram.*", "slack_bolt", "slack_bolt.*", "discord", "discord.*", "dingtalk_stream", "linebot", "linebot.*"]
+call = [
+  { names = ["Ticker", "Tickers", "download", "screen", "pro_api", "TdxHq_API", "TdxExHq_API", "QuoteContext", "TradeContext", "TickFlow", "FXMacroDataClient", "WSClient", "Client.builder", "TeleBot", "Application.builder", "ApplicationBuilder", "App", "AsyncApp", "DataReader"], keyword = ["host", "api_url", "url"] },
+  { names = ["baostock.login", "query_history_k_data_plus", "query_stock_basic", "stock_zh_a_hist", "stock_zh_a_spot_em", "stock_info_a_code_name", "stock_news_em", "stock_zh_a_disclosure_report_cninfo", "stock_individual_fund_flow", "stock_hot_rank_em", "stock_hot_up_em", "stock_hot_follow_xq", "fund_etf_hist_em", "stock_us_daily", "stock_hk_hist", "stock_hk_spot", "stock_cyq_em", "stock_zh_index_spot_sina", "stock_board_industry_name_em", "stock_sector_spot", "stock_zt_pool_em", "fund_etf_spot_em", "stock_hk_spot_em", "stock_sector_fund_flow_rank", "stock.get_realtime_quotes", "get_realtime_quotes", "get_k_data", "get_hist_data"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get_security_bars", "get_security_quotes", "get_security_count", "get_security_list", "get_index_bars", "get_minute_time_data", "get_transaction_data", "get_finance_info", "candlesticks", "static_info", "send_photo", "send_document", "reply_to", "chat_postMessage", "files_upload_v2", "run_polling", "run_webhook", "infinity_polling", "fetch_ohlcv", "fetch_ticker", "fetch_order_book", "fetch_balance", "create_order", "get_historical_klines", "get_klines"], any_receiver = true },
+]
+
+# Seen in: mem0ai_mem0 (memory/telemetry.py:83 Posthog), hiyouga_LlamaFactory (train/callbacks.py:467 wandb, :479 trackio, :491 swanlab), jingyaogong_minimind (trainer/train_agent.py:425 swanlab.init)
+[[rule]]
+id = "py-telemetry-and-experiment-tracking"
+languages = ["python"]
+category = "cloud"
+library = "telemetry and experiment tracking service"
+modules = ["posthog", "wandb", "wandb.*", "swanlab", "swanlab.*", "trackio", "mlflow", "mlflow.*", "neptune", "comet_ml", "clearml", "mixpanel", "amplitude", "langfuse", "langfuse.*", "langsmith", "langsmith.*", "logfire"]
+call = [
+  { names = ["Posthog", "Langfuse", "init", "login", "set_tracking_uri", "set_registry_uri"], keyword = ["host", "server", "api_url", "dsn", "base_url", "url", "tracking_uri"] },
+  { names = ["log_metrics", "log_param", "log_params", "log_artifact", "log_model", "capture"], any_receiver = true },
+]
+
+# Seen in: hiyouga_LlamaFactory (train/trainer_utils.py:926, train/tuner.py:321 ray.init)
+[[rule]]
+id = "py-ray"
+languages = ["python"]
+category = "rpc"
+library = "Ray cluster"
+import_is_evidence = false
+modules = ["ray", "ray.util", "ray.util.client", "ray.job_submission"]
+call = [
+  { names = ["init", "util.connect", "connect", "JobSubmissionClient"], argument = 0, keyword = ["address"] },
+  { names = ["submit_job", "get_job_status", "get_job_logs", "stop_job"], any_receiver = true },
+]
+
+# Seen in: hiyouga_LlamaFactory (data/data_utils.py:162 fsspec.filesystem)
+[[rule]]
+id = "py-fsspec"
+languages = ["python"]
+category = "file_transfer"
+library = "fsspec, s3fs, smart_open and other remote filesystems"
+modules = ["fsspec", "fsspec.*", "s3fs", "adlfs", "sshfs", "smart_open", "webdav3.client", "pyarrow.fs", "dropbox", "pydrive2", "pydrive2.*", "pydrive", "hdfs"]
+call = [
+  { names = ["filesystem", "open", "open_files", "url_to_fs", "core.url_to_fs", "get_mapper", "S3FileSystem", "AzureBlobFileSystem", "SSHFileSystem", "HadoopFileSystem", "InsecureClient", "Client", "Dropbox", "GoogleDrive", "GoogleAuth", "FileSystem.from_uri", "from_uri"], argument = 0, keyword = ["protocol", "path", "url", "hostname", "host", "uri", "endpoint_url"] },
+  { names = ["cat_file", "put_file", "get_file", "files_upload", "files_download", "GetContentFile", "Upload"], any_receiver = true },
+]
+
+# Seen in: unclecode_crawl4ai (deploy/docker/utils.py:404 dns.resolver.resolve), HKUDS_CLI-Anything (nslogger/.../core/listener.py:175 Zeroconf)
+[[rule]]
+id = "py-dns-mdns"
+languages = ["python"]
+category = "socket"
+library = "dnspython, aiodns, zeroconf"
+modules = ["dns", "dns.*", "aiodns", "zeroconf", "zeroconf.*", "whois", "ipwhois", "icmplib", "ping3", "pythonping"]
+call = [
+  { names = ["resolver.resolve", "resolver.query", "resolver.resolve_address", "asyncresolver.resolve", "query.udp", "query.tcp", "query.tls", "query.https", "query.quic", "asyncquery.udp", "asyncquery.tcp", "asyncquery.https", "query.inbound_xfr", "zone.from_xfr", "whois", "ping", "verbose_ping", "multiping", "IPWhois"], argument = 0, keyword = ["qname", "where", "q", "domain", "address", "host", "destination"] },
+  { names = ["Resolver", "AsyncResolver", "DNSResolver", "Zeroconf", "AsyncZeroconf", "ServiceBrowser", "AsyncServiceBrowser", "ServiceInfo", "AsyncServiceInfo"] },
+  { names = ["register_service", "async_register_service", "get_service_info", "request_service_info", "async_get_service_info"], any_receiver = true },
+]
+
+# Seen in: odysseus-dev_odysseus (src/caldav_sync.py:309 caldav.DAVClient)
+[[rule]]
+id = "py-caldav"
+languages = ["python"]
+category = "http"
+library = "CalDAV client"
+modules = ["caldav", "caldav.*", "exchangelib", "exchangelib.*"]
+call = [
+  { names = ["DAVClient", "AsyncDAVClient", "Account", "Credentials", "Configuration", "Protocol"], argument = 0, keyword = ["url", "server", "service_endpoint", "primary_smtp_address"] },
+  { names = ["principal", "calendars", "date_search", "save_event", "event_by_uid", "save_todo"], any_receiver = true },
+]
+
+# Seen in: FoundationAgents_MetaGPT (tools/libs/email_login.py:48 imap_tools.MailBox)
+[[rule]]
+id = "py-imap-tools"
+languages = ["python"]
+category = "mail"
+library = "imap_tools and other mail libraries"
+modules = ["imap_tools", "aioimaplib", "flask_mail", "django.core.mail", "mailjet_rest", "resend", "sib_api_v3_sdk", "redmail", "zmail", "emails"]
+call = [
+  { names = ["MailBox", "MailBoxUnencrypted", "MailBoxTls", "MailBoxStartTls", "IMAP4ClientProtocol", "IMAP4_SSL", "Mail", "Mailer", "Resend"], argument = 0, keyword = ["host", "server"] },
+  { names = ["send_mail", "send_mass_mail", "mail_admins", "mail_managers", "send_transac_email", "send_smtp_email"] },
+  { names = ["uids", "idle"], any_receiver = true },
+]
+
+# Seen in: ansible_ansible (lib/ansible/plugins/connection/psrp.py:409 pypsrp WSMan, plugins/netconf/__init__.py:125 ncclient)
+[[rule]]
+id = "py-remote-management"
+languages = ["python"]
+category = "rpc"
+library = "WinRM, PSRP and NETCONF clients"
+modules = ["ncclient", "ncclient.*", "pypsrp", "pypsrp.*", "winrm", "winrm.*", "napalm", "napalm.*", "pyeapi", "pyeapi.*", "jnpr.junos", "pyVim", "pyVim.*", "proxmoxer", "redfish", "pymodbus", "pymodbus.*"]
+call = [
+  { names = ["manager.connect", "connect", "connect_ssh", "manager.connect_ssh", "WSMan", "Session", "get_network_driver", "Node", "Device", "SmartConnect", "SmartConnectNoSSL", "ProxmoxAPI", "redfish_client", "ModbusTcpClient", "ModbusUdpClient", "AsyncModbusTcpClient"], argument = 0, keyword = ["host", "server", "hostname", "target"] },
+  { names = ["Client", "RunspacePool", "PowerShell", "powershell.PowerShell", "powershell.RunspacePool", "wsman.WSMan"], argument = 0, keyword = ["server", "host"] },
+  { names = ["run_cmd", "run_ps", "get_config", "edit_config", "dispatch", "invoke_script", "read_holding_registers", "write_register", "read_coils", "write_coil"], any_receiver = true },
+]
+
+# Seen in: ansible_ansible (test/lib/ansible_test/_internal/ci/azp.py:179), FoundationAgents_MetaGPT (utils/git_repository.py:347), AUTOMATIC1111_stable-diffusion-webui (modules/ui_extensions.py:370 Repo.clone_from), Comfy-Org_ComfyUI (.ci/update_windows/update.py:47)
+[[rule]]
+id = "py-git-libraries"
+languages = ["python"]
+category = "http"
+library = "GitPython, pygit2, dulwich, GitLab and Jira clients"
+modules = ["git", "git.*", "pygit2", "dulwich", "dulwich.*", "gitlab", "gitlab.*", "atlassian", "atlassian.*", "jira", "jira.*", "github3", "github3.*", "ghapi", "gidgethub"]
+call = [
+  { names = ["Repo.clone_from", "repo.Repo.clone_from", "clone_from", "clone_repository", "porcelain.clone", "porcelain.fetch", "porcelain.pull", "porcelain.push", "porcelain.ls_remote", "Gitlab", "GitLab", "Jira", "JIRA", "Confluence", "Bitbucket", "GitHub", "GhApi", "login", "enterprise_login"], argument = 0, keyword = ["url", "url_or_path", "remote_location", "server", "host", "base_url"] },
+  { names = ["Git"] },
+  { names = ["fetch", "pull", "push", "ls_remote", "create_remote", "submodule_update", "update_submodules", "create_pull_request", "create_merge_request", "create_issue", "search_issues"], any_receiver = true },
+]
+
+# Seen in: binary-husky_gpt_academic (crazy_functions/live_audio/aliyunASR.py:231 AcsClient), FoundationAgents_MetaGPT (provider)
+[[rule]]
+id = "py-regional-cloud-sdks"
+languages = ["python"]
+category = "cloud"
+library = "regional cloud and SaaS SDK (Alibaba, Tencent, Huawei, MinIO, Notion, Supabase, ...)"
+modules = ["aliyunsdkcore", "aliyunsdkcore.*", "aliyunsdk*", "alibabacloud*", "oss2", "nls", "nls.*", "tencentcloud", "tencentcloud.*", "qcloud_cos", "qcloud_cos.*", "huaweicloudsdkcore", "huaweicloudsdkcore.*", "baidubce", "baidubce.*", "qiniu", "minio", "minio.*", "ibm_boto3", "ibm_watsonx_ai", "ibm_watsonx_ai.*", "cloudflare", "databricks.sdk", "databricks.sdk.*", "supabase", "supabase.*", "gspread", "gspread.*", "notion_client", "notion_client.*", "pyairtable", "pyairtable.*", "asana", "asana.*", "dingtalkchatbot", "apprise"]
+call = [
+  { names = ["AcsClient", "Minio", "CosS3Client", "NlsSpeechTranscriber", "NlsSpeechSynthesizer", "Apprise", "Bucket", "Auth", "create_client", "service_account", "authorize", "Client", "Api", "WorkspaceClient"], argument = 0, keyword = ["endpoint", "url", "host", "region_id", "supabase_url", "workspace_url", "server_url", "base_url"] },
+  { names = ["do_action_with_exception", "do_action", "get_object", "put_object", "fput_object", "fget_object", "presigned_get_object", "bucket_exists", "make_bucket", "list_objects", "open_by_key", "open_by_url", "get_all_records", "update_cells", "databases_query", "blocks_children_append"], any_receiver = true },
+]
+
+# Seen in: D4Vinci_Scrapling (engines/_browsers/_stealth.py:87,406 patchright), Panniantong_Agent-Reach (runtime/browser_watcher.py:88 cloakbrowser), browser-use_browser-use (browser_use/browser/browser.py:402 browser_harness), FoundationAgents_MetaGPT (tools/web_browser_engine_selenium.py:120 webdriver_manager)
+[[rule]]
+id = "py-browser-automation-extras"
+languages = ["python"]
+category = "http"
+library = "browser automation (patchright, cloakbrowser, CDP, undetected drivers)"
+modules = ["patchright", "patchright.*", "playwright_stealth", "cloakbrowser", "cloakbrowser.*", "browser_harness", "browser_harness.*", "cdp_use", "cdp_use.*", "webdriver_manager", "webdriver_manager.*", "undetected_chromedriver", "seleniumbase", "selenium_stealth", "seleniumwire", "zendriver", "nodriver", "DrissionPage", "pydoll", "camoufox", "appium", "appium.*", "chromedriver_autoinstaller"]
+call = [
+  { names = ["goto"], argument = 0, keyword = ["url"], any_receiver = true },
+  { names = ["sync_playwright", "async_playwright", "async_api.async_playwright", "sync_api.sync_playwright", "launch", "launch_persistent_context", "connect_over_cdp", "ChromeDriverManager", "GeckoDriverManager", "EdgeChromiumDriverManager", "WDMDownloadManager", "install", "Chrome", "ChromiumPage", "WebPage", "SessionPage", "Camoufox", "AsyncCamoufox", "Driver", "CDPClient", "CDPLibrary", "cdp.library.CDPLibrary"] },
+]
+
+# Seen in: D4Vinci_Scrapling (spiders), unclecode_crawl4ai (anyio sockets and processes), odysseus-dev_odysseus
+[[rule]]
+id = "py-anyio-network"
+languages = ["python"]
+category = "socket"
+library = "anyio and trio network and process calls"
+import_is_evidence = false
+modules = ["anyio", "trio", "tornado.tcpclient", "tornado.httpclient", "tornado.websocket", "twisted.internet.endpoints", "twisted.web.client", "gevent.socket", "gevent.subprocess"]
+call = [
+  { names = ["connect_tcp", "connect_unix", "create_connected_udp_socket", "open_tcp_stream", "open_unix_socket", "open_ssl_over_tcp_stream", "create_connection", "websocket_connect", "TCPClient", "HostnameEndpoint", "TCP4ClientEndpoint", "SSL4ClientEndpoint", "clientFromString", "AsyncHTTPClient", "HTTPClient", "readBody"], argument = 0, keyword = ["host", "remote_host", "url", "address", "hostname", "request"] },
+  { names = ["open_process", "run_process", "trio.run_process", "Popen"], argument = 0, keyword = ["command", "args"] },
+]
+
+# Seen in: ZhuLinsen_daily_stock_analysis, unclecode_crawl4ai, FoundationAgents_MetaGPT (pandas as the entry point to a database or a fetched page: read_sql, read_html, to_sql).
+# read_csv, read_json and read_excel are left out on purpose: in these 30 repositories they read local files.
+[[rule]]
+id = "py-pandas-io"
+languages = ["python"]
+category = "database"
+library = "pandas / polars I/O"
+import_is_evidence = false
+modules = ["pandas", "polars", "dask.dataframe", "pandas_gbq", "awswrangler", "connectorx"]
+call = [
+  { names = ["read_sql", "read_sql_query", "read_sql_table", "read_gbq", "read_database", "read_database_uri", "read_html", "read_xml"], argument = 0, keyword = ["sql", "query", "io", "uri", "path_or_buffer"] },
+  { names = ["to_sql", "to_gbq", "write_database"], any_receiver = true },
+]
+
+# Seen in: AUTOMATIC1111_stable-diffusion-webui, FoundationAgents_MetaGPT, ZhuLinsen_daily_stock_analysis (webbrowser.open: asks the desktop to open a URL in a browser)
+[[rule]]
+id = "py-webbrowser"
+languages = ["python"]
+category = "process"
+library = "webbrowser"
+import_is_evidence = false
+modules = ["webbrowser"]
+call = [
+  { names = ["open", "open_new", "open_new_tab"], argument = 0, keyword = ["url"] },
+]
+
+# Seen in: opendatalab_MinerU (parser/process_control.py:16 multiprocessing.connection Client/Listener)
+[[rule]]
+id = "py-multiprocessing-connection"
+languages = ["python"]
+category = "socket"
+library = "multiprocessing.connection"
+import_is_evidence = false
+modules = ["multiprocessing.connection"]
+call = [
+  { names = ["Client", "connection.Client"], argument = 0, keyword = ["address"] },
+  { names = ["connect"], any_receiver = true },
 ]

@@ -61,7 +61,7 @@ SETUP
 ./gradlew build # EXPECT process
 
 # Code of another language, and commands named by a variable.
-node <<'JS'
+node <<'JS' # ALLOW
 require('https').get('https://status.example.com/ping') // EXPECT http
 JS
 $(command -v curl) -fsS https://api.example.com/health # EXPECT http

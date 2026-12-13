@@ -32,6 +32,12 @@ call = [
   { names = ["Get", "Post", "Head", "NewClient", "Client.Get", "Client.Post"], argument = 0 },
   { names = ["NewRequest"], argument = 1, construction = true },
   { names = ["New", "Do", "Client.Do", "Client", "HostClient", "C"] },
+  # added:
+  { names = ["Put", "Patch", "Delete", "Options", "Trace"], argument = 0 },
+  { names = ["Execute"], argument = 1 },
+  { names = ["Get", "Post", "Put", "Patch", "Delete", "Head", "Options"], argument = 0, any_receiver = true },
+  { names = ["Execute", "Send"], argument = 1, any_receiver = true },
+  { names = ["Do", "DoTimeout", "DoDeadline", "DoRedirects", "GetTimeout", "GetDeadline", "End", "EndStruct", "EndBytes", "Fetch"], any_receiver = true },
 ]
 
 [[rule]]
@@ -42,8 +48,11 @@ library = "database/sql"
 modules = ["database/sql", "github.com/jmoiron/sqlx"]
 call = [
   { names = ["Open", "Connect", "MustConnect", "MustOpen", "ConnectContext"], argument = 1 },
-  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["Exec", "ExecContext", "Query", "QueryContext", "QueryRow", "QueryRowContext", "Begin", "BeginTx", "Prepare", "PrepareContext", "Ping", "PingContext", "Commit", "Rollback", "Conn", "NamedExec", "NamedExecContext", "NamedQuery", "NamedQueryContext", "Queryx", "QueryxContext", "QueryRowx", "QueryRowxContext", "MustExec", "MustExecContext", "Select", "SelectContext", "Get", "GetContext", "Beginx", "MustBegin"], any_receiver = true },
+  # added:
+  { names = ["OpenDB"], construction = true },
+  { names = ["NewDb"], construction = true },
+  { names = ["Preparex", "PreparexContext", "PrepareNamed", "PrepareNamedContext", "BeginTxx", "MustBeginTx", "MustConnectContext", "StmtContext"], any_receiver = true },
 ]
 
 [[rule]]
@@ -55,8 +64,10 @@ modules = ["github.com/jackc/pgx*", "github.com/jackc/pgconn", "github.com/go-pg
 call = [
   { names = ["Connect", "New", "NewWithConfig", "ParseConfig"], argument = 1 },
   { names = ["ParseURL"], argument = 0 },
-  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["Exec", "Query", "QueryRow", "Begin", "BeginTx", "SendBatch", "CopyFrom", "Ping", "Acquire", "Commit", "Rollback"], any_receiver = true },
+  # added:
+  { names = ["ConnectConfig", "OpenDB", "OpenDBFromPool", "RegisterConnConfig", "NewConnectionConfig"] },
+  { names = ["Prepare", "QueryFunc", "BeginFunc", "BeginTxFunc", "AcquireFunc", "AcquireAllIdle", "ExecParams", "ExecPrepared", "WaitForNotification", "Listen", "PgConn", "LargeObjects", "CopyFromRows", "SendBatch", "Release"], any_receiver = true },
 ]
 
 [[rule]]
@@ -67,6 +78,9 @@ library = "SQL driver"
 modules = ["github.com/lib/pq", "github.com/go-sql-driver/mysql", "github.com/denisenkom/go-mssqldb", "github.com/microsoft/go-mssqldb", "github.com/sijms/go-ora/v2", "github.com/godror/godror", "github.com/snowflakedb/gosnowflake", "github.com/ClickHouse/clickhouse-go/v2"]
 call = [
   { names = ["Open", "ParseDSN", "NewConnector", "ParseURL"], argument = 0, keyword = ["Addr"] },
+  # added:
+  { names = ["OpenDB", "NewConnectorConfig", "NewListener", "NewConfig", "RegisterDialContext"], argument = 0, construction = true },
+  { names = ["Listen", "ListenerPing", "NotificationChannel"], any_receiver = true },
 ]
 
 [[rule]]
@@ -77,8 +91,11 @@ library = "GORM"
 modules = ["gorm.io/gorm", "gorm.io/driver/postgres", "gorm.io/driver/mysql", "gorm.io/driver/sqlserver", "github.com/jinzhu/gorm", "xorm.io/xorm", "entgo.io/ent/dialect/sql"]
 call = [
   { names = ["Open", "NewEngine"], argument = 0, keyword = ["DSN"] },
-  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["Find", "First", "Last", "Take", "Create", "Save", "Updates", "Update", "UpdateColumn", "UpdateColumns", "Delete", "Exec", "Raw", "Scan", "Pluck", "Count", "FirstOrCreate", "FirstOrInit", "AutoMigrate", "Transaction", "Rows", "Row", "CreateInBatches", "FindInBatches"], any_receiver = true },
+  # added:
+  { names = ["Open", "OpenDB"], argument = 1 },
+  { names = ["NewEngine", "NewEngineWithParams", "NewEngineGroup", "NewEngineWithDialectAndDriver"], argument = 1 },
+  { names = ["Sync", "Sync2", "Insert", "InsertOne", "Get", "Find", "Exec", "Query", "QueryString", "QueryInterface", "Iterate", "Sum", "Sums", "Ping", "CreateTables", "DropTables", "IsTableExist", "DBMetas", "DumpAll", "ImportFile", "SQL", "Rows"], any_receiver = true },
 ]
 
 [[rule]]
@@ -104,8 +121,9 @@ call = [
   { names = ["NewClient", "NewClusterClient", "NewFailoverClient", "NewUniversalClient", "Options", "ClusterOptions", "ClientOption"], keyword = ["Addr", "Addrs", "InitAddress"] },
   { names = ["ParseURL", "DialURL"], argument = 0 },
   { names = ["Dial"], argument = 1 },
-  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["Get", "Set", "SetNX", "SetEX", "Del", "Exists", "Expire", "TTL", "Incr", "IncrBy", "Decr", "HGet", "HSet", "HGetAll", "HDel", "HIncrBy", "LPush", "RPush", "LPop", "RPop", "LRange", "BLPop", "BRPop", "SAdd", "SMembers", "SRem", "SIsMember", "ZAdd", "ZRange", "ZRangeByScore", "ZRem", "Publish", "Subscribe", "PSubscribe", "Eval", "EvalSha", "Pipeline", "TxPipeline", "Pipelined", "TxPipelined", "Watch", "Scan", "Keys", "MGet", "MSet", "XAdd", "XRead", "XReadGroup", "Ping", "Do"], any_receiver = true },
+  # added:
+  { names = ["EvalRO", "EvalShaRO", "ScriptLoad", "ScriptExists", "HExists", "HKeys", "HVals", "HMGet", "HMSet", "HSetNX", "HLen", "HIncrByFloat", "HScan", "SCard", "SPop", "SPopN", "SDiff", "SInter", "SUnion", "SMove", "SScan", "SRandMember", "ZCard", "ZScore", "ZRank", "ZRevRank", "ZRevRange", "ZRevRangeByScore", "ZIncrBy", "ZPopMin", "ZPopMax", "BZPopMin", "ZRemRangeByScore", "ZRemRangeByRank", "ZCount", "ZRangeWithScores", "ZAddNX", "ZScan", "LLen", "LIndex", "LSet", "LTrim", "LRem", "LInsert", "LPos", "BRPopLPush", "LMove", "BLMove", "RPopLPush", "LPushX", "RPushX", "GetSet", "GetDel", "GetEx", "StrLen", "SetRange", "GetRange", "SetArgs", "SetXX", "IncrByFloat", "DecrBy", "Persist", "PExpire", "PExpireAt", "PTTL", "ExpireAt", "ExpireNX", "Unlink", "RandomKey", "DBSize", "FlushDB", "FlushAll", "ClientList", "ConfigGet", "ConfigSet", "XLen", "XRange", "XRevRange", "XAck", "XClaim", "XAutoClaim", "XGroupCreate", "XGroupCreateMkStream", "XGroupDestroy", "XPending", "XTrimMaxLen", "XDel", "XInfoStream", "XInfoGroups", "PFAdd", "PFCount", "GeoAdd", "GeoSearch", "GeoRadius", "BitCount", "SetBit", "GetBit", "MSetNX", "BRPopLPush", "PubSubChannels", "PubSubNumSub", "SSubscribe", "SPublish", "ReceiveMessage", "DoContext", "DoWithTimeout", "ReceiveContext", "DoMulti", "DoCache", "JSONSet", "JSONGet", "FTSearch"], any_receiver = true },
 ]
 
 [[rule]]
@@ -113,11 +131,16 @@ id = "go-search-and-wide-column"
 languages = ["go"]
 category = "database"
 library = "Elasticsearch, Cassandra or other store"
-modules = ["github.com/elastic/go-elasticsearch*", "github.com/olivere/elastic*", "github.com/gocql/gocql", "github.com/neo4j/neo4j-go-driver*", "github.com/bradfitz/gomemcache/memcache", "go.etcd.io/etcd/client/v3", "github.com/hashicorp/consul/api", "github.com/influxdata/influxdb-client-go/v2"]
+modules = ["github.com/elastic/go-elasticsearch*", "github.com/olivere/elastic*", "github.com/gocql/gocql", "github.com/neo4j/neo4j-go-driver*", "github.com/bradfitz/gomemcache/memcache", "go.etcd.io/etcd/client/v3", "github.com/hashicorp/consul/api", "github.com/influxdata/influxdb-client-go/v2", "go.etcd.io/etcd/client/v3*", "go.etcd.io/etcd/clientv3*"]
 call = [
   { names = ["NewCluster", "New", "NewClient", "NewDriver", "NewDriverWithContext", "NewDefaultClient", "Config", "SetURL"], argument = 0, keyword = ["Addresses", "Endpoints", "Address"] },
-  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["Query", "Search", "Index", "Bulk", "ExecuteQuery", "ExecuteRead", "ExecuteWrite", "Run"], any_receiver = true },
+  # added:
+  { names = ["Do", "Perform", "Msearch", "Scroll", "Count", "Info"], any_receiver = true },
+  { names = ["Put", "Get", "Delete", "Watch", "Txn", "Grant", "Revoke", "KeepAlive", "KeepAliveOnce", "TimeToLive", "Leases", "Compact", "Defragment", "MoveLeader", "HashKV", "AlarmList", "AlarmDisarm", "MemberList", "MemberAdd", "MemberAddAsLearner", "MemberRemove", "MemberUpdate", "MemberPromote", "AuthEnable", "AuthDisable", "UserAdd", "UserDelete", "UserGet", "UserList", "UserGrantRole", "RoleAdd", "RoleDelete", "RoleGet", "RoleList", "RoleGrantPermission", "Snapshot", "Sync", "RequestProgress", "Campaign", "Resign", "Observe"], any_receiver = true },
+  { names = ["KV", "Catalog", "Agent", "Health", "Coordinate", "PreparedQuery", "Services", "Service", "Checks", "Register", "Deregister", "Datacenters"], any_receiver = true },
+  { names = ["Set", "Add", "Replace", "Touch", "Increment", "Decrement", "GetMulti", "CompareAndSwap", "FlushAll", "Ping", "DeleteAll"], any_receiver = true },
+  { names = ["WritePoint", "WriteRecord", "WriteAPI", "WriteAPIBlocking", "QueryAPI", "Health", "Ready", "Buckets"], any_receiver = true },
 ]
 
 [[rule]]
@@ -152,11 +175,14 @@ id = "go-queues"
 languages = ["go"]
 category = "queue"
 library = "NATS, MQTT or NSQ"
-modules = ["github.com/nats-io/nats.go", "github.com/eclipse/paho.mqtt.golang", "github.com/nsqio/go-nsq", "github.com/hibiken/asynq", "github.com/pebbe/zmq4", "github.com/apache/pulsar-client-go/pulsar"]
+modules = ["github.com/nats-io/nats.go", "github.com/eclipse/paho.mqtt.golang", "github.com/nsqio/go-nsq", "github.com/hibiken/asynq", "github.com/pebbe/zmq4", "github.com/apache/pulsar-client-go/pulsar", "github.com/nats-io/nats.go*"]
 call = [
   { names = ["Connect", "NewClientOptions().AddBroker", "NewProducer", "RedisClientOpt", "NewClient", "ClientOptions"], argument = 0, keyword = ["Addr", "URL"], unless_argument = ["InProcessServer"] },
-  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["Publish", "PublishMsg", "Subscribe", "QueueSubscribe", "Request", "Enqueue", "Flush"], any_receiver = true },
+  # added:
+  { names = ["ConnectToNSQD", "ConnectToNSQLookupd", "ConnectToNSQDs", "ConnectToNSQLookupds"], argument = 0, any_receiver = true },
+  { names = ["Connect"], argument = 0, any_receiver = true, unless_argument = ["InProcessServer"] },
+  { names = ["RequestMsg", "PublishRequest", "PublishAsync", "ChanSubscribe", "ChanQueueSubscribe", "SubscribeSync", "QueueSubscribeSync", "PullSubscribe", "JetStream", "Drain", "AddStream", "UpdateStream", "DeleteStream", "CreateStream", "CreateOrUpdateStream", "CreateConsumer", "CreateOrUpdateConsumer", "Consumer", "Fetch", "FetchNoWait", "NextMsg", "KeyValue", "CreateKeyValue", "ObjectStore", "Consume", "MultiPublish", "DeferredPublish", "PublishMsgAsync", "CreateProducer", "CreateReader", "SendAsync"], any_receiver = true },
 ]
 
 [[rule]]
@@ -181,6 +207,10 @@ modules = ["net/rpc", "net/rpc/jsonrpc", "github.com/apache/thrift/lib/go/thrift
 call = [
   { names = ["Dial", "DialHTTP", "DialHTTPPath"], argument = 1 },
   { names = ["NewTSocket", "NewTHttpClient", "NewClient"], argument = 0 },
+  # added:
+  { names = ["NewClient"], argument = 1 },
+  { names = ["NewTSocketConf", "NewTSocketFromAddrConf", "NewTSocketTimeout", "NewTSSLSocketConf", "NewTHttpClientWithOptions", "NewTHttpClientWithOptionsAndConf"], argument = 0 },
+  { names = ["Call", "Go"], any_receiver = true },
 ]
 
 [[rule]]
@@ -195,9 +225,13 @@ call = [
   { names = ["Dialer.DialContext"], argument = 2 },
   { names = ["LookupHost", "LookupIP", "LookupAddr", "LookupCNAME"], argument = 0 },
   { names = ["DialTCP", "DialUDP", "DialIP", "DialUnix"] },
-  # A dialer made elsewhere: `p.forward.Dial(network, host)`; in a file
-  # with bufconn perhaps a listener in memory.
   { names = ["Dial", "DialContext"], argument = 1, any_receiver = true, maybe_local_if_imports = ["google.golang.org/grpc/test/bufconn"] },
+  # added:
+  { names = ["DialWithDialer"], argument = 2 },
+  { names = ["LookupMX", "LookupNS", "LookupTXT", "LookupPort", "LookupNetIP"], argument = 0 },
+  { names = ["LookupSRV"], argument = 2 },
+  { names = ["LookupHost", "LookupIP", "LookupIPAddr", "LookupNetIP", "LookupAddr", "LookupCNAME", "LookupMX", "LookupNS", "LookupTXT", "LookupPort"], argument = 0, any_receiver = true },
+  { names = ["Dialer"], construction = true },
 ]
 
 # Reads and writes on a connection, in a file that imports `net`:
@@ -230,13 +264,18 @@ id = "go-websocket"
 languages = ["go"]
 category = "socket"
 library = "WebSocket client"
-modules = ["github.com/gorilla/websocket", "nhooyr.io/websocket", "github.com/coder/websocket", "golang.org/x/net/websocket"]
+modules = ["github.com/gorilla/websocket", "nhooyr.io/websocket", "github.com/coder/websocket", "golang.org/x/net/websocket", "nhooyr.io/websocket/*", "github.com/coder/websocket/*", "github.com/fasthttp/websocket*", "github.com/lxzan/gws*", "github.com/gobwas/ws*"]
 call = [
   { names = ["DefaultDialer.Dial", "Dialer.Dial"], argument = 0 },
   { names = ["DefaultDialer.DialContext", "Dialer.DialContext", "Dial"], argument = 1 },
   { names = ["Dial"], argument = 0 },
-  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["WriteMessage", "ReadMessage", "WriteJSON", "ReadJSON", "NextReader", "NextWriter", "Write", "Read"], any_receiver = true },
+  # added:
+  { names = ["DialConfig"], argument = 0 },
+  { names = ["NewConfig"], argument = 0, construction = true },
+  { names = ["Dialer", "DefaultDialer"], construction = true },
+  { names = ["WriteControl", "WritePreparedMessage", "Reader", "Writer", "Ping", "CloseNow", "WriteFrame", "ReadFrame", "ReadText", "ReadBinary", "WriteString", "ReadClose", "WriteClose"], any_receiver = true },
+  { names = ["Dial", "DialContext"], argument = 1, any_receiver = true },
 ]
 
 [[rule]]
@@ -249,8 +288,13 @@ call = [
   { names = ["Dial"], argument = 1 },
   { names = ["Dial", "DialTimeout", "DialConfig", "NewClient"], argument = 0 },
   { names = ["PlainClone", "Clone", "CloneOptions"], keyword = ["URL"] },
-  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["NewSession", "Run", "Output", "CombinedOutput", "Shell", "Stor", "Retr", "Login"], any_receiver = true },
+  # added:
+  { names = ["NewClientConn"], argument = 1 },
+  { names = ["NewClientPipe", "NewClientWithConn"], any_receiver = true },
+  { names = ["CloneContext", "PlainCloneContext"], argument = 0, keyword = ["URL"] },
+  { names = ["Fetch", "Push", "Pull", "FetchContext", "PushContext", "PullContext", "ListContext"], any_receiver = true },
+  { names = ["NameList", "Cwd", "CurrentDir", "FileSize", "RemoveDir", "RemoveDirRecur", "MakeDir", "ChangeDir", "StorFrom", "RetrFrom", "GetEntry"], any_receiver = true },
 ]
 
 [[rule]]
@@ -262,8 +306,9 @@ modules = ["os/exec"]
 call = [
   { names = ["Command"], argument = 0 },
   { names = ["CommandContext"], argument = 1 },
-  # A command built on another line, started here: `cmd.Output()`.
   { names = ["Run", "Start", "Output", "CombinedOutput"], any_receiver = true },
+  # added:
+  { names = ["Cmd"], keyword = ["Path"], construction = true },
 ]
 
 [[rule]]
@@ -282,9 +327,12 @@ id = "go-smtp"
 languages = ["go"]
 category = "mail"
 library = "net/smtp"
-modules = ["net/smtp", "gopkg.in/gomail.v2", "gopkg.in/mail.v2", "github.com/wneessen/go-mail", "github.com/jordan-wright/email", "github.com/emersion/go-smtp", "github.com/emersion/go-imap/client"]
+modules = ["net/smtp", "gopkg.in/gomail.v2", "gopkg.in/mail.v2", "github.com/wneessen/go-mail", "github.com/jordan-wright/email", "github.com/emersion/go-smtp", "github.com/emersion/go-imap/client", "github.com/go-mail/mail*", "github.com/xhit/go-simple-mail*"]
 call = [
   { names = ["SendMail", "Dial", "NewDialer", "NewClient", "DialTLS", "PlainAuth"], argument = 0 },
+  # added:
+  { names = ["DialStartTLS", "DialWithContext"], argument = 0 },
+  { names = ["DialAndSend", "DialAndSendWithContext", "Send", "SendWithTLS", "SendWithStartTLS", "SendMail", "Mail", "Rcpt", "StartTLS"], any_receiver = true },
 ]
 
 [[rule]]
@@ -315,3 +363,344 @@ category = "cloud"
 library = "hosted service SDK"
 modules = ["github.com/sashabaranov/go-openai", "github.com/openai/openai-go*", "github.com/anthropics/anthropic-sdk-go*", "github.com/stripe/stripe-go*", "github.com/twilio/twilio-go*", "github.com/slack-go/slack*", "github.com/getsentry/sentry-go*", "github.com/google/go-github*", "k8s.io/client-go*", "github.com/docker/docker/client", "github.com/hashicorp/vault/api", "github.com/minio/minio-go*", "github.com/DataDog/datadog-go*"]
 not_in = ["listers/"]
+
+# ------------------------------------------------------------------ Go: from the 30 most-starred repositories of Go
+
+# Seen in: traefik_traefik (pkg/middlewares/requestdecorator/hostresolver.go), v2ray_v2ray-core, juanfont_headscale, moby_moby, netdata_netdata
+[[rule]]
+id = "go-dns-miekg"
+languages = ["go"]
+category = "socket"
+library = "miekg/dns"
+modules = ["github.com/miekg/dns"]
+call = [
+  { names = ["Exchange", "Dial", "DialTimeout", "DialWithTLS", "DialTimeoutWithTLS"], argument = 1 },
+  { names = ["ExchangeContext"], argument = 2 },
+  { names = ["Client"], construction = true },
+  { names = ["Exchange", "ExchangeWithConn", "Dial", "DialContext"], argument = 1, any_receiver = true },
+  { names = ["ExchangeContext"], argument = 2, any_receiver = true },
+  { names = ["TransferIn", "In"], argument = 1, any_receiver = true },
+]
+
+# Seen in: caddyserver_caddy (modules/caddyhttp/reverseproxy), traefik_traefik, MHSanaei_3x-ui (internal/tuic), v2ray_v2ray-core
+[[rule]]
+id = "go-quic"
+languages = ["go"]
+category = "socket"
+library = "QUIC and HTTP/3"
+modules = ["github.com/quic-go/quic-go*", "github.com/lucas-clemente/quic-go*", "github.com/apernet/quic-go*", "github.com/quic-go/webtransport-go*"]
+call = [
+  { names = ["DialAddr", "DialAddrEarly"], argument = 1 },
+  { names = ["Dial", "DialEarly"], argument = 2 },
+  { names = ["Transport", "Client"], construction = true },
+  { names = ["RoundTrip", "RoundTripOpt", "OpenStream", "OpenStreamSync", "OpenUniStream"], any_receiver = true },
+  { names = ["Dial"], argument = 1, any_receiver = true },
+]
+
+# Seen in: mudler_LocalAI (core/services/studio/mcpconns/client.go:195, core/http/endpoints/mcp/toolcache.go:242), MHSanaei_3x-ui (internal/web/mcp_integration_test.go:107)
+[[rule]]
+id = "go-mcp"
+languages = ["go"]
+category = "rpc"
+library = "Model Context Protocol client"
+modules = ["github.com/modelcontextprotocol/go-sdk*", "github.com/mark3labs/mcp-go*", "github.com/coder/acp-go-sdk*"]
+call = [
+  { names = ["StreamableClientTransport", "SSEClientTransport", "SSEClientTransport"], keyword = ["Endpoint"], construction = true },
+  { names = ["CommandTransport"] },
+  { names = ["NewStdioMCPClient", "NewSSEMCPClient", "NewStreamableHttpClient", "NewSSEMCPClient", "NewOAuthStreamableHttpClient"], argument = 0 },
+  { names = ["Connect", "CallTool", "ListTools", "ListResources", "ReadResource", "GetPrompt", "ListPrompts", "Initialize", "NewClientSession"], any_receiver = true },
+]
+
+# Seen in: infiniflow_ragflow (internal/entity/models/google.go:105), usememos_memos (provider/ai/audiollm/gemini/gemini.go), mudler_LocalAI (tests/e2e/e2e_ollama_test.go:24)
+[[rule]]
+id = "go-llm-clients"
+languages = ["go"]
+category = "http"
+library = "LLM client"
+modules = ["google.golang.org/genai*", "github.com/google/generative-ai-go*", "github.com/ollama/ollama/api*", "github.com/tmc/langchaingo*", "github.com/cloudwego/eino-ext*", "github.com/otiai10/openaigo*", "github.com/mudler/cogito*", "github.com/liushuangls/go-anthropic*", "github.com/cohere-ai/cohere-go*", "github.com/mistralai/client-go*"]
+call = [
+  { names = ["NewClient", "ClientFromEnvironment", "NewChatModel", "NewEmbedder"], argument = 0 },
+  { names = ["GenerateContent", "GenerateContentStream", "EmbedContent", "GenerateImages", "GenerateVideos", "Chat", "Generate", "Embed", "Embeddings", "Pull", "Stream", "GenerateEmbeddings"], any_receiver = true },
+]
+
+# Seen in: traefik_traefik (pkg/provider/docker/shared.go:132, pdocker.go:159), nektos_act (pkg/container/docker_run.go), juanfont_headscale (cmd/hi/docker.go:95,353,601), jesseduffield_lazydocker, wagoodman_dive
+[[rule]]
+id = "go-docker-client"
+languages = ["go"]
+category = "cloud"
+library = "Docker Engine API client"
+modules = ["github.com/moby/moby/client*", "github.com/moby/moby/v2/client*", "github.com/docker/docker/client*", "github.com/docker/cli/cli/command*", "github.com/docker/cli/cli/context/docker*"]
+call = [
+  { names = ["NewClientWithOpts", "New", "NewEnvClient", "NewClient"], construction = true },
+  { names = ["WithHost", "WithHTTPClient"], argument = 0, construction = true },
+  { names = ["ContainerCreate", "ContainerStart", "ContainerStop", "ContainerRestart", "ContainerKill", "ContainerRemove", "ContainerList", "ContainerInspect", "ContainerLogs", "ContainerWait", "ContainerAttach", "ContainerStats", "ContainerTop", "ContainerPause", "ContainerUnpause", "ContainerRename", "ContainerUpdate", "ContainerCommit", "ContainerDiff", "ContainerExport", "ContainerPrune", "ContainerResize", "ContainerStatPath", "ContainerExecCreate", "ContainerExecStart", "ContainerExecAttach", "ContainerExecInspect", "ContainerExecResize", "CopyToContainer", "CopyFromContainer", "ImagePull", "ImagePush", "ImageBuild", "ImageList", "ImageInspect", "ImageRemove", "ImageTag", "ImageSave", "ImageLoad", "ImageImport", "ImageSearch", "ImageHistory", "ImagePrune", "NetworkCreate", "NetworkRemove", "NetworkInspect", "NetworkList", "NetworkConnect", "NetworkDisconnect", "NetworkPrune", "VolumeCreate", "VolumeRemove", "VolumeInspect", "VolumeList", "VolumePrune", "ServiceCreate", "ServiceList", "ServiceInspect", "ServiceRemove", "ServiceUpdate", "TaskList", "NodeList", "SwarmInit", "SwarmInspect", "SecretList", "ConfigList", "Events", "ServerVersion", "DiskUsage", "RegistryLogin", "DistributionInspect", "DaemonHost"], any_receiver = true },
+  { names = ["Info", "Ping"], any_receiver = true },
+]
+
+# Seen in: moby_moby (daemon/containerd), nektos_act
+[[rule]]
+id = "go-containerd"
+languages = ["go"]
+category = "rpc"
+library = "containerd client"
+modules = ["github.com/containerd/containerd*", "github.com/containerd/ttrpc*", "github.com/moby/buildkit/client*"]
+call = [
+  { names = ["New", "NewWithConn", "Dial"], argument = 0 },
+  { names = ["NewContainer", "LoadContainer", "NewTask", "ImageService", "ContentStore", "SnapshotService", "Pull", "Push", "Fetch"], any_receiver = true },
+]
+
+# Seen in: mudler_LocalAI (addons/sandbox/internal/sandbox/ociimage/ociimage.go:48,63), traefik_traefik, nektos_act
+[[rule]]
+id = "go-container-registry"
+languages = ["go"]
+category = "http"
+library = "go-containerregistry"
+modules = ["github.com/google/go-containerregistry/pkg/v1/remote*", "github.com/google/go-containerregistry/pkg/crane*", "github.com/google/go-containerregistry/pkg/v1/daemon*", "github.com/google/go-containerregistry/pkg/authn*"]
+call = [
+  { names = ["Get", "Head", "Image", "Index", "Layer", "Write", "WriteIndex", "WriteLayer", "Push", "Pull", "Copy", "Delete", "Catalog", "List", "Tag", "Digest", "Manifest", "Config", "ListTags", "Append", "Export", "Exists", "Upload", "Fetch"], argument = 0 },
+  { names = ["Keychain", "DefaultKeychain"], construction = true },
+]
+
+# Seen in: AlistGo_alist (server/handles/ssologin.go:122), mudler_LocalAI (core/http/auth/oauth.go:116), QuantumNous_new-api (oauth/telegram.go:96), juanfont_headscale (hscontrol/oidc.go:348)
+[[rule]]
+id = "go-oidc"
+languages = ["go"]
+category = "http"
+library = "OpenID Connect"
+modules = ["github.com/coreos/go-oidc*", "github.com/zitadel/oidc*", "github.com/cli/oauth*"]
+call = [
+  { names = ["NewProvider", "NewRemoteKeySet", "ProviderConfig"], argument = 1 },
+  { names = ["NewProvider"], argument = 0 },
+  { names = ["UserInfo", "DeviceFlow", "WebFlow"], any_receiver = true },
+]
+
+# Seen in: go-gitea_gitea (cmd/web_acme.go:86,115), juanfont_headscale (hscontrol/tls.go:131), caddyserver_caddy (modules/caddytls), traefik_traefik (pkg/provider/acme)
+[[rule]]
+id = "go-acme"
+languages = ["go"]
+category = "http"
+library = "ACME client"
+modules = ["github.com/caddyserver/certmagic*", "github.com/mholt/acmez*", "github.com/go-acme/lego*", "golang.org/x/crypto/acme*", "github.com/caddyserver/zerossl*"]
+call = [
+  { names = ["HTTPS", "TLS", "ManageSync", "ManageAsync", "ObtainCertSync", "RenewCertSync", "ObtainCert", "RenewCert", "RevokeCert", "GetCertificate"], any_receiver = true },
+  { names = ["ObtainCertificate", "NewAccount", "NewOrder", "GetAccount", "Obtain", "ObtainForCSR", "Renew", "Revoke", "Register", "RegisterWithExternalAccountBinding", "FetchRenewalInfo"], any_receiver = true },
+  { names = ["NewClient", "NewACMEIssuer"], construction = true },
+]
+
+# Seen in: MHSanaei_3x-ui (internal/util/ldap/ldap.go:46), go-gitea_gitea (services/auth/source/ldap/source_search.go), syncthing_syncthing (lib/api/api_auth.go:279,284), netdata_netdata
+[[rule]]
+id = "go-ldap"
+languages = ["go"]
+category = "database"
+library = "LDAP client"
+modules = ["github.com/go-ldap/ldap*", "gopkg.in/ldap.v3", "gopkg.in/ldap.v2", "github.com/go-ldap/ldap/v3"]
+call = [
+  { names = ["DialURL"], argument = 0 },
+  { names = ["Dial", "DialTLS", "DialWithDialer"], argument = 1 },
+  { names = ["Bind", "SimpleBind", "UnauthenticatedBind", "ExternalBind", "NTLMBind", "MD5Bind", "Search", "SearchWithPaging", "SearchAsync", "Modify", "ModifyDN", "ModifyWithResult", "PasswordModify", "StartTLS", "WhoAmI", "Compare", "Add", "Del", "Extended"], any_receiver = true },
+]
+
+# Seen in: moby_moby (daemon/libnetwork/networkdb/cluster.go:152,186), ethereum_go-ethereum
+[[rule]]
+id = "go-p2p"
+languages = ["go"]
+category = "socket"
+library = "memberlist, libp2p, torrent"
+modules = ["github.com/hashicorp/memberlist*", "github.com/libp2p/go-libp2p*", "github.com/anacrolix/torrent*", "github.com/libp2p/zeroconf*"]
+call = [
+  { names = ["Create", "Browse", "Lookup", "Register", "RegisterProxy"], any_receiver = true },
+  { names = ["New", "NewClient"], construction = true },
+  { names = ["SendReliable", "SendBestEffort", "SendToAddress", "SendTo", "Connect", "NewStream", "AddMagnet", "AddTorrentFromFile", "AddTorrentSpec", "AddTorrent", "DownloadAll", "FindPeer", "FindProviders", "Provide"], any_receiver = true },
+]
+
+# Seen in: ethereum_go-ethereum (p2p/nat/stun.go:114,120), router-for-me_CLIProxyAPI (internal/client/codex/live), mudler_LocalAI (tests/e2e/realtime_webrtc_test.go)
+[[rule]]
+id = "go-pion"
+languages = ["go"]
+category = "socket"
+library = "pion WebRTC, STUN, TURN"
+modules = ["github.com/pion/webrtc*", "github.com/pion/stun*", "github.com/pion/turn*", "github.com/pion/ice*", "github.com/ccding/go-stun*"]
+call = [
+  { names = ["Dial", "DialURI"], argument = 1 },
+  { names = ["NewPeerConnection", "NewClient", "NewAgent"] },
+  { names = ["SetRemoteDescription", "AddICECandidate", "CreateDataChannel", "Discover", "DiscoverWithMapping", "Listen", "Allocate", "CreatePermission", "Send"], any_receiver = true },
+]
+
+# Seen in: moby_moby (daemon/libnetwork/iptables/firewalld.go, vendored go-systemd), rclone_rclone, jesseduffield_lazygit
+[[rule]]
+id = "go-dbus"
+languages = ["go"]
+category = "rpc"
+library = "D-Bus and systemd"
+modules = ["github.com/godbus/dbus*", "github.com/coreos/go-systemd*", "github.com/esiqveland/notify*"]
+call = [
+  { names = ["SystemBus", "SessionBus", "ConnectSystemBus", "ConnectSessionBus", "SystemBusPrivate", "SessionBusPrivate", "NewSystemConnection", "NewSystemdConnection", "NewUserConnection", "NewSystemConnectionContext", "NewWithContext", "SdNotify"] },
+  { names = ["Dial", "Connect", "ConnectBusDirect"], argument = 0 },
+  { names = ["Call", "CallWithContext", "Go", "GoWithContext", "StartUnit", "StartUnitContext", "StopUnit", "StopUnitContext", "RestartUnit", "ListUnits", "GetUnitProperties"], any_receiver = true },
+]
+
+# Seen in: ethereum_go-ethereum (p2p/nat/natpmp.go:87), syncthing_syncthing (lib/pmp/pmp.go:47), netdata_netdata (collector/portcheck/check_udp_port.go:78)
+[[rule]]
+id = "go-nat-icmp"
+languages = ["go"]
+category = "socket"
+library = "NAT-PMP, UPnP, ICMP"
+modules = ["github.com/jackpal/go-nat-pmp*", "github.com/huin/goupnp*", "github.com/jackpal/gateway*", "golang.org/x/net/icmp*", "github.com/prometheus-community/pro-bing*", "github.com/go-ping/ping*", "github.com/tatsushid/go-fastping*"]
+call = [
+  { names = ["NewClient", "NewClientWithTimeout", "NewPinger"], argument = 0 },
+  { names = ["ListenPacket"], argument = 1 },
+  { names = ["DiscoverDevices", "DiscoverDevicesCtx", "DiscoverAll", "NewWANIPConnection1Clients", "NewWANIPConnection2Clients", "NewWANPPPConnection1Clients", "NewWANIPConnection1ClientsByURL", "NewWANIPConnection2ClientsByURL", "DiscoverGateway", "DiscoverGateways", "DiscoverInterface"] },
+  { names = ["GetExternalAddress", "AddPortMapping", "DeletePortMapping", "GetExternalIPAddress", "AddPortMappingCtx", "DeletePortMappingCtx", "Run", "RunWithContext", "Statistics"], any_receiver = true },
+]
+
+# Seen in: ethereum_go-ethereum (metrics/syslog.go:14), rclone_rclone (fs/log/syslog_unix.go:17)
+[[rule]]
+id = "go-log-shipping"
+languages = ["go"]
+category = "socket"
+library = "syslog, GELF, Fluentd"
+modules = ["log/syslog", "github.com/RackSec/srslog*", "github.com/Graylog2/go-gelf*", "github.com/fluent/fluent-logger-golang*", "github.com/getsentry/raven-go*"]
+call = [
+  { names = ["Dial", "DialWithTLSConfig", "DialWithTLSCertPath"], argument = 1 },
+  { names = ["NewUDPWriter", "NewTCPWriter", "NewWriter", "SetDSN", "NewClient"], argument = 0 },
+  { names = ["New", "NewLogger", "NewWithTag"] },
+  { names = ["CaptureError", "CaptureErrorAndWait", "CaptureMessage", "CaptureMessageAndWait", "Post", "PostWithTag", "EncodeAndPost"], any_receiver = true },
+]
+
+# Seen in: router-for-me_CLIProxyAPI (internal/runtime/executor/helps/utls_client.go), MHSanaei_3x-ui (internal/web/service/server.go:3231), mudler_LocalAI (core/services/cloudproxy/mitm/http2_test.go:20)
+[[rule]]
+id = "go-tls-transports"
+languages = ["go"]
+category = "http"
+library = "utls, HTTP/2 transport, NTLM"
+modules = ["github.com/refraction-networking/utls*", "golang.org/x/net/http2", "github.com/Azure/go-ntlmssp*", "github.com/tailscale/tscert*"]
+call = [
+  { names = ["UClient", "Client"], construction = true },
+  { names = ["ConfigureTransport", "Negotiator", "Transport"], construction = true },
+  { names = ["RoundTrip", "RoundTripOpt", "NewClientConn", "GetCertificate", "CertPair", "HandshakeContext"], any_receiver = true },
+]
+
+# Seen in: alibaba_open-code-review (internal/llm/client.go:555), infiniflow_ragflow (internal/tokenizer/tokenizer.go:728)
+# pkoukk/tiktoken-go downloads the BPE vocabulary from a public bucket unless a loader is set.
+[[rule]]
+id = "go-tiktoken-download"
+languages = ["go"]
+category = "http"
+library = "tiktoken-go (vocabulary download)"
+modules = ["github.com/pkoukk/tiktoken-go"]
+call = [
+  { names = ["GetEncoding", "EncodingForModel"], argument = 0, maybe_local_if_imports = ["github.com/pkoukk/tiktoken-go-loader"] },
+]
+
+# Seen in: ethereum_go-ethereum (metrics/influxdb/influxdbv1.go:90), QuantumNous_new-api (common/pyro.go:27), moby_moby, traefik_traefik (pkg/observability/types/tracing.go:116,126)
+[[rule]]
+id = "go-telemetry-export"
+languages = ["go"]
+category = "http"
+library = "metrics and trace exporters"
+modules = ["github.com/grafana/pyroscope-go*", "go.opentelemetry.io/otel/exporters/otlp*", "go.opentelemetry.io/otel/exporters/jaeger*", "go.opentelemetry.io/otel/exporters/zipkin*", "github.com/prometheus/client_golang/api*", "github.com/prometheus/client_golang/prometheus/push*", "github.com/prometheus/client_golang/exp/api/remote*", "github.com/influxdata/influxdb1-client*", "github.com/rcrowley/go-metrics*"]
+call = [
+  { names = ["Start"], keyword = ["ServerAddress"] },
+  { names = ["New", "NewUnstarted", "NewClient", "NewHTTPClient", "NewUDPClient"], keyword = ["Address", "Addr", "Endpoint"] },
+  { names = ["WithEndpoint", "WithEndpointURL", "WithAddress"], argument = 0, construction = true },
+  { names = ["Push", "Ping", "Query", "QueryRange", "Series", "LabelNames", "LabelValues", "Write"], any_receiver = true },
+]
+
+# Seen in: AlistGo_alist (drivers/lark), rclone_rclone (backend/mega, backend/koofr, backend/dropbox, backend/putio)
+[[rule]]
+id = "go-saas-sdks"
+languages = ["go"]
+category = "cloud"
+library = "hosted service SDK"
+modules = ["github.com/larksuite/oapi-sdk-go*", "github.com/alibabacloud-go/*", "github.com/aliyun/*", "github.com/tencentcloud/tencentcloud-sdk-go*", "github.com/tencentyun/cos-go-sdk-v5*", "github.com/upyun/go-sdk*", "github.com/qiniu/go-sdk*", "github.com/baidubce/bce-sdk-go*", "github.com/huaweicloud/huaweicloud-sdk-go-v3*", "github.com/volcengine/*", "github.com/yunify/qingstor-sdk-go*", "github.com/oracle/oci-go-sdk*", "github.com/digitalocean/godo*", "github.com/hetznercloud/hcloud-go*", "github.com/linode/linodego*", "github.com/vultr/govultr*", "github.com/scaleway/scaleway-sdk-go*", "github.com/ovh/go-ovh*", "github.com/ionos-cloud/sdk-go*", "github.com/stackitcloud/stackit-sdk-go*", "github.com/outscale/osc-sdk-go*", "github.com/gophercloud/gophercloud*", "github.com/ncw/swift*", "github.com/vmware/govmomi*", "github.com/stmcginnis/gofish*", "github.com/cloudflare/cloudflare-go*", "github.com/libdns/*", "gocloud.dev/*", "github.com/dropbox/dropbox-sdk-go-unofficial*", "github.com/putdotio/go-putio*", "github.com/t3rm1n4l/go-mega*", "github.com/koofr/go-koofrclient*", "github.com/koofr/go-httpclient*", "github.com/Files-com/files-sdk-go*", "github.com/FilenCloudDienste/filen-sdk-go*", "github.com/henrybear327/*", "github.com/rclone/go-proton-api*", "github.com/rclone/Proton-API-Bridge*", "github.com/SheltonZhu/115driver*", "github.com/xhofe/*", "github.com/foxxorcat/*", "github.com/okatu-loli/go-123pan*", "github.com/internxt/rclone-adapter*", "github.com/foxxorcat/weiyun-sdk-go*", "github.com/city404/v6-public-rpc-proto*", "github.com/ipfs/go-ipfs-api*", "github.com/shurcooL/githubv4*", "gitlab.com/gitlab-org/api*", "github.com/gogs/go-gogs-client*", "github.com/bwmarrin/discordgo*", "github.com/mymmrac/telego*", "github.com/open-dingtalk/dingtalk-stream-sdk-go*", "gitea.com/lunny/dingtalk_webhook*", "github.com/resend/resend-go*", "github.com/SherClockHolmes/webpush-go*", "github.com/Calcium-Ion/go-epay*", "github.com/smartwalle/alipay*", "github.com/wechatpay-apiv3/wechatpay-go*", "github.com/waffo-com/*", "github.com/cloudinary/cloudinary-go*", "github.com/maxmind/geoipupdate*", "github.com/IBM/go-sdk-core*", "github.com/PaloAltoNetworks/pango*", "github.com/catonetworks/cato-go-sdk*", "github.com/LuxorLabs/tenki-sdk-go*", "github.com/eric642/e2b-go-sdk*", "github.com/ucloud/ucloud-sandbox-sdk-go*", "github.com/hekmon/transmissionrpc*", "github.com/gorcon/rcon*", "github.com/likexian/whois*", "tailscale.com/client*", "tailscale.com/tsnet*", "tailscale.com/control/controlhttp*", "github.com/google/go-github*", "github.com/xanzy/go-gitlab*", "github.com/Masterminds/vcs*"]
+not_in = ["listers/"]
+
+# Seen in: netdata_netdata (src/go/plugin/go.d/collector), infiniflow_ragflow, mudler_LocalAI, traefik_traefik
+[[rule]]
+id = "go-datastores-more"
+languages = ["go"]
+category = "database"
+library = "Valkey, Qdrant, Meilisearch, OpenSearch, ZooKeeper, RethinkDB, kv stores"
+modules = ["github.com/valkey-io/valkey-go*", "github.com/qdrant/go-client*", "github.com/meilisearch/meilisearch-go*", "github.com/opensearch-project/opensearch-go*", "github.com/infiniflow/infinity-go-sdk*", "github.com/go-zookeeper/zk*", "gopkg.in/rethinkdb/rethinkdb-go.v6*", "github.com/kvtools/*", "github.com/go-redsync/redsync*", "github.com/gophercloud/utils*", "gitcode.com/opengauss/openGauss-connector-go-pq*", "github.com/ibmdb/go_ibm_db*", "github.com/alexbrainman/odbc*", "github.com/pganalyze/pg_query_go*"]
+call = [
+  { names = ["NewClient", "New", "Connect", "ConnectWithDialer", "NewSession", "NewStore"], argument = 0, keyword = ["InitAddress", "Host", "Addresses", "Address", "Addr"] },
+  { names = ["Do", "DoMulti", "DoCache", "Receive", "Upsert", "Query", "Search", "AddDocuments", "Index", "Bulk", "Children", "Exists", "Create", "Run"], any_receiver = true },
+]
+
+# Seen in: rclone_rclone (backend/hdfs), AlistGo_alist, netdata_netdata
+[[rule]]
+id = "go-mq-hdfs-smb"
+languages = ["go"]
+category = "file_transfer"
+library = "IBM MQ, HDFS, SMB"
+modules = ["github.com/ibm-messaging/mq-golang*", "github.com/colinmarc/hdfs*", "github.com/cloudsoda/go-smb2*", "github.com/hirochachacha/go-smb2*"]
+call = [
+  { names = ["New", "NewClient", "Connx", "Conn"], argument = 0 },
+  { names = ["Dial"], argument = 1, any_receiver = true },
+  { names = ["NewClientForUser", "Open", "Put", "Get", "Mount", "OpenFile", "ReadFile", "CopyToRemote", "CopyToLocal"], any_receiver = true },
+]
+
+# Seen in: caddyserver_caddy, go-gitea_gitea (modules/mailer), AlistGo_alist
+[[rule]]
+id = "go-mail-more"
+languages = ["go"]
+category = "mail"
+library = "IMAP v2 client, enmime"
+modules = ["github.com/emersion/go-imap/v2*", "github.com/emersion/go-imap*", "github.com/jhillyerd/enmime*", "github.com/emersion/go-sasl*", "github.com/emersion/go-msgauth*"]
+call = [
+  { names = ["DialTLS", "DialInsecure", "DialStartTLS", "Dial"], argument = 0 },
+  { names = ["New"], argument = 0, construction = true },
+  { names = ["Send", "Login", "Authenticate", "Select", "Fetch", "Append", "Idle"], any_receiver = true },
+]
+
+# Seen in: traefik_traefik (integration/knative_conformance_test.go), mudler_LocalAI (core/services/testutil/testdb.go:41), usememos_memos (store/test/containers.go:236,375,388)
+[[rule]]
+id = "go-testcontainers"
+languages = ["go"]
+category = "process"
+library = "Testcontainers"
+modules = ["github.com/testcontainers/testcontainers-go*", "github.com/ory/dockertest*", "github.com/ory/dockertest/v3*"]
+call = [
+  { names = ["GenericContainer", "Run", "NewPool", "RunWithOptions", "NewDockerProvider", "CreateNetwork"] },
+  { names = ["Start", "Terminate", "Exec", "Run", "Host", "MappedPort", "PortEndpoint", "ConnectionString"], any_receiver = true },
+]
+
+# Seen in: traefik_traefik (pkg/provider/kubernetes), juanfont_headscale, hashicorp nomad users
+[[rule]]
+id = "go-orchestrator-clients"
+languages = ["go"]
+category = "cloud"
+library = "controller-runtime, Nomad API"
+modules = ["sigs.k8s.io/controller-runtime*", "github.com/hashicorp/nomad/api*", "k8s.io/kubectl*", "k8s.io/cli-runtime*"]
+call = [
+  { names = ["GetConfig", "GetConfigOrDie", "NewManager", "New", "NewClient", "DefaultConfig"] },
+  { names = ["Get", "List", "Create", "Update", "Patch", "Delete", "DeleteAllOf", "Jobs", "Register"], any_receiver = true },
+]
+
+# Seen in: creack/pty users: nektos_act (pkg/container/util.go:25), etcd-io_etcd (pkg/expect/expect.go:80), jesseduffield_lazygit; skratchdot/open-golang: rclone_rclone (fs/rc/rcserver/rcserver.go:167), router-for-me_CLIProxyAPI (internal/browser/browser.go:27); pkg/browser: gohugoio_hugo (commands/server.go:1043); go-plugin: Wei-Shaw_sub2api
+[[rule]]
+id = "go-process-helpers"
+languages = ["go"]
+category = "process"
+library = "pty, browser launcher, go-plugin, ffmpeg-go"
+modules = ["github.com/creack/pty*", "github.com/skratchdot/open-golang/open*", "github.com/pkg/browser*", "github.com/cli/browser*", "github.com/hashicorp/go-plugin*", "github.com/u2takey/ffmpeg-go*", "github.com/magefile/mage/sh*"]
+call = [
+  { names = ["Start", "StartWithSize", "StartWithAttrs"], argument = 0 },
+  { names = ["Run", "RunWith", "RunCmd", "Output", "Exec", "RunV"], argument = 0 },
+  { names = ["OpenURL", "OpenFile"], argument = 0 },
+  { names = ["NewClient"] },
+  { names = ["Run", "RunWithContext", "WithOutput", "OverWriteOutput", "ErrorToStdOut"], any_receiver = true },
+]
+
+# Seen in: traefik_traefik (pkg/server/service/loadbalancer/mirror/streaming_test.go:352, pkg/middlewares/retry/retry_test.go:937), caddyserver_caddy
+[[rule]]
+id = "go-http-reverse-proxy"
+languages = ["go"]
+category = "http"
+library = "net/http/httputil"
+modules = ["net/http/httputil"]
+call = [
+  { names = ["NewSingleHostReverseProxy"], argument = 0, construction = true },
+  { names = ["ReverseProxy"], construction = true },
+  { names = ["NewClientConn", "NewProxyClientConn"], argument = 0 },
+]

@@ -267,7 +267,7 @@ fn mask_options(text: &str) -> String {
 
 /// Prefixes of tokens recognisable by their shape alone, with the least
 /// number of token characters that must follow.
-const TOKEN_PREFIXES: [(&str, usize); 19] = [
+const TOKEN_PREFIXES: [(&str, usize); 22] = [
     ("ghp_", 20),
     ("gho_", 20),
     ("ghu_", 20),
@@ -287,6 +287,9 @@ const TOKEN_PREFIXES: [(&str, usize); 19] = [
     ("npm_", 30),
     ("sk_live_", 16),
     ("SG.", 20),
+    ("sk-ant-", 20),
+    ("sk-", 20),
+    ("hf_", 30),
 ];
 
 /// Paths of URLs that carry their secret in the path itself: everything
@@ -303,7 +306,8 @@ fn is_token_character(character: char) -> bool {
 }
 
 /// Tokens recognisable by their shape, and secrets carried in a URL path:
-/// GitHub, GitLab, Slack, AWS, Google, npm, Stripe and SendGrid keys, Slack
+/// GitHub, GitLab, Slack, AWS, Google, npm, Stripe, SendGrid, OpenAI,
+/// Anthropic and Hugging Face keys, Slack
 /// and Discord webhooks, Telegram bot tokens. The prefix is kept, so the
 /// kind of token can still be read.
 fn mask_known_tokens(text: &str) -> String {
@@ -472,6 +476,10 @@ mod tests {
             "git clone git@github.com:o/r ghp_***"
         );
         assert_eq!(redact("aws_key AKIAIOSFODNN7EXAMPLE"), "aws_key AKIA***");
+        // The key given to an LLM client in place of its endpoint.
+        assert_eq!(redact("sk-proj-0123456789abcdefghijKLMN"), "sk-***");
+        assert_eq!(redact("sk-ant-api03-0123456789abcdefghij"), "sk-ant-***");
+        assert_eq!(redact("hf_0123456789abcdefghijABCDEFGHIJ"), "hf_***");
         assert_eq!(
             redact("https://hooks.slack.com/services/T000/B000/XXXXXXXX"),
             "https://hooks.slack.com/services/***"

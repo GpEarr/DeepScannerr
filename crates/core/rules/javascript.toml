@@ -28,7 +28,8 @@ category = "http"
 library = "node:http"
 modules = ["http", "https", "http2"]
 call = [
-  { names = ["get", "request", "connect"], keyword = ["host", "hostname"], argument = 0 },
+  { names = ["get", "request", "connect", "ClientRequest"], keyword = ["host", "hostname"], argument = 0 },
+  { names = ["request", "createConnection"], any_receiver = true },
 ]
 
 [[rule]]
@@ -53,6 +54,7 @@ modules = ["node-fetch", "cross-fetch", "isomorphic-fetch", "got", "ky", "supera
 call = [
   { names = [".", "default", "fetch", "request", "get", "post", "put", "delete", "patch", "head", "stream"], keyword = ["url", "uri", "origin"], argument = 0 },
   { names = ["extend", "create", "Agent", "Pool", "Client"], keyword = ["prefixUrl", "baseUrl", "baseURL"], argument = 0 },
+  { names = ["ProxyAgent", "EnvHttpProxyAgent", "setGlobalDispatcher", "Socks5ProxyAgent", "RetryAgent", "Pool", "BalancedPool", "H2CClient", "connect", "upgrade", "pipeline", "WebSocket", "EventSource", "fetch"], argument = 0, keyword = ["uri", "url", "origin"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["get", "post", "put", "patch", "delete", "head"], argument = 0, any_receiver = true },
 ]
@@ -197,6 +199,9 @@ library = "gRPC"
 modules = ["@grpc/grpc-js", "grpc", "nice-grpc", "@connectrpc/connect", "@connectrpc/connect-node", "@connectrpc/connect-web"]
 call = [
   { names = ["Client", "createChannel", "makeGenericClientConstructor", "createGrpcTransport", "createConnectTransport", "createGrpcWebTransport"], argument = 0, keyword = ["baseUrl"] },
+  { names = ["credentials.createInsecure", "credentials.createSsl", "credentials.createFromGoogleCredential", "credentials.createFromMetadataGenerator"], construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["makeUnaryRequest", "makeServerStreamRequest", "makeClientStreamRequest", "makeBidiStreamRequest", "waitForReady", "getChannel"], any_receiver = true },
 ]
 
 [[rule]]
@@ -216,10 +221,10 @@ category = "socket"
 library = "node:net"
 modules = ["net", "tls", "dgram", "dns", "dns/promises"]
 call = [
-  { names = ["connect", "createConnection", "Socket.connect", "lookup", "resolve", "resolve4", "resolve6"], keyword = ["host", "path"], argument = 0 },
-  { names = ["Socket", "createSocket", "TLSSocket"] },
+  { names = ["connect", "createConnection", "Socket.connect", "lookup", "resolve", "resolve4", "resolve6", "promises.lookup", "promises.resolve", "promises.resolve4", "promises.resolve6", "resolveAny", "resolveMx", "resolveTxt", "resolveNs", "resolveCname", "resolveSrv", "resolvePtr", "resolveSoa", "resolveNaptr", "resolveCaa", "lookupService", "reverse", "promises.reverse"], keyword = ["host", "path"], argument = 0 },
+  { names = ["Socket", "createSocket", "TLSSocket", "Resolver", "promises.Resolver"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["connect", "write", "send"], any_receiver = true },
+  { names = ["connect", "write", "send", "createConnection", "lookup", "resolve4", "resolve6", "resolveAny", "resolveMx", "resolveTxt", "resolveNs", "resolveCname", "resolveSrv", "resolvePtr", "resolveSoa", "resolveCaa", "lookupService"], any_receiver = true },
 ]
 
 [[rule]]
@@ -252,8 +257,9 @@ modules = ["ssh2", "ssh2-sftp-client", "node-ssh", "basic-ftp", "ftp", "jsftp", 
 call = [
   { names = ["Client.connect", "NodeSSH.connect", "default.connect", "Client.access", "connect", "scp", "clone", "default.clone"], keyword = ["host", "share"], argument = 0 },
   { names = ["Client", "NodeSSH", ".", "default"], keyword = ["host", "share"] },
+  { names = ["simpleGit", "default.simpleGit"], construction = true },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["exec", "connect", "uploadFrom", "downloadTo", "put", "get", "fastPut", "fastGet", "list", "sftp", "execCommand", "putFile", "getFile", "clone", "pull", "push", "fetch"], any_receiver = true },
+  { names = ["exec", "connect", "uploadFrom", "downloadTo", "put", "get", "fastPut", "fastGet", "list", "sftp", "execCommand", "putFile", "getFile", "clone", "pull", "push", "fetch", "listRemote", "addRemote", "remote", "mirror", "submoduleUpdate", "subModule", "raw", "lastMod", "remove", "removeDir", "ensureDir", "uploadFromDir", "downloadToDir", "getDirectory"], any_receiver = true },
 ]
 
 [[rule]]
@@ -264,6 +270,9 @@ library = "node:child_process"
 modules = ["child_process"]
 call = [
   { names = ["exec", "execSync", "spawn", "spawnSync", "execFile", "execFileSync", "fork"], argument = 0 },
+  # The same names called on an object: cp.spawn(...), child_process.exec(...), and promisify(execFile)(cmd).
+  # In a file that imports child_process, a regular expression's exec is also reported: a lost command costs more.
+  { names = ["exec", "spawn", "spawnSync", "execSync", "execFile", "execFileSync", "fork", "promisify()"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -303,6 +312,11 @@ languages = ["javascript", "typescript"]
 category = "cloud"
 library = "AWS SDK"
 modules = ["aws-sdk", "aws-sdk/*", "@aws-sdk/*", "aws-amplify", "@aws-amplify/*", "@smithy/*"]
+call = [
+  { names = ["S3Client", "DynamoDBClient", "DynamoDBDocumentClient.from", "SQSClient", "SNSClient", "LambdaClient", "BedrockRuntimeClient", "BedrockClient", "BedrockAgentRuntimeClient", "SESClient", "SESv2Client", "SecretsManagerClient", "SSMClient", "KMSClient", "STSClient", "CloudWatchClient", "CloudWatchLogsClient", "KinesisClient", "EC2Client", "ECSClient", "ECRClient", "CloudFormationClient", "CognitoIdentityProviderClient", "EventBridgeClient", "SFNClient", "Upload", "S3", "DynamoDB", "SQS", "SNS", "Lambda", "SES", "SecretsManager", "STS", "AWS.S3", "AWS.DynamoDB", "AWS.DynamoDB.DocumentClient", "AWS.SQS", "AWS.SNS", "AWS.Lambda", "AWS.SES", "AWS.SecretsManager", "AWS.STS", "AWS.CloudWatch", "AWS.Kinesis", "AWS.EC2", "fromIni", "fromNodeProviderChain", "fromEnv", "fromSSO", "defaultProvider", "getSignedUrl", "createPresignedPost", "fetchAuthSession", "signIn"], keyword = ["endpoint", "region"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["send", "getObject", "putObject", "deleteObject", "listObjectsV2", "listObjects", "headObject", "getSignedUrl", "createMultipartUpload", "putItem", "getItem", "updateItem", "deleteItem", "batchWriteItem", "sendMessage", "receiveMessage", "sendMessageBatch", "deleteMessage", "sendEmail", "sendRawEmail", "getSecretValue", "getParameter", "getParameters", "getParametersByPath", "putMetricData", "putRecord", "putRecords", "assumeRole", "getCallerIdentity", "promise"], any_receiver = true },
+]
 
 [[rule]]
 id = "js-google-cloud"
@@ -310,6 +324,11 @@ languages = ["javascript", "typescript"]
 category = "cloud"
 library = "Google Cloud SDK"
 modules = ["@google-cloud/*", "googleapis", "google-auth-library", "firebase", "firebase/*", "firebase-admin", "firebase-admin/*", "@google/generative-ai", "@google/genai"]
+call = [
+  { names = ["GoogleGenAI", "GoogleGenerativeAI", "GoogleAuth", "OAuth2Client", "JWT", "Compute", "IdentityPoolClient", "Storage", "PubSub", "Firestore", "BigQuery", "Datastore", "Spanner", "Logging", "Bigtable", "SecretManagerServiceClient", "VertexAI", "initializeApp", "getFirestore", "getAuth", "getStorage", "getDatabase", "getFunctions", "getMessaging"], keyword = ["apiEndpoint", "baseUrl", "projectId", "databaseURL", "httpOptions"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["models.generateContent", "models.generateContentStream", "models.embedContent", "models.countTokens", "models.computeTokens", "models.generateImages", "models.generateVideos", "models.editImage", "models.upscaleImage", "models.list", "chats.create", "files.upload", "files.get", "caches.create", "batches.create", "live.connect", "generateContent", "generateContentStream", "embedContent", "countTokens", "getGenerativeModel", "getClient", "getAccessToken", "getRequestHeaders", "getIdTokenClient", "fetchIdToken", "verifyIdToken", "generateAuthUrl", "refreshAccessToken", "bucket", "collection", "doc", "publishMessage", "createTopic", "getFiles", "getSignedUrl", "runQuery", "createQueryJob", "accessSecretVersion", "signInWithEmailAndPassword", "signInWithPopup", "onSnapshot", "getDocs", "getDoc", "setDoc", "addDoc", "updateDoc", "deleteDoc", "verifyIdToken"], any_receiver = true },
+]
 
 [[rule]]
 id = "js-azure"
@@ -327,6 +346,9 @@ modules = ["openai", "@anthropic-ai/sdk", "stripe", "twilio", "@slack/web-api", 
 # The service a client is set up to send to: Sentry.init({ dsn }).
 call = [
   { names = ["init"], keyword = ["dsn"], argument = 0 },
+  { names = ["Anthropic", "OpenAI", "AzureOpenAI", "default.Anthropic", "default.OpenAI", "Stripe", "Twilio", "twilio", "WebClient", "PostHog", "Mixpanel", "Analytics", "KubeConfig", "Docker", "algoliasearch", "default"], keyword = ["baseURL", "baseUrl", "host", "endpoint"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["messages.create", "messages.stream", "messages.countTokens", "messages.batches.create", "beta.messages.create", "beta.messages.stream", "completions.create", "chat.completions.create", "chat.completions.parse", "chat.completions.stream", "responses.create", "responses.stream", "responses.parse", "embeddings.create", "images.generate", "images.edit", "audio.transcriptions.create", "audio.speech.create", "moderations.create", "models.list", "models.retrieve", "files.create", "batches.create", "fineTuning.jobs.create", "customers.create", "customers.retrieve", "paymentIntents.create", "paymentIntents.confirm", "checkout.sessions.create", "subscriptions.create", "subscriptions.retrieve", "charges.create", "invoices.create", "refunds.create", "chat.postMessage", "conversations.list", "conversations.history", "users.list", "files.uploadV2", "calls.create", "captureException", "captureMessage", "captureEvent", "capture", "identify", "track", "getFeatureFlag", "isFeatureEnabled", "put", "del", "head", "initIndex", "saveObjects", "createContainer", "listContainers", "getContainer", "uploader.upload", "api.resources"], any_receiver = true },
 ]
 
 [[rule]]
@@ -334,10 +356,12 @@ id = "js-browser-automation"
 languages = ["javascript", "typescript"]
 category = "http"
 library = "browser automation"
-modules = ["playwright", "playwright-core", "@playwright/test", "puppeteer", "puppeteer-core", "selenium-webdriver", "webdriverio", "cypress"]
+modules = ["playwright", "playwright-core", "playwright-chromium", "playwright-firefox", "playwright-webkit", "@playwright/test", "puppeteer", "puppeteer-core", "selenium-webdriver", "webdriverio", "cypress"]
 call = [
   # The page a driven browser opens: page.goto(url), driver.get(url), cy.visit(url).
-  { names = ["goto", "get", "url", "visit", "navigateTo"], argument = 0, any_receiver = true },
+  { names = ["goto", "get", "url", "visit", "navigateTo", "request.get", "request.post", "request.put", "request.patch", "request.delete", "request.head", "request.fetch", "context.request.get", "context.request.post", "page.request.get", "page.request.post", "route.fetch"], argument = 0, any_receiver = true },
+  # Starting a browser or reaching one that runs elsewhere.
+  { names = ["launch", "launchServer", "launchPersistentContext", "connect", "connectOverCDP", "electron.launch", "_electron.launch", "request.newContext", "newCDPSession"], keyword = ["wsEndpoint", "browserWSEndpoint", "browserURL", "endpointURL", "executablePath"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -397,5 +421,735 @@ modules = ["@octokit/rest", "@octokit/core", "@octokit/graphql", "@octokit/reque
 call = [
   { names = ["Octokit", "getOctokit", "graphql", "request"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["request", "graphql", "paginate"], any_receiver = true },
+  { names = ["request", "graphql", "paginate", "Octokit", "getOctokit", "rest.*"], any_receiver = true },
+]
+
+# ------------------------------------------------------------------ JavaScript: from the 30 most-starred repositories of JavaScript
+
+# Seen in: Mintplex-Labs_anything-llm (server/utils/agents/aibitat/providers/ollama.js)
+[[rule]]
+id = "js-ollama"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "Ollama client"
+modules = ["ollama", "ollama/browser", "ollama-ai-provider", "ollama-ai-provider-v2"]
+call = [
+  { names = ["Ollama", "createOllama", "ollama"], keyword = ["host", "baseURL", "baseUrl"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["chat", "generate", "embed", "embeddings", "pull", "create", "ps", "show", "list"], any_receiver = true },
+]
+
+# Seen in: Mintplex-Labs_anything-llm (server/utils/vectorDbProviders/*)
+[[rule]]
+id = "js-vector-databases"
+languages = ["javascript", "typescript"]
+category = "database"
+library = "vector database client"
+modules = ["chromadb", "chromadb-default-embed", "@pinecone-database/pinecone", "@qdrant/js-client-rest", "@qdrant/qdrant-js", "weaviate-client", "weaviate-ts-client", "@datastax/astra-db-ts", "@zilliz/milvus2-sdk-node", "@lancedb/lancedb", "vectordb", "@upstash/vector", "@turbopuffer/turbopuffer", "@vercel/postgres"]
+call = [
+  { names = ["ChromaClient", "CloudClient", "QdrantClient", "MilvusClient", "Pinecone", "PineconeClient", "AstraDB", "DataAPIClient", "WeaviateClient", "Index", "Turbopuffer"], keyword = ["path", "url", "host", "address", "endpoint", "baseUrl", "apiEndpoint"], argument = 0 },
+  { names = ["connectToWeaviateCloud", "connectToCustom", "connectToLocal", "connectToWCS", "weaviate.client", "client", "connect", "default.connect", "lancedb.connect"], keyword = ["httpHost", "host", "url", "uri"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["upsert", "query", "search", "insert", "createCollection", "getCollection", "getOrCreateCollection", "deleteCollection", "dropCollection", "listCollections", "getCollections", "describeIndexStats", "flushSync", "loadCollectionSync", "deleteEntities", "createIndex", "checkHealth", "createTable", "openTable", "tableNames", "dropTable", "queryRaw", "hasCollection", "createEmptyTable"], any_receiver = true },
+]
+
+# Seen in: Mintplex-Labs_anything-llm (server/utils/agents/aibitat/providers/ai-provider.js)
+[[rule]]
+id = "js-langchain-models"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "LangChain model or loader"
+modules = ["@langchain/openai", "@langchain/anthropic", "@langchain/ollama", "@langchain/google-*", "@langchain/mistralai", "@langchain/groq", "@langchain/cohere", "@langchain/aws", "@langchain/community*", "@langchain/azure-openai", "@langchain/pinecone", "@langchain/qdrant", "@langchain/weaviate", "@langchain/mongodb", "@langchain/redis", "langchain/chat_models*", "langchain/embeddings*", "langchain/document_loaders*", "langchain/llms*"]
+call = [
+  { names = ["ChatOpenAI", "OpenAI", "OpenAIEmbeddings", "ChatAnthropic", "ChatOllama", "Ollama", "OllamaEmbeddings", "AzureChatOpenAI", "ChatMistralAI", "ChatGroq", "ChatCohere", "ChatBedrockConverse", "BedrockEmbeddings", "ChatGoogleGenerativeAI", "ChatVertexAI", "GoogleGenerativeAIEmbeddings", "GithubRepoLoader", "GithubRepoLoader.load", "CheerioWebBaseLoader", "PuppeteerWebBaseLoader", "RecursiveUrlLoader", "YoutubeLoader"], keyword = ["baseUrl", "baseURL", "url", "endpoint", "configuration"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["invoke", "stream", "batch", "streamEvents", "embedQuery", "embedDocuments", "generate", "predict", "call", "bindTools"], any_receiver = true },
+]
+
+# Seen in: usebruno_bruno (packages/bruno-electron/src/ipc/ai/*.js)
+[[rule]]
+id = "js-ai-sdk"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "Vercel AI SDK"
+modules = ["ai", "@ai-sdk/*", "@openrouter/ai-sdk-provider", "@ai-sdk/openai-compatible"]
+call = [
+  { names = ["generateText", "streamText", "generateObject", "streamObject", "embed", "embedMany", "generateImage", "experimental_generateImage", "transcribe", "experimental_transcribe", "generateSpeech", "experimental_generateSpeech", "rerank"] },
+  { names = ["createOpenAI", "createAnthropic", "createGoogleGenerativeAI", "createAzure", "createMistral", "createGroq", "createCohere", "createVertex", "createAmazonBedrock", "createDeepSeek", "createXai", "createOpenAICompatible", "createOpenRouter", "createTogetherAI", "createPerplexity", "createFireworks", "createOllama"], keyword = ["baseURL", "baseUrl"], argument = 0, construction = true },
+]
+
+# Seen in: Mintplex-Labs_anything-llm (server/utils/EmbeddingEngines/native/index.js, collector/utils/WhisperProviders/localWhisper.js)
+[[rule]]
+id = "js-transformers-models"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "Transformers.js or Hugging Face client (downloads models)"
+modules = ["@xenova/transformers", "@huggingface/transformers", "@huggingface/inference", "@huggingface/hub", "@huggingface/jinja"]
+call = [
+  { names = ["pipeline", "AutoModel.from_pretrained", "AutoModelForSequenceClassification.from_pretrained", "AutoModelForCausalLM.from_pretrained", "AutoTokenizer.from_pretrained", "AutoProcessor.from_pretrained", "AutoConfig.from_pretrained", "HfInference", "InferenceClient", "downloadFile", "listFiles", "fileExists", "createRepo", "uploadFile", "uploadFiles", "snapshotDownload"], argument = 1, keyword = ["endpoint", "remoteHost"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["from_pretrained", "textGeneration", "chatCompletion", "chatCompletionStream", "featureExtraction", "textToImage", "automaticSpeechRecognition", "textToSpeech", "summarization", "translation", "questionAnswering", "textClassification", "tokenClassification", "imageClassification", "fillMask", "sentenceSimilarity", "request"], any_receiver = true },
+]
+
+# Seen in: Mintplex-Labs_anything-llm (server/utils/TextToSpeech/elevenLabs/index.js, collector YoutubeLoader), serverless_serverless (packages/sf-core/src/lib/observability/axiom/index.js, resolvers/providers/doppler/doppler.js), louislam_uptime-kuma (server/monitor-types/globalping.js)
+[[rule]]
+id = "js-saas-sdks-more"
+languages = ["javascript", "typescript"]
+category = "cloud"
+library = "hosted service SDK"
+modules = ["elevenlabs", "@elevenlabs/*", "elevenlabs-node", "@axiomhq/js", "@axiomhq/*", "@dopplerhq/node-sdk", "@aws/*", "globalping", "youtubei.js", "youtube-transcript", "youtube-transcript-plus", "@notionhq/client", "@linear/sdk", "airtable", "@planetscale/database", "@upstash/qstash", "@upstash/ratelimit", "@mistralai/mistralai", "groq-sdk", "cohere-ai", "replicate", "together-ai", "@google/generative-ai", "@xai-sdk/*", "telegraf", "grammy", "discord.js", "node-telegram-bot-api", "@line/bot-sdk", "@sendgrid/client", "twitter-api-v2", "@mailchimp/*", "@supabase/*", "@neondatabase/*", "@clerk/*", "@trigger.dev/*", "inngest", "@launchdarkly/*", "launchdarkly-node-server-sdk", "@pusher/*", "ably", "livekit-server-sdk", "@deepgram/sdk", "assemblyai", "@fal-ai/*", "@stripe/*", "@paypal/*", "paypal-rest-sdk", "braintree", "square", "plaid", "@shopify/*", "@hubspot/api-client", "jira-client", "@atlassian/*", "@pagerduty/*", "@opsgenie/*", "@bugsnag/*", "rollbar", "@honeycombio/*", "@opentelemetry/exporter-*", "@opentelemetry/otlp-*", "@grafana/*", "logdna", "winston-loggly-bulk", "@logtail/*", "node-statsd", "hot-shots", "node-vault", "consul", "etcd3", "@hashicorp/*"]
+call = [
+  { names = ["ElevenLabsClient", "Globalping", "Axiom", "Doppler", "Innertube.create", "fetchTranscript", "YoutubeTranscript.fetchTranscript", "Telegraf", "Bot", "Client"], keyword = ["baseUrl", "baseURL", "url", "host", "endpoint"], argument = 0 },
+]
+
+# Seen in: Mintplex-Labs_anything-llm (server/utils/MCP/hypervisor/index.js), serverless_serverless (packages/sf-core/tests/integration/mcp/mcp.test.js)
+[[rule]]
+id = "js-mcp-client"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "Model Context Protocol client"
+modules = ["@modelcontextprotocol/sdk/client*", "@modelcontextprotocol/client*"]
+call = [
+  { names = ["StreamableHTTPClientTransport", "SSEClientTransport", "WebSocketClientTransport", "HttpClientTransport"], argument = 0, keyword = ["url"], construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["connect", "callTool", "listTools", "listResources", "readResource", "listPrompts", "getPrompt", "listResourceTemplates", "complete", "subscribeResource", "ping"], any_receiver = true },
+]
+
+# Seen in: Mintplex-Labs_anything-llm (server/utils/MCP/hypervisor/index.js)
+[[rule]]
+id = "js-mcp-stdio"
+languages = ["javascript", "typescript"]
+category = "process"
+library = "Model Context Protocol stdio transport"
+modules = ["@modelcontextprotocol/sdk/client/stdio*", "@modelcontextprotocol/sdk/client*", "@modelcontextprotocol/client*"]
+call = [
+  { names = ["StdioClientTransport"], keyword = ["command"], argument = 0 },
+]
+
+# Seen in: Mintplex-Labs_anything-llm (frontend/src/models/workspace.js, frontend/src/EmbeddingProgressContext.jsx), serverless_serverless (aws/bedrock-agentcore/utils/streaming.js)
+[[rule]]
+id = "js-event-source"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "Server-sent events client"
+modules = ["@microsoft/fetch-event-source", "eventsource", "eventsource-client", "event-source-polyfill", "@ai-zen/node-fetch-event-source"]
+call = [
+  { names = [".", "default", "fetchEventSource", "EventSource", "createEventSource", "EventSourcePolyfill"], keyword = ["url"], argument = 0 },
+]
+
+# Seen in: axios_axios (lib/adapters/http.js), react_create-react-app (packages/create-react-app/createReactApp.js), usebruno_bruno (bruno-electron/src/ipc/network/index.js, awsv4auth-helper.js), louislam_uptime-kuma (server/util.ts)
+[[rule]]
+id = "js-http-clients-more"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "HTTP client"
+modules = ["follow-redirects", "hyperquest", "axios-ntlm", "aws4-axios", "whatwg-fetch", "unfetch", "isomorphic-unfetch", "@whatwg-node/fetch", "make-fetch-happen", "got-scraping", "bent", "centra", "simple-get", "urllib", "xhr", "xhr2", "xmlhttprequest", "xmlhttprequest-ssl", "@actions/http-client", "request-promise-native", "node-libcurl", "curl", "tiny-json-http"]
+call = [
+  { names = [".", "default", "http.request", "https.request", "http.get", "https.get", "http", "https", "request", "get", "post", "put", "patch", "del", "delete", "head", "NtlmClient", "aws4Interceptor", "getJson", "postJson", "putJson", "patchJson", "HttpClient"], keyword = ["url", "uri", "baseURL", "host"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get", "post", "put", "patch", "del", "head", "getJson", "postJson", "putJson", "patchJson", "sendStream"], argument = 0, any_receiver = true },
+]
+
+# Seen in: usebruno_bruno (bruno-cli/src/utils/proxy-util.js, bruno-requests/src/utils/http-https-agents.ts), louislam_uptime-kuma (server/proxy.js)
+[[rule]]
+id = "js-proxy-agents"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "proxy agent"
+modules = ["https-proxy-agent", "http-proxy-agent", "socks-proxy-agent", "proxy-agent", "pac-proxy-agent", "global-agent", "hpagent", "tunnel", "tunnel-agent"]
+call = [
+  { names = ["HttpsProxyAgent", "HttpProxyAgent", "SocksProxyAgent", "ProxyAgent", "PacProxyAgent", "HttpsProxyAgent.HttpsProxyAgent", "HttpProxyAgent.HttpProxyAgent", "SocksProxyAgent.SocksProxyAgent", "HttpsProxyAgent.default", "HttpProxyAgent.default", "createCookieAgent", "bootstrap", "httpsOverHttp", "httpOverHttps", "httpsOverHttps", "httpOverHttp"], keyword = ["host", "proxy", "url"], argument = 0, construction = true },
+]
+
+# Seen in: louislam_uptime-kuma (server/proxy.js)
+[[rule]]
+id = "js-http-cookie-agent"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "proxy agent"
+modules = ["http-cookie-agent/*"]
+call = [
+  { names = ["createCookieAgent", "HttpCookieAgent", "HttpsCookieAgent"], construction = true },
+]
+
+# Seen in: NARKOZ_hacker-scripts (nodejs/fucking_coffee.js)
+[[rule]]
+id = "js-telnet"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "Telnet client"
+modules = ["telnet-client", "telnet-stream", "telnet-rxjs", "telnet"]
+call = [
+  { names = ["Telnet", "connect", "createConnection"], keyword = ["host"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["connect", "exec", "send", "shell", "write"], any_receiver = true },
+]
+
+# Seen in: louislam_uptime-kuma (server/monitor-types/snmp.js)
+[[rule]]
+id = "js-snmp"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "SNMP client"
+modules = ["net-snmp", "snmp-native", "snmpjs", "snmp-node"]
+call = [
+  { names = ["createSession", "createV3Session", "createV3Session", "Session"], keyword = ["host", "target"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get", "getNext", "getBulk", "set", "walk", "subtree", "table", "tableColumns", "inform", "trap"], any_receiver = true },
+]
+
+# Seen in: louislam_uptime-kuma (extra/simple-dns-server.js, test/backend-test/monitors/test-dns.js)
+[[rule]]
+id = "js-dns-client"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "DNS client"
+modules = ["dns2", "dns-packet", "native-dns", "dns-over-http", "dohdec", "dns-socket", "multicast-dns", "whois", "whoiser", "node-whois"]
+call = [
+  { names = ["DNS", "DNS.TCPClient", "DNS.DOHClient", "DNS.UDPClient", "TCPClient", "DOHClient", "UDPClient", "UDPClient", "resolve", "lookup", "whois", "whoisDomain", "whoisIp"], keyword = ["dns", "host", "server"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["resolveA", "resolveAAAA", "resolveMX", "resolveCNAME", "resolveNS", "resolveTXT", "resolveSOA", "resolvePTR", "resolveSRV", "resolveCAA", "query", "lookup", "whois"], any_receiver = true },
+]
+
+# Seen in: louislam_uptime-kuma (server/monitor-types/tcp.js)
+[[rule]]
+id = "js-tcp-probes"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "network probe"
+modules = ["tcp-ping", "tcp-port-used", "ping", "net-ping", "node-ping", "wait-port", "wait-on", "is-reachable", "is-online", "public-ip", "portscanner", "evilscan", "node-nmap", "ping-lite", "tcp-ping-sync", "ssl-checker", "get-ssl-certificate"]
+call = [
+  { names = [".", "default", "probe", "ping", "check", "checkPortStatus", "waitUntilUsedOnHost", "waitUntilFreeOnHost", "waitUntilUsed", "waitPort", "waitOn", "isReachable", "isOnline", "publicIpv4", "publicIpv6", "publicIp", "sslChecker", "checkPortStatus", "promise.probe", "promise.ping", "promise.sys.probe", "createSession", "fromUrl"], keyword = ["address", "host", "hostname", "target", "server"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["ping", "probe", "pingHost", "traceRoute", "pingHost", "scan"], any_receiver = true },
+]
+
+# Seen in: louislam_uptime-kuma (server/monitor-types/gamedig.js)
+[[rule]]
+id = "js-gamedig"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "GameDig game server query"
+modules = ["gamedig"]
+call = [
+  { names = ["GameDig.query", "query", "GameDig", "gamedig.query"], keyword = ["host"], argument = 0 },
+  { names = ["query"], any_receiver = true },
+]
+
+# Seen in: louislam_uptime-kuma (server/radius-client.js, server/util.ts)
+[[rule]]
+id = "js-radius"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "RADIUS client"
+modules = ["radius", "node-radius-client", "node-radius-utils", "radius-client"]
+call = [
+  { names = ["RadiusClient", "Radius", "authenticate", "accessRequest", "sendPacket", "send"], keyword = ["host", "hostname"], argument = 0 },
+  { names = ["authenticate", "accessRequest", "disconnectRequest", "accountingRequest", "sendPacket"], any_receiver = true },
+]
+
+# Seen in: louislam_uptime-kuma (server/notification-providers/nostr.js)
+[[rule]]
+id = "js-nostr"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "Nostr relay client"
+modules = ["nostr-tools", "nostr-tools/*", "@nostr-dev-kit/*", "nostr"]
+call = [
+  { names = ["Relay.connect", "relayInit", "Relay", "SimplePool"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["publish", "subscribeMany", "subscribeManyEose", "querySync", "ensureRelay", "connect", "sub", "subscribe"], any_receiver = true },
+]
+
+# Seen in: louislam_uptime-kuma (server/util.ts)
+[[rule]]
+id = "js-openid-client"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "OpenID Connect or OAuth client"
+modules = ["openid-client", "openid-client/*", "oauth4webapi", "simple-oauth2", "client-oauth2", "passport-oauth2", "oauth", "oauth-1.0a", "google-auth-library"]
+call = [
+  { names = ["Issuer.discover", "Issuer.webfinger", "discovery", "discovery.fetch", "Issuer", "Client", "processDiscoveryResponse", "discoveryRequest", "ClientCredentials", "AuthorizationCode", "OAuth2Strategy"], keyword = ["issuer", "token_endpoint", "tokenEndpoint", "url"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["grant", "refresh", "userinfo", "callback", "oauthCallback", "introspect", "revoke", "requestResource", "deviceAuthorization", "pushedAuthorizationRequest", "authorizationCodeGrant", "refreshTokenGrant", "clientCredentialsGrant", "genericGrantRequest", "getToken", "fetchProtectedResource", "protectedResourceRequest", "userInfoRequest", "tokenRequest", "getAccessToken", "getOAuthAccessToken"], any_receiver = true },
+]
+
+# Seen in: Mintplex-Labs_anything-llm (server/utils/PushNotifications/index.js), louislam_uptime-kuma (server/notification-providers/Webpush.js)
+[[rule]]
+id = "js-web-push"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "Web Push"
+modules = ["web-push", "expo-server-sdk", "node-apn", "apn", "firebase-admin/messaging", "onesignal-node", "@parse/node-apn"]
+call = [
+  { names = ["sendNotification", "sendNotifications", "sendPushNotificationsAsync", "sendMulticast", "sendEachForMulticast", "sendEach"], any_receiver = true },
+]
+
+# Seen in: Mintplex-Labs_anything-llm (server/utils/telegramBot/index.js)
+[[rule]]
+id = "js-bot-clients"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "chat bot client"
+modules = ["node-telegram-bot-api", "telegraf", "grammy", "discord.js", "@line/bot-sdk", "matrix-js-sdk", "tmi.js", "irc-framework", "slackbots", "@slack/*", "whatsapp-web.js", "@whiskeysockets/baileys", "mattermost-client"]
+call = [
+  { names = ["TelegramBot", "Telegraf", "Bot", "Client", "createClient", "default"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["sendMessage", "sendPhoto", "sendDocument", "sendChatAction", "sendVoice", "sendAudio", "editMessageText", "answerCallbackQuery", "setWebHook", "startPolling", "getUpdates", "getMe", "setMyCommands", "launch", "login", "reply", "replyWithHTML", "sendMessageDraft", "downloadFile", "getFileLink"], any_receiver = true },
+]
+
+# Seen in: louislam_uptime-kuma (test/backend-test/test-snmp.js, test-migration.js)
+[[rule]]
+id = "js-testcontainers"
+languages = ["javascript", "typescript"]
+category = "process"
+library = "Testcontainers (starts Docker containers)"
+modules = ["testcontainers", "@testcontainers/*"]
+call = [
+  { names = ["GenericContainer", "GenericContainer.fromDockerfile", "PostgreSqlContainer", "MySqlContainer", "MariaDbContainer", "MongoDBContainer", "RedisContainer", "KafkaContainer", "RabbitMQContainer", "MSSQLServerContainer", "HiveMQContainer", "OracleFreeContainer", "Neo4jContainer", "ElasticsearchContainer", "LocalstackContainer", "DockerComposeEnvironment", "ClickHouseContainer", "CassandraContainer", "MinioContainer", "NatsContainer", "RedpandaContainer"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["start", "up", "exec"], any_receiver = true },
+]
+
+# Seen in: prettier_prettier (scripts/release/steps/publish-to-npm.js, scripts/clean-cspell.js), serverless_serverless (packages/serverless/lib/plugins/python/lib/uv.js, aws/provider.js)
+[[rule]]
+id = "js-process-wrappers-more"
+languages = ["javascript", "typescript"]
+category = "process"
+library = "process spawning helper"
+modules = ["nano-spawn", "child-process-ext", "child-process-ext/*", "tinyexec", "@npmcli/promise-spawn", "exec-sh", "foreground-child", "cross-spawn-promise", "command-exists", "command-exists/*", "concurrently", "npm-run-all", "npm-run-all2", "@lydell/node-pty", "node-pty-prebuilt-multiarch", "open-editor", "launch-editor", "opn", "open", "open/*", "node-cmd", "async-exec", "promisify-child-process", "exec-async", "spawn-command", "@expo/spawn-async", "sudo-prompt", "@vscode/sudo-prompt", "node-powershell", "node-windows", "pm2", "forever", "fkill", "execa/*", "zx/*"]
+call = [
+  { names = [".", "default", "spawn", "spawnSync", "exec", "execSync", "x", "nanoSpawn", "commandExists", "commandExistsSync", "concurrently", "open", "openApp", "openEditor", "launchEditor", "opn", "sudoExec", "sync"], argument = 0 },
+]
+
+# Seen in: usebruno_bruno (bruno-electron/src/index.js, src/ipc/network/authorize-user-in-system-browser.js), jgraph_drawio-desktop (src/main/electron.js), react_create-react-app (react-dev-utils/openBrowser.js)
+[[rule]]
+id = "js-electron"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "Electron"
+modules = ["electron", "electron-updater", "electron-log/*"]
+call = [
+  { names = ["shell.openExternal", "net.fetch", "net.request", "electron.net.fetch", "electron.net.request", "electron.shell.openExternal", "autoUpdater.setFeedURL", "autoUpdater.checkForUpdates", "autoUpdater.checkForUpdatesAndNotify", "autoUpdater.downloadUpdate", "session.defaultSession.fetch", "session.defaultSession.downloadURL", "protocol.handle", "ipcRenderer.invoke"], argument = 0, keyword = ["url"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["loadURL", "downloadURL", "checkForUpdates", "checkForUpdatesAndNotify", "downloadUpdate", "setFeedURL", "openExternal", "fetch"], argument = 0, any_receiver = true },
+]
+
+# Seen in: serverless_serverless (packages/sf-core/src/lib/auth/aws-login.js), Semantic-Org_Semantic-UI (tasks/admin/register.js)
+[[rule]]
+id = "js-npm-registry"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "npm registry client"
+modules = ["@jsdevtools/npm-publish", "npm-registry-fetch", "pacote", "libnpmpublish", "libnpmsearch", "package-json", "latest-version", "get-latest-version", "update-notifier", "npm-check-updates", "ncu", "registry-url", "libnpmaccess", "download-package-tarball", "package-metadata", "jsr"]
+call = [
+  { names = [".", "default", "npmPublish", "fetch", "fetch.json", "json", "manifest", "packument", "tarball", "extract", "publish", "search", "latestVersion", "packageJson", "check"], keyword = ["registry", "url"], argument = 0 },
+]
+
+# Seen in: usebruno_bruno (packages/bruno-electron/src/utils/apiSpecs.js), mozilla_pdf.js (test/types/modern.ts), bilawalsidhu_gods-eye-view (src/library/parquet.js)
+[[rule]]
+id = "js-remote-document-loaders"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "library that fetches a remote document"
+modules = ["@apidevtools/json-schema-ref-parser", "@apidevtools/swagger-parser", "@apidevtools/swagger-parser/*", "json-schema-ref-parser", "swagger-parser", "pdfjs-dist", "pdfjs-dist/*", "geotiff", "hyparquet", "pdf-parse", "@scalar/openapi-parser", "@redocly/openapi-core", "yaml-ast-parser-custom-tags"]
+call = [
+  { names = ["$RefParser.dereference", "$RefParser.bundle", "$RefParser.parse", "$RefParser.resolve", "dereference", "bundle", "validate", "parse", "resolve", "getDocument", "fromUrl", "asyncBufferFromUrl", "fromBlob", "fromCustomSource", "bundle"], keyword = ["url"], argument = 0 },
+  { names = ["dereference", "bundle", "getDocument", "fromUrl"], argument = 0, any_receiver = true },
+]
+
+# Seen in: louislam_uptime-kuma (server/remote-browser.js, server/monitor-stats.ts, server/model/*.js)
+[[rule]]
+id = "js-redbean-node"
+languages = ["javascript", "typescript"]
+category = "database"
+library = "redbean-node ORM"
+modules = ["redbean-node", "redbean-node/*"]
+call = [
+  { names = ["setup"], keyword = ["host", "filename", "connection"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["exec", "find", "findOne", "findAll", "store", "getAll", "getRow", "getCol", "getCell", "getAssoc", "trash", "count", "knex", "begin", "commit", "rollback", "autoloadModels", "hasTable", "freeze", "close", "convertToBeans", "findOrCreate", "storeAll", "trashAll", "load"], any_receiver = true },
+]
+
+# Seen in: Mintplex-Labs_anything-llm (server/utils/AiProviders/*, collector/utils/WhisperProviders/*, server/models/telemetry.js), NARKOZ_hacker-scripts (nodejs/hangover.js)
+# Calls of clients of hosted services (js-saas only reports the import).
+[[rule]]
+id = "js-saas-client-calls"
+languages = ["javascript", "typescript"]
+category = "cloud"
+library = "hosted service SDK"
+modules = ["openai", "openai/*", "@anthropic-ai/sdk", "@anthropic-ai/*", "posthog-node", "twilio", "stripe", "@octokit/request-error"]
+call = [
+  { names = ["OpenAI", "AzureOpenAI", "Anthropic", "PostHog", "Stripe", "twilio", "default"], keyword = ["baseURL", "baseUrl", "host", "apiHost"], argument = 0, construction = true },
+  # Uses of a client made elsewhere: the last name of client.chat.completions.create(...) and the like, on any object of a file that imports the library.
+  { names = ["create", "stream", "countTokens", "capture", "captureException", "identify", "isFeatureEnabled", "getFeatureFlag", "generate", "retrieve", "transcribe"], any_receiver = true },
+]
+
+# ------------------------------------------------------------------ TypeScript: from the 30 most-starred repositories of TypeScript
+
+# Seen in: shadcn-ui_ui (streamText in examples), upstash_context7 (tools-ai-sdk), firecrawl_firecrawl.
+[[rule]]
+id = "ts-ai-sdk"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "Vercel AI SDK, TanStack AI and LLM provider packages"
+modules = ["ai", "@ai-sdk/*", "@openrouter/ai-sdk-provider", "ollama-ai-provider-v2", "ollama-ai-provider", "@tanstack/ai", "@tanstack/ai-client", "@tanstack/ai-react", "@tanstack/ai-openai", "@tanstack/ai-anthropic", "@tanstack/ai-gemini", "@tanstack/ai-ollama"]
+call = [
+  { names = ["generateText", "streamText", "generateObject", "streamObject", "embed", "embedMany", "generateImage", "experimental_generateImage", "generateSpeech", "experimental_generateSpeech", "transcribe", "experimental_transcribe", "rerank", "createOpenAI", "createAnthropic", "createGoogleGenerativeAI", "createXai", "createOpenRouter", "createOllama", "createGateway", "openai", "anthropic", "google", "xai", "DefaultChatTransport", "TextStreamChatTransport", "useChat", "useCompletion", "useObject", "chat", "fetchServerSentEvents", "fetchHttpStream", "ChatClient"], keyword = ["baseURL", "baseUrl", "url", "api"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["generate", "stream", "sendMessage", "streamText", "generateText", "doGenerate", "doStream"], any_receiver = true },
+]
+
+# Seen in: garrytan_gstack (test/helpers/agent-sdk-runner.ts, overlay-case.ts).
+[[rule]]
+id = "ts-claude-agent-sdk"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "Claude Agent SDK"
+modules = ["@anthropic-ai/claude-agent-sdk", "@anthropic-ai/claude-code", "@anthropic-ai/bedrock-sdk", "@anthropic-ai/vertex-sdk", "@anthropic-ai/foundry-sdk"]
+call = [
+  { names = ["query", "unstable_v2_prompt", "unstable_v2_createSession", "unstable_v2_resumeSession", "AnthropicBedrock", "AnthropicVertex", "AnthropicFoundry"], keyword = ["baseURL"], argument = 0 },
+  { names = ["startup"] },
+]
+
+# Other LLM and model-hub clients, from knowledge of their APIs and from
+# garrytan_gstack (@huggingface/transformers), tashfeenahmed_freellmapi, earendil-works_pi.
+[[rule]]
+id = "ts-llm-clients"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "LLM and model hub client"
+modules = ["@huggingface/transformers", "@xenova/transformers", "@huggingface/inference", "@huggingface/hub", "ollama", "ollama/browser", "@mistralai/mistralai", "cohere-ai", "groq-sdk", "replicate", "@langchain/*", "langchain", "langchain/*", "@openai/agents", "@openai/agents-*", "@fal-ai/client", "@pinecone-database/pinecone", "@qdrant/js-client-rest", "chromadb", "weaviate-client", "@upstash/vector", "rt-client"]
+call = [
+  { names = ["pipeline", "from_pretrained", "AutoModel.from_pretrained", "AutoTokenizer.from_pretrained", "AutoProcessor.from_pretrained", "AutoModelForCausalLM.from_pretrained", "RTClient", "LowLevelRTClient", "Ollama", "Mistral", "CohereClient", "Cohere", "Groq", "Replicate", "HfInference", "InferenceClient", "Pinecone", "QdrantClient", "ChromaClient", "CloudClient", "fal.config", "OpenAI", "ChatOpenAI", "ChatAnthropic", "ChatOllama", "ChatGoogleGenerativeAI", "OpenAIEmbeddings", "ChatMistralAI", "ChatGroq", "downloadFile", "listFiles", "snapshotDownload"], keyword = ["host", "baseURL", "baseUrl", "url", "endpoint", "serverURL"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["chat", "embeddings", "invoke", "upsert", "listModels", "textGeneration", "chatCompletion", "chatCompletionStream", "featureExtraction", "sendAudio", "sendText"], any_receiver = true },
+]
+
+# Seen in: shadcn-ui_ui (packages/tests/src/tests/mcp.test.ts), upstash_context7 (packages/mcp/test/integration.test.ts),
+# microsoft_playwright (packages/playwright-core/src/utilsBundle.ts), google-gemini_gemini-cli.
+[[rule]]
+id = "ts-mcp-client"
+languages = ["typescript", "javascript"]
+category = "rpc"
+library = "Model Context Protocol client"
+modules = ["@modelcontextprotocol/client", "@modelcontextprotocol/client/*", "@modelcontextprotocol/sdk/client", "@modelcontextprotocol/sdk/client/*", "@modelcontextprotocol/node"]
+call = [
+  { names = ["StreamableHTTPClientTransport", "SSEClientTransport", "WebSocketClientTransport"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["connect", "callTool", "listTools", "listResources", "listResourceTemplates", "readResource", "listPrompts", "getPrompt", "subscribeResource", "complete", "ping", "setLoggingLevel", "terminateSession"], any_receiver = true },
+]
+
+[[rule]]
+id = "ts-mcp-stdio"
+languages = ["typescript", "javascript"]
+category = "process"
+library = "Model Context Protocol stdio transport"
+import_is_evidence = false
+modules = ["@modelcontextprotocol/client", "@modelcontextprotocol/client/*", "@modelcontextprotocol/sdk/client", "@modelcontextprotocol/sdk/client/*", "@modelcontextprotocol/node"]
+call = [
+  { names = ["StdioClientTransport"], keyword = ["command"], argument = 0 },
+]
+
+# Seen in: google-gemini_gemini-cli (packages/core/src/agents, packages/cli/src/acp).
+[[rule]]
+id = "ts-a2a-acp"
+languages = ["typescript", "javascript"]
+category = "rpc"
+library = "Agent2Agent and Agent Client Protocol"
+modules = ["@a2a-js/sdk", "@a2a-js/sdk/client", "@a2a-js/sdk/client/*", "@agentclientprotocol/sdk"]
+call = [
+  { names = ["A2AClient", "A2AClient.fromCardUrl", "ClientFactory.createFromUrl", "ClientFactory.createFromAgentCard", "DefaultAgentCardResolver.resolve", "JsonRpcTransport", "RestTransport", "ClientSideConnection", "ndJsonStream"], keyword = ["endpoint", "url", "baseUrl", "agentCardUrl"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["sendMessage", "sendMessageStream", "getTask", "cancelTask", "resubscribeTask", "getAgentCard", "createFromUrl", "prompt", "newSession", "loadSession", "setSessionMode"], any_receiver = true },
+]
+
+# Seen in: clash-verge-rev_clash-verge-rev (src/services/api.ts, update.ts), hoppscotch_hoppscotch (hoppscotch-desktop updater.ts).
+[[rule]]
+id = "ts-tauri-http"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "Tauri HTTP, updater and upload plugins"
+modules = ["@tauri-apps/plugin-http", "@tauri-apps/plugin-updater", "@tauri-apps/plugin-upload", "@tauri-apps/api/http", "@tauri-apps/api/updater"]
+call = [
+  { names = ["fetch", "getClient", "upload", "download", "check", "checkUpdate", "installUpdate"], keyword = ["url"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get", "post", "put", "patch", "delete", "request", "download", "downloadAndInstall"], any_receiver = true },
+]
+
+[[rule]]
+id = "ts-tauri-websocket"
+languages = ["typescript", "javascript"]
+category = "socket"
+library = "Tauri WebSocket plugin"
+modules = ["@tauri-apps/plugin-websocket"]
+call = [
+  { names = ["WebSocket.connect", "connect", "default.connect"], argument = 0 },
+  { names = ["send", "disconnect", "addListener"], any_receiver = true },
+]
+
+# Seen in: hoppscotch_hoppscotch (hoppscotch-kernel/src/io/impl/desktop/v/1.ts), clash-verge-rev_clash-verge-rev (open-external-url.ts).
+[[rule]]
+id = "ts-tauri-shell"
+languages = ["typescript", "javascript"]
+category = "process"
+library = "Tauri shell and opener plugins"
+modules = ["@tauri-apps/plugin-shell", "@tauri-apps/plugin-opener", "@tauri-apps/api/shell"]
+call = [
+  { names = ["Command.create", "Command.sidecar", "open", "openUrl", "openPath", "Command"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["spawn", "execute"], any_receiver = true },
+]
+
+# Seen in: marktext_marktext (main/menu/actions/marktext.ts), Eugeny_tabby (app/lib/window.ts), tashfeenahmed_freellmapi (desktop/src/updater.ts).
+[[rule]]
+id = "ts-electron-updater"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "Electron auto updater and net module"
+modules = ["electron-updater", "update-electron-app"]
+call = [
+  { names = ["autoUpdater.setFeedURL", "autoUpdater.checkForUpdates", "autoUpdater.checkForUpdatesAndNotify", "autoUpdater.downloadUpdate", "default.autoUpdater.checkForUpdates", "default.autoUpdater.checkForUpdatesAndNotify", "default.autoUpdater.downloadUpdate", "updateElectronApp"], keyword = ["url", "feedURL"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["checkForUpdates", "checkForUpdatesAndNotify", "downloadUpdate", "setFeedURL"], any_receiver = true },
+]
+
+# Seen in: Electron apps by knowledge (net.request, net.fetch are not used in the 30 repositories).
+[[rule]]
+id = "ts-electron-net"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "Electron net module"
+call = [
+  { names = ["net.request", "net.fetch", "electron.net.request", "electron.net.fetch", "autoUpdater.setFeedURL", "electron.autoUpdater.setFeedURL"], argument = 0, keyword = ["url"] },
+]
+
+# Seen in: marktext_marktext (renderer/src/commands/index.ts, main/menu/actions/file.ts).
+[[rule]]
+id = "ts-electron-shell"
+languages = ["typescript", "javascript"]
+category = "process"
+library = "Electron shell.openExternal"
+call = [
+  { names = ["shell.openExternal", "electron.shell.openExternal", "window.electron.shell.openExternal", "env.openExternal", "vscode.env.openExternal"], argument = 0 },
+]
+
+# Seen in: Eugeny_tabby (tabby-ssh/src/session/ssh.ts, sftp.ts, shell.ts).
+[[rule]]
+id = "ts-russh"
+languages = ["typescript", "javascript"]
+category = "file_transfer"
+library = "russh (SSH client)"
+modules = ["russh"]
+call = [
+  { names = ["SSHClient.connect", "SSHAgentStream.connect", "SshTransport.newSocket", "SshTransport.newSshChannel", "SshTransport.newSocksProxy", "SshTransport.newHttpProxy", "SshTransport.newCommand", "SshTransport.newTcpIpForward"], keyword = ["host", "address"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["authenticateWithPassword", "authenticateWithKeyPair", "authenticateWithAgent", "authenticateWithKeyboardInteractive", "openSessionChannel", "openDirectTCPIPChannel", "openSFTPChannel", "requestTCPForward", "requestStreamLocalForward", "requestPTY", "requestShell", "requestExec", "requestX11Forwarding", "requestAgentForwarding", "disconnect", "sendData"], any_receiver = true },
+]
+
+# Seen in: Eugeny_tabby (tabby-serial) - a serial port is a local device: not reported.
+# Seen in: hoppscotch_hoppscotch (hoppscotch-common/src/helpers/realtime/MQTTConnection.ts).
+[[rule]]
+id = "ts-paho-mqtt"
+languages = ["typescript", "javascript"]
+category = "queue"
+library = "Paho MQTT client"
+modules = ["paho-mqtt", "paho-mqtt/*", "@eclipse/paho-mqtt"]
+call = [
+  { names = ["Client", "MQTT.Client", "default.Client", "Paho.Client", "Paho.MQTT.Client"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["connect", "subscribe", "unsubscribe", "send", "publish", "disconnect"], any_receiver = true },
+]
+
+# Seen in: hoppscotch_hoppscotch (hoppscotch-common GraphQL subscriptions and urql clients, hoppscotch-sh-admin/src/main.ts).
+[[rule]]
+id = "ts-graphql-extras"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "GraphQL client extras"
+modules = ["@urql/vue", "@urql/exchange-auth", "@urql/exchange-retry", "@urql/exchange-persisted", "@urql/exchange-execute", "@urql/exchange-multipart-fetch", "subscriptions-transport-ws", "graphql-ws", "graphql-sse", "@apollo/client/*", "@apollo/client/link/*", "@apollo/client/core", "graphql-request", "graphql-tag-request", "@graphql-codegen/client-preset"]
+call = [
+  { names = ["createClient", "SubscriptionClient", "provideClient", "useQuery", "useMutation", "useSubscription", "useClientHandle", "fetchExchange", "subscriptionExchange", "HttpLink", "WebSocketLink", "GraphQLWsLink", "request", "rawRequest", "batchRequests"], keyword = ["url", "uri"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["query", "mutation", "subscription", "executeQuery", "executeMutation", "executeSubscription", "subscribe", "request", "rawRequest"], any_receiver = true },
+]
+
+# Seen in: makeplane_plane (apps/web editor and live server, 26 files), also y-websocket and y-webrtc by knowledge.
+[[rule]]
+id = "ts-realtime-sync"
+languages = ["typescript", "javascript"]
+category = "socket"
+library = "Hocuspocus, Yjs and engine.io clients"
+modules = ["@hocuspocus/provider", "y-websocket", "y-webrtc", "engine.io-client", "socket.io-client-v2", "socket.io-client-v3", "socket.io-client-v4", "partysocket", "faye-websocket", "centrifuge", "sockette", "websocket-ts", "@supabase/realtime-js", "@liveblocks/client", "ably", "@ably/*", "phoenix"]
+call = [
+  { names = ["HocuspocusProvider", "HocuspocusProviderWebsocket", "WebsocketProvider", "WebrtcProvider", "PartySocket", "Socket", "Manager", "io", "connect", "default", "Centrifuge", "RealtimeClient", "createClient", "Realtime", "Sockette", "WebSocketBuilder", "Client"], keyword = ["url", "baseUrl", "host", "websocketUrl"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["connect", "send", "emit", "subscribe", "publish", "disconnect", "sendStateless", "attach", "channel"], any_receiver = true },
+]
+
+# Seen in: firecrawl_firecrawl (apps/api/src/services/redis.ts uses ioredis, known; redlock in apps/api), makeplane_plane (apps/live).
+[[rule]]
+id = "ts-redis-extras"
+languages = ["typescript", "javascript"]
+category = "database"
+library = "Redis lock, adapter and extensions"
+modules = ["redlock", "@sesamecare-oss/redlock", "@socket.io/redis-adapter", "@socket.io/redis-emitter", "@hocuspocus/extension-redis", "connect-redis", "rate-limit-redis", "cache-manager-redis-store", "cache-manager-ioredis-yet", "@keyv/redis", "bull-board"]
+call = [
+  { names = ["Redlock", "createAdapter", "Emitter", "Redis", "RedisStore", "default"], keyword = ["url", "host"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["acquire", "lock", "using", "extend", "release", "unlock", "emit", "publish"], any_receiver = true },
+]
+
+# Seen in: firecrawl_firecrawl (apps/api/src/services/worker/nuq-fdb/*.ts).
+[[rule]]
+id = "ts-foundationdb"
+languages = ["typescript", "javascript"]
+category = "database"
+library = "FoundationDB"
+modules = ["foundationdb"]
+call = [
+  { names = ["open", "openDatabase", "setAPIVersion", "init"], keyword = ["clusterFile"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["doTransaction", "doOneshot", "getRangeAll", "getRange", "getKey", "getKeyAll", "clearRange", "getAndWatch", "watch", "atomicOp", "get", "set", "clear", "commit"], any_receiver = true },
+]
+
+# Seen in: immich-app_immich (server/src/app.module.ts, nestjs-kysely, kysely-postgres-js), hoppscotch_hoppscotch (@prisma/adapter-pg),
+# colbymchenry_codegraph and immich-app_immich (@nestjs/typeorm, @nestjs/bull).
+[[rule]]
+id = "ts-nest-data"
+languages = ["typescript", "javascript"]
+category = "database"
+library = "NestJS data modules and ORM adapters"
+modules = ["@nestjs/typeorm", "@nestjs/mongoose", "@nestjs/sequelize", "@mikro-orm/nestjs", "@prisma/adapter-*", "nestjs-kysely", "kysely-postgres-js", "kysely-*", "@nestjs/bull", "@nestjs/bullmq", "@nestjs/cache-manager", "@nestjs/elasticsearch", "@nestjs/neo4j"]
+call = [
+  { names = ["TypeOrmModule.forRoot", "TypeOrmModule.forRootAsync", "MongooseModule.forRoot", "MongooseModule.forRootAsync", "SequelizeModule.forRoot", "BullModule.forRoot", "BullModule.forRootAsync", "BullModule.registerQueue", "KyselyModule.forRoot", "KyselyModule.forRootAsync", "PrismaPg", "PostgresJSDialect", "PostgresDialect", "ElasticsearchModule.register"], keyword = ["url", "uri", "host", "connectionString", "connection", "node"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["add", "addBulk", "process", "getJob", "getJobs", "obliterate", "clean", "InjectQueue", "getRepository", "manager", "query", "transaction", "createQueryBuilder"], any_receiver = true },
+]
+
+# Seen in: hoppscotch_hoppscotch (hoppscotch-backend mailer, 3 files).
+[[rule]]
+id = "ts-nest-mailer"
+languages = ["typescript", "javascript"]
+category = "mail"
+library = "NestJS mailer"
+modules = ["@nestjs-modules/mailer", "@nestjs-modules/mailer/*", "emailjs-smtp-client", "emailjs-imap-client", "@sendgrid/*", "@getbrevo/brevo", "@mailchimp/mailchimp_transactional", "mailersend", "mailtrap", "sib-api-v3-sdk", "@aws-sdk/client-sesv2"]
+call = [
+  { names = ["MailerModule.forRoot", "MailerModule.forRootAsync", "SmtpClient", "default"], keyword = ["host", "url", "transport"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["sendMail", "send", "sendMultiple", "sendTransacEmail", "messages.send"], any_receiver = true },
+]
+
+# Seen in: firecrawl_firecrawl (apps/api/src/otel.ts), google-gemini_gemini-cli (core/src/telemetry/sdk.ts, 2 repos).
+# The exporters build their client; spans are sent later, to the collector URL.
+[[rule]]
+id = "ts-otlp-exporters"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "OpenTelemetry OTLP exporters"
+modules = ["@opentelemetry/exporter-trace-otlp-http", "@opentelemetry/exporter-trace-otlp-grpc", "@opentelemetry/exporter-trace-otlp-proto", "@opentelemetry/exporter-metrics-otlp-http", "@opentelemetry/exporter-metrics-otlp-grpc", "@opentelemetry/exporter-metrics-otlp-proto", "@opentelemetry/exporter-logs-otlp-http", "@opentelemetry/exporter-logs-otlp-grpc", "@opentelemetry/exporter-logs-otlp-proto", "@opentelemetry/otlp-exporter-base", "@opentelemetry/exporter-zipkin", "@opentelemetry/exporter-jaeger"]
+call = [
+  { names = ["OTLPTraceExporter", "OTLPMetricExporter", "OTLPLogExporter", "ZipkinExporter", "JaegerExporter"], keyword = ["url", "endpoint"], argument = 0, construction = true },
+]
+
+# Seen in: firecrawl_firecrawl (examples, 25 files use the firecrawl SDK), upstash_context7 (packages/sdk, tools-ai-sdk).
+[[rule]]
+id = "ts-saas-extras"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "hosted service SDK"
+modules = ["firecrawl", "@mendable/firecrawl-js", "@upstash/context7-sdk", "@upstash/context7-tools-ai-sdk", "@upstash/qstash", "@upstash/vector", "@upstash/ratelimit", "@e2b/code-interpreter", "e2b", "@e2b/*", "discord.js", "@discordjs/rest", "telegraf", "grammy", "@ngrok/ngrok", "ngrok", "@plausible-analytics/tracker", "@clerk/*", "next-auth", "@auth/core", "@notionhq/client", "@linear/sdk", "jira.js", "@trigger.dev/sdk", "inngest", "@liveblocks/node", "@immich/sdk", "@vercel/blob", "@vercel/kv", "@vercel/edge-config", "ali-oss", "@aliyun/*", "cos-nodejs-sdk-v5", "qiniu", "@planetscale/database", "@neondatabase/api-client"]
+call = [
+  { names = [".", "default", "Firecrawl", "FirecrawlApp", "Context7", "CodeInterpreter", "Sandbox.create", "Sandbox", "Client", "Telegraf", "Bot", "REST", "connect", "forward", "init", "createClient", "OSS", "Qstash", "Index", "Notion", "LinearClient", "Version3Client"], keyword = ["baseUrl", "baseURL", "apiUrl", "url", "domain", "endpoint", "region"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["scrape", "scrapeUrl", "crawl", "crawlUrl", "asyncCrawlUrl", "checkCrawlStatus", "mapUrl", "extract", "batchScrape", "getCode", "queryDocs", "resolveLibraryId", "runCode", "enqueue", "putStream", "signatureUrl"], any_receiver = true },
+]
+
+# Seen in: immich-app_immich (web/src/lib/utils, 200+ files use the generated @immich/sdk and @oazapfts/runtime), ChatGPTNextWeb_NextChat
+# (app/client/platforms/baidu.ts, tencent.ts, iflytek.ts, utils/chat.ts use fetchEventSource), hoppscotch_hoppscotch (aws-signature.ts).
+[[rule]]
+id = "ts-http-clients-extras"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "HTTP client"
+modules = ["@fortaine/fetch-event-source", "@microsoft/fetch-event-source", "eventsource", "aws4fetch", "openapi-client-axios", "@oazapfts/runtime", "@oazapfts/runtime/*", "openapi-fetch", "@hey-api/client-fetch", "@hey-api/client-axios", "@hey-api/openapi-ts", "openid-client", "openid-client/*", "@actions/http-client", "@actions/tool-cache", "@actions/cache", "@actions/artifact", "latest-version", "package-json", "got-scraping", "make-fetch-happen", "npm-registry-fetch", "pacote", "download", "fetch-retry", "unfetch", "whatwg-fetch", "ky-universal", "axios-retry", "axios-cookiejar-support", "http-cookie-agent/*", "@vscode/test-electron", "@vscode/test-web", "@vscode/vsce", "ovsx", "@vitejs/release-scripts", "@sentry-internal/*"]
+call = [
+  { names = [".", "default", "fetchEventSource", "fetchJson", "fetchText", "fetchBlob", "fetchJson", "AwsClient", "AwsClient.fetch", "discovery", "Issuer.discover", "OpenAPIClientAxios", "OpenAPIClientAxios.getClient", "createClient", "createConfig", "downloadTool", "HttpClient", "latestVersion", "packageJson", "gotScraping", "fetch", "json", "manifest", "tarball", "runTests", "downloadAndUnzipVSCode", "download", "EventSource", "oazapfts.fetchJson"], keyword = ["url", "baseUrl", "baseURL", "issuer", "server"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["getJson", "postJson", "putJson", "patchJson", "sendStream", "fetchUserInfo", "authorizationCodeGrant", "refreshTokenGrant"], any_receiver = true },
+]
+
+# Seen in: shadcn-ui_ui (packages/registry/src/registry/proxy.ts), garrytan_gstack (browse/src/socks-bridge.ts, address-guard.ts),
+# google-gemini_gemini-cli (core/src/core/contentGenerator.ts), earendil-works_pi (ai/src/api), coder_code-server (src/node/proxy.ts),
+# vitejs_vite (server/middlewares/proxy.ts), firecrawl_firecrawl (playwright-service-ts), clash-verge-rev_clash-verge-rev.
+[[rule]]
+id = "ts-proxy-libraries"
+languages = ["typescript", "javascript"]
+category = "socket"
+library = "Proxy agents and proxy servers"
+modules = ["proxy-agent", "http-proxy-agent", "https-proxy-agent", "socks-proxy-agent", "socks", "global-agent", "proxy-chain", "http-proxy", "http-proxy-3", "http-proxy-middleware", "express-http-proxy", "@luminati-io/socksv5", "tunnel", "tunnel-agent", "agent-base", "proxy-from-env"]
+call = [
+  { names = ["HttpProxyAgent", "HttpsProxyAgent", "SocksProxyAgent", "ProxyAgent", "EnvHttpProxyAgent", "createProxyServer", "createProxyMiddleware", "anonymizeProxy", "createTunnel", "SocksClient.createConnection", "SocksClient.createConnectionChain", "httpOverHttp", "httpsOverHttp", "httpOverHttps", "httpsOverHttps", "default", "."], keyword = ["target", "proxy", "host", "uri", "url"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["web", "ws", "forward", "createConnection", "connect"], any_receiver = true },
+]
+
+# Seen in: vitejs_vite (server/openBrowser.ts, processStartTime.ts, create-vite/src/index.ts), withastro_astro (10 files).
+[[rule]]
+id = "ts-process-extras"
+languages = ["typescript", "javascript"]
+category = "process"
+library = "tinyexec, open, launch-editor and PTY wrappers"
+modules = ["tinyexec", "open", "opn", "launch-editor", "launch-editor-middleware", "@lydell/node-pty", "node-pty-prebuilt-multiarch", "@homebridge/node-pty-prebuilt-multiarch", "@npmcli/run-script", "fluent-ffmpeg", "exiftool-vendored", "node-pty", "child-process-promise", "cross-env", "concurrently", "npm-run-all", "npm-run-all2", "run-script-os", "@npmcli/promise-spawn", "promisify-child-process", "nano-spawn", "yarn-or-npm"]
+call = [
+  { names = [".", "default", "x", "xSync", "exec", "execSync", "spawn", "spawnSync", "fork", "openApp", "launch", "ffmpeg", "ffprobe", "run", "promiseSpawn", "execFile", "execFileSync"], keyword = ["command", "cmd", "file", "app"], argument = 0 },
+]
+
+# Seen in: immich-app_immich (server/test/medium/globalSetup.ts).
+[[rule]]
+id = "ts-testcontainers"
+languages = ["typescript", "javascript"]
+category = "process"
+library = "Testcontainers"
+modules = ["testcontainers", "@testcontainers/*"]
+call = [
+  { names = ["GenericContainer", "PostgreSqlContainer", "RedisContainer", "MongoDBContainer", "MySqlContainer", "KafkaContainer", "DockerComposeEnvironment", "ComposeEnvironment"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["start", "up", "stop", "exec"], any_receiver = true },
+]
+
+# Seen in: mermaid-js_mermaid (packages/language-server/examples/vscode/src/extension.ts), withastro_astro (language-tools/vscode/src/client.ts).
+[[rule]]
+id = "ts-language-client"
+languages = ["typescript", "javascript"]
+category = "rpc"
+library = "Language Server Protocol client"
+modules = ["vscode-languageclient", "vscode-languageclient/*"]
+call = [
+  { names = ["LanguageClient"], argument = 2 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["start", "sendRequest", "sendNotification"], any_receiver = true },
+]
+
+# Seen in: withastro_astro (packages/astro, 10 files import unstorage drivers), by knowledge for the remote ones.
+[[rule]]
+id = "ts-unstorage-drivers"
+languages = ["typescript", "javascript"]
+category = "database"
+library = "unstorage remote drivers"
+modules = ["unstorage/drivers/redis", "unstorage/drivers/http", "unstorage/drivers/cloudflare-kv-http", "unstorage/drivers/upstash", "unstorage/drivers/vercel-kv", "unstorage/drivers/vercel-blob", "unstorage/drivers/netlify-blobs", "unstorage/drivers/azure-*", "unstorage/drivers/mongodb", "unstorage/drivers/planetscale", "unstorage/drivers/s3", "unstorage/drivers/db0", "unstorage/drivers/github"]
+call = [
+  { names = [".", "default", "redisDriver", "httpDriver", "cloudflareKVHTTPDriver", "upstashDriver", "vercelKVDriver", "netlifyBlobsDriver", "mongodbDriver", "s3Driver", "githubDriver"], keyword = ["base", "url", "host"], argument = 0 },
+]
+
+# Seen in: firecrawl_firecrawl (many scraper files import cheerio; jsdom in 14 files); both fetch only with fromURL.
+[[rule]]
+id = "ts-dom-fromurl"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "cheerio and jsdom fromURL"
+import_is_evidence = false
+modules = ["cheerio", "jsdom"]
+call = [
+  { names = ["fromURL", "JSDOM.fromURL", "cheerio.fromURL"], argument = 0 },
 ]
