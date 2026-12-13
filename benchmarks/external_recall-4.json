@@ -1,0 +1,2651 @@
+{
+ "1": [],
+ "2": [],
+ "3": [
+  {
+   "start": 41,
+   "end": 43,
+   "category": "process",
+   "what": "subprocess.Popen starts the scrapy bench server process",
+   "sure": true
+  },
+  {
+   "start": 73,
+   "end": 73,
+   "category": "http",
+   "what": "scrapy.Request yielded for the bench server URL (downloaded by the crawler)",
+   "sure": true
+  },
+  {
+   "start": 78,
+   "end": 78,
+   "category": "http",
+   "what": "scrapy.Request yielded for each extracted link on the local bench server",
+   "sure": true
+  }
+ ],
+ "4": [],
+ "5": [
+  {
+   "start": 84,
+   "end": 84,
+   "category": "socket",
+   "what": "torch.distributed init_process_group connects to the DDP master/rendezvous (NCCL/TCP)",
+   "sure": true
+  },
+  {
+   "start": 212,
+   "end": 212,
+   "category": "socket",
+   "what": "DDP wrapper broadcasts parameters and all-reduces gradients across ranks",
+   "sure": false
+  },
+  {
+   "start": 247,
+   "end": 247,
+   "category": "http",
+   "what": "wandb.init starts a run on the Weights & Biases service",
+   "sure": true
+  },
+  {
+   "start": 267,
+   "end": 273,
+   "category": "http",
+   "what": "wandb.log sends training metrics to Weights & Biases",
+   "sure": true
+  }
+ ],
+ "6": [],
+ "7": [
+  {
+   "start": 128,
+   "end": 128,
+   "category": "http",
+   "what": "requests.Session() created as payment session (requests are stubbed in tests)",
+   "sure": false
+  }
+ ],
+ "8": [],
+ "9": [
+  {
+   "start": 50,
+   "end": 51,
+   "category": "process",
+   "what": "stub tv.py (written to disk and run) calls subprocess.run(['/bin/sh','-c',...]) to run shell commands",
+   "sure": false
+  },
+  {
+   "start": 191,
+   "end": 192,
+   "category": "process",
+   "what": "subprocess.run(['bash', theme.sh, ...]) runs the theme script",
+   "sure": true
+  }
+ ],
+ "10": [],
+ "11": [
+  {
+   "start": 5,
+   "end": 5,
+   "category": "configuration",
+   "what": "pre-commit hook repo URL github.com/astral-sh/ruff-pre-commit fetched by pre-commit",
+   "sure": true
+  }
+ ],
+ "12": [],
+ "13": [
+  {
+   "start": 101,
+   "end": 101,
+   "category": "configuration",
+   "what": "download URL for the coco128 dataset zip on GitHub releases",
+   "sure": true
+  }
+ ],
+ "14": [],
+ "15": [
+  {
+   "start": 107,
+   "end": 108,
+   "category": "http",
+   "what": "urllib.request.urlopen(url) downloads tokenizer source files from raw.githubusercontent.com",
+   "sure": true
+  }
+ ],
+ "16": [],
+ "17": [
+  {
+   "start": 25,
+   "end": 25,
+   "category": "process",
+   "what": "rustup show active-toolchain may download/install the repository's Rust toolchain",
+   "sure": false
+  },
+  {
+   "start": 30,
+   "end": 31,
+   "category": "process",
+   "what": "cargo install downloads cargo-sort from crates.io",
+   "sure": true
+  }
+ ],
+ "18": [
+  {
+   "start": 179,
+   "end": 183,
+   "category": "queue",
+   "what": "api.DataStorage of type kinesis configures engine reader that connects to the AWS Kinesis stream",
+   "sure": false
+  },
+  {
+   "start": 422,
+   "end": 427,
+   "category": "queue",
+   "what": "api.DataStorage of type kinesis configures engine sink that writes records to the AWS Kinesis stream",
+   "sure": false
+  }
+ ],
+ "19": [
+  {
+   "start": 38,
+   "end": 38,
+   "category": "http",
+   "what": "PyGithub Github client constructed for GitHub API",
+   "sure": true
+  },
+  {
+   "start": 41,
+   "end": 41,
+   "category": "http",
+   "what": "g.get_repo fetches repository metadata from GitHub API",
+   "sure": true
+  },
+  {
+   "start": 57,
+   "end": 57,
+   "category": "http",
+   "what": "repo.get_readme fetches README from GitHub API",
+   "sure": true
+  },
+  {
+   "start": 65,
+   "end": 65,
+   "category": "http",
+   "what": "repo.get_contents lists repository root via GitHub API",
+   "sure": true
+  },
+  {
+   "start": 77,
+   "end": 77,
+   "category": "http",
+   "what": "repo.get_pulls paginated list of open PRs (lazy GitHub API request)",
+   "sure": false
+  },
+  {
+   "start": 78,
+   "end": 78,
+   "category": "http",
+   "what": "list(prs[:5]) fetches open pull requests page from GitHub API",
+   "sure": true
+  },
+  {
+   "start": 89,
+   "end": 89,
+   "category": "http",
+   "what": "repo.get_issues paginated list of open issues (lazy GitHub API request)",
+   "sure": false
+  },
+  {
+   "start": 90,
+   "end": 90,
+   "category": "http",
+   "what": "list(issues[:10]) fetches open issues page from GitHub API",
+   "sure": true
+  }
+ ],
+ "20": [],
+ "21": [
+  {
+   "start": 18,
+   "end": 18,
+   "category": "process",
+   "what": "spawn(process.execPath, watchArgs) starts a node watcher child process running build/site.js",
+   "sure": true
+  }
+ ],
+ "22": [],
+ "23": [
+  {
+   "start": 20,
+   "end": 20,
+   "category": "process",
+   "what": "zx $`echo foo` spawns a shell process",
+   "sure": true
+  },
+  {
+   "start": 26,
+   "end": 26,
+   "category": "process",
+   "what": "zx $.sync`echo foo` spawns a shell process synchronously",
+   "sure": true
+  },
+  {
+   "start": 32,
+   "end": 32,
+   "category": "process",
+   "what": "zx $({nothrow})`echo foo; exit 3` spawns a shell process",
+   "sure": true
+  }
+ ],
+ "24": [
+  {
+   "start": 28,
+   "end": 28,
+   "category": "process",
+   "what": "zx $`pwd` spawns a shell process",
+   "sure": true
+  },
+  {
+   "start": 30,
+   "end": 30,
+   "category": "process",
+   "what": "zx $`pwd` spawns a shell process after cd('/')",
+   "sure": true
+  },
+  {
+   "start": 32,
+   "end": 32,
+   "category": "process",
+   "what": "zx $`pwd` spawns a shell process after cd back",
+   "sure": true
+  }
+ ],
+ "25": [],
+ "26": [
+  {
+   "start": 32,
+   "end": 32,
+   "category": "rpc",
+   "what": "chrome.tabs.sendMessage relays a message to the content script in another tab (cross-process extension messaging)",
+   "sure": false
+  },
+  {
+   "start": 38,
+   "end": 38,
+   "category": "rpc",
+   "what": "chrome.tabs.sendMessage sends toggleBar message to the tab's content script",
+   "sure": false
+  }
+ ],
+ "27": [
+  {
+   "start": 88,
+   "end": 88,
+   "category": "http",
+   "what": "Playwright page.goto to the local Meteor app at http://localhost:port",
+   "sure": true
+  },
+  {
+   "start": 96,
+   "end": 96,
+   "category": "http",
+   "what": "fetch of public asset from local app server",
+   "sure": true
+  },
+  {
+   "start": 108,
+   "end": 108,
+   "category": "process",
+   "what": "chromium.launch starts a headless browser process",
+   "sure": true
+  },
+  {
+   "start": 138,
+   "end": 138,
+   "category": "http",
+   "what": "fetch of /__symlink-e2e from local app server",
+   "sure": true
+  },
+  {
+   "start": 159,
+   "end": 159,
+   "category": "process",
+   "what": "chromium.launch starts a headless browser process for bundle checks",
+   "sure": true
+  },
+  {
+   "start": 162,
+   "end": 171,
+   "category": "process",
+   "what": "execa runs node main.js to start the built bundle server",
+   "sure": true
+  },
+  {
+   "start": 184,
+   "end": 187,
+   "category": "http",
+   "what": "waitOn polls http-get://localhost:BUNDLE_PORT until the server answers",
+   "sure": true
+  }
+ ],
+ "28": [],
+ "29": [
+  {
+   "start": 5,
+   "end": 5,
+   "category": "configuration",
+   "what": "Baidu pan xpan multimedia filemetas API URL",
+   "sure": true
+  },
+  {
+   "start": 6,
+   "end": 6,
+   "category": "configuration",
+   "what": "Baidu pan sharedownload API URL",
+   "sure": true
+  },
+  {
+   "start": 7,
+   "end": 7,
+   "category": "configuration",
+   "what": "Baidu pan share tplconfig API URL",
+   "sure": true
+  },
+  {
+   "start": 8,
+   "end": 8,
+   "category": "configuration",
+   "what": "Baidu OpenAPI OAuth2 authorize endpoint URL",
+   "sure": true
+  },
+  {
+   "start": 10,
+   "end": 10,
+   "category": "configuration",
+   "what": "image URL on pic.rmb.bdstatic.com loaded by the script",
+   "sure": false
+  },
+  {
+   "start": 16,
+   "end": 16,
+   "category": "configuration",
+   "what": "server base URL https://d.youxiaohou.com",
+   "sure": false
+  }
+ ],
+ "30": [],
+ "31": [
+  {
+   "start": 20,
+   "end": 20,
+   "category": "http",
+   "what": "http.get to localhost test server root",
+   "sure": true
+  },
+  {
+   "start": 21,
+   "end": 21,
+   "category": "http",
+   "what": "http.get to localhost test server /toto",
+   "sure": true
+  }
+ ],
+ "32": [],
+ "33": [
+  {
+   "start": 8,
+   "end": 8,
+   "category": "http",
+   "what": "curl downloads https://yarnpkg.com/install.sh and pipes it to bash",
+   "sure": true
+  }
+ ],
+ "34": [],
+ "35": [
+  {
+   "start": 52,
+   "end": 55,
+   "category": "http",
+   "what": "gh api lists PR changed files from GitHub API",
+   "sure": true
+  },
+  {
+   "start": 181,
+   "end": 185,
+   "category": "http",
+   "what": "github.rest.issues.listComments calls GitHub REST API",
+   "sure": true
+  },
+  {
+   "start": 190,
+   "end": 195,
+   "category": "http",
+   "what": "github.rest.issues.updateComment calls GitHub REST API",
+   "sure": true
+  },
+  {
+   "start": 197,
+   "end": 202,
+   "category": "http",
+   "what": "github.rest.issues.createComment calls GitHub REST API",
+   "sure": true
+  }
+ ],
+ "36": [],
+ "37": [
+  {
+   "start": 13,
+   "end": 13,
+   "category": "http",
+   "what": "Selenium WebDriver command sent over HTTP to the chromedriver/nw process: implicitly_wait",
+   "sure": false
+  },
+  {
+   "start": 16,
+   "end": 16,
+   "category": "http",
+   "what": "Selenium WebDriver command sent over HTTP to the chromedriver/nw process: switch_to.window / window_handles",
+   "sure": false
+  },
+  {
+   "start": 17,
+   "end": 17,
+   "category": "http",
+   "what": "Selenium WebDriver command sent over HTTP to the chromedriver/nw process: read title",
+   "sure": false
+  },
+  {
+   "start": 21,
+   "end": 21,
+   "category": "http",
+   "what": "Selenium WebDriver command sent over HTTP to the chromedriver/nw process: find_element + click open_modal",
+   "sure": false
+  },
+  {
+   "start": 23,
+   "end": 23,
+   "category": "http",
+   "what": "Selenium WebDriver command sent over HTTP to the chromedriver/nw process: window_handles",
+   "sure": false
+  },
+  {
+   "start": 24,
+   "end": 24,
+   "category": "http",
+   "what": "Selenium WebDriver command sent over HTTP to the chromedriver/nw process: switch_to.window",
+   "sure": false
+  },
+  {
+   "start": 25,
+   "end": 25,
+   "category": "http",
+   "what": "Selenium WebDriver command sent over HTTP to the chromedriver/nw process: read title",
+   "sure": false
+  },
+  {
+   "start": 26,
+   "end": 26,
+   "category": "http",
+   "what": "Selenium WebDriver command sent over HTTP to the chromedriver/nw process: find_element + click close_modal",
+   "sure": false
+  },
+  {
+   "start": 29,
+   "end": 29,
+   "category": "http",
+   "what": "Selenium WebDriver command sent over HTTP to the chromedriver/nw process: switch_to.window / window_handles",
+   "sure": false
+  },
+  {
+   "start": 32,
+   "end": 32,
+   "category": "http",
+   "what": "Selenium WebDriver command sent over HTTP to the chromedriver/nw process: find_element + click close_main",
+   "sure": false
+  },
+  {
+   "start": 39,
+   "end": 39,
+   "category": "http",
+   "what": "Selenium WebDriver command sent over HTTP to the chromedriver/nw process: window_handles",
+   "sure": false
+  },
+  {
+   "start": 43,
+   "end": 43,
+   "category": "http",
+   "what": "Selenium WebDriver command sent over HTTP to the chromedriver/nw process: switch_to.window",
+   "sure": false
+  },
+  {
+   "start": 44,
+   "end": 44,
+   "category": "http",
+   "what": "Selenium WebDriver command sent over HTTP to the chromedriver/nw process: find_element + get_attribute",
+   "sure": false
+  },
+  {
+   "start": 50,
+   "end": 50,
+   "category": "http",
+   "what": "Selenium WebDriver command sent over HTTP to the chromedriver/nw process: quit session",
+   "sure": false
+  }
+ ],
+ "38": [],
+ "39": [
+  {
+   "start": 82,
+   "end": 82,
+   "category": "configuration",
+   "what": "sed writes @require URL https://mirror.nju.edu.cn/github-chinese/locals.js into the userscript (script loader fetches it)",
+   "sure": false
+  },
+  {
+   "start": 131,
+   "end": 131,
+   "category": "process",
+   "what": "sudo apt-get update downloads package lists",
+   "sure": true
+  },
+  {
+   "start": 132,
+   "end": 132,
+   "category": "process",
+   "what": "sudo apt-get install -y opencc downloads and installs package",
+   "sure": true
+  }
+ ],
+ "40": [],
+ "41": [
+  {
+   "start": 38,
+   "end": 38,
+   "category": "http",
+   "what": "npm ci downloads dependencies from npm registry",
+   "sure": true
+  },
+  {
+   "start": 48,
+   "end": 52,
+   "category": "http",
+   "what": "browser tests run against Sauce Labs with SAUCE credentials",
+   "sure": false
+  }
+ ],
+ "42": [
+  {
+   "start": 66,
+   "end": 66,
+   "category": "http",
+   "what": "socket.broadcast.emit sends todo:created event over Socket.IO to other connected clients",
+   "sure": false
+  },
+  {
+   "start": 121,
+   "end": 121,
+   "category": "http",
+   "what": "socket.broadcast.emit sends todo:updated event over Socket.IO to other connected clients",
+   "sure": false
+  },
+  {
+   "start": 148,
+   "end": 148,
+   "category": "http",
+   "what": "socket.broadcast.emit sends todo:deleted event over Socket.IO to other connected clients",
+   "sure": false
+  }
+ ],
+ "43": [
+  {
+   "start": 52,
+   "end": 52,
+   "category": "configuration",
+   "what": "git URL of react-redux repo to clone",
+   "sure": false
+  },
+  {
+   "start": 57,
+   "end": 57,
+   "category": "configuration",
+   "what": "git URL of redux-toolkit repo to clone",
+   "sure": false
+  },
+  {
+   "start": 72,
+   "end": 72,
+   "category": "configuration",
+   "what": "git URL of reselect repo to clone",
+   "sure": false
+  },
+  {
+   "start": 98,
+   "end": 98,
+   "category": "file_transfer",
+   "what": "execFileSync('git', ...) helper runs git clone --depth 1 --sparse and sparse-checkout from GitHub",
+   "sure": true
+  },
+  {
+   "start": 146,
+   "end": 149,
+   "category": "process",
+   "what": "execFileSync git rev-parse HEAD",
+   "sure": true
+  },
+  {
+   "start": 219,
+   "end": 223,
+   "category": "process",
+   "what": "spawn pnpm start (docusaurus dev server)",
+   "sure": true
+  }
+ ],
+ "44": [],
+ "45": [],
+ "46": [],
+ "47": [],
+ "48": [],
+ "49": [
+  {
+   "start": 24,
+   "end": 24,
+   "category": "process",
+   "what": "pnpm install downloads packages from the registry",
+   "sure": true
+  }
+ ],
+ "50": [],
+ "51": [
+  {
+   "start": 36,
+   "end": 40,
+   "category": "process",
+   "what": "child_process.fork starts the typegen lock worker process",
+   "sure": true
+  }
+ ],
+ "52": [],
+ "53": [
+  {
+   "start": 10,
+   "end": 10,
+   "category": "rpc",
+   "what": "ipcRenderer.send sends IPC message from renderer to Electron main process",
+   "sure": false
+  },
+  {
+   "start": 49,
+   "end": 54,
+   "category": "http",
+   "what": "tunnel httpsOverHttp/httpOverHttp agent built to route requests through configured proxy host:port",
+   "sure": false
+  },
+  {
+   "start": 213,
+   "end": 236,
+   "category": "http",
+   "what": "needle.request(method, url, data, options) sends HTTP request on behalf of user API script",
+   "sure": true
+  }
+ ],
+ "54": [],
+ "55": [
+  {
+   "start": 30,
+   "end": 30,
+   "category": "process",
+   "what": "execFileSync('git', args) runs git subprocess",
+   "sure": true
+  }
+ ],
+ "56": [],
+ "57": [
+  {
+   "start": 393,
+   "end": 403,
+   "category": "process",
+   "what": "Bun.spawnSync starts a child bun process to evaluate the bundle",
+   "sure": true
+  }
+ ],
+ "58": [],
+ "59": [
+  {
+   "start": 120,
+   "end": 142,
+   "category": "database",
+   "what": "drizzle insert ... onConflictDoUpdate upserts AI summary into Postgres (DATABASE_URL)",
+   "sure": true
+  },
+  {
+   "start": 163,
+   "end": 167,
+   "category": "database",
+   "what": "drizzle select from resourceAiSummaries where resourceId limit 1",
+   "sure": true
+  },
+  {
+   "start": 207,
+   "end": 220,
+   "category": "database",
+   "what": "drizzle select with leftJoin of resourceAiSummaries and resources",
+   "sure": true
+  }
+ ],
+ "60": [],
+ "61": [
+  {
+   "start": 12,
+   "end": 12,
+   "category": "process",
+   "what": "exec.Command(\"cmd\", \"/c\", \"exit 0\") builds a child process command",
+   "sure": false
+  },
+  {
+   "start": 14,
+   "end": 14,
+   "category": "process",
+   "what": "exec.Command(\"true\") builds a child process command",
+   "sure": false
+  }
+ ],
+ "62": [],
+ "63": [
+  {
+   "start": 57,
+   "end": 59,
+   "category": "process",
+   "what": "exec.Command creates shellcheck process",
+   "sure": true
+  },
+  {
+   "start": 74,
+   "end": 74,
+   "category": "process",
+   "what": "cmd.Run runs shellcheck",
+   "sure": true
+  },
+  {
+   "start": 221,
+   "end": 221,
+   "category": "process",
+   "what": "exec.Command(\"which\", \"shellcheck\").Run() starts which",
+   "sure": true
+  }
+ ],
+ "64": [],
+ "65": [],
+ "66": [],
+ "67": [
+  {
+   "start": 92,
+   "end": 92,
+   "category": "socket",
+   "what": "net.Dialer DialContext tcp to test relay address",
+   "sure": true
+  },
+  {
+   "start": 105,
+   "end": 105,
+   "category": "socket",
+   "what": "io.Copy forwards client bytes to upstream relay connection",
+   "sure": true
+  },
+  {
+   "start": 111,
+   "end": 111,
+   "category": "socket",
+   "what": "reader.Receive reads framed messages from upstream relay connection (via comm wrapper)",
+   "sure": false
+  }
+ ],
+ "68": [],
+ "69": [],
+ "70": [
+  {
+   "start": 27,
+   "end": 29,
+   "category": "rpc",
+   "what": "gRPC stub SubscribeTaildropInbox on daemon StartedServiceClient",
+   "sure": true
+  },
+  {
+   "start": 33,
+   "end": 33,
+   "category": "rpc",
+   "what": "stream.Recv receives taildrop inbox from gRPC stream",
+   "sure": true
+  }
+ ],
+ "71": [
+  {
+   "start": 57,
+   "end": 59,
+   "category": "process",
+   "what": "exec.Command git rev-parse --show-toplevel .Output() runs git",
+   "sure": true
+  },
+  {
+   "start": 67,
+   "end": 67,
+   "category": "process",
+   "what": "exec.Command git ls-files .Output() runs git",
+   "sure": true
+  }
+ ],
+ "72": [],
+ "73": [
+  {
+   "start": 11,
+   "end": 11,
+   "category": "process",
+   "what": "execSync runs shell commands (yarn set version, npm i -g yarn, yarn install, node ...) which download packages",
+   "sure": true
+  },
+  {
+   "start": 65,
+   "end": 71,
+   "category": "process",
+   "what": "execFileSync runs the esbuild binary to bundle in.mjs",
+   "sure": true
+  }
+ ],
+ "74": [],
+ "75": [],
+ "76": [
+  {
+   "start": 15,
+   "end": 15,
+   "category": "database",
+   "what": "pg.Conn acquires a database connection (likely SQLite test DB)",
+   "sure": false
+  },
+  {
+   "start": 60,
+   "end": 60,
+   "category": "database",
+   "what": "pg.Conn acquires a database connection (likely SQLite test DB)",
+   "sure": false
+  },
+  {
+   "start": 103,
+   "end": 103,
+   "category": "database",
+   "what": "pg.Conn acquires a database connection (likely SQLite test DB)",
+   "sure": false
+  },
+  {
+   "start": 129,
+   "end": 130,
+   "category": "database",
+   "what": "pg.Exec creates trigger on server_logs table (SQLite syntax)",
+   "sure": false
+  }
+ ],
+ "77": [
+  {
+   "start": 13,
+   "end": 13,
+   "category": "database",
+   "what": "gorm Association Count query against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 19,
+   "end": 19,
+   "category": "database",
+   "what": "gorm DB.Find user against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 21,
+   "end": 21,
+   "category": "database",
+   "what": "gorm DB.Find user against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 25,
+   "end": 25,
+   "category": "database",
+   "what": "gorm Association Count query against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 33,
+   "end": 33,
+   "category": "database",
+   "what": "gorm Association Find against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 50,
+   "end": 50,
+   "category": "database",
+   "what": "gorm Migrator DropTable against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 52,
+   "end": 52,
+   "category": "database",
+   "what": "gorm AutoMigrate against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 64,
+   "end": 64,
+   "category": "database",
+   "what": "gorm DB.Create member against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 68,
+   "end": 68,
+   "category": "database",
+   "what": "gorm Association Clear against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 89,
+   "end": 89,
+   "category": "database",
+   "what": "gorm Migrator DropTable against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 91,
+   "end": 91,
+   "category": "database",
+   "what": "gorm AutoMigrate against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 97,
+   "end": 97,
+   "category": "database",
+   "what": "gorm DB.Create member against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 100,
+   "end": 100,
+   "category": "database",
+   "what": "gorm DB.First profile against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 107,
+   "end": 107,
+   "category": "database",
+   "what": "gorm DB.Update Refer against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 110,
+   "end": 110,
+   "category": "database",
+   "what": "gorm DB.First profile2 against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 116,
+   "end": 116,
+   "category": "database",
+   "what": "gorm DB.Delete member against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 121,
+   "end": 121,
+   "category": "database",
+   "what": "gorm DB.First member against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 125,
+   "end": 125,
+   "category": "database",
+   "what": "gorm DB.First profile2 against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 146,
+   "end": 146,
+   "category": "database",
+   "what": "gorm Migrator DropTable against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 148,
+   "end": 148,
+   "category": "database",
+   "what": "gorm AutoMigrate against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 154,
+   "end": 154,
+   "category": "database",
+   "what": "gorm DB.Create member against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 157,
+   "end": 157,
+   "category": "database",
+   "what": "gorm DB.First profile against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 163,
+   "end": 163,
+   "category": "database",
+   "what": "gorm DB.Update Refer against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 166,
+   "end": 166,
+   "category": "database",
+   "what": "gorm DB.First member2 against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 172,
+   "end": 172,
+   "category": "database",
+   "what": "gorm DB.Delete profile against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 177,
+   "end": 177,
+   "category": "database",
+   "what": "gorm DB.First member against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 181,
+   "end": 181,
+   "category": "database",
+   "what": "gorm DB.First profile against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 195,
+   "end": 197,
+   "category": "database",
+   "what": "gorm Session FullSaveAssociations Create coupon against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 202,
+   "end": 202,
+   "category": "database",
+   "what": "gorm DB.First coupon against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 206,
+   "end": 206,
+   "category": "database",
+   "what": "gorm DB.First coupon product against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 211,
+   "end": 211,
+   "category": "database",
+   "what": "gorm DB.Create orders against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 219,
+   "end": 219,
+   "category": "database",
+   "what": "gorm Session Create coupon2 against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 221,
+   "end": 221,
+   "category": "database",
+   "what": "gorm Preload First coupon against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 232,
+   "end": 232,
+   "category": "database",
+   "what": "gorm DB.Create parent against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 235,
+   "end": 235,
+   "category": "database",
+   "what": "gorm DB.Create child against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 239,
+   "end": 239,
+   "category": "database",
+   "what": "gorm DB.Save parent against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 242,
+   "end": 242,
+   "category": "database",
+   "what": "gorm DB.First parent against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 246,
+   "end": 246,
+   "category": "database",
+   "what": "gorm DB.Updates parent against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 247,
+   "end": 247,
+   "category": "database",
+   "what": "gorm DB.First parent against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 259,
+   "end": 259,
+   "category": "database",
+   "what": "gorm DB.Save parent against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 262,
+   "end": 262,
+   "category": "database",
+   "what": "gorm Where Find children against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 273,
+   "end": 273,
+   "category": "database",
+   "what": "gorm DB.Create user against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 276,
+   "end": 276,
+   "category": "database",
+   "what": "gorm Preload First user against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 281,
+   "end": 281,
+   "category": "database",
+   "what": "gorm Association Delete Company against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 284,
+   "end": 284,
+   "category": "database",
+   "what": "gorm Association Delete Pets against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 287,
+   "end": 287,
+   "category": "database",
+   "what": "gorm Association Delete Account against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 290,
+   "end": 290,
+   "category": "database",
+   "what": "gorm Association Delete Languages against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 337,
+   "end": 337,
+   "category": "database",
+   "what": "gorm Migrator DropTable against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 340,
+   "end": 340,
+   "category": "database",
+   "what": "gorm AutoMigrate against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 344,
+   "end": 344,
+   "category": "database",
+   "what": "gorm DB.Create region against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 349,
+   "end": 349,
+   "category": "database",
+   "what": "gorm Association Find organizations against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 371,
+   "end": 371,
+   "category": "database",
+   "what": "gorm Migrator DropTable against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 372,
+   "end": 372,
+   "category": "database",
+   "what": "gorm AutoMigrate against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 384,
+   "end": 384,
+   "category": "database",
+   "what": "gorm Session Create user against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 390,
+   "end": 390,
+   "category": "database",
+   "what": "gorm Preload First result against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 401,
+   "end": 401,
+   "category": "database",
+   "what": "gorm DB.Create user against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 406,
+   "end": 408,
+   "category": "database",
+   "what": "gorm Association Append map against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 414,
+   "end": 414,
+   "category": "database",
+   "what": "gorm Association Append map against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 417,
+   "end": 417,
+   "category": "database",
+   "what": "gorm Association Append map against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 424,
+   "end": 424,
+   "category": "database",
+   "what": "gorm Association Find languages against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 440,
+   "end": 440,
+   "category": "database",
+   "what": "gorm DB.Create user against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 445,
+   "end": 445,
+   "category": "database",
+   "what": "gorm Association Append language against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 451,
+   "end": 453,
+   "category": "database",
+   "what": "gorm Association Replace map against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  },
+  {
+   "start": 459,
+   "end": 459,
+   "category": "database",
+   "what": "gorm Association Find languages against test DB (dialect from env; sqlite by default)",
+   "sure": false
+  }
+ ],
+ "78": [],
+ "79": [
+  {
+   "start": 24,
+   "end": 24,
+   "category": "database",
+   "what": "pgxpool QueryRow selects the active pipeline plan from Postgres",
+   "sure": true
+  },
+  {
+   "start": 27,
+   "end": 27,
+   "category": "database",
+   "what": "pgxpool Exec inserts into pipeline_plans",
+   "sure": true
+  },
+  {
+   "start": 30,
+   "end": 30,
+   "category": "database",
+   "what": "pgxpool Exec upserts active_pipeline_plan",
+   "sure": true
+  },
+  {
+   "start": 38,
+   "end": 38,
+   "category": "database",
+   "what": "pgxpool Exec restores/deletes active_pipeline_plan in cleanup",
+   "sure": true
+  },
+  {
+   "start": 64,
+   "end": 65,
+   "category": "database",
+   "what": "pgxpool QueryRow checks queue_backlog_documents for pending ingestion",
+   "sure": true
+  },
+  {
+   "start": 82,
+   "end": 82,
+   "category": "database",
+   "what": "pgxpool Exec updates record_versions baseline_ready",
+   "sure": true
+  },
+  {
+   "start": 172,
+   "end": 172,
+   "category": "database",
+   "what": "pgxpool QueryRow counts change_events",
+   "sure": true
+  },
+  {
+   "start": 181,
+   "end": 181,
+   "category": "database",
+   "what": "pgxpool QueryRow selects record_id from record_versions",
+   "sure": true
+  },
+  {
+   "start": 331,
+   "end": 331,
+   "category": "database",
+   "what": "pgxpool QueryRow selects record_id of refused version",
+   "sure": true
+  },
+  {
+   "start": 388,
+   "end": 388,
+   "category": "database",
+   "what": "pgxpool QueryRow selects record_id of stuck version",
+   "sure": true
+  }
+ ],
+ "80": [],
+ "81": [
+  {
+   "start": 10,
+   "end": 10,
+   "category": "configuration",
+   "what": "Oracle JDBC URL jdbc:oracle:thin:@localhost:1521:ORCL",
+   "sure": true
+  },
+  {
+   "start": 69,
+   "end": 71,
+   "category": "configuration",
+   "what": "Redis host localhost port 6379",
+   "sure": true
+  }
+ ],
+ "82": [
+  {
+   "start": 8,
+   "end": 8,
+   "category": "http",
+   "what": "@EnableDiscoveryClient registers the app with the Eureka discovery server at startup",
+   "sure": false
+  }
+ ],
+ "83": [
+  {
+   "start": 47,
+   "end": 47,
+   "category": "database",
+   "what": "Chat2DBContext.getConnection obtains JDBC connection to user data source",
+   "sure": false
+  },
+  {
+   "start": 48,
+   "end": 54,
+   "category": "database",
+   "what": "metaData.tables(connection, ...) queries table metadata from the connected database",
+   "sure": true
+  }
+ ],
+ "84": [],
+ "85": [
+  {
+   "start": 150,
+   "end": 150,
+   "category": "database",
+   "what": "DruidDataSource.close() closes pooled physical DB connections",
+   "sure": false
+  },
+  {
+   "start": 167,
+   "end": 167,
+   "category": "database",
+   "what": "dataSource.getConnection() obtains JDBC connection to selected database",
+   "sure": true
+  }
+ ],
+ "86": [],
+ "87": [
+  {
+   "start": 50,
+   "end": 50,
+   "category": "database",
+   "what": "MyBatis mapper getEmployeeByPage queries DB",
+   "sure": false
+  },
+  {
+   "start": 51,
+   "end": 51,
+   "category": "database",
+   "what": "MyBatis mapper getTotal queries DB",
+   "sure": false
+  },
+  {
+   "start": 67,
+   "end": 67,
+   "category": "database",
+   "what": "MyBatis mapper insertSelective inserts employee",
+   "sure": false
+  },
+  {
+   "start": 69,
+   "end": 69,
+   "category": "database",
+   "what": "MyBatis mapper getEmployeeById queries DB",
+   "sure": false
+  },
+  {
+   "start": 80,
+   "end": 80,
+   "category": "queue",
+   "what": "rabbitTemplate.convertAndSend publishes employee to RabbitMQ mail exchange",
+   "sure": true
+  },
+  {
+   "start": 86,
+   "end": 86,
+   "category": "database",
+   "what": "MyBatis mapper maxWorkID queries DB",
+   "sure": false
+  },
+  {
+   "start": 90,
+   "end": 90,
+   "category": "database",
+   "what": "MyBatis mapper deleteByPrimaryKey deletes employee",
+   "sure": false
+  },
+  {
+   "start": 94,
+   "end": 94,
+   "category": "database",
+   "what": "MyBatis mapper updateByPrimaryKeySelective updates employee",
+   "sure": false
+  },
+  {
+   "start": 98,
+   "end": 98,
+   "category": "database",
+   "what": "MyBatis mapper addEmps batch inserts employees",
+   "sure": false
+  },
+  {
+   "start": 105,
+   "end": 105,
+   "category": "database",
+   "what": "MyBatis mapper getEmployeeByPageWithSalary queries DB",
+   "sure": false
+  },
+  {
+   "start": 108,
+   "end": 108,
+   "category": "database",
+   "what": "MyBatis mapper getTotal queries DB",
+   "sure": false
+  },
+  {
+   "start": 113,
+   "end": 113,
+   "category": "database",
+   "what": "MyBatis mapper updateEmployeeSalaryById updates DB",
+   "sure": false
+  },
+  {
+   "start": 117,
+   "end": 117,
+   "category": "database",
+   "what": "MyBatis mapper getEmployeeById queries DB",
+   "sure": false
+  }
+ ],
+ "88": [],
+ "89": [
+  {
+   "start": 91,
+   "end": 108,
+   "category": "http",
+   "what": "fetch POST to Jenkins previewEndpoint to render textarea preview",
+   "sure": true
+  }
+ ],
+ "90": [],
+ "91": [
+  {
+   "start": 50,
+   "end": 50,
+   "category": "database",
+   "what": "new DruidDataSource() JDBC connection pool client",
+   "sure": true
+  },
+  {
+   "start": 51,
+   "end": 51,
+   "category": "database",
+   "what": "datasource.setUrl(url) sets JDBC destination from spring.datasource.url",
+   "sure": false
+  }
+ ],
+ "92": [],
+ "93": [],
+ "94": [],
+ "95": [
+  {
+   "start": 4,
+   "end": 4,
+   "category": "configuration",
+   "what": "Crowdin API base_url https://lsposed.crowdin.com/api/v2",
+   "sure": true
+  }
+ ],
+ "96": [
+  {
+   "start": 50,
+   "end": 50,
+   "category": "rpc",
+   "what": "Binder IPC call getXposedApiVersion() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 59,
+   "end": 59,
+   "category": "rpc",
+   "what": "Binder IPC call getXposedVersionName() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 68,
+   "end": 68,
+   "category": "rpc",
+   "what": "Binder IPC call getXposedVersionCode() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 78,
+   "end": 78,
+   "category": "rpc",
+   "what": "Binder IPC call getInstalledPackagesFromAllUsers() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 87,
+   "end": 87,
+   "category": "rpc",
+   "what": "Binder IPC call enabledModules() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 96,
+   "end": 96,
+   "category": "rpc",
+   "what": "Binder IPC call enableModule/disableModule() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 118,
+   "end": 118,
+   "category": "rpc",
+   "what": "Binder IPC call setModuleScope() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 128,
+   "end": 128,
+   "category": "rpc",
+   "what": "Binder IPC call getModuleScope() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 145,
+   "end": 145,
+   "category": "rpc",
+   "what": "Binder IPC call enableStatusNotification() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 154,
+   "end": 154,
+   "category": "rpc",
+   "what": "Binder IPC call setEnableStatusNotification() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 164,
+   "end": 164,
+   "category": "rpc",
+   "what": "Binder IPC call isVerboseLog() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 173,
+   "end": 173,
+   "category": "rpc",
+   "what": "Binder IPC call setVerboseLog() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 183,
+   "end": 183,
+   "category": "rpc",
+   "what": "Binder IPC call getVerboseLog/getModulesLog() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 192,
+   "end": 192,
+   "category": "rpc",
+   "what": "Binder IPC call clearLogs() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 201,
+   "end": 201,
+   "category": "rpc",
+   "what": "Binder IPC call getPackageInfo() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 212,
+   "end": 212,
+   "category": "rpc",
+   "what": "Binder IPC call forceStopPackage() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 222,
+   "end": 222,
+   "category": "rpc",
+   "what": "Binder IPC call reboot() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 232,
+   "end": 232,
+   "category": "rpc",
+   "what": "Binder IPC call uninstallPackage() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 241,
+   "end": 241,
+   "category": "rpc",
+   "what": "Binder IPC call isSepolicyLoaded() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 250,
+   "end": 250,
+   "category": "rpc",
+   "what": "Binder IPC call getUsers() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 260,
+   "end": 260,
+   "category": "rpc",
+   "what": "Binder IPC call installExistingPackageAsUser() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 277,
+   "end": 277,
+   "category": "rpc",
+   "what": "Binder IPC call systemServerRequested() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 285,
+   "end": 285,
+   "category": "rpc",
+   "what": "Binder IPC call dex2oatFlagsLoaded() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 293,
+   "end": 293,
+   "category": "rpc",
+   "what": "Binder IPC call startActivityAsUserWithFeature() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 303,
+   "end": 303,
+   "category": "rpc",
+   "what": "Binder IPC call queryIntentActivitiesAsUser() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 312,
+   "end": 312,
+   "category": "rpc",
+   "what": "Binder IPC call setHiddenIcon() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 322,
+   "end": 322,
+   "category": "rpc",
+   "what": "Binder IPC call getApi() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 332,
+   "end": 332,
+   "category": "rpc",
+   "what": "Binder IPC call getDenyListPackages() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 341,
+   "end": 341,
+   "category": "rpc",
+   "what": "Binder IPC call flashZip() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 349,
+   "end": 349,
+   "category": "rpc",
+   "what": "Binder IPC call getDexObfuscate() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 358,
+   "end": 358,
+   "category": "rpc",
+   "what": "Binder IPC call setDexObfuscate() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  },
+  {
+   "start": 368,
+   "end": 368,
+   "category": "rpc",
+   "what": "Binder IPC call getDex2OatWrapperCompatibility() to the LSPosed daemon service (ILSPManagerService)",
+   "sure": true
+  }
+ ],
+ "97": [
+  {
+   "start": 8,
+   "end": 8,
+   "category": "http",
+   "what": "$.getJSON JSONP request to search.maven.org solrsearch for latest artifact version",
+   "sure": true
+  },
+  {
+   "start": 8,
+   "end": 8,
+   "category": "http",
+   "what": "$.getJSON JSONP request to search.maven.org solrsearch (core=gav) for artifact versions",
+   "sure": true
+  }
+ ],
+ "98": [],
+ "99": [
+  {
+   "start": 64,
+   "end": 64,
+   "category": "process",
+   "what": "Process.Start launches JackettConsole.exe",
+   "sure": true
+  }
+ ],
+ "100": [],
+ "101": [
+  {
+   "start": 28,
+   "end": 28,
+   "category": "http",
+   "what": "gh run list queries GitHub API for workflow runs",
+   "sure": true
+  },
+  {
+   "start": 30,
+   "end": 30,
+   "category": "http",
+   "what": "gh run view queries GitHub API for run headSha",
+   "sure": true
+  },
+  {
+   "start": 69,
+   "end": 69,
+   "category": "http",
+   "what": "dotnet nuget push uploads packages to api.nuget.org",
+   "sure": true
+  }
+ ],
+ "102": [],
+ "103": [
+  {
+   "start": 16,
+   "end": 21,
+   "category": "http",
+   "what": "curl POST to api.github.com repository_dispatch for Flow-Launcher/docs",
+   "sure": true
+  },
+  {
+   "start": 29,
+   "end": 34,
+   "category": "http",
+   "what": "curl POST to api.github.com repository_dispatch for flow-launcher.github.io",
+   "sure": true
+  },
+  {
+   "start": 42,
+   "end": 47,
+   "category": "http",
+   "what": "curl POST to api.github.com repository_dispatch for chocolatey-package",
+   "sure": true
+  }
+ ],
+ "104": [],
+ "105": [
+  {
+   "start": 507,
+   "end": 509,
+   "category": "process",
+   "what": "UACHelper.StartElevated launches this executable elevated via ProcessStartInfo",
+   "sure": true
+  }
+ ],
+ "106": [],
+ "107": [
+  {
+   "start": 174,
+   "end": 184,
+   "category": "process",
+   "what": "ProcessStartInfo naming powershell.exe with script arguments",
+   "sure": true
+  },
+  {
+   "start": 194,
+   "end": 194,
+   "category": "process",
+   "what": "new Process with the powershell.exe StartInfo",
+   "sure": true
+  },
+  {
+   "start": 210,
+   "end": 210,
+   "category": "process",
+   "what": "process.Start() launches powershell.exe",
+   "sure": true
+  },
+  {
+   "start": 216,
+   "end": 216,
+   "category": "process",
+   "what": "writes the script to the child powershell process stdin",
+   "sure": false
+  }
+ ],
+ "108": [
+  {
+   "start": 82,
+   "end": 82,
+   "category": "configuration",
+   "what": "Sniffnet arm64 MSI download URL on GitHub",
+   "sure": false
+  },
+  {
+   "start": 83,
+   "end": 83,
+   "category": "configuration",
+   "what": "Sniffnet x64 MSI download URL on GitHub",
+   "sure": false
+  },
+  {
+   "start": 84,
+   "end": 84,
+   "category": "configuration",
+   "what": "Sniffnet x86 MSI download URL on GitHub",
+   "sure": false
+  },
+  {
+   "start": 97,
+   "end": 97,
+   "category": "configuration",
+   "what": "TeleGuard installer download URL",
+   "sure": false
+  }
+ ],
+ "109": [
+  {
+   "start": 91,
+   "end": 91,
+   "category": "http",
+   "what": "HttpClient.GetAsync downloads the transcription result JSON from transcription_url",
+   "sure": true
+  },
+  {
+   "start": 114,
+   "end": 114,
+   "category": "http",
+   "what": "HttpRequestMessage GET to DashScope uploads getPolicy endpoint",
+   "sure": true
+  },
+  {
+   "start": 117,
+   "end": 117,
+   "category": "http",
+   "what": "SendAsync fetches the DashScope upload policy",
+   "sure": true
+  },
+  {
+   "start": 180,
+   "end": 180,
+   "category": "http",
+   "what": "PostAsync uploads the audio file multipart form to the OSS upload host",
+   "sure": true
+  },
+  {
+   "start": 195,
+   "end": 198,
+   "category": "http",
+   "what": "HttpRequestMessage POST to DashScope async transcription endpoint",
+   "sure": true
+  },
+  {
+   "start": 203,
+   "end": 203,
+   "category": "http",
+   "what": "SendAsync submits the async transcription task",
+   "sure": true
+  },
+  {
+   "start": 230,
+   "end": 230,
+   "category": "http",
+   "what": "HttpRequestMessage GET to DashScope tasks/{id} poll endpoint",
+   "sure": true
+  },
+  {
+   "start": 233,
+   "end": 233,
+   "category": "http",
+   "what": "SendAsync polls the DashScope task status",
+   "sure": true
+  }
+ ],
+ "110": [],
+ "111": [
+  {
+   "start": 125,
+   "end": 129,
+   "category": "http",
+   "what": "GoogleDrive backend built with new HttpClient over a stub handler (requests answered in-process)",
+   "sure": false
+  }
+ ],
+ "112": [],
+ "113": [
+  {
+   "start": 20,
+   "end": 20,
+   "category": "process",
+   "what": "CI run: dotnet tool restore downloads .NET tools from NuGet",
+   "sure": true
+  }
+ ],
+ "114": [],
+ "115": [
+  {
+   "start": 58,
+   "end": 58,
+   "category": "database",
+   "what": "_database.OpenConnection() opens a DB connection (SQLite or PostgreSQL)",
+   "sure": false
+  },
+  {
+   "start": 60,
+   "end": 60,
+   "category": "database",
+   "what": "Dapper conn.Query<MovieStatistics>(sql) runs statistics query",
+   "sure": false
+  }
+ ],
+ "116": [],
+ "117": [
+  {
+   "start": 250,
+   "end": 263,
+   "category": "database",
+   "what": "provider.ExecuteAsync executes paged query against Azure Cosmos DB",
+   "sure": false
+  }
+ ],
+ "118": [],
+ "119": [
+  {
+   "start": 33,
+   "end": 34,
+   "category": "http",
+   "what": "urllib Request + urlopen GET to HuggingFace/Ollama model URLs",
+   "sure": true
+  }
+ ],
+ "120": [],
+ "121": [
+  {
+   "start": 45,
+   "end": 48,
+   "category": "http",
+   "what": "reqwest::get https://dog.ceo/api/breeds/image/random/ and parse JSON",
+   "sure": true
+  }
+ ],
+ "122": [],
+ "123": [
+  {
+   "start": 20,
+   "end": 23,
+   "category": "http",
+   "what": "reqwest blocking Client builder for downloading native deps",
+   "sure": true
+  },
+  {
+   "start": 25,
+   "end": 30,
+   "category": "http",
+   "what": "client.get(url).send() downloads native deps archive from GitHub releases",
+   "sure": true
+  },
+  {
+   "start": 33,
+   "end": 33,
+   "category": "http",
+   "what": "response.bytes() reads native deps download body",
+   "sure": false
+  },
+  {
+   "start": 58,
+   "end": 61,
+   "category": "http",
+   "what": "reqwest blocking Client builder for downloading iOS deps",
+   "sure": true
+  },
+  {
+   "start": 63,
+   "end": 68,
+   "category": "http",
+   "what": "client.get(url).send() downloads iOS deps archive from GitHub releases",
+   "sure": true
+  },
+  {
+   "start": 70,
+   "end": 70,
+   "category": "http",
+   "what": "response.bytes() reads iOS deps download body",
+   "sure": false
+  },
+  {
+   "start": 96,
+   "end": 99,
+   "category": "http",
+   "what": "reqwest blocking Client builder for downloading Android deps",
+   "sure": true
+  },
+  {
+   "start": 101,
+   "end": 106,
+   "category": "http",
+   "what": "client.get(url).send() downloads Android deps archive from GitHub releases",
+   "sure": true
+  },
+  {
+   "start": 108,
+   "end": 108,
+   "category": "http",
+   "what": "response.bytes() reads Android deps download body",
+   "sure": false
+  },
+  {
+   "start": 155,
+   "end": 157,
+   "category": "process",
+   "what": "Command::new(\"codesign\") --remove-signature on dylib",
+   "sure": true
+  },
+  {
+   "start": 160,
+   "end": 163,
+   "category": "process",
+   "what": "Command::new(\"codesign\") -s - -f ad-hoc signs dylib",
+   "sure": true
+  }
+ ],
+ "124": [],
+ "125": [
+  {
+   "start": 60,
+   "end": 66,
+   "category": "process",
+   "what": "remote command_builder runs 'echo -n $HOME' on remote host (ssh/wsl) and reads output",
+   "sure": true
+  },
+  {
+   "start": 120,
+   "end": 123,
+   "category": "process",
+   "what": "remote command runs '<proxy> --version' on remote host to check installed proxy",
+   "sure": true
+  },
+  {
+   "start": 147,
+   "end": 154,
+   "category": "process",
+   "what": "spawns remote 'cmd /c lapce.exe --proxy' on Windows host via command_builder",
+   "sure": true
+  },
+  {
+   "start": 155,
+   "end": 161,
+   "category": "process",
+   "what": "spawns remote 'lapce --proxy' on host via command_builder",
+   "sure": true
+  },
+  {
+   "start": 177,
+   "end": 177,
+   "category": "rpc",
+   "what": "stdio_transport wires RPC messages over the remote proxy child's stdin/stdout",
+   "sure": false
+  },
+  {
+   "start": 271,
+   "end": 271,
+   "category": "file_transfer",
+   "what": "remote.upload_file uploads proxy.ps1 to the remote host",
+   "sure": false
+  },
+  {
+   "start": 273,
+   "end": 284,
+   "category": "process",
+   "what": "runs powershell install script on remote Windows host",
+   "sure": true
+  },
+  {
+   "start": 298,
+   "end": 312,
+   "category": "process",
+   "what": "runs base64-decoded proxy install sh script on remote host",
+   "sure": true
+  },
+  {
+   "start": 323,
+   "end": 326,
+   "category": "process",
+   "what": "runs 'dir <proxy file>' on remote Windows host",
+   "sure": true
+  },
+  {
+   "start": 327,
+   "end": 332,
+   "category": "process",
+   "what": "runs 'test -e <proxy file>' on remote host",
+   "sure": true
+  },
+  {
+   "start": 353,
+   "end": 353,
+   "category": "http",
+   "what": "lapce_proxy::get_url downloads proxy binary from github.com releases",
+   "sure": false
+  },
+  {
+   "start": 365,
+   "end": 369,
+   "category": "process",
+   "what": "runs 'mkdir' on remote Windows host",
+   "sure": true
+  },
+  {
+   "start": 371,
+   "end": 376,
+   "category": "process",
+   "what": "runs 'mkdir -p' on remote host",
+   "sure": true
+  },
+  {
+   "start": 379,
+   "end": 379,
+   "category": "file_transfer",
+   "what": "remote.upload_file uploads proxy binary to remote host",
+   "sure": false
+  },
+  {
+   "start": 381,
+   "end": 386,
+   "category": "process",
+   "what": "runs 'chmod +x' on remote proxy file",
+   "sure": true
+  },
+  {
+   "start": 400,
+   "end": 400,
+   "category": "process",
+   "what": "runs 'uname -sm' on remote host",
+   "sure": true
+  },
+  {
+   "start": 412,
+   "end": 415,
+   "category": "process",
+   "what": "runs 'cmd /c echo %OS% %PROCESSOR_ARCHITECTURE%' on remote host",
+   "sure": true
+  },
+  {
+   "start": 426,
+   "end": 429,
+   "category": "process",
+   "what": "runs PowerShell echo of OS/arch on remote host",
+   "sure": true
+  }
+ ],
+ "126": [],
+ "127": [
+  {
+   "start": 27,
+   "end": 42,
+   "category": "process",
+   "what": "std::process::Command::new(\"gcc\") compiles the mock kernel",
+   "sure": true
+  }
+ ],
+ "128": [
+  {
+   "start": 345,
+   "end": 345,
+   "category": "http",
+   "what": "test_microvm.api.network.patch sends PATCH to Firecracker API socket",
+   "sure": false
+  },
+  {
+   "start": 353,
+   "end": 353,
+   "category": "file_transfer",
+   "what": "ssh.run starts iperf server on guest over SSH",
+   "sure": false
+  },
+  {
+   "start": 361,
+   "end": 361,
+   "category": "file_transfer",
+   "what": "ssh.check_output runs iperf client on guest over SSH",
+   "sure": false
+  },
+  {
+   "start": 371,
+   "end": 371,
+   "category": "process",
+   "what": "utils.check_output starts iperf3 server on host",
+   "sure": false
+  },
+  {
+   "start": 379,
+   "end": 379,
+   "category": "process",
+   "what": "utils.run_cmd runs iperf3 client against guest IP",
+   "sure": false
+  },
+  {
+   "start": 383,
+   "end": 383,
+   "category": "file_transfer",
+   "what": "ssh.check_output reads iperf server log on guest over SSH",
+   "sure": false
+  }
+ ],
+ "129": [],
+ "130": [],
+ "131": [
+  {
+   "start": 184,
+   "end": 189,
+   "category": "http",
+   "what": "HttpReader::post_without_redirects POSTs signed control body to peer node endpoint",
+   "sure": true
+  },
+  {
+   "start": 398,
+   "end": 402,
+   "category": "http",
+   "what": "reqwest::Client::builder() builds test HTTP client",
+   "sure": false
+  },
+  {
+   "start": 403,
+   "end": 409,
+   "category": "http",
+   "what": "client.post(url) sends unsigned control request to local test RPC server",
+   "sure": false
+  },
+  {
+   "start": 411,
+   "end": 418,
+   "category": "http",
+   "what": "client.post(url) sends forged-body control request to local test server",
+   "sure": false
+  },
+  {
+   "start": 421,
+   "end": 427,
+   "category": "http",
+   "what": "client.post(url) sends signed control request to local test server",
+   "sure": false
+  },
+  {
+   "start": 430,
+   "end": 436,
+   "category": "http",
+   "what": "client.post(url) replays signed control request to local test server",
+   "sure": false
+  }
+ ],
+ "132": [],
+ "133": [],
+ "134": [],
+ "135": [
+  {
+   "start": 68,
+   "end": 68,
+   "category": "process",
+   "what": "Command::new(program) builds user-given command",
+   "sure": true
+  },
+  {
+   "start": 73,
+   "end": 75,
+   "category": "process",
+   "what": "command.status() runs the child program",
+   "sure": true
+  }
+ ],
+ "136": [
+  {
+   "start": 2,
+   "end": 2,
+   "category": "configuration",
+   "what": "backend github:pantsbuild/scie-pants tells mise to download releases from GitHub",
+   "sure": false
+  }
+ ],
+ "137": [],
+ "138": [],
+ "139": [
+  {
+   "start": 12,
+   "end": 12,
+   "category": "file_transfer",
+   "what": "Test-Path on RDP-redirected network share \\\\tsclient\\home",
+   "sure": false
+  },
+  {
+   "start": 14,
+   "end": 14,
+   "category": "file_transfer",
+   "what": "Test-Path on sleep_marker file on \\\\tsclient network share",
+   "sure": false
+  },
+  {
+   "start": 16,
+   "end": 16,
+   "category": "process",
+   "what": "w32tm /resync runs external time sync (contacts time server)",
+   "sure": true
+  },
+  {
+   "start": 19,
+   "end": 19,
+   "category": "file_transfer",
+   "what": "Remove-Item deletes sleep_marker on \\\\tsclient network share",
+   "sure": false
+  }
+ ],
+ "140": [],
+ "141": [],
+ "142": [],
+ "143": [
+  {
+   "start": 114,
+   "end": 114,
+   "category": "socket",
+   "what": "hostname -f resolves the FQDN (DNS lookup)",
+   "sure": false
+  }
+ ],
+ "144": [],
+ "145": [],
+ "146": [],
+ "147": [],
+ "148": [],
+ "149": [],
+ "150": [],
+ "151": [
+  {
+   "start": 14,
+   "end": 14,
+   "category": "socket",
+   "what": "tmux list-keys talks to tmux server over its Unix socket",
+   "sure": false
+  },
+  {
+   "start": 30,
+   "end": 30,
+   "category": "socket",
+   "what": "tmux start-server / show-environment talks to tmux server over Unix socket",
+   "sure": false
+  },
+  {
+   "start": 46,
+   "end": 46,
+   "category": "socket",
+   "what": "tmux new-session -d starts/connects to tmux server",
+   "sure": false
+  }
+ ],
+ "152": [],
+ "153": [
+  {
+   "start": 12,
+   "end": 12,
+   "category": "process",
+   "what": "pip install -r docs/requirements.txt downloads packages",
+   "sure": true
+  }
+ ],
+ "154": [
+  {
+   "start": 3,
+   "end": 3,
+   "category": "configuration",
+   "what": "image itzg/minecraft-server pulled from Docker Hub registry",
+   "sure": false
+  }
+ ],
+ "155": [],
+ "156": [],
+ "157": [
+  {
+   "start": 17,
+   "end": 17,
+   "category": "process",
+   "what": "sp_oamethod wscript.shell run executes cmd.exe from SQL Server",
+   "sure": true
+  },
+  {
+   "start": 34,
+   "end": 34,
+   "category": "process",
+   "what": "sp_oamethod wscript.shell run executes cmd.exe DEL from SQL Server",
+   "sure": true
+  }
+ ],
+ "158": [],
+ "159": [
+  {
+   "start": 43,
+   "end": 43,
+   "category": "http",
+   "what": "New-Object -ComObject Msxml2.XMLHTTP creates HTTP client",
+   "sure": true
+  },
+  {
+   "start": 48,
+   "end": 48,
+   "category": "http",
+   "what": "$http_request.send POSTs hash to VirusTotal API",
+   "sure": true
+  }
+ ],
+ "160": [],
+ "161": [
+  {
+   "start": 55,
+   "end": 60,
+   "category": "process",
+   "what": "Export-Excel with Show opens the workbook in Excel (launches external app)",
+   "sure": false
+  }
+ ],
+ "162": [],
+ "163": [],
+ "164": [
+  {
+   "start": 138,
+   "end": 138,
+   "category": "http",
+   "what": "Update-Help downloads help content from Microsoft online (branch unused here)",
+   "sure": false
+  }
+ ],
+ "165": [],
+ "166": [],
+ "167": [],
+ "168": [],
+ "169": [
+  {
+   "start": 27,
+   "end": 37,
+   "category": "cloud",
+   "what": "EXORoleGroup DSC resource creates a role group in Exchange Online for the tenant",
+   "sure": false
+  }
+ ],
+ "170": [
+  {
+   "start": 2,
+   "end": 2,
+   "category": "process",
+   "what": "runs .\\DeepBlue.ps1 script on every EVTX file",
+   "sure": false
+  }
+ ],
+ "171": [
+  {
+   "start": 29,
+   "end": 29,
+   "category": "http",
+   "what": "Get-VirusReport queries the VirusTotal API for a SHA256 hash",
+   "sure": true
+  }
+ ],
+ "172": [
+  {
+   "start": 35,
+   "end": 35,
+   "category": "process",
+   "what": "apt-get update downloads package lists",
+   "sure": true
+  },
+  {
+   "start": 36,
+   "end": 36,
+   "category": "process",
+   "what": "apt-get install downloads qemu, ovmf, tesseract and other packages",
+   "sure": true
+  },
+  {
+   "start": 37,
+   "end": 37,
+   "category": "process",
+   "what": "pip3 install virt-firmware downloads from PyPI",
+   "sure": true
+  },
+  {
+   "start": 46,
+   "end": 46,
+   "category": "http",
+   "what": "prepare.ps1 resolve looks up the distro ISO download URL and checksum",
+   "sure": false
+  },
+  {
+   "start": 49,
+   "end": 49,
+   "category": "http",
+   "what": "curl downloads the Linux ISO",
+   "sure": true
+  }
+ ],
+ "173": []
+}

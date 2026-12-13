@@ -406,6 +406,29 @@ Restano 3 punti: due righe che la grammatica di PowerShell non legge (una riga d
 
 "Chiamate" sono le voci diverse da `import`. Nessuna riga che prima era una chiamata smette di esserlo; le 1.243 righe che non hanno più una voce sono import diventati chiamate nello stesso file, salvo 7 import in file di test di Kafka e ruoyi-vue-pro, dove ciò che ora è riconosciuto sta dentro uno stub di Mockito e non è eseguito. Gran parte della crescita in Java viene da RestAssured nei test di floci (un emulatore di AWS); in Shell dai programmi avviati (interpreti, `make`, gestori di servizi) e dai gestori di pacchetti. Di 30 voci nuove estratte a caso e lette a mano, 20 sono comunicazioni o avvii di processo reali, 3 dubbie (`cargo test`, che scarica le dipendenze solo se mancano; una funzione di uno script che ne avvia altre) e 7 no (`Map.get` e `c.Query` di gin in file che importano un client, `ansible-doc`, `Kernel()` di Semantic Kernel, `seek` di Kafka, una registrazione di callback di GORM, `syft` su un'immagine locale); `ansible-doc`, `Kernel` e `seek` sono stati tolti dal catalogo. Le voci sui 33 repository di confronto passano da 28.957 a 39.105; i tre campioni annotati restano a 202 su 202, 126 su 126 e 135 su 136. Nei file con chiamate inserite apposta: 223 su 232 trovate (96,1%, da 218), 20 segnalazioni sbagliate su 338 (5,9%, da 17); le nuove sono `getResource` di Jedis su un `ClassLoader`, `url()` in un file che importa OkHttp e `Get` di resty su un `Get` di un registro. Tre righe di questi file che avviano un programma (`make dist`, `cargo test`, `node <<'JS'`) ora sono segnate `ALLOW`. Le regole di COBOL e JCL non sono cambiate.
 
+**Quarto campione, 90 repository mai visti.** Per misurare il catalogo ampliato su codice che nessuna correzione ha guardato sono stati presi i 10 repository successivi per stelle di ogni linguaggio, con gli stessi filtri e senza i 270 già usati né i 33 di confronto (`benchmarks/external_recall-4.tsv`, 90 repository, clonati il 13 dicembre 2026). `external_recall.py <cartella> draw 1 --sample 4`, con la build del commit `fa1bff2`, estrae un file con voci e uno senza per repository: 173 file (86 e 87; 25.654 righe), annotati da otto annotatori con le stesse istruzioni, senza vedere l'output (`benchmarks/external_recall-4.json`; il campione 4 si riferisce a questa cartella, non ai 33 repository). Dei 342 punti, 178 sono certi: **122 sono segnalati sulla riga (68,5%)**, 18 sono in un file con voci ma non su quella riga, 38 in un file senza voci; pesando ogni file per i file del suo strato nel suo repository, 55,6%. Dei 164 punti incerti ne sono segnalati 76 (46,3%).
+
+| Linguaggio | Punti certi | Segnalati |
+|---|---|---|
+| C# | 20 | 20 |
+| Go | 21 | 16 |
+| Java | 42 | 8 |
+| JavaScript | 27 | 21 |
+| PowerShell | 9 | 8 |
+| Python | 17 | 11 |
+| Rust | 28 | 24 |
+| Shell | 2 | 2 |
+| TypeScript | 12 | 12 |
+
+Le cause dei 56 punti persi:
+
+- 32 sono chiamate Binder (IPC di Android) al servizio di LSPosed in un solo file, `ConfigManager.java`, tramite un'interfaccia AIDL generata: il catalogo non ha Binder. Senza questo file: 122 su 146 (83,6%), 67,3% pesato.
+- 6 sono chiamate di `zx` scritte come template (`` $`pwd` ``): con `zx/globals` il file non importa `$`, e dove lo importa l'import è segnalato ma le chiamate no.
+- 7 sono richieste fatte su un client segnalato in un'altra riga: `.get(url).send()` di reqwest su un client costruito righe sopra (3), `get_readme` e le liste pigre di PyGithub (3), `io.Copy` su una connessione aperta altrove (1).
+- 3 sono query `pgxpool` e `metaData.tables` su una connessione ricevuta come parametro; 1 è `new DruidDataSource()`.
+- 2 sono `scrapy.Request` restituite con `yield`, che il motore di Scrapy scarica; 1 è `wandb.log`.
+- 2 sono uno stub gRPC di sing-box ricevuto da un altro file; 1 è `post_without_redirects` di rustfs; 1 è `Get-VirusReport`, un cmdlet di un modulo PowerShell che il catalogo non ha.
+
 ## Come è stata fatta ogni misura
 
 **Connessioni in uscita.** Su macOS lo script esegue `scan` e `report` dentro `sandbox-exec` con la regola `deny network*` e confronta il risultato con quello ottenuto senza restrizioni. Prima verifica che la restrizione funzioni davvero: una connessione a un socket locale riesce fuori dalla sandbox e fallisce dentro. A questo si aggiunge un fatto di costruzione: tra le librerie da cui lo strumento è compilato non c'è alcun client di rete (`cargo tree -p deepscannerr-cli`); l'unico codice di rete è il server HTTP di `serve`, che ascolta e non apre connessioni. Limite: la misura dimostra che l'analisi non ha bisogno della rete, non registra i singoli tentativi.
