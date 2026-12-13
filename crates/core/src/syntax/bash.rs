@@ -341,6 +341,21 @@ fn guessed_name(written: &str) -> Option<String> {
         .map(str::to_string)
 }
 
+/// True for a word that can name a program: `apt-get`, `./gradlew`,
+/// `python3.11`, not an option, an assignment or a path to a file with spaces.
+fn is_program(word: &str) -> bool {
+    let own = word.rsplit('/').next().unwrap_or(word);
+    !own.is_empty()
+        && !word.starts_with('-')
+        && own
+            .chars()
+            .next()
+            .is_some_and(|first| first.is_ascii_alphanumeric() || first == '_')
+        && own
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || "._+-".contains(character))
+}
+
 /// The text of a word as written, without the quotes around it: the code
 /// of `bash -c "…"` keeps its `$(…)` and `${…}`.
 fn raw(node: Node, source: &str) -> String {
@@ -368,24 +383,43 @@ fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
     let Some(name) = field(node, "name") else {
         return;
     };
+    let mut cursor = node.walk();
+    let written = node
+        .children_by_field_name("argument", &mut cursor)
+        .collect::<Vec<_>>();
+    // `$STD apt-get install`: a variable written before the command, empty
+    // or naming a wrapper, leaves the first word as the program that runs.
+    let prefixed = || {
+        let first = written.first()?;
+        match word(*first, source, constants) {
+            (Value::Text(program), _) if is_program(&program) => Some(program),
+            _ => None,
+        }
+    };
+    let mut skip = 0;
     let (name, guessed) = match word(name, source, constants) {
         (Value::Text(name), _) => (name, false),
         // The command itself is computed: what it is named after, if
         // anything.
         _ => match guessed_name(text(name, source)) {
             Some(name) => (name, true),
-            None => return,
+            None => match prefixed() {
+                Some(program) => {
+                    skip = 1;
+                    (program, true)
+                }
+                None => return,
+            },
         },
     };
     if name == "}" {
         return;
     }
-    let mut cursor = node.walk();
     let mut words = Vec::new();
     // The line each word starts on, and the word as written.
     let mut lines = Vec::new();
     let mut raws = Vec::new();
-    for argument in node.children_by_field_name("argument", &mut cursor) {
+    for argument in written.into_iter().skip(skip) {
         // `"${packages[@]}"`: the words of an array of the script.
         if let Some(listed) = array_words(argument, source, scope) {
             for listed in listed {
@@ -904,6 +938,28 @@ mod tests {
                 && first.as_deref() == Some("fetch")),
             "{read:?}"
         );
+    }
+
+    #[test]
+    fn a_variable_written_before_a_command_leaves_the_command() {
+        // community-scripts: `STD="silent"` or empty, then `$STD apt-get …`.
+        let read = commands(concat!(
+            "$STD apt-get install -y curl\n",
+            "${SUDO} npm install -g pnpm\n",
+            "$EDITOR --wait\n",
+        ));
+        assert!(
+            read.iter().any(|(line, name, first)| *line == 1
+                && name == "apt-get"
+                && first.as_deref() == Some("install")),
+            "{read:?}"
+        );
+        assert!(
+            read.iter()
+                .any(|(line, name, _)| *line == 2 && name == "npm"),
+            "{read:?}"
+        );
+        assert!(!read.iter().any(|(line, _, _)| *line == 3), "{read:?}");
     }
 
     #[test]
