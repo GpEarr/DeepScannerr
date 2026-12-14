@@ -11,6 +11,8 @@ call = [
   { names = ["URL.openConnection", "URL.openStream", "URL.getContent", "HttpURLConnection.connect", "URLConnection.connect", "HttpURLConnection.getInputStream"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["openConnection", "openStream", "getResponseCode"], any_receiver = true },
+  { names = ["HttpURLConnection.getOutputStream", "HttpURLConnection.getErrorStream", "URLConnection.getInputStream", "URLConnection.getOutputStream", "HttpsURLConnection.getInputStream", "HttpsURLConnection.getOutputStream", "HttpsURLConnection.connect"] },
+  { names = ["getResponseMessage", "getErrorStream", "getHeaderFields"], any_receiver = true },
 ]
 
 [[rule]]
@@ -140,6 +142,7 @@ call = [
   { names = ["MongoClients.create", "MongoClient", "MongoClientURI", "ConnectionString", "ServerAddress"], argument = 0 },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["find", "insertOne", "insertMany", "updateOne", "updateMany", "deleteOne", "deleteMany", "replaceOne", "aggregate", "countDocuments", "distinct", "bulkWrite", "findOneAndUpdate", "findOneAndDelete", "watch", "createIndex", "drop"], any_receiver = true },
+  { names = ["getDatabase", "getCollection", "listDatabaseNames", "listDatabases", "listCollectionNames", "listCollections", "runCommand", "createCollection", "estimatedDocumentCount", "findOneAndReplace", "createIndexes", "dropIndex", "listIndexes", "startSession", "withTransaction"], any_receiver = true },
 ]
 
 [[rule]]
@@ -194,7 +197,7 @@ id = "java-kafka"
 languages = ["java"]
 category = "queue"
 library = "Kafka client"
-modules = ["org.apache.kafka.clients.producer", "org.apache.kafka.clients.consumer", "org.apache.kafka.clients.admin", "org.apache.kafka.streams", "org.springframework.kafka.core", "org.apache.pulsar.client.api"]
+modules = ["org.apache.kafka.clients.producer", "org.apache.kafka.clients.consumer", "org.apache.kafka.clients.admin", "org.apache.kafka.streams", "org.springframework.kafka.core", "org.apache.pulsar.client.api", "org.apache.pulsar.client.admin"]
 call = [
   { names = ["PulsarClient.builder().serviceUrl"], argument = 0 },
   { names = ["KafkaProducer", "KafkaConsumer", "AdminClient.create", "KafkaStreams", "KafkaTemplate.send", "KafkaProducer.send", "PulsarClient.builder"] },
@@ -202,6 +205,9 @@ call = [
   { names = ["send", "poll", "subscribe", "commitSync", "commitAsync", "assign", "createTopics", "flush"], any_receiver = true },
   { names = ["AsyncKafkaConsumer", "ClassicKafkaConsumer", "KafkaShareConsumer", "KafkaStreams.start"] },
   { names = ["listTopics", "describeTopics", "describeCluster", "deleteTopics", "listConsumerGroups", "describeConsumerGroups", "alterConfigs", "incrementalAlterConfigs", "describeConfigs", "listOffsets", "createPartitions", "deleteRecords", "beginTransaction", "commitTransaction", "abortTransaction", "initTransactions", "sendOffsetsToTransaction", "partitionsFor", "position", "committed", "seekToBeginning", "seekToEnd", "endOffsets", "beginningOffsets", "offsetsForTimes", "unsubscribe", "sendDefault", "executeInTransaction", "createTopic", "bootstrapServers", "produceKeyValuesSynchronously", "produceValuesSynchronously", "waitUntilMinKeyValueRecordsReceived", "waitUntilMinValuesRecordsReceived"], any_receiver = true },
+  { names = ["PulsarAdmin.builder"] },
+  { names = ["serviceUrl", "serviceHttpUrl"], argument = 0, any_receiver = true },
+  { names = ["newProducer", "newConsumer", "newReader", "newTableView", "newTransaction", "sendAsync", "receive", "receiveAsync", "batchReceive", "batchReceiveAsync", "acknowledge", "acknowledgeAsync", "acknowledgeCumulative", "negativeAcknowledge", "reconsumeLater", "createAsync", "subscribeAsync", "readNext", "readNextAsync", "hasMessageAvailable", "seek", "seekAsync", "getPartitionsForTopic", "topics", "namespaces", "tenants", "clusters", "brokers", "schemas"], any_receiver = true },
 ]
 
 [[rule]]
@@ -399,6 +405,9 @@ modules = ["org.openqa.selenium", "org.openqa.selenium.*", "com.microsoft.playwr
 call = [
   # The page a driven browser opens: driver.get(url), driver.navigate().to(url), page.navigate(url).
   { names = ["get", "to", "navigate"], argument = 0, any_receiver = true },
+  { names = ["RemoteWebDriver"], argument = 0 },
+  { names = ["ChromeDriver", "FirefoxDriver", "EdgeDriver", "SafariDriver", "Playwright.create"] },
+  { names = ["findElement", "findElements", "executeScript", "executeAsyncScript", "getPageSource", "getCurrentUrl", "launch", "newPage", "newContext"], any_receiver = true },
 ]
 
 # ------------------------------------------------------------------ Java: from the 30 most-starred repositories of Java and Kotlin
@@ -530,6 +539,7 @@ call = [
   { names = ["baseUrl", "url", "endpoint", "setBaseUrl", "apiBase"], argument = 0, any_receiver = true },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["call", "stream", "chatResponse", "chatClientResponse", "embed", "embedForResponse", "embedAll", "chat", "doChat", "generate", "similaritySearch", "moderate", "transcribe", "speech", "createImage", "createVideo", "execute", "asyncCall", "streamCall", "getBaseUrl"], any_receiver = true },
+  { names = ["getChatCompletions", "getChatCompletionsStream", "getChatCompletionsWithResponse", "getCompletions", "getCompletionsStream", "getEmbeddings", "getImageGenerations", "getAudioTranscription", "getAudioTranslation", "generateSpeechFromText", "OpenAIClientBuilder"], any_receiver = true },
 ]
 
 # Seen in: YunaiV_ruoyi-vue-pro, alibaba_nacos, alibaba_arthas
@@ -737,11 +747,13 @@ id = "java-dubbo-client"
 languages = ["java"]
 category = "rpc"
 library = "Dubbo consumer"
-modules = ["org.apache.dubbo.config.ReferenceConfig", "org.apache.dubbo.config.ReferenceConfigBase", "org.apache.dubbo.rpc.service.GenericService", "org.apache.dubbo.rpc.cluster", "org.apache.dubbo.registry", "org.apache.dubbo.remoting", "org.apache.dubbo.rpc.Protocol", "org.apache.dubbo.config.bootstrap"]
+modules = ["org.apache.dubbo.config.ReferenceConfig", "org.apache.dubbo.config.ReferenceConfigBase", "org.apache.dubbo.rpc.service.GenericService", "org.apache.dubbo.rpc.cluster", "org.apache.dubbo.registry", "org.apache.dubbo.remoting", "org.apache.dubbo.rpc.Protocol", "org.apache.dubbo.config.bootstrap", "org.apache.dubbo.rpc.Invoker", "com.alibaba.dubbo.config.ReferenceConfig", "com.alibaba.dubbo.rpc.service.GenericService", "com.alibaba.dubbo.rpc.cluster", "com.alibaba.dubbo.registry", "com.alibaba.dubbo.remoting", "com.alibaba.dubbo.rpc.Protocol", "com.alibaba.dubbo.rpc.Invoker"]
 call = [
   { names = ["ReferenceConfig", "ReferenceConfigBase", "DubboBootstrap.start", "ReferenceConfig.get", "ReferenceConfig.setUrl", "ReferenceConfig.setInterface"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["$invoke", "$invokeAsync", "refer", "connect", "request", "send"], any_receiver = true },
+  # The next invoker of a filter chain: invoker.invoke(invocation) sends the call on.
+  { names = ["invoke", "Invoker.invoke"] },
 ]
 
 # Seen in: spring-projects_spring-framework, YunaiV_ruoyi-vue-pro, alibaba_spring-cloud-alibaba
@@ -778,11 +790,13 @@ id = "java-testcontainers"
 languages = ["java"]
 category = "process"
 library = "Testcontainers"
-modules = ["org.testcontainers.containers", "org.testcontainers.DockerClientFactory", "org.testcontainers.elasticsearch", "org.testcontainers.kafka", "org.testcontainers.postgresql", "org.testcontainers.mysql", "org.testcontainers.junit.jupiter", "org.testcontainers.utility", "org.testcontainers.lifecycle", "org.testcontainers.localstack"]
+modules = ["org.testcontainers.containers", "org.testcontainers.DockerClientFactory", "org.testcontainers.elasticsearch", "org.testcontainers.kafka", "org.testcontainers.postgresql", "org.testcontainers.mysql", "org.testcontainers.junit.jupiter", "org.testcontainers.utility", "org.testcontainers.lifecycle", "org.testcontainers.localstack", "org.testcontainers.Testcontainers", "org.testcontainers.images", "org.testcontainers.oracle", "org.testcontainers.mssqlserver", "org.testcontainers.mongodb", "org.testcontainers.cassandra", "org.testcontainers.clickhouse", "org.testcontainers.mariadb", "org.testcontainers.pulsar", "org.testcontainers.rabbitmq", "org.testcontainers.milvus", "org.testcontainers.qdrant", "org.testcontainers.weaviate", "org.testcontainers.chromadb", "org.testcontainers.ollama", "org.testcontainers.toxiproxy", "org.testcontainers.consul", "org.testcontainers.couchbase", "org.testcontainers.db2", "org.testcontainers.trino", "org.testcontainers.cockroachdb", "org.testcontainers.jdbc", "org.testcontainers.dockerclient", "org.testcontainers.k3s", "org.testcontainers.neo4j", "org.testcontainers.redpanda", "org.testcontainers.minio", "org.opensearch.testcontainers", "ai.docling.testcontainers"]
 call = [
   { names = ["GenericContainer", "DockerComposeContainer", "ComposeContainer", "PostgreSQLContainer", "MySQLContainer", "KafkaContainer", "ElasticsearchContainer", "LocalStackContainer", "CassandraContainer", "RabbitMQContainer", "DockerClientFactory.instance"], argument = 0 },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["start", "execInContainer", "copyFileToContainer", "copyFileFromContainer", "getHost", "getMappedPort", "withCommand"], any_receiver = true },
+  { names = ["OracleContainer", "MSSQLServerContainer", "MongoDBContainer", "ClickHouseContainer", "MariaDBContainer", "PulsarContainer", "MilvusContainer", "QdrantContainer", "WeaviateContainer", "ChromaDBContainer", "OllamaContainer", "ToxiproxyContainer", "ConsulContainer", "CouchbaseContainer", "Db2Container", "TrinoContainer", "CockroachContainer", "Neo4jContainer", "RedpandaContainer", "MinIOContainer", "OpensearchContainer", "K3sContainer", "FixedHostPortGenericContainer", "Network.newNetwork"], argument = 0 },
+  { names = ["dockerClient", "getDockerClient"], any_receiver = true },
 ]
 
 # Seen in: apolloconfig_apollo, alibaba_nacos (ZooKeeper, Eureka, Consul via Spring Cloud); alibaba_spring-cloud-alibaba
@@ -811,4 +825,790 @@ call = [
   { names = ["baseUri", "baseUrl"], argument = 0, construction = true, any_receiver = true },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["get", "post", "put", "delete", "patch", "head", "options", "request"], argument = 0, any_receiver = true },
+]
+
+# ------------------------------------------------------------------ Java: from the repositories ranked 41 to 140 by stars of java
+
+# Seen in: YunaiV_yudao-cloud, apache_dolphinscheduler, baomidou_mybatis-plus,
+# alibaba_spring-ai-alibaba, ssssssss-team_spider-flow, yudaocode_SpringBoot-Labs
+[[rule]]
+id = "java-mybatis-plus"
+languages = ["java"]
+category = "database"
+library = "MyBatis-Plus and MyBatis-Plus-Join"
+modules = ["com.baomidou.mybatisplus.core.mapper", "com.baomidou.mybatisplus.core.conditions", "com.baomidou.mybatisplus.core.toolkit.Wrappers", "com.baomidou.mybatisplus.core.metadata.IPage", "com.baomidou.mybatisplus.extension.service", "com.baomidou.mybatisplus.extension.toolkit", "com.baomidou.mybatisplus.extension.plugins.pagination", "com.baomidou.mybatisplus.extension.conditions", "com.baomidou.mybatisplus.extension.repository", "com.github.yulichang"]
+call = [
+  # Uses of a mapper (BaseMapper) or a service (IService) made elsewhere.
+  { names = ["selectById", "selectBatchIds", "selectByIds", "selectByMap", "selectOne", "selectList", "selectMaps", "selectObjs", "selectPage", "selectMapsPage", "selectCount", "selectJoinList", "selectJoinOne", "selectJoinPage", "selectJoinCount", "selectJoinMaps", "selectJoinMapsPage", "insert", "insertBatch", "insertOrUpdate", "updateById", "updateBatch", "deleteById", "deleteBatchIds", "deleteByIds", "deleteByMap", "exists"], any_receiver = true },
+  { names = ["save", "saveBatch", "saveOrUpdate", "saveOrUpdateBatch", "removeById", "removeByIds", "removeByMap", "removeBatchByIds", "updateBatchById", "getById", "listByIds", "listByMap", "getOne", "getOneOpt", "getMap", "listMaps", "listObjs", "pageMaps", "lambdaQuery", "lambdaUpdate", "executeBatch"], any_receiver = true },
+]
+
+# Seen in: YunaiV_yudao-cloud, ssssssss-team_spider-flow, apache_dolphinscheduler, alibaba_DataX
+[[rule]]
+id = "java-druid-pool"
+languages = ["java"]
+category = "database"
+library = "Alibaba Druid connection pool"
+modules = ["com.alibaba.druid.pool", "com.alibaba.druid.spring.boot.autoconfigure", "com.alibaba.druid.spring.boot3.autoconfigure"]
+call = [
+  { names = ["DruidDataSource", "DruidDataSourceFactory.createDataSource", "DruidDataSourceBuilder.create"] },
+  { names = ["setUrl"], argument = 0, any_receiver = true },
+  # Uses of a pool made elsewhere.
+  { names = ["getConnection", "init"], any_receiver = true },
+]
+
+# Seen in: pinpoint-apm_pinpoint, baomidou_mybatis-plus, yudaocode_SpringBoot-Labs, linlinjava_litemall
+[[rule]]
+id = "java-mybatis-spring"
+languages = ["java"]
+category = "database"
+library = "MyBatis-Spring SqlSessionTemplate and iBATIS SqlMapClient"
+modules = ["org.mybatis.spring.SqlSessionTemplate", "org.mybatis.spring.support.SqlSessionDaoSupport", "com.ibatis.sqlmap.client"]
+call = [
+  # Uses of a session template or a SqlMapClient made elsewhere.
+  { names = ["selectOne", "selectList", "selectMap", "selectCursor", "insert", "update", "delete", "queryForObject", "queryForList", "queryForMap", "queryWithRowHandler", "getMapper", "flushStatements"], any_receiver = true },
+]
+
+# Seen in: apereo_cas, theonedev_onedev, codecentric_spring-boot-admin, ben-manes_caffeine
+[[rule]]
+id = "java-hazelcast"
+languages = ["java"]
+category = "database"
+library = "Hazelcast member and client"
+modules = ["com.hazelcast.core", "com.hazelcast.client", "com.hazelcast.instance.impl.HazelcastInstanceFactory", "com.hazelcast.map", "com.hazelcast.replicatedmap", "com.hazelcast.topic", "com.hazelcast.collection", "com.hazelcast.cp"]
+call = [
+  # A member joins a cluster over the network; a client connects to one.
+  { names = ["Hazelcast.newHazelcastInstance", "Hazelcast.getOrCreateHazelcastInstance", "HazelcastClient.newHazelcastClient", "HazelcastClient.getOrCreateHazelcastClient", "getOrCreateHazelcastInstance", "newHazelcastInstance"] },
+  # Uses of an instance made elsewhere.
+  { names = ["getMap", "getReplicatedMap", "getMultiMap", "getQueue", "getTopic", "getReliableTopic", "getList", "getSet", "getRingbuffer", "getCPSubsystem", "getExecutorService", "getSql"], any_receiver = true },
+]
+
+# Seen in: debezium_debezium, langchain4j_langchain4j
+[[rule]]
+id = "java-infinispan-hotrod"
+languages = ["java"]
+category = "database"
+library = "Infinispan Hot Rod client"
+modules = ["org.infinispan.client.hotrod"]
+call = [
+  { names = ["RemoteCacheManager"] },
+  { names = ["addServer", "host"], any_receiver = true },
+  { names = ["uri"], argument = 0, any_receiver = true },
+  # Uses of a cache made elsewhere.
+  { names = ["getCache", "administration", "put", "putIfAbsent", "putAll", "get", "getAll", "remove", "replace", "clear", "containsKey", "query", "putAsync", "getAsync", "removeAsync"], any_receiver = true },
+]
+
+# Seen in: langchain4j_langchain4j, alibaba_DataX, YunaiV_yudao-cloud
+[[rule]]
+id = "java-milvus"
+languages = ["java"]
+category = "database"
+library = "Milvus client"
+modules = ["io.milvus.client", "io.milvus.v2.client", "io.milvus.param", "io.milvus.v2.service"]
+call = [
+  { names = ["MilvusServiceClient", "MilvusClientV2", "ConnectParam.newBuilder", "ConnectConfig.builder"] },
+  { names = ["withUri", "uri", "withHost"], argument = 0, any_receiver = true },
+  # Uses of a client made elsewhere.
+  { names = ["createCollection", "dropCollection", "hasCollection", "loadCollection", "releaseCollection", "describeCollection", "renameCollection", "listCollections", "createIndex", "dropIndex", "describeIndex", "insert", "upsert", "delete", "search", "hybridSearch", "query", "get", "flush", "getVersion", "getServerVersion", "createDatabase", "dropDatabase", "createPartition"], any_receiver = true },
+]
+
+# Seen in: langchain4j_langchain4j, jd-opensource_joyagent-jdgenie, YunaiV_yudao-cloud
+[[rule]]
+id = "java-qdrant"
+languages = ["java"]
+category = "database"
+library = "Qdrant client"
+modules = ["io.qdrant.client"]
+call = [
+  { names = ["QdrantGrpcClient.newBuilder"], argument = 0 },
+  { names = ["QdrantClient"] },
+  # Uses of a client made elsewhere.
+  { names = ["upsertAsync", "deleteAsync", "searchAsync", "searchBatchAsync", "scrollAsync", "queryAsync", "queryBatchAsync", "retrieveAsync", "countAsync", "createCollectionAsync", "recreateCollectionAsync", "deleteCollectionAsync", "listCollectionsAsync", "getCollectionInfoAsync", "collectionExistsAsync", "createPayloadIndexAsync", "setPayloadAsync", "updateVectorsAsync"], any_receiver = true },
+]
+
+# Seen in: langchain4j_langchain4j (Weaviate, Pinecone, Vespa, Astra DB)
+[[rule]]
+id = "java-vector-store-clients"
+languages = ["java"]
+category = "database"
+library = "Weaviate, Pinecone, Vespa and Astra DB clients"
+modules = ["io.weaviate.client", "io.pinecone.clients", "ai.vespa.feed.client", "ai.vespa.client", "io.stargate.sdk", "com.datastax.astra.client"]
+call = [
+  { names = ["WeaviateClient", "Pinecone.Builder", "FeedClientBuilder.create", "DataAPIClient"], argument = 0 },
+  # Uses of a client made elsewhere.
+  { names = ["getIndexConnection", "upsert", "queryByVectorId", "queryByVector", "deleteByIds", "describeIndexStats", "createServerlessIndex", "feed", "put", "getCollection", "insertMany", "insertOne", "deleteMany", "find"], any_receiver = true },
+  { names = ["data", "schema", "graphQL", "batch"], any_receiver = true },
+]
+
+# Seen in: alibaba_DataX, langchain4j_langchain4j
+[[rule]]
+id = "java-aliyun-tablestore"
+languages = ["java"]
+category = "database"
+library = "Alibaba Cloud Tablestore client"
+modules = ["com.alicloud.openservices.tablestore"]
+call = [
+  { names = ["SyncClient", "AsyncClient", "TimeseriesClient"], argument = 0 },
+  { names = ["SyncClient.getRange", "SyncClientInterface.getRange", "AsyncClient.getRange", "AsyncClientInterface.getRange"] },
+  # Uses of a client made elsewhere.
+  { names = ["SyncClient.getRow", "SyncClientInterface.getRow", "AsyncClient.getRow", "AsyncClientInterface.getRow"] },
+  { names = ["putRow", "updateRow", "deleteRow", "batchGetRow", "batchWriteRow", "getRangeByIterator", "createTable", "deleteTable", "describeTable", "listTable", "updateTable", "search", "sqlQuery", "computeSplitsBySize", "createSearchIndex", "describeSearchIndex", "parallelScan", "putTimeseriesData", "getTimeseriesData"], any_receiver = true },
+]
+
+# Seen in: alibaba_DataX (ODPS/MaxCompute, Datahub, HiTSDB)
+[[rule]]
+id = "java-aliyun-bigdata"
+languages = ["java"]
+category = "database"
+library = "Alibaba Cloud MaxCompute, Datahub and TSDB clients"
+modules = ["com.aliyun.odps", "com.aliyun.datahub.client", "com.aliyun.hitsdb.client"]
+call = [
+  { names = ["Odps", "DatahubClientBuilder.newBuilder", "TSDBClientFactory.connect"] },
+  { names = ["setEndpoint"], argument = 0, any_receiver = true, construction = true },
+  { names = ["SQLTask.run"], argument = 1 },
+  # Uses of a client made elsewhere.
+  { names = ["createUploadSession", "createDownloadSession", "getUploadSession", "getDownloadSession", "openRecordReader", "openRecordWriter", "openBufferedWriter", "tables", "projects", "putRecords", "getRecords", "getCursor", "listShard", "getTopic", "putSync", "multiFieldPutSync"], any_receiver = true },
+]
+
+# Seen in: alibaba_DataX
+[[rule]]
+id = "java-jest-elasticsearch"
+languages = ["java"]
+category = "database"
+library = "Jest Elasticsearch client"
+modules = ["io.searchbox.client", "io.searchbox.core", "io.searchbox.indices", "io.searchbox.action"]
+call = [
+  { names = ["HttpClientConfig.Builder"], argument = 0 },
+  { names = ["JestClientFactory", "JestClientFactory.getObject"] },
+  # Uses of a client made elsewhere.
+  { names = ["JestClient.execute", "JestClient.executeAsync", "JestHttpClient.execute", "JestHttpClient.executeAsync"] },
+]
+
+# Seen in: alibaba_DataX
+[[rule]]
+id = "java-hbase-async-tdengine"
+languages = ["java"]
+category = "database"
+library = "AsyncHBase and TDengine schemaless writer"
+modules = ["org.hbase.async", "com.taosdata.jdbc.SchemalessWriter"]
+call = [
+  { names = ["HBaseClient"], argument = 0 },
+  { names = ["SchemalessWriter", "."] },
+  # Uses of a client made elsewhere.
+  { names = ["HBaseClient.put", "HBaseClient.get", "HBaseClient.delete", "HBaseClient.scan", "HBaseClient.newScanner", "HBaseClient.atomicIncrement", "HBaseClient.compareAndSet", "HBaseClient.ensureTableExists", "HBaseClient.flush", "SchemalessWriter.write"] },
+  { names = ["atomicIncrement", "compareAndSet", "ensureTableExists", "newScanner", "nextRows"], any_receiver = true },
+]
+
+# Seen in: apereo_cas
+[[rule]]
+id = "java-influxdb3"
+languages = ["java"]
+category = "database"
+library = "InfluxDB 3 client"
+modules = ["com.influxdb.v3.client", "com.influxdb.client"]
+call = [
+  { names = ["InfluxDBClient.getInstance", "InfluxDBClientFactory.create"], argument = 0 },
+  # Uses of a client made elsewhere.
+  { names = ["writePoint", "writePoints", "writeRecord", "writeRecords", "query", "queryPoints", "queryBatches", "getWriteApiBlocking", "getQueryApi"], any_receiver = true },
+]
+
+# Seen in: dromara_Sa-Token
+[[rule]]
+id = "java-redisx"
+languages = ["java"]
+category = "database"
+library = "Noear RedisX"
+modules = ["org.noear.redisx"]
+call = [
+  { names = ["RedisClient"] },
+  # Uses of a client made elsewhere.
+  { names = ["open", "openAndGet", "openAsMap", "getBucket", "getHash", "getList", "getAtomic", "getLock"], any_receiver = true },
+]
+
+# Seen in: apache_pulsar
+[[rule]]
+id = "java-oxia-client"
+languages = ["java"]
+category = "database"
+library = "Oxia client"
+modules = ["io.oxia.client"]
+call = [
+  { names = ["OxiaClientBuilder.create"], argument = 0 },
+  # Uses of a client made elsewhere.
+  { names = ["asyncClient", "syncClient", "put", "get", "delete", "deleteRange", "list", "rangeScan", "getNotifications"], any_receiver = true },
+]
+
+# Seen in: apache_zookeeper, apache_pulsar, apache_dolphinscheduler (zk.create, zk.getData, ...)
+[[rule]]
+id = "java-zookeeper-client"
+languages = ["java"]
+category = "database"
+library = "ZooKeeper client"
+modules = ["org.apache.zookeeper.ZooKeeper", "org.apache.zookeeper.admin.ZooKeeperAdmin", "org.apache.zookeeper.CreateMode", "org.apache.zookeeper.AsyncCallback"]
+call = [
+  { names = ["ZooKeeper", "ZooKeeperAdmin", "."], argument = 0 },
+  # Uses of a client made elsewhere.
+  { names = ["create", "delete", "exists", "getData", "setData", "getChildren", "getAllChildrenNumber", "getEphemerals", "multi", "getACL", "setACL", "addWatch", "removeWatches", "removeAllWatches", "addAuthInfo", "getConfig", "reconfigure"], any_receiver = true },
+]
+
+# Seen in: debezium_debezium, alibaba_DataX
+[[rule]]
+id = "java-mysql-binlog"
+languages = ["java"]
+category = "database"
+library = "mysql-binlog-connector-java"
+modules = ["com.github.shyiko.mysql.binlog"]
+call = [
+  { names = ["BinaryLogClient"], argument = 0 },
+  # Uses of a client made elsewhere.
+  { names = ["connect", "disconnect"], any_receiver = true },
+]
+
+# Seen in: debezium_debezium
+[[rule]]
+id = "java-postgres-replication-oracle-xstream"
+languages = ["java"]
+category = "database"
+library = "PostgreSQL replication and COPY, Oracle XStream"
+modules = ["org.postgresql.replication", "org.postgresql.copy", "org.postgresql.PGConnection", "oracle.streams"]
+call = [
+  { names = ["XStreamOut.attach"] },
+  # Uses of a connection or a stream made elsewhere.
+  { names = ["getReplicationAPI", "replicationStream", "createReplicationSlot", "dropReplicationSlot", "read", "readPending", "forceUpdateStatus", "getCopyAPI", "copyIn", "copyOut", "getNotifications", "receiveLCRCallback", "receiveLCR", "detach", "setProcessedLowWatermark"], any_receiver = true },
+]
+
+# Seen in: langchain4j_langchain4j, trinodb_trino, debezium_debezium, yudaocode_SpringBoot-Labs, pinpoint-apm_pinpoint
+[[rule]]
+id = "java-more-jdbc-pools"
+languages = ["java"]
+category = "database"
+library = "Oracle UCP, Agroal and jasync-sql"
+modules = ["oracle.ucp.jdbc", "io.agroal.api", "com.github.jasync.sql.db", "com.github.jasync.r2dbc"]
+call = [
+  { names = ["PoolDataSourceFactory.getPoolDataSource", "AgroalDataSource.from", "MySQLConnectionFactory", "PostgreSQLConnectionFactory", "MySQLConnectionBuilder.createConnectionPool", "PostgreSQLConnectionBuilder.createConnectionPool", "JasyncConnectionFactory"] },
+  { names = ["setURL", "jdbcUrl"], argument = 0, any_receiver = true },
+  # Uses of a pool made elsewhere.
+  { names = ["getConnection", "sendQuery", "sendPreparedStatement", "connect"], any_receiver = true },
+]
+
+# Seen in: trinodb_trino, yudaocode_SpringBoot-Labs, YunaiV_yudao-cloud
+[[rule]]
+id = "java-schema-migration"
+languages = ["java"]
+category = "database"
+library = "Flyway and Liquibase"
+modules = ["org.flywaydb.core", "liquibase.database.jvm", "liquibase.Liquibase", "liquibase.command"]
+call = [
+  { names = ["Flyway.configure", "JdbcConnection", "Liquibase", "."] },
+  { names = ["dataSource"], argument = 0, any_receiver = true },
+  # Uses of a migration tool made elsewhere.
+  { names = ["migrate", "repair", "clean", "baseline", "validate", "update", "rollback"], any_receiver = true },
+]
+
+# Seen in: trinodb_trino, prestodb_presto
+[[rule]]
+id = "java-airlift-http-client"
+languages = ["java"]
+category = "http"
+library = "Airlift HTTP client"
+modules = ["io.airlift.http.client", "com.facebook.airlift.http.client"]
+call = [
+  { names = ["Request.Builder.prepareGet", "Request.Builder.preparePost", "Request.Builder.preparePut", "Request.Builder.prepareDelete", "Request.Builder.prepareHead", "Request.Builder.preparePatch", "prepareGet", "preparePost", "preparePut", "prepareDelete", "prepareHead", "preparePatch"], construction = true },
+  { names = ["setUri"], argument = 0, any_receiver = true, construction = true },
+  { names = ["JettyHttpClient"] },
+  # Uses of a client made elsewhere.
+  { names = ["execute", "executeAsync"], any_receiver = true },
+]
+
+# Seen in: apache_skywalking, openzipkin_zipkin
+[[rule]]
+id = "java-armeria-client"
+languages = ["java"]
+category = "http"
+library = "Armeria client"
+modules = ["com.linecorp.armeria.client", "com.linecorp.armeria.client.grpc"]
+call = [
+  { names = ["WebClient.of", "WebClient.builder", "RestClient.of", "RestClient.builder", "Clients.newClient", "Clients.builder", "GrpcClients.newClient", "GrpcClients.builder", "Endpoint.of"], argument = 0 },
+  { names = ["ClientFactory.builder", "ClientFactory.ofDefault"] },
+  # Uses of a client made elsewhere.
+  { names = ["get", "post", "put", "delete", "patch", "head", "options", "path"], argument = 0, any_receiver = true },
+  { names = ["execute", "prepare", "aggregate"], any_receiver = true },
+]
+
+# Seen in: Netflix_eureka, apache_zookeeper
+[[rule]]
+id = "java-jersey1-client"
+languages = ["java"]
+category = "http"
+library = "Jersey 1 client"
+modules = ["com.sun.jersey.api.client", "com.sun.jersey.client.apache4", "com.sun.jersey.client.apache"]
+call = [
+  { names = ["Client.create", "ApacheHttpClient4.create", "ApacheHttpClient.create", "Client"] },
+  { names = ["resource", "asyncResource"], argument = 0, any_receiver = true },
+  # Uses of a resource made elsewhere.
+  { names = ["get", "post", "put", "delete", "head", "options", "method"], any_receiver = true },
+]
+
+# Seen in: Netflix_eureka, Netflix_zuul, alibaba_Sentinel, apereo_cas, codecentric_spring-boot-admin
+[[rule]]
+id = "java-eureka-client"
+languages = ["java"]
+category = "http"
+library = "Eureka client"
+modules = ["com.netflix.discovery", "com.netflix.discovery.shared.transport"]
+call = [
+  { names = ["DiscoveryClient", "CloudEurekaClient", "RedirectingEurekaHttpClient", "SessionedEurekaHttpClient", "RetryableEurekaHttpClient", "JerseyEurekaHttpClientFactory", "JerseyApplicationClient"] },
+  # Uses of a client made elsewhere.
+  { names = ["getApplications", "getApplication", "getApplicationsForARegion", "getInstancesByVipAddress", "getInstancesByVipAddressAndAppName", "getInstancesById", "getNextServerFromEureka", "getVip", "getSecureVip", "getDelta", "getInstance", "register", "sendHeartBeat", "cancel", "statusUpdate", "deleteStatusOverride"], any_receiver = true },
+]
+
+# Seen in: beemdevelopment_Aegis, gyf-dev_ImmersionBar, android-hacker_VirtualXposed, didi_DoKit,
+# youth5201314_banner, scwang90_SmartRefreshLayout, Baseflow_PhotoView, zhihu_Matisse
+[[rule]]
+id = "java-android-image-loaders"
+languages = ["java"]
+category = "http"
+library = "Glide, Picasso and Universal Image Loader"
+modules = ["com.bumptech.glide", "com.squareup.picasso", "com.nostra13.universalimageloader.core"]
+call = [
+  # The image a loader downloads: Glide.with(ctx).load(url), Picasso.get().load(url).
+  { names = ["load"], argument = 0, any_receiver = true },
+  { names = ["displayImage", "loadImage", "loadImageSync"], argument = 0, any_receiver = true },
+]
+
+# Seen in: provectus_kafka-ui, trinodb_trino, debezium_debezium
+[[rule]]
+id = "java-schema-registry-client"
+languages = ["java"]
+category = "http"
+library = "Confluent and Apicurio schema registry clients"
+modules = ["io.confluent.kafka.schemaregistry.client", "io.apicurio.registry.rest.client"]
+call = [
+  { names = ["CachedSchemaRegistryClient", "RegistryClientFactory.create"], argument = 0 },
+  # Uses of a client made elsewhere.
+  { names = ["register", "getLatestSchemaMetadata", "getSchemaMetadata", "getSchemaById", "getSchemaBySubjectAndId", "getById", "getBySubjectAndId", "getAllSubjects", "getAllVersions", "getVersion", "testCompatibility", "deleteSubject", "deleteSchemaVersion", "updateCompatibility", "getCompatibility", "getSchemas"], any_receiver = true },
+]
+
+# Seen in: apereo_cas, theonedev_onedev, trinodb_trino, prestodb_presto, apache_dolphinscheduler
+[[rule]]
+id = "java-nimbus-oauth"
+languages = ["java"]
+category = "http"
+library = "Nimbus OAuth 2.0 / OIDC SDK and remote JWK sets"
+modules = ["com.nimbusds.oauth2.sdk", "com.nimbusds.openid.connect.sdk", "com.nimbusds.jose.jwk.source", "com.nimbusds.jose.util.DefaultResourceRetriever", "com.nimbusds.jose.jwk.JWKSet"]
+call = [
+  { names = ["HTTPRequest"], argument = 1, construction = true },
+  { names = ["RemoteJWKSet", "JWKSourceBuilder.create", "JWKSet.load", "load", "OIDCProviderMetadata.resolve", "AuthorizationServerMetadata.resolve"], argument = 0 },
+  { names = ["DefaultResourceRetriever", "."] },
+  { names = ["TokenRequest", "UserInfoRequest", "TokenRevocationRequest", "TokenIntrospectionRequest"], argument = 0, construction = true },
+  # Uses of a request made elsewhere: request.toHTTPRequest().send().
+  { names = ["send", "sendAsync", "retrieveResource"], any_receiver = true },
+  { names = ["resolve"], argument = 0, any_receiver = true },
+]
+
+# Seen in: prestodb_presto, trinodb_trino
+[[rule]]
+id = "java-keycloak-admin"
+languages = ["java"]
+category = "http"
+library = "Keycloak admin client"
+modules = ["org.keycloak.admin.client"]
+call = [
+  { names = ["KeycloakBuilder.builder", "Keycloak.getInstance"] },
+  { names = ["serverUrl"], argument = 0, any_receiver = true },
+  # Uses of a client made elsewhere.
+  { names = ["realm", "realms", "users", "clients", "roles", "groups", "tokenManager"], any_receiver = true },
+]
+
+# Seen in: langchain4j_langchain4j, zaproxy_zaproxy
+[[rule]]
+id = "java-github-api"
+languages = ["java"]
+category = "http"
+library = "GitHub API for Java"
+modules = ["org.kohsuke.github"]
+call = [
+  { names = ["GitHub.connect", "GitHub.connectAnonymously", "GitHub.connectUsingOAuth", "GitHub.connectToEnterprise", "GitHub.connectToEnterpriseAnonymously", "GitHubBuilder", "GitHubBuilder.fromEnvironment"] },
+  { names = ["withEndpoint"], argument = 0, any_receiver = true },
+  # Uses of a client made elsewhere.
+  { names = ["getRepository", "getContent", "getDirectoryContent", "getLatestRelease", "listReleases", "getPullRequest", "getPullRequests", "queryPullRequests", "getIssue", "getIssues", "createIssue", "getMyself", "getOrganization", "getUser", "searchRepositories", "searchCode", "createContent", "getRef", "getCommit"], any_receiver = true },
+]
+
+# Seen in: alibaba_Sentinel, yudaocode_SpringBoot-Labs (Ecwid), apache_skywalking (kiwiproject)
+[[rule]]
+id = "java-consul-client"
+languages = ["java"]
+category = "http"
+library = "Consul clients"
+modules = ["com.ecwid.consul.v1", "org.kiwiproject.consul", "com.orbitz.consul"]
+call = [
+  { names = ["ConsulClient"], argument = 0 },
+  { names = ["Consul.builder"] },
+  { names = ["withHostAndPort", "withUrl"], argument = 0, any_receiver = true },
+  # Uses of a client made elsewhere.
+  { names = ["getKVValue", "getKVValues", "setKVValue", "deleteKVValue", "agentServiceRegister", "agentServiceDeregister", "getHealthServices", "getCatalogServices", "eventFire", "eventList", "agentClient", "keyValueClient", "healthClient", "catalogClient", "register", "deregister", "pass", "putValue", "getValue", "getValueAsString", "getValues", "deleteKey", "getHealthyServiceInstances"], any_receiver = true },
+]
+
+# Seen in: YunaiV_yudao-cloud, yudaocode_SpringBoot-Labs
+[[rule]]
+id = "java-xxl-job-executor"
+languages = ["java"]
+category = "http"
+library = "XXL-JOB executor"
+modules = ["com.xxl.job.core.executor"]
+call = [
+  # The executor registers with the admin servers over HTTP.
+  { names = ["XxlJobSpringExecutor", "XxlJobSimpleExecutor"] },
+  { names = ["setAdminAddresses"], argument = 0, any_receiver = true },
+  { names = ["start"], any_receiver = true },
+]
+
+# Seen in: YunaiV_yudao-cloud, linlinjava_litemall
+[[rule]]
+id = "java-wechat-sdk"
+languages = ["java"]
+category = "http"
+library = "WxJava (WeChat official account, mini program and pay)"
+modules = ["me.chanjar.weixin.mp.api", "me.chanjar.weixin.cp.api", "me.chanjar.weixin.common.api", "cn.binarywang.wx.miniapp.api", "com.github.binarywang.wxpay.service"]
+call = [
+  { names = ["WxMpServiceImpl", "WxMaServiceImpl", "WxPayServiceImpl", "WxCpServiceImpl"] },
+  # Uses of a service made elsewhere.
+  { names = ["userInfo", "userInfoList", "userList", "tagCreate", "tagUpdate", "tagDelete", "tagGet", "userTagList", "batchTagging", "sendTemplateMsg", "getAllPrivateTemplate", "delPrivateTemplate", "menuCreate", "menuGet", "menuDelete", "sendKefuMessage", "sendKefuMessageWithResponse", "getAccessToken", "getJsapiTicket", "oauth2getAccessToken", "oauth2getUserInfo", "mediaUpload", "mediaDownload", "qrCodeCreateTmpTicket", "qrCodeCreateLastTicket", "getSessionInfo", "getPhoneNoInfo", "getNewPhoneNoInfo", "createWxaCodeUnlimitBytes", "createWxaCodeBytes", "sendSubscribeMsg", "upload"], any_receiver = true },
+  { names = ["unifiedOrder", "createOrder", "createOrderV3", "createPartnerOrderV3", "queryOrder", "queryOrderV3", "closeOrder", "closeOrderV3", "refund", "refundV3", "refundQuery", "refundQueryV3", "createTransfer", "transferBatches", "getBillsByOutBillNo", "downloadBill"], any_receiver = true },
+]
+
+# Seen in: YunaiV_yudao-cloud (JustAuth), apereo_cas (ScribeJava), apache_dolphinscheduler (Casdoor)
+[[rule]]
+id = "java-oauth-login-clients"
+languages = ["java"]
+category = "http"
+library = "JustAuth, ScribeJava and Casdoor SDK"
+modules = ["me.zhyd.oauth.request", "com.github.scribejava.core.oauth", "org.casbin.casdoor.service"]
+call = [
+  # Uses of a request or service made elsewhere.
+  { names = ["login", "authorize", "refresh", "revoke", "getAccessToken", "getAccessTokenPasswordGrant", "getAccessTokenClientCredentialsGrant", "refreshAccessToken", "execute", "getOAuth2Token", "getUser", "getUsers", "parseJwtToken"], any_receiver = true },
+]
+
+# Seen in: dromara_Sa-Token (Forest, OkHttps), YunaiV_yudao-cloud (xkcoding simple-http)
+[[rule]]
+id = "java-light-http-clients"
+languages = ["java"]
+category = "http"
+library = "Forest, OkHttps and simple-http"
+modules = ["com.dtflys.forest", "cn.zhxu.okhttps", "com.ejlchina.okhttps", "com.xkcoding.http"]
+call = [
+  { names = ["Forest.get", "Forest.post", "Forest.put", "Forest.delete", "Forest.request", "OkHttps.sync", "OkHttps.async", "HttpUtil.get", "HttpUtil.post"], argument = 0 },
+  { names = ["HTTP.builder"] },
+  # Uses of a client made elsewhere.
+  { names = ["sync", "async", "webSocket"], argument = 0, any_receiver = true },
+  { names = ["execute", "executeAsString", "executeAsMap", "get", "post", "put", "delete"], any_receiver = true },
+]
+
+# Seen in: langchain4j_langchain4j
+[[rule]]
+id = "java-a2a-client"
+languages = ["java"]
+category = "http"
+library = "Agent2Agent (A2A) client"
+modules = ["org.a2aproject.sdk.client"]
+call = [
+  { names = ["Client.builder", "A2ACardResolver", "JSONRPCTransport", "ClientBuilder"] },
+  # Uses of a client made elsewhere.
+  { names = ["sendMessage", "getTask", "cancelTask", "resubscribe", "getAgentCard", "setTaskPushNotificationConfiguration", "getTaskPushNotificationConfiguration"], any_receiver = true },
+]
+
+# Seen in: provectus_kafka-ui
+[[rule]]
+id = "java-selenide"
+languages = ["java"]
+category = "http"
+library = "Selenide"
+modules = ["com.codeborne.selenide"]
+call = [
+  # The page a driven browser opens.
+  { names = ["Selenide.open"], argument = 0 },
+  { names = ["Selenide.refresh", "Selenide.executeJavaScript", "Selenide.executeAsyncJavaScript", "Selenide.back", "Selenide.screenshot", "WebDriverRunner.getWebDriver"] },
+  # Actions on an element: each one is a command sent to the driven browser.
+  { names = ["click", "doubleClick", "setValue", "sendKeys", "pressEnter", "shouldBe", "shouldHave", "shouldNotBe", "shouldNotHave"], any_receiver = true },
+]
+
+# Seen in: debezium_debezium, trinodb_trino, prestodb_presto
+[[rule]]
+id = "java-openlineage-client"
+languages = ["java"]
+category = "http"
+library = "OpenLineage client"
+modules = ["io.openlineage.client.OpenLineageClient", "io.openlineage.client.transports"]
+call = [
+  { names = ["OpenLineageClient.builder", "builder", "HttpTransport", "HttpTransport.builder", "KafkaTransport"] },
+  { names = ["uri", "url"], argument = 0, any_receiver = true },
+  # Uses of a client made elsewhere.
+  { names = ["emit"], any_receiver = true },
+]
+
+# Seen in: trinodb_trino, prestodb_presto
+[[rule]]
+id = "java-nessie-client"
+languages = ["java"]
+category = "http"
+library = "Nessie client"
+modules = ["org.projectnessie.client"]
+call = [
+  { names = ["NessieClientBuilder.createClientBuilder", "NessieClientBuilder.createClientBuilderFromSystemSettings", "HttpClientBuilder.builder"] },
+  { names = ["withUri"], argument = 0, any_receiver = true },
+  # Uses of a client made elsewhere.
+  { names = ["getDefaultBranch", "getAllReferences", "getReference", "createReference", "deleteBranch", "commitMultipleOperations", "getContent", "getEntries", "getCommitLog", "assignBranch", "mergeRefIntoBranch"], any_receiver = true },
+]
+
+# Seen in: redis_jedis, trinodb_trino
+[[rule]]
+id = "java-toxiproxy-client"
+languages = ["java"]
+category = "http"
+library = "Toxiproxy client"
+modules = ["eu.rekawek.toxiproxy"]
+call = [
+  { names = ["ToxiproxyClient"], argument = 0 },
+  # Uses of a client or a proxy made elsewhere.
+  { names = ["createProxy", "getProxy", "getProxyOrNull", "getProxies", "reset", "toxics", "disable", "enable", "delete", "latency", "bandwidth", "timeout", "resetPeer"], any_receiver = true },
+]
+
+# Seen in: pinpoint-apm_pinpoint, prestodb_presto, trinodb_trino, PaperMC_Paper, debezium_debezium, GoogleContainerTools_jib
+[[rule]]
+id = "java-maven-resolver"
+languages = ["java"]
+category = "http"
+library = "Maven Resolver (Aether)"
+modules = ["org.eclipse.aether", "org.apache.maven.repository.internal"]
+call = [
+  { names = ["RemoteRepository.Builder"], argument = 2, construction = true },
+  # Uses of a repository system made elsewhere: downloads artifacts from remote repositories.
+  { names = ["resolveArtifact", "resolveArtifacts", "resolveDependencies", "collectDependencies", "resolveVersion", "resolveVersionRange", "readArtifactDescriptor", "deploy", "install", "resolveMetadata"], any_receiver = true },
+]
+
+# Seen in: YunaiV_yudao-cloud, alibaba_Sentinel, apereo_cas, codecentric_spring-boot-admin, pinpoint-apm_pinpoint
+[[rule]]
+id = "java-spring-http-request-factory"
+languages = ["java"]
+category = "http"
+library = "Spring ClientHttpRequestFactory and ClientHttpConnector"
+modules = ["org.springframework.http.client"]
+call = [
+  { names = ["SimpleClientHttpRequestFactory", "HttpComponentsClientHttpRequestFactory", "OkHttp3ClientHttpRequestFactory", "JdkClientHttpRequestFactory", "JettyClientHttpRequestFactory", "ReactorClientHttpRequestFactory", "ReactorClientHttpConnector", "JdkClientHttpConnector", "JettyClientHttpConnector", "HttpComponentsClientHttpConnector"] },
+  # Uses of a factory or a connector made elsewhere.
+  { names = ["createRequest"], argument = 0, any_receiver = true },
+  { names = ["connect"], argument = 1, any_receiver = true },
+]
+
+# Seen in: codecentric_spring-boot-admin, apereo_cas
+[[rule]]
+id = "java-spring-boot-admin-client"
+languages = ["java"]
+category = "http"
+library = "Spring Boot Admin client"
+modules = ["de.codecentric.boot.admin.client.registration"]
+call = [
+  { names = ["RestClientRegistrationClient", "BlockingRegistrationClient", "ReactiveRegistrationClient", "DefaultApplicationRegistrator", "ApplicationRegistrator"] },
+  # Uses of a client made elsewhere: register(adminUrl, application).
+  { names = ["register"], argument = 0, any_receiver = true },
+  { names = ["deregister"], argument = 0, any_receiver = true },
+]
+
+# Seen in: apereo_cas, gyf-dev_ImmersionBar, linlinjava_litemall
+[[rule]]
+id = "java-messaging-saas"
+languages = ["java"]
+category = "http"
+library = "SMS, push, geolocation and MFA SaaS SDKs"
+modules = ["com.nexmo.client", "com.vonage.client", "com.textmagic.sdk", "io.ipgeolocation.sdk", "com.eatthepath.pushy.apns", "com.github.qcloudsms", "com.yubico.client", "com.duosecurity", "io.permit.sdk", "com.tencent.bugly", "com.larksuite.oapi"]
+call = [
+  { names = ["NexmoClient.Builder", "VonageClient.builder", "IpGeolocationClient", "ApnsClientBuilder", "SmsSingleSender", "SmsMultiSender", "YubicoClient.getClient", "Client.Builder", "Permit", "CrashReport.initCrashReport"] },
+  # Uses of a client made elsewhere.
+  { names = ["submitMessage", "sendSms", "sendNotification", "send", "verify", "lookupIPGeolocation", "getIPGeolocation", "authHealthCheck", "exchangeAuthorizationCodeFor2FAResult", "check", "postCrashedException"], any_receiver = true },
+]
+
+# Seen in: apereo_cas (Mailjet, Mailgun)
+[[rule]]
+id = "java-mail-saas"
+languages = ["java"]
+category = "mail"
+library = "Mailjet and Mailgun"
+modules = ["com.mailjet.client", "com.mailgun.api", "com.mailgun.client"]
+call = [
+  { names = ["MailjetClient", "MailgunClient.config"] },
+  # Uses of a client made elsewhere.
+  { names = ["post", "get", "sendMessage", "sendMessageAsync", "sendMIMEMessage"], any_receiver = true },
+]
+
+# Seen in: alibaba_DataX, apache_dolphinscheduler, macrozheng_mall-swarm, shuzheng_zheng, linlinjava_litemall
+[[rule]]
+id = "java-aliyun-oss"
+languages = ["java"]
+category = "cloud"
+library = "Alibaba Cloud OSS"
+modules = ["com.aliyun.oss"]
+call = [
+  { names = ["OSSClient", "OSSClientBuilder.build"], argument = 0 },
+  { names = ["OSSClientBuilder.create"] },
+  { names = ["endpoint"], argument = 0, any_receiver = true },
+  # Uses of a client made elsewhere.
+  { names = ["putObject", "getObject", "deleteObject", "deleteObjects", "listObjects", "listObjectsV2", "doesObjectExist", "doesBucketExist", "createBucket", "deleteBucket", "listBuckets", "copyObject", "getObjectMetadata", "getSimplifiedObjectMeta", "appendObject", "uploadFile", "downloadFile", "initiateMultipartUpload", "uploadPart", "completeMultipartUpload", "abortMultipartUpload", "listParts", "generatePresignedUrl", "selectObject"], any_receiver = true },
+]
+
+# Seen in: langchain4j_langchain4j, apache_dolphinscheduler, linlinjava_litemall
+[[rule]]
+id = "java-tencent-cos"
+languages = ["java"]
+category = "cloud"
+library = "Tencent Cloud COS"
+modules = ["com.qcloud.cos"]
+call = [
+  { names = ["COSClient", "TransferManager"] },
+  # Uses of a client made elsewhere.
+  { names = ["putObject", "getObject", "deleteObject", "deleteObjects", "listObjects", "listNextBatchOfObjects", "doesObjectExist", "doesBucketExist", "createBucket", "copyObject", "getObjectMetadata", "initiateMultipartUpload", "uploadPart", "completeMultipartUpload", "generatePresignedUrl", "upload", "download"], any_receiver = true },
+]
+
+# Seen in: linlinjava_litemall, shuzheng_zheng
+[[rule]]
+id = "java-qiniu"
+languages = ["java"]
+category = "cloud"
+library = "Qiniu Kodo"
+modules = ["com.qiniu.storage"]
+call = [
+  { names = ["UploadManager", "BucketManager"] },
+  # Uses of a manager made elsewhere.
+  { names = ["put", "asyncPut", "delete", "stat", "copy", "move", "rename", "listFiles", "listFilesV2", "fetch", "batch", "changeMime"], any_receiver = true },
+]
+
+# Seen in: YunaiV_yudao-cloud (tencentcloud-sdk-java), linlinjava_litemall (aliyun-java-sdk-core), apache_dolphinscheduler (Tea OpenAPI)
+[[rule]]
+id = "java-cn-cloud-api-sdks"
+languages = ["java"]
+category = "cloud"
+library = "Tencent Cloud and Alibaba Cloud API SDKs"
+modules = ["com.tencentcloudapi", "com.aliyuncs", "com.aliyun.teaopenapi", "com.aliyun.dysmsapi20170525", "com.aliyun.dyvmsapi20170525", "com.aliyun.emr_serverless_spark20230808", "com.aliyun.sts20150401"]
+call = [
+  { names = ["DefaultAcsClient", "CommonClient", "SmsClient", "TtsClient", "OcrClient", "Client"] },
+  { names = ["setEndpoint"], argument = 0, any_receiver = true },
+  # Uses of a client made elsewhere.
+  { names = ["getCommonResponse", "getAcsResponse", "doAction", "commonRequest", "call", "callWithOptions", "sendSms", "sendSmsWithOptions"], any_receiver = true },
+]
+
+# Seen in: apache_pulsar
+[[rule]]
+id = "java-jclouds"
+languages = ["java"]
+category = "cloud"
+library = "Apache jclouds BlobStore"
+modules = ["org.jclouds", "org.jclouds.blobstore"]
+call = [
+  { names = ["ContextBuilder.newBuilder"] },
+  { names = ["endpoint"], argument = 0, any_receiver = true },
+  # Uses of a blob store made elsewhere.
+  { names = ["putBlob", "getBlob", "removeBlob", "removeBlobs", "blobExists", "blobMetadata", "copyBlob", "list", "createContainerInLocation", "deleteContainer", "containerExists", "initiateMultipartUpload", "uploadMultipartPart", "completeMultipartUpload", "abortMultipartUpload", "listMultipartUpload"], any_receiver = true },
+]
+
+# Seen in: prestodb_presto (com.facebook.drift), trinodb_trino (io.airlift.drift)
+[[rule]]
+id = "java-drift-thrift-client"
+languages = ["java"]
+category = "rpc"
+library = "Drift Thrift client"
+modules = ["com.facebook.drift.client", "io.airlift.drift.client", "com.facebook.drift.transport.netty.client", "io.airlift.drift.transport.netty.client"]
+call = [
+  { names = ["DriftClientFactory", "DriftNettyMethodInvokerFactory.createStaticDriftNettyMethodInvokerFactory"] },
+  # Uses of a client made elsewhere: driftClient.get() returns the remote stub.
+  { names = ["createDriftClient", "get"], any_receiver = true },
+]
+
+# Seen in: alibaba_Sentinel, apache_rocketmq, yudaocode_SpringBoot-Labs
+[[rule]]
+id = "java-sofa-rpc"
+languages = ["java"]
+category = "rpc"
+library = "SOFARPC consumer"
+modules = ["com.alipay.sofa.rpc.config.ConsumerConfig", "com.alipay.sofa.rpc.filter", "com.alipay.sofa.rpc.client"]
+call = [
+  { names = ["ConsumerConfig", "."] },
+  { names = ["setDirectUrl", "setRegistry"], argument = 0, any_receiver = true },
+  # Uses of a consumer made elsewhere.
+  { names = ["refer", "invoke"], any_receiver = true },
+]
+
+# Seen in: apereo_cas
+[[rule]]
+id = "java-spring-pulsar"
+languages = ["java"]
+category = "queue"
+library = "Spring for Apache Pulsar"
+modules = ["org.springframework.pulsar.core"]
+call = [
+  { names = ["PulsarTemplate", "PulsarAdministration", "DefaultPulsarClientFactory"] },
+  # Uses of a template made elsewhere.
+  { names = ["send", "sendAsync", "newMessage", "createOrModifyTopics", "createAdminClient"], any_receiver = true },
+]
+
+# Seen in: yudaocode_SpringBoot-Labs, dataease_dataease, apereo_cas
+[[rule]]
+id = "java-spring-stomp-client"
+languages = ["java"]
+category = "socket"
+library = "Spring WebSocket STOMP client"
+modules = ["org.springframework.web.socket.messaging.WebSocketStompClient", "org.springframework.web.socket.messaging", "org.springframework.messaging.simp.stomp"]
+call = [
+  { names = ["WebSocketStompClient", "ReactorNettyTcpStompClient"] },
+  { names = ["connect", "connectAsync"], argument = 0, any_receiver = true },
+]
+
+# Seen in: redisson_redisson, apache_pulsar, eclipse-vertx_vert.x
+[[rule]]
+id = "java-netty-dns"
+languages = ["java"]
+category = "socket"
+library = "Netty DNS resolver"
+modules = ["io.netty.resolver.dns"]
+call = [
+  { names = ["DnsNameResolverBuilder", "DnsAddressResolverGroup"] },
+  # Uses of a resolver made elsewhere.
+  { names = ["resolve", "resolveAll", "query"], argument = 0, any_receiver = true },
+]
+
+# Seen in: redis_jedis (junixsocket), theonedev_onedev (Trilead SSH), microg_GmsCore (Chromecast)
+[[rule]]
+id = "java-unix-ssh-cast-sockets"
+languages = ["java"]
+category = "socket"
+library = "junixsocket, Trilead SSH and Chromecast client"
+modules = ["org.newsclub.net.unix", "com.trilead.ssh2", "su.litvak.chromecast.api.v2"]
+call = [
+  { names = ["AFUNIXSocket.newInstance", "AFUNIXSocket.connectTo", "AFUNIXSocketAddress.of"] },
+  { names = ["Connection", "ChromeCast"], argument = 0 },
+  # Uses of a connection made elsewhere.
+  { names = ["connect", "authenticateWithPassword", "authenticateWithPublicKey", "openSession", "execCommand", "createSCPClient", "load", "launchApp", "send"], any_receiver = true },
+]
+
+# Seen in: prestodb_presto
+[[rule]]
+id = "java-spotify-docker-client"
+languages = ["java"]
+category = "process"
+library = "Spotify docker-client"
+modules = ["com.spotify.docker.client"]
+call = [
+  { names = ["DefaultDockerClient.fromEnv", "DefaultDockerClient.builder", "DefaultDockerClient"] },
+  # Uses of a client made elsewhere.
+  { names = ["pull", "listImages", "listContainers", "createContainer", "startContainer", "stopContainer", "killContainer", "removeContainer", "execCreate", "execStart", "inspectContainer", "logs", "build", "push"], any_receiver = true },
+]
+
+# Seen in: YunaiV_yudao-cloud, yudaocode_SpringBoot-Labs (embedded-redis starts a redis-server program)
+[[rule]]
+id = "java-embedded-redis"
+languages = ["java"]
+category = "process"
+library = "embedded-redis"
+modules = ["redis.embedded"]
+call = [
+  { names = ["RedisServer", "RedisServer.builder", "RedisSentinel.builder", "RedisCluster.builder"] },
+  { names = ["start"], any_receiver = true },
 ]

@@ -39,10 +39,10 @@ category = "http"
 library = "axios"
 modules = ["axios"]
 call = [
-  { names = [".", "get", "post", "put", "delete", "patch", "head", "options", "request", "default.get", "default.post"], keyword = ["url"], argument = 0 },
+  { names = [".", "get", "post", "put", "delete", "patch", "head", "options", "request", "default.get", "default.post", "postForm", "putForm", "patchForm", "default.put", "default.delete", "default.patch", "default.head", "default.options", "default.request", "default.postForm", "default.putForm", "default.patchForm"], keyword = ["url"], argument = 0 },
   { names = ["create", "default.create"], keyword = ["baseURL"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["get", "post", "put", "patch", "delete", "head", "options", "request"], argument = 0, any_receiver = true },
+  { names = ["get", "post", "put", "patch", "delete", "head", "options", "request", "postForm", "putForm", "patchForm"], argument = 0, any_receiver = true },
 ]
 
 [[rule]]
@@ -52,8 +52,8 @@ category = "http"
 library = "HTTP client"
 modules = ["node-fetch", "cross-fetch", "isomorphic-fetch", "got", "ky", "superagent", "undici", "request", "request-promise", "needle", "phin", "wretch", "ofetch"]
 call = [
-  { names = [".", "default", "fetch", "request", "get", "post", "put", "delete", "patch", "head", "stream"], keyword = ["url", "uri", "origin"], argument = 0 },
-  { names = ["extend", "create", "Agent", "Pool", "Client"], keyword = ["prefixUrl", "baseUrl", "baseURL"], argument = 0 },
+  { names = [".", "default", "fetch", "request", "get", "post", "put", "delete", "patch", "head", "stream", "ofetch", "$fetch", "ofetch.raw", "ofetch.native", "$fetch.raw", "$fetch.native"], keyword = ["url", "uri", "origin"], argument = 0 },
+  { names = ["extend", "create", "Agent", "Pool", "Client", "ofetch.create", "$fetch.create", "createFetch"], keyword = ["prefixUrl", "baseUrl", "baseURL"], argument = 0 },
   { names = ["ProxyAgent", "EnvHttpProxyAgent", "setGlobalDispatcher", "Socks5ProxyAgent", "RetryAgent", "Pool", "BalancedPool", "H2CClient", "connect", "upgrade", "pipeline", "WebSocket", "EventSource", "fetch"], argument = 0, keyword = ["uri", "url", "origin"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["get", "post", "put", "patch", "delete", "head"], argument = 0, any_receiver = true },
@@ -67,6 +67,9 @@ library = "GraphQL client"
 modules = ["graphql-request", "@apollo/client", "apollo-boost", "urql", "@urql/core"]
 call = [
   { names = ["request", "GraphQLClient", "HttpLink", "createHttpLink", "ApolloClient", "createClient", "Client"], keyword = ["uri", "url"], argument = 0 },
+  { names = ["useQuery", "useLazyQuery", "useMutation", "useSubscription", "useSuspenseQuery", "useBackgroundQuery", "useLoadableQuery"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["query", "mutate", "subscribe", "refetchQueries", "reFetchObservableQueries", "rawRequest", "batchRequests"], any_receiver = true },
 ]
 
 [[rule]]
@@ -76,7 +79,8 @@ category = "database"
 library = "PostgreSQL driver"
 modules = ["pg", "pg-promise", "postgres", "pg-pool", "@neondatabase/serverless", "@vercel/postgres"]
 call = [
-  { names = [".", "default", "Client", "Pool", "native.Client", "native.Pool", "neon", "createPool", "createClient"], keyword = ["connectionString", "host"], argument = 0 },
+  { names = [".", "default", "Client", "Pool", "native.Client", "native.Pool", "neon", "createPool", "createClient", "createVercelClient", "createVercelPool"], keyword = ["connectionString", "host"], argument = 0 },
+  { names = ["sql", "sql.query", "db.query", "db.connect", "db.sql"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["query", "connect", "one", "oneOrNone", "many", "manyOrNone", "any", "none", "result", "tx", "task"], any_receiver = true },
 ]
@@ -100,9 +104,11 @@ category = "database"
 library = "MongoDB driver"
 modules = ["mongodb", "mongoose"]
 call = [
-  { names = ["MongoClient", "MongoClient.connect", "connect", "createConnection", "default.connect", "default.createConnection"], argument = 0, keyword = ["url", "uri"] },
+  { names = ["MongoClient", "MongoClient.connect", "connect", "openUri", "default.openUri", "Mongoose", "createConnection", "default.connect", "default.createConnection"], argument = 0, keyword = ["url", "uri"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["find", "findOne", "insertOne", "insertMany", "updateOne", "updateMany", "deleteOne", "deleteMany", "replaceOne", "aggregate", "countDocuments", "estimatedDocumentCount", "distinct", "bulkWrite", "findOneAndUpdate", "findOneAndDelete", "findOneAndReplace", "findById", "findByIdAndUpdate", "findByIdAndDelete", "create", "save", "exec", "exists", "watch", "createIndex", "drop"], any_receiver = true },
+  # Legacy and administrative calls of the driver and of Mongoose (seen: YMFE_yapi exts/yapi-plugin-statistics/test.js logCol.insert).
+  { names = ["insert", "update", "remove", "count", "findAndModify", "findAndRemove", "mapReduce", "command", "listCollections", "listDatabases", "listIndexes", "createCollection", "dropCollection", "dropDatabase", "dropIndex", "dropIndexes", "createIndexes", "ensureIndexes", "syncIndexes", "startSession", "withTransaction", "findOneAndRemove", "findByIdAndRemove", "bulkSave", "populate", "openUri", "runCommand", "stats"], any_receiver = true },
 ]
 
 [[rule]]
@@ -136,10 +142,10 @@ category = "database"
 library = "ORM or query builder"
 modules = ["sequelize", "knex", "typeorm", "@prisma/client", "drizzle-orm*", "@mikro-orm/core", "objection", "kysely"]
 call = [
-  { names = [".", "default", "Sequelize", "knex", "createConnection", "DataSource", "MikroORM.init"], keyword = ["url", "connection", "host", "connectionString", "storage"], argument = 0 },
+  { names = [".", "default", "Sequelize", "knex", "createConnection", "DataSource", "MikroORM.init", "drizzle", "migrate", "Kysely", "PostgresDialect", "MysqlDialect", "MssqlDialect"], keyword = ["url", "connection", "host", "connectionString", "storage"], argument = 0 },
   { names = ["PrismaClient"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
-  { names = ["findMany", "findUnique", "findUniqueOrThrow", "findFirst", "findFirstOrThrow", "create", "createMany", "update", "updateMany", "upsert", "delete", "deleteMany", "count", "aggregate", "groupBy", "$queryRaw", "$executeRaw", "$queryRawUnsafe", "$executeRawUnsafe", "$transaction", "$connect", "findAll", "findOne", "findByPk", "findOrCreate", "findAndCountAll", "destroy", "bulkCreate", "sync", "query", "save", "remove", "find", "findOneBy", "findBy", "getMany", "getOne", "getRawMany", "getRawOne", "execute", "select", "insert", "transaction", "raw"], any_receiver = true },
+  { names = ["findMany", "findUnique", "findUniqueOrThrow", "findFirst", "findFirstOrThrow", "create", "createMany", "update", "updateMany", "upsert", "delete", "deleteMany", "count", "aggregate", "groupBy", "$queryRaw", "$executeRaw", "$queryRawUnsafe", "$executeRawUnsafe", "$transaction", "$connect", "findAll", "findOne", "findByPk", "findOrCreate", "findAndCountAll", "destroy", "bulkCreate", "sync", "query", "save", "remove", "find", "findOneBy", "findBy", "getMany", "getOne", "getRawMany", "getRawOne", "execute", "select", "insert", "transaction", "raw", "executeTakeFirst", "executeTakeFirstOrThrow", "selectFrom", "insertInto", "updateTable", "deleteFrom"], any_receiver = true },
 ]
 
 [[rule]]
@@ -209,9 +215,12 @@ id = "js-rpc"
 languages = ["javascript", "typescript"]
 category = "rpc"
 library = "SOAP, JSON-RPC or tRPC"
-modules = ["soap", "strong-soap", "jayson", "xmlrpc", "@trpc/client", "thrift", "json-rpc-2.0"]
+modules = ["soap", "strong-soap", "jayson", "xmlrpc", "@trpc/client", "thrift", "json-rpc-2.0", "@trpc/client/*", "trpc-nuxt/client", "@trpc/next", "@trpc/react-query", "@trpc/tanstack-react-query"]
 call = [
-  { names = ["createClient", "createClientAsync", "Client.http", "Client.https", "client.http", "client.https", "httpBatchLink", "httpLink", "createConnection"], argument = 0, keyword = ["url", "host"] },
+  { names = ["createClient", "createClientAsync", "Client.http", "Client.https", "client.http", "client.https", "httpBatchLink", "httpLink", "createConnection", "JSONRPCClient", "JSONRPCServerAndClient", "createSecureClient", "Client.tcp", "Client.tls", "client.tcp", "client.tls", "httpBatchStreamLink", "unstable_httpBatchStreamLink", "httpSubscriptionLink", "unstable_httpSubscriptionLink", "createWSClient", "wsLink", "experimental_formDataLink"], argument = 0, keyword = ["url", "host"] },
+  { names = ["createTRPCClient", "createTRPCProxyClient", "createTRPCUntypedClient", "createTRPCClientProxy", "createTRPCNuxtClient", "createTRPCNext", "createTRPCReact"], construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["request", "requestAdvanced", "notify", "methodCall", "methodCallAsync", "query", "mutate", "subscription", "subscribe"], any_receiver = true },
 ]
 
 [[rule]]
@@ -280,9 +289,11 @@ id = "js-process-wrappers"
 languages = ["javascript", "typescript"]
 category = "process"
 library = "execa, shelljs or cross-spawn"
-modules = ["execa", "shelljs", "cross-spawn", "node-pty", "zx"]
+modules = ["execa", "shelljs", "cross-spawn", "node-pty", "zx", "zx/globals", "zx/core"]
 call = [
-  { names = [".", "default", "execa", "execaSync", "execaCommand", "execaCommandSync", "exec", "sync", "spawn", "default.exec"], argument = 0 },
+  { names = [".", "default", "execa", "execaSync", "execaCommand", "execaCommandSync", "exec", "sync", "spawn", "default.exec", "execaNode", "$", "$.sync", "$sync"], argument = 0 },
+  # The $ of zx/globals is a global: the name on any object of a file that imports the library.
+  { names = ["$"], any_receiver = true },
 ]
 
 [[rule]]
@@ -323,7 +334,7 @@ id = "js-google-cloud"
 languages = ["javascript", "typescript"]
 category = "cloud"
 library = "Google Cloud SDK"
-modules = ["@google-cloud/*", "googleapis", "google-auth-library", "firebase", "firebase/*", "firebase-admin", "firebase-admin/*", "@google/generative-ai", "@google/genai"]
+modules = ["@google-cloud/*", "googleapis", "google-auth-library", "firebase", "firebase/*", "firebase-admin", "firebase-admin/*", "@google/generative-ai", "@google/genai", "@firebase/*"]
 call = [
   { names = ["GoogleGenAI", "GoogleGenerativeAI", "GoogleAuth", "OAuth2Client", "JWT", "Compute", "IdentityPoolClient", "Storage", "PubSub", "Firestore", "BigQuery", "Datastore", "Spanner", "Logging", "Bigtable", "SecretManagerServiceClient", "VertexAI", "initializeApp", "getFirestore", "getAuth", "getStorage", "getDatabase", "getFunctions", "getMessaging"], keyword = ["apiEndpoint", "baseUrl", "projectId", "databaseURL", "httpOptions"], argument = 0 },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
@@ -349,6 +360,9 @@ call = [
   { names = ["Anthropic", "OpenAI", "AzureOpenAI", "default.Anthropic", "default.OpenAI", "Stripe", "Twilio", "twilio", "WebClient", "PostHog", "Mixpanel", "Analytics", "KubeConfig", "Docker", "algoliasearch", "default"], keyword = ["baseURL", "baseUrl", "host", "endpoint"], argument = 0 },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["messages.create", "messages.stream", "messages.countTokens", "messages.batches.create", "beta.messages.create", "beta.messages.stream", "completions.create", "chat.completions.create", "chat.completions.parse", "chat.completions.stream", "responses.create", "responses.stream", "responses.parse", "embeddings.create", "images.generate", "images.edit", "audio.transcriptions.create", "audio.speech.create", "moderations.create", "models.list", "models.retrieve", "files.create", "batches.create", "fineTuning.jobs.create", "customers.create", "customers.retrieve", "paymentIntents.create", "paymentIntents.confirm", "checkout.sessions.create", "subscriptions.create", "subscriptions.retrieve", "charges.create", "invoices.create", "refunds.create", "chat.postMessage", "conversations.list", "conversations.history", "users.list", "files.uploadV2", "calls.create", "captureException", "captureMessage", "captureEvent", "capture", "identify", "track", "getFeatureFlag", "isFeatureEnabled", "put", "del", "head", "initIndex", "saveObjects", "createContainer", "listContainers", "getContainer", "uploader.upload", "api.resources"], any_receiver = true },
+  # The Kubernetes client: kc.makeApiClient(CoreV1Api), then the API calls (gethomepage_homepage src/utils/kubernetes/*.js).
+  { names = ["makeApiClient", "listNamespacedPod", "listPodForAllNamespaces", "listNode", "listNamespace", "listNamespacedService", "listServiceForAllNamespaces", "listNamespacedDeployment", "listDeploymentForAllNamespaces", "listIngressForAllNamespaces", "listNamespacedIngress", "listClusterCustomObject", "listNamespacedCustomObject", "getNamespacedCustomObject", "getClusterCustomObject", "createNamespacedCustomObject", "patchNamespacedCustomObject", "deleteNamespacedCustomObject", "readNamespacedPod", "readNamespacedPodLog", "readNamespacedSecret", "readNamespacedConfigMap", "readNamespacedDeployment", "createNamespacedPod", "createNamespacedDeployment", "createNamespacedService", "createNamespacedSecret", "createNamespacedConfigMap", "replaceNamespacedDeployment", "patchNamespacedDeployment", "deleteNamespacedPod", "deleteNamespacedDeployment", "getPodMetrics", "getNodeMetrics", "topPods", "topNodes", "loadFromCluster", "loadFromDefault", "loadFromFile"], any_receiver = true },
+  { names = ["Metrics", "Watch", "Exec", "Log", "PortForward", "Attach", "Cp"], construction = true },
 ]
 
 [[rule]]
@@ -356,12 +370,18 @@ id = "js-browser-automation"
 languages = ["javascript", "typescript"]
 category = "http"
 library = "browser automation"
-modules = ["playwright", "playwright-core", "playwright-chromium", "playwright-firefox", "playwright-webkit", "@playwright/test", "puppeteer", "puppeteer-core", "selenium-webdriver", "webdriverio", "cypress"]
+modules = ["playwright", "playwright-core", "playwright-chromium", "playwright-firefox", "playwright-webkit", "@playwright/test", "puppeteer", "puppeteer-core", "selenium-webdriver", "webdriverio", "cypress", "playwright-extra", "puppeteer-extra", "chrome-aws-lambda", "@sparticuz/chromium", "@sparticuz/chromium-min"]
 call = [
   # The page a driven browser opens: page.goto(url), driver.get(url), cy.visit(url).
   { names = ["goto", "get", "url", "visit", "navigateTo", "request.get", "request.post", "request.put", "request.patch", "request.delete", "request.head", "request.fetch", "context.request.get", "context.request.post", "page.request.get", "page.request.post", "route.fetch"], argument = 0, any_receiver = true },
   # Starting a browser or reaching one that runs elsewhere.
   { names = ["launch", "launchServer", "launchPersistentContext", "connect", "connectOverCDP", "electron.launch", "_electron.launch", "request.newContext", "newCDPSession"], keyword = ["wsEndpoint", "browserWSEndpoint", "browserURL", "endpointURL", "executablePath"], argument = 0, any_receiver = true },
+  # The module API of Cypress starts the runner and its browser: cypress.run(), cypress.open() (michalsnik_aos scripts/run-cypress-tests.js, tastejs_todomvc tests/cya.js).
+  { names = ["run", "open", "default.run", "default.open"], keyword = ["browser", "config"] },
+  # A test configuration names the site the tests visit and the server they start (playwright.config.js, cypress.config.js).
+  { names = ["defineConfig", "default.defineConfig"], keyword = ["baseURL", "baseUrl"], argument = 0, construction = true },
+  # chrome-aws-lambda downloads a font and starts its Chromium (carbon-app_carbon pages/api/image/[id].js).
+  { names = ["font", "puppeteer.launch", "default.font"], argument = 0 },
 ]
 
 [[rule]]
@@ -484,7 +504,7 @@ id = "js-transformers-models"
 languages = ["javascript", "typescript"]
 category = "http"
 library = "Transformers.js or Hugging Face client (downloads models)"
-modules = ["@xenova/transformers", "@huggingface/transformers", "@huggingface/inference", "@huggingface/hub", "@huggingface/jinja"]
+modules = ["@xenova/transformers", "@huggingface/transformers", "@huggingface/inference", "@huggingface/hub", "@huggingface/jinja", "sillytavern-transformers"]
 call = [
   { names = ["pipeline", "AutoModel.from_pretrained", "AutoModelForSequenceClassification.from_pretrained", "AutoModelForCausalLM.from_pretrained", "AutoTokenizer.from_pretrained", "AutoProcessor.from_pretrained", "AutoConfig.from_pretrained", "HfInference", "InferenceClient", "downloadFile", "listFiles", "fileExists", "createRepo", "uploadFile", "uploadFiles", "snapshotDownload"], argument = 1, keyword = ["endpoint", "remoteHost"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
@@ -500,6 +520,9 @@ library = "hosted service SDK"
 modules = ["elevenlabs", "@elevenlabs/*", "elevenlabs-node", "@axiomhq/js", "@axiomhq/*", "@dopplerhq/node-sdk", "@aws/*", "globalping", "youtubei.js", "youtube-transcript", "youtube-transcript-plus", "@notionhq/client", "@linear/sdk", "airtable", "@planetscale/database", "@upstash/qstash", "@upstash/ratelimit", "@mistralai/mistralai", "groq-sdk", "cohere-ai", "replicate", "together-ai", "@google/generative-ai", "@xai-sdk/*", "telegraf", "grammy", "discord.js", "node-telegram-bot-api", "@line/bot-sdk", "@sendgrid/client", "twitter-api-v2", "@mailchimp/*", "@supabase/*", "@neondatabase/*", "@clerk/*", "@trigger.dev/*", "inngest", "@launchdarkly/*", "launchdarkly-node-server-sdk", "@pusher/*", "ably", "livekit-server-sdk", "@deepgram/sdk", "assemblyai", "@fal-ai/*", "@stripe/*", "@paypal/*", "paypal-rest-sdk", "braintree", "square", "plaid", "@shopify/*", "@hubspot/api-client", "jira-client", "@atlassian/*", "@pagerduty/*", "@opsgenie/*", "@bugsnag/*", "rollbar", "@honeycombio/*", "@opentelemetry/exporter-*", "@opentelemetry/otlp-*", "@grafana/*", "logdna", "winston-loggly-bulk", "@logtail/*", "node-statsd", "hot-shots", "node-vault", "consul", "etcd3", "@hashicorp/*"]
 call = [
   { names = ["ElevenLabsClient", "Globalping", "Axiom", "Doppler", "Innertube.create", "fetchTranscript", "YoutubeTranscript.fetchTranscript", "Telegraf", "Bot", "Client"], keyword = ["baseUrl", "baseURL", "url", "host", "endpoint"], argument = 0 },
+  # Supabase: createClient(url, key) and the client's calls (eyaltoledano_claude-task-master tm-core/src/modules/integration/clients/supabase-client.ts).
+  { names = ["createClient", "createBrowserClient", "createServerClient"], keyword = ["supabaseUrl", "url"], argument = 0 },
+  { names = ["getSession", "getUser", "signInWithOAuth", "signInWithPassword", "signInWithOtp", "signInWithIdToken", "signUp", "signOut", "exchangeCodeForSession", "refreshSession", "setSession", "verifyOtp", "resetPasswordForEmail", "updateUser", "rpc", "createSignedUrl", "createSignedUploadUrl", "uploadToSignedUrl"], any_receiver = true },
 ]
 
 # Seen in: Mintplex-Labs_anything-llm (server/utils/MCP/hypervisor/index.js), serverless_serverless (packages/sf-core/tests/integration/mcp/mcp.test.js)
@@ -545,7 +568,7 @@ category = "http"
 library = "HTTP client"
 modules = ["follow-redirects", "hyperquest", "axios-ntlm", "aws4-axios", "whatwg-fetch", "unfetch", "isomorphic-unfetch", "@whatwg-node/fetch", "make-fetch-happen", "got-scraping", "bent", "centra", "simple-get", "urllib", "xhr", "xhr2", "xmlhttprequest", "xmlhttprequest-ssl", "@actions/http-client", "request-promise-native", "node-libcurl", "curl", "tiny-json-http"]
 call = [
-  { names = [".", "default", "http.request", "https.request", "http.get", "https.get", "http", "https", "request", "get", "post", "put", "patch", "del", "delete", "head", "NtlmClient", "aws4Interceptor", "getJson", "postJson", "putJson", "patchJson", "HttpClient"], keyword = ["url", "uri", "baseURL", "host"], argument = 0 },
+  { names = [".", "default", "http.request", "https.request", "http.get", "https.get", "http", "https", "request", "get", "post", "put", "patch", "del", "delete", "head", "NtlmClient", "aws4Interceptor", "getJson", "postJson", "putJson", "patchJson", "HttpClient", "concat", "default.concat"], keyword = ["url", "uri", "baseURL", "host"], argument = 0 },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["get", "post", "put", "patch", "del", "head", "getJson", "postJson", "putJson", "patchJson", "sendStream"], argument = 0, any_receiver = true },
 ]
@@ -558,7 +581,7 @@ category = "http"
 library = "proxy agent"
 modules = ["https-proxy-agent", "http-proxy-agent", "socks-proxy-agent", "proxy-agent", "pac-proxy-agent", "global-agent", "hpagent", "tunnel", "tunnel-agent"]
 call = [
-  { names = ["HttpsProxyAgent", "HttpProxyAgent", "SocksProxyAgent", "ProxyAgent", "PacProxyAgent", "HttpsProxyAgent.HttpsProxyAgent", "HttpProxyAgent.HttpProxyAgent", "SocksProxyAgent.SocksProxyAgent", "HttpsProxyAgent.default", "HttpProxyAgent.default", "createCookieAgent", "bootstrap", "httpsOverHttp", "httpOverHttps", "httpsOverHttps", "httpOverHttp"], keyword = ["host", "proxy", "url"], argument = 0, construction = true },
+  { names = [".", "default", "HttpsProxyAgent", "HttpProxyAgent", "SocksProxyAgent", "ProxyAgent", "PacProxyAgent", "HttpsProxyAgent.HttpsProxyAgent", "HttpProxyAgent.HttpProxyAgent", "SocksProxyAgent.SocksProxyAgent", "HttpsProxyAgent.default", "HttpProxyAgent.default", "createCookieAgent", "bootstrap", "httpsOverHttp", "httpOverHttps", "httpsOverHttps", "httpOverHttp"], keyword = ["host", "proxy", "url"], argument = 0, construction = true },
 ]
 
 # Seen in: louislam_uptime-kuma (server/proxy.js)
@@ -672,6 +695,11 @@ call = [
   { names = ["Issuer.discover", "Issuer.webfinger", "discovery", "discovery.fetch", "Issuer", "Client", "processDiscoveryResponse", "discoveryRequest", "ClientCredentials", "AuthorizationCode", "OAuth2Strategy"], keyword = ["issuer", "token_endpoint", "tokenEndpoint", "url"], argument = 0 },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["grant", "refresh", "userinfo", "callback", "oauthCallback", "introspect", "revoke", "requestResource", "deviceAuthorization", "pushedAuthorizationRequest", "authorizationCodeGrant", "refreshTokenGrant", "clientCredentialsGrant", "genericGrantRequest", "getToken", "fetchProtectedResource", "protectedResourceRequest", "userInfoRequest", "tokenRequest", "getAccessToken", "getOAuthAccessToken"], any_receiver = true },
+  # passport-oauth2 exports the strategy itself: new OAuth2Strategy({ tokenURL }) (sahat_hackathon-starter config/passport.js).
+  { names = [".", "default", "Strategy"], keyword = ["tokenURL", "authorizationURL"], argument = 0 },
+  # oauth: new OAuth(requestTokenUrl, accessTokenUrl, ...) builds the client (sahat_hackathon-starter controllers/api.js).
+  { names = ["OAuth", "OAuth2", "OAuthEcho"], argument = 0, construction = true },
+  { names = ["getOAuthRequestToken", "getProtectedResource"], any_receiver = true },
 ]
 
 # Seen in: Mintplex-Labs_anything-llm (server/utils/PushNotifications/index.js), louislam_uptime-kuma (server/notification-providers/Webpush.js)
@@ -733,6 +761,11 @@ call = [
   { names = ["shell.openExternal", "net.fetch", "net.request", "electron.net.fetch", "electron.net.request", "electron.shell.openExternal", "autoUpdater.setFeedURL", "autoUpdater.checkForUpdates", "autoUpdater.checkForUpdatesAndNotify", "autoUpdater.downloadUpdate", "session.defaultSession.fetch", "session.defaultSession.downloadURL", "protocol.handle", "ipcRenderer.invoke"], argument = 0, keyword = ["url"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["loadURL", "downloadURL", "checkForUpdates", "checkForUpdatesAndNotify", "downloadUpdate", "setFeedURL", "openExternal", "fetch"], argument = 0, any_receiver = true },
+  # A utility process, a relaunch, a crash report upload, a host lookup (Z-Siqi_Clash-for-Windows_Chinese app/main/dist/electron/entry/main/register-core-ipc.js).
+  { names = ["utilityProcess.fork", "electron.utilityProcess.fork", "app.relaunch", "shell.openPath", "electron.shell.openPath"], argument = 0 },
+  { names = ["crashReporter.start", "electron.crashReporter.start"], keyword = ["submitURL"] },
+  { names = ["net.resolveHost", "session.defaultSession.resolveHost", "electron.net.resolveHost"], argument = 0 },
+  { names = ["resolveHost"], argument = 0, any_receiver = true },
 ]
 
 # Seen in: serverless_serverless (packages/sf-core/src/lib/auth/aws-login.js), Semantic-Org_Semantic-UI (tasks/admin/register.js)
@@ -795,7 +828,7 @@ category = "http"
 library = "Vercel AI SDK, TanStack AI and LLM provider packages"
 modules = ["ai", "@ai-sdk/*", "@openrouter/ai-sdk-provider", "ollama-ai-provider-v2", "ollama-ai-provider", "@tanstack/ai", "@tanstack/ai-client", "@tanstack/ai-react", "@tanstack/ai-openai", "@tanstack/ai-anthropic", "@tanstack/ai-gemini", "@tanstack/ai-ollama"]
 call = [
-  { names = ["generateText", "streamText", "generateObject", "streamObject", "embed", "embedMany", "generateImage", "experimental_generateImage", "generateSpeech", "experimental_generateSpeech", "transcribe", "experimental_transcribe", "rerank", "createOpenAI", "createAnthropic", "createGoogleGenerativeAI", "createXai", "createOpenRouter", "createOllama", "createGateway", "openai", "anthropic", "google", "xai", "DefaultChatTransport", "TextStreamChatTransport", "useChat", "useCompletion", "useObject", "chat", "fetchServerSentEvents", "fetchHttpStream", "ChatClient"], keyword = ["baseURL", "baseUrl", "url", "api"], argument = 0 },
+  { names = ["generateText", "streamText", "generateObject", "streamObject", "embed", "embedMany", "generateImage", "experimental_generateImage", "generateSpeech", "experimental_generateSpeech", "transcribe", "experimental_transcribe", "rerank", "createOpenAI", "createAnthropic", "createGoogleGenerativeAI", "createXai", "createOpenRouter", "createOllama", "createGateway", "openai", "anthropic", "google", "xai", "DefaultChatTransport", "TextStreamChatTransport", "useChat", "useCompletion", "useObject", "chat", "fetchServerSentEvents", "fetchHttpStream", "ChatClient", "createMCPClient", "experimental_createMCPClient"], keyword = ["baseURL", "baseUrl", "url", "api"], argument = 0 },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["generate", "stream", "sendMessage", "streamText", "generateText", "doGenerate", "doStream"], any_receiver = true },
 ]
@@ -836,6 +869,7 @@ library = "Model Context Protocol client"
 modules = ["@modelcontextprotocol/client", "@modelcontextprotocol/client/*", "@modelcontextprotocol/sdk/client", "@modelcontextprotocol/sdk/client/*", "@modelcontextprotocol/node"]
 call = [
   { names = ["StreamableHTTPClientTransport", "SSEClientTransport", "WebSocketClientTransport"], argument = 0 },
+  { names = ["auth", "discoverOAuthMetadata", "discoverAuthorizationServerMetadata", "discoverOAuthProtectedResourceMetadata", "exchangeAuthorization", "refreshAuthorization", "registerClient", "startAuthorization", "fetchToken"], keyword = ["serverUrl", "authorizationServerUrl"], argument = 0 },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["connect", "callTool", "listTools", "listResources", "listResourceTemplates", "readResource", "listPrompts", "getPrompt", "subscribeResource", "complete", "ping", "setLoggingLevel", "terminateSession"], any_receiver = true },
 ]
@@ -982,7 +1016,7 @@ category = "socket"
 library = "Hocuspocus, Yjs and engine.io clients"
 modules = ["@hocuspocus/provider", "y-websocket", "y-webrtc", "engine.io-client", "socket.io-client-v2", "socket.io-client-v3", "socket.io-client-v4", "partysocket", "faye-websocket", "centrifuge", "sockette", "websocket-ts", "@supabase/realtime-js", "@liveblocks/client", "ably", "@ably/*", "phoenix"]
 call = [
-  { names = ["HocuspocusProvider", "HocuspocusProviderWebsocket", "WebsocketProvider", "WebrtcProvider", "PartySocket", "Socket", "Manager", "io", "connect", "default", "Centrifuge", "RealtimeClient", "createClient", "Realtime", "Sockette", "WebSocketBuilder", "Client"], keyword = ["url", "baseUrl", "host", "websocketUrl"], argument = 0 },
+  { names = ["HocuspocusProvider", "HocuspocusProviderWebsocket", "WebsocketProvider", "WebrtcProvider", "PartySocket", "Socket", "Manager", "io", "connect", "default", "Centrifuge", "RealtimeClient", "createClient", "Realtime", "Sockette", "WebSocketBuilder", "Client", "TiptapCollabProvider", "TiptapCollabProviderWebsocket"], keyword = ["url", "baseUrl", "host", "websocketUrl"], argument = 0 },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["connect", "send", "emit", "subscribe", "publish", "disconnect", "sendStateless", "attach", "channel"], any_receiver = true },
 ]
@@ -1152,4 +1186,1007 @@ import_is_evidence = false
 modules = ["cheerio", "jsdom"]
 call = [
   { names = ["fromURL", "JSDOM.fromURL", "cheerio.fromURL"], argument = 0 },
+]
+
+# ------------------------------------------------------------------ JavaScript: from the repositories ranked 41 to 140 by stars of javascript
+
+# Seen in: webtorrent_webtorrent (lib/webconn.js, lib/torrent.js cross-fetch-ponyfill), fastify_fastify (test/http2/plain.test.js, secure.test.js h2url.concat({ url })),
+# eslint_eslint (docs/src/_data/eslintVersions.js, donationBanner.js eleventyFetch(url)).
+# Kept apart from js-http-clients-more so that its generic get and put are not read in these files.
+[[rule]]
+id = "js-fetch-wrappers"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "HTTP client"
+modules = ["cross-fetch-ponyfill", "h2url", "@11ty/eleventy-fetch", "node-fetch-native", "fetch-ponyfill", "@sindresorhus/fetch", "minipass-fetch", "fetch-h2", "http2-wrapper"]
+call = [
+  { names = [".", "default", "fetch", "concat", "default.concat", "request", "get", "auto", "Fetch", "default.Fetch"], keyword = ["url", "uri"], argument = 0 },
+]
+
+# Seen in: sahat_hackathon-starter (config/passport.js passport-oauth1, passport-steam-openid, passport-oauth2-refresh), benweet_stackedit (server/user.js google-id-token-verifier).
+# Kept apart from js-openid-client so that its generic callback is not read in these files.
+[[rule]]
+id = "js-oauth-strategies"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "OAuth strategy or token helper"
+modules = ["passport-oauth1", "passport-oauth", "passport-steam-openid", "passport-steam", "passport-oauth2-refresh", "google-id-token-verifier", "passport-google-oauth20", "passport-github2", "passport-facebook", "passport-twitter", "passport-openidconnect", "passport-azure-ad", "passport-saml"]
+call = [
+  { names = [".", "default", "Strategy", "OAuthStrategy", "OAuth2Strategy", "SteamOpenIdStrategy", "OIDCStrategy", "BearerStrategy"], keyword = ["requestTokenURL", "accessTokenURL", "tokenURL", "authorizationURL", "userProfileURL", "profileURL", "returnURL", "issuer", "identityMetadata", "entryPoint"], argument = 0 },
+  # passport-oauth2-refresh asks the provider for a new token; google-id-token-verifier fetches Google's certificates.
+  { names = ["requestNewAccessToken", "verify", "default.verify"], argument = 0 },
+  { names = ["requestNewAccessToken"], any_receiver = true },
+]
+
+# Seen in: SillyTavern_SillyTavern (src/endpoints/speech.js, src/endpoints/openai.js), NginxProxyManager_nginx-proxy-manager (test/cypress/support/task.mjs).
+# form-data sends itself with form.submit(url); it is otherwise only a body handed to another client.
+[[rule]]
+id = "js-form-data"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "form-data"
+import_is_evidence = false
+modules = ["form-data"]
+call = [
+  # Uses of a form made elsewhere: the name on any object of a file that imports the library.
+  { names = ["submit"], argument = 0, keyword = ["host", "protocol"], any_receiver = true },
+]
+
+# Seen in: websockets_ws (bench/speed.js cluster.fork()).
+[[rule]]
+id = "js-node-cluster"
+languages = ["javascript", "typescript"]
+category = "process"
+library = "node:cluster"
+modules = ["cluster"]
+call = [
+  { names = ["fork", "default.fork"], argument = 0 },
+]
+
+# Seen in: Automattic_mongoose (test/mocha-fixtures.js, tools/repl.js, tools/sharded.js, tools/auth.js, scripts/setup-encryption-tests.js),
+# sahat_hackathon-starter (test/models.test.js, test/app.test.js). These start mongod processes (and download the binary first).
+[[rule]]
+id = "js-mongodb-test-servers"
+languages = ["javascript", "typescript"]
+category = "process"
+library = "MongoDB test server (mongodb-memory-server, mongodb-topology-manager, mongodb-runner)"
+modules = ["mongodb-memory-server", "mongodb-memory-server-core", "mongodb-memory-server-global", "mongodb-topology-manager", "mongodb-runner"]
+call = [
+  { names = ["MongoMemoryServer", "MongoMemoryServer.create", "MongoMemoryReplSet", "MongoMemoryReplSet.create", "MongoInstance", "MongoInstance.create", "MongoBinary.getPath", "Server", "Sharded", "ReplSet", "start", "exec", "instances"], argument = 0, keyword = ["binary", "binDir"] },
+  # Uses of a server made elsewhere: the name on any object of a file that imports the library.
+  { names = ["start", "purge", "discover", "waitUntilRunning", "ensureInstance"], any_receiver = true },
+]
+
+# Seen in: Automattic_mongoose (scripts/setup-encryption-tests.js downloadMongoDb), vuejs_vue-cli (packages/@vue/cli/lib/util/loadRemotePreset.js download-git-repo),
+# webtorrent_webtorrent (index.js load-ip-set, lib/torrent.js parse-torrent remote), eslint_eslint (docs/.eleventy.js eleventy-img, docs/tools/validate-links.js hyperlink),
+# remy_nodemon (bin/nodemon.js simple-update-notifier), tastejs_todomvc (gulpfile.js psi, tasks/Gruntfile.js bower), sampotts_plyr (src/js/utils/load-script.js loadjs).
+[[rule]]
+id = "js-download-helpers"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "library that downloads from a URL"
+modules = ["@mongodb-js/mongodb-downloader", "mongodb-download-url", "download-git-repo", "load-ip-set", "parse-torrent", "@11ty/eleventy-img", "hyperlink", "simple-update-notifier", "update-check", "psi", "bower", "loadjs", "load-script", "scriptjs", "download-github-repo", "degit", "giget", "tiged"]
+call = [
+  { names = [".", "default", "downloadMongoDb", "downloadMongoDbWithVersionInfo", "getDownloadURL", "remote", "default.remote", "output", "commands.install", "commands.update", "commands.info", "commands.search", "commands.lookup", "commands.register", "downloadTemplate", "clone"], keyword = ["url", "src", "registry"], argument = 0 },
+  # Uses of an emitter made elsewhere: degit(repo).clone(dest).
+  { names = ["clone"], any_receiver = true },
+]
+
+# Seen in: vuejs_vue-cli (packages/@vue/cli-ui/ui-defaults/widgets.js new Parser(); parser.parseURL(url)).
+[[rule]]
+id = "js-rss-parser"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "rss-parser"
+import_is_evidence = false
+modules = ["rss-parser", "rss-to-json", "feedparser-promised"]
+call = [
+  { names = ["parse", "default.parse"], argument = 0 },
+  # Uses of a parser made elsewhere: the name on any object of a file that imports the library.
+  { names = ["parseURL"], argument = 0, any_receiver = true },
+]
+
+# Seen in: gethomepage_homepage (src/utils/logger.js imports winston; only the Http transport sends logs away).
+[[rule]]
+id = "js-winston-http"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "winston Http transport"
+import_is_evidence = false
+modules = ["winston", "winston-transport"]
+call = [
+  { names = ["transports.Http", "default.transports.Http"], keyword = ["host", "path"] },
+]
+
+# Seen in: decolua_9router (src/lib/oauth/providers/chatgpt.js, src/lib/auth/oidc.js createRemoteJWKSet(new URL(jwksUri))).
+# The key set is fetched on the first jwtVerify; jose is otherwise local cryptography.
+[[rule]]
+id = "js-jose-remote-jwks"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "jose remote JWK set"
+import_is_evidence = false
+modules = ["jose", "jwks-rsa"]
+call = [
+  { names = ["createRemoteJWKSet", "default.createRemoteJWKSet", "JwksClient", "jwksClient", ".", "default", "expressJwtSecret", "passportJwtSecret"], keyword = ["jwksUri"], argument = 0, construction = true },
+  { names = ["getSigningKey", "getSigningKeys"], any_receiver = true },
+]
+
+# Seen in: eyaltoledano_claude-task-master (src/ai-providers/claude-code.js, codex-cli.js, grok-cli.js).
+# These AI SDK providers run the Claude Code, Codex or Grok command line program for each request.
+[[rule]]
+id = "js-ai-cli-providers"
+languages = ["javascript", "typescript"]
+category = "process"
+library = "AI SDK provider that runs a CLI"
+modules = ["ai-sdk-provider-claude-code", "ai-sdk-provider-codex-cli", "ai-sdk-provider-grok-cli", "@tm/ai-sdk-provider-grok-cli", "ai-sdk-provider-opencode-sdk", "ai-sdk-provider-cursor-cli"]
+call = [
+  { names = ["createClaudeCode", "claudeCode", "createCodexCli", "codexCli", "createGrokCli", "grokCli", "createOpencode", "opencode"], keyword = ["pathToClaudeCodeExecutable", "codexPath", "cliPath"], argument = 0, construction = true },
+]
+
+# Seen in: eyaltoledano_claude-task-master (src/ai-providers/gemini-cli.js createGeminiProvider). It calls the Gemini API with the Gemini CLI's credentials.
+[[rule]]
+id = "js-gemini-cli-provider"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "AI SDK provider for Gemini CLI"
+modules = ["ai-sdk-provider-gemini-cli"]
+call = [
+  { names = ["createGeminiProvider", "geminiProvider"], argument = 0, construction = true },
+]
+
+# Seen in: GoogleChrome_lighthouse (cli/run.js, cli/test/smokehouse/lighthouse-runners/bundle.js chrome-launcher), localForage_localForage (Gruntfile.js),
+# Modernizr_Modernizr (gulpfile.babel.js mocha-headless-chrome), vuejs_vue-cli (packages/@vue/cli-plugin-e2e-nightwatch chromedriver, geckodriver, selenium-server),
+# node-red_node-red (test/editor/wdio.conf.js browserstack-local), SortableJS_Sortable (scripts/test.js testcafe).
+# These start a browser, a WebDriver server or a tunnel.
+[[rule]]
+id = "js-browser-launchers"
+languages = ["javascript", "typescript"]
+category = "process"
+library = "browser, WebDriver or tunnel launcher"
+modules = ["chrome-launcher", "mocha-headless-chrome", "chromedriver", "geckodriver", "selenium-server", "selenium-standalone", "browserstack-local", "testcafe", "karma", "nightwatch"]
+call = [
+  { names = ["launch", "default.launch", "Launcher", "runner", "default.runner", "start", "install", "Local", ".", "default", "createTestCafe", "server.start", "Server", "runTests"], keyword = ["startingUrl", "chromePath", "file", "url"], argument = 0 },
+  # Uses of a launcher made elsewhere: the name on any object of a file that imports the library.
+  { names = ["createRunner", "createLiveModeRunner", "navigateTo", "launch", "start"], argument = 0, any_receiver = true },
+]
+
+# Seen in: GoogleChrome_lighthouse (cli/run.js lighthouse(url, flags, config), docs/recipes/*). Lighthouse loads the page it audits.
+[[rule]]
+id = "js-lighthouse"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "Lighthouse"
+modules = ["lighthouse", "lighthouse/core/index.js", "lighthouse/*"]
+call = [
+  { names = [".", "default", "navigation", "startFlow", "snapshot", "timespan"], argument = 0 },
+  # Uses of a flow made elsewhere: flow.navigate(url).
+  { names = ["navigate", "startNavigation", "startTimespan"], argument = 0, any_receiver = true },
+]
+
+# Seen in: SillyTavern_SillyTavern (src/endpoints/google.js, src/endpoints/translate.js google-translate-api-x and bing-translate-api, src/endpoints/horde.js AIHorde),
+# rollup_rollup (scripts/postpublish.js, scripts/release-helpers.js github-api), gethomepage_homepage (src/widgets/urbackup/proxy.js),
+# semantic-release_semantic-release (test/helpers/e2e-environment.js mockserver-client), YMFE_yapi (exts/yapi-plugin-import-swagger/run.js swagger-client),
+# vuejs_vue-cli (packages/@vue/cli-ui/src/vue-apollo.js createApolloClient), qishibo_AnotherRedisDesktopManager (pack/scripts/notarize.js).
+[[rule]]
+id = "js-service-api-clients"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "client of a web API"
+modules = ["google-translate-api-x", "@vitalets/google-translate-api", "google-translate-api", "@iamtraction/google-translate", "bing-translate-api", "github-api", "urbackup-server-api", "@zeldafan0225/ai_horde", "mockserver-client", "swagger-client", "vue-cli-plugin-apollo/graphql-client", "hono/client", "@electron/notarize", "electron-notarize", "@electron/get"]
+call = [
+  { names = ["translate", "speak", "singleTranslate", "batchTranslate", "default.translate", "swagger", ".", "default", "execute", "http", "resolve", "notarize", "default.notarize", "download", "downloadArtifact"], keyword = ["url", "baseUrl", "baseURL", "host", "to"], argument = 0 },
+  # Clients built here and used later.
+  { names = ["Translator", "GitHub", "UrbackupServer", "AIHorde", "mockServerClient", "createApolloClient", "hc"], keyword = ["url", "baseUrl", "httpEndpoint", "wsEndpoint", "apiRoot"], argument = 0, construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["createRelease", "listReleases", "getRelease", "listPullRequests", "getPullRequest", "listCommitsOnPR", "listCommits", "getCommit", "createPullRequest", "mergePullRequest", "createIssue", "editIssue", "listIssues", "getIssue", "createIssueComment", "listIssueComments", "getContents", "writeFile", "getReadme", "listBranches", "getBranch", "getProfile", "listRepos", "getStatus", "getUsage", "getActivities", "getClients", "getModels", "postAsyncInterrogate", "getInterrogationStatus", "getSharedKey", "findUser", "postAsyncImageGenerate", "postAsyncTextGenerate", "getImageGenerationCheck", "getImageGenerationStatus", "getTextGenerationStatus", "deleteImageGenerationRequest", "deleteTextGenerationRequest", "mockAnyResponse", "mockSimpleResponse", "mockWithCallback", "retrieveRecordedRequests", "retrieveActiveExpectations", "verify", "verifySequence", "reset", "clear", "translate"], any_receiver = true },
+]
+
+# Seen in: webtorrent_webtorrent (index.js @silentbot1/nat-api, lib/torrent.js torrent-discovery, lib/utp.cjs utp-native, test/node/*.js bittorrent-dht and bittorrent-tracker).
+# Peer-to-peer connections: DHT, trackers, WebRTC peers, uTP, UPnP and NAT-PMP.
+[[rule]]
+id = "js-p2p-torrent"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "BitTorrent, WebRTC peer or NAT traversal"
+modules = ["bittorrent-dht", "bittorrent-tracker", "bittorrent-tracker/client", "torrent-discovery", "simple-peer", "@thaunknown/simple-peer", "@thaunknown/simple-peer/*", "utp-native", "@silentbot1/nat-api", "nat-api", "nat-upnp", "nat-pmp", "k-rpc", "k-rpc-socket", "bittorrent-lsd", "peerjs"]
+call = [
+  { names = [".", "default", "Client", "Client.scrape", "DHT", "Discovery", "Peer", "NatAPI", "connect", "createClient", "createSocket", "scrape"], keyword = ["announce", "bootstrap", "host"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["lookup", "announce", "addNode", "scrape", "signal", "unmap", "externalIp", "portMapping", "portUnmapping"], any_receiver = true },
+]
+
+# By knowledge: the WebTorrent client itself (webtorrent_webtorrent is the library; its test files build clients with new WebTorrent()).
+[[rule]]
+id = "js-webtorrent"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "WebTorrent client"
+modules = ["webtorrent", "webtorrent/*"]
+call = [
+  { names = [".", "default", "WebTorrent"], keyword = ["tracker", "dht"], argument = 0 },
+  # Uses of a client made elsewhere: client.add(magnetURI), client.seed(files).
+  { names = ["add", "seed"], argument = 0, any_receiver = true },
+]
+
+# Seen in: qishibo_AnotherRedisDesktopManager (src/redisClient.js createTunnel), SillyTavern_SillyTavern (src/git/client.js isomorphic-git).
+[[rule]]
+id = "js-ssh-tunnel-git"
+languages = ["javascript", "typescript"]
+category = "file_transfer"
+library = "SSH tunnel or Git over HTTP"
+modules = ["tunnel-ssh", "isomorphic-git", "isomorphic-git/*"]
+call = [
+  { names = ["createTunnel", "default.createTunnel"], keyword = ["host"], argument = 2 },
+  { names = [".", "default"], keyword = ["host"], argument = 0 },
+  { names = ["clone", "fetch", "push", "pull", "fastForward", "getRemoteInfo", "getRemoteInfo2", "listServerRefs", "default.clone", "default.fetch", "default.push", "default.pull", "default.fastForward", "default.getRemoteInfo", "default.getRemoteInfo2", "default.listServerRefs"], keyword = ["url", "remoteRef"] },
+  # Uses of the namespace made elsewhere: git.clone({ url }).
+  { names = ["clone", "fastForward", "getRemoteInfo", "getRemoteInfo2", "listServerRefs"], keyword = ["url"], any_receiver = true },
+]
+
+# Seen in: vuejs_vue-cli (packages/@vue/cli-shared-utils/lib/ipc.js, packages/@vue/cli-ui/apollo-server/util/ipc.js).
+[[rule]]
+id = "js-node-ipc"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "node-ipc"
+modules = ["node-ipc", "@achrinza/node-ipc", "@node-ipc/compat"]
+call = [
+  { names = ["connectTo", "connectToNet", "default.connectTo", "default.connectToNet", "of.connectTo"], argument = 1 },
+  # Uses of a connection made elsewhere: ipc.of[id].emit(...).
+  { names = ["connectTo", "connectToNet"], argument = 1, any_receiver = true },
+]
+
+# Seen in: Z-Siqi_Clash-for-Windows_Chinese (app/main/dist/electron/entry/main/register-core-ipc.js require("dhcp") handed to features/router/register-dhcp-ipc.js), by knowledge for the client calls.
+[[rule]]
+id = "js-dhcp"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "DHCP client"
+modules = ["dhcp", "dhcpjs"]
+call = [
+  { names = ["createClient", "createBroadcastHandler", "Client"], keyword = ["server"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["sendDiscover", "sendRequest", "sendRelease", "sendInform", "broadcastPacket"], any_receiver = true },
+]
+
+# Seen in: YMFE_yapi (server/utils/ldap.js ldap.createClient({ url })).
+[[rule]]
+id = "js-ldap"
+languages = ["javascript", "typescript"]
+category = "database"
+library = "LDAP client"
+modules = ["ldapjs", "ldapts", "activedirectory", "activedirectory2", "ldap-authentication", "passport-ldapauth"]
+call = [
+  { names = ["createClient", "Client", ".", "default", "authenticate", "Strategy"], keyword = ["url", "ldapOpts", "server"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["bind", "search", "add", "modify", "del", "compare", "modifyDN", "exop", "starttls", "startTLS", "unbind", "authenticate", "findUser", "findUsers", "findGroup", "isUserMemberOf", "getGroupMembershipForUser"], any_receiver = true },
+]
+
+# Seen in: sahat_hackathon-starter (app.js MongoStore.create({ mongoUrl }), controllers/ai.js new KeyvMongo(mongoUri)).
+[[rule]]
+id = "js-session-and-cache-stores"
+languages = ["javascript", "typescript"]
+category = "database"
+library = "session or cache store"
+modules = ["connect-mongo", "connect-mongodb-session", "connect-pg-simple", "express-mysql-session", "connect-session-sequelize", "@keyv/mongo", "@keyv/postgres", "@keyv/mysql", "@keyv/memcache", "@keyv/etcd", "@keyv/valkey"]
+call = [
+  { names = ["MongoStore.create", "default.create", "create", "MongoStore", ".", "default", "KeyvMongo", "KeyvPostgres", "KeyvMysql", "KeyvMemcache", "KeyvEtcd", "KeyvValkey", "default.default"], keyword = ["mongoUrl", "uri", "url", "conString", "conObject", "host", "client", "clientPromise"], argument = 0 },
+]
+
+# Seen in: qishibo_AnotherRedisDesktopManager (build/utils.js), vuejs_vue-cli (packages/@vue/cli-ui/apollo-server/util/notification.js node-notifier),
+# lovell_sharp (test/bench/random.js gm, test/bench/perf.js imagemagick), semantic-release_semantic-release (test/helpers/git-utils.js git-log-parser), remy_nodemon.
+# These start another program: a notifier, ImageMagick or GraphicsMagick, git log, or the watched script.
+[[rule]]
+id = "js-process-tools"
+languages = ["javascript", "typescript"]
+category = "process"
+library = "library that runs a program"
+modules = ["node-notifier", "gm", "imagemagick", "git-log-parser", "nodemon"]
+call = [
+  { names = ["notify", "default.notify", "NotificationCenter", "WindowsToaster", "NotifySend", "WindowsBalloon", "Growl", "convert", "resize", "identify", "readMetadata", "crop", "parse", "default.parse", ".", "default", "subClass"], keyword = ["script", "exec", "host"], argument = 0 },
+  # Uses of an object made elsewhere: notifier.notify(...). gm(file).write(out) is left out: write and toBuffer are too common (sharp, Jimp, streams).
+  { names = ["notify", "identify"], any_receiver = true },
+]
+
+# Seen in: naptha_tesseract.js (src/), qeeqbox_social-analyzer (modules/engine.js createWorker()). The worker downloads its language data from a CDN by default.
+[[rule]]
+id = "js-tesseract"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "Tesseract.js (downloads language data)"
+modules = ["tesseract.js"]
+call = [
+  { names = ["createWorker", "default.createWorker", ".", "default", "recognize", "detect", "default.recognize"], keyword = ["langPath", "corePath", "workerPath"], argument = 0 },
+  # Uses of a worker made elsewhere: the name on any object of a file that imports the library.
+  { names = ["recognize", "detect", "loadLanguage", "reinitialize"], any_receiver = true },
+]
+
+# Seen in: gethomepage_homepage (src/pages/api/widgets/resources.js imports systeminformation for local load; only the inet calls leave the machine).
+[[rule]]
+id = "js-systeminformation-inet"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "systeminformation network checks"
+import_is_evidence = false
+modules = ["systeminformation"]
+call = [
+  { names = ["inetChecksite", "inetLatency", "default.inetChecksite", "default.inetLatency"], argument = 0 },
+]
+
+# Seen in: gethomepage_homepage (src/widgets/minecraft/proxy.js mc.lookup({ host, port })).
+[[rule]]
+id = "js-minecraft-status"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "Minecraft server status client"
+modules = ["minecraftstatuspinger", "minecraft-server-util", "mcping-js", "minecraft-protocol"]
+call = [
+  { names = ["lookup", "default.lookup", "status", "statusBedrock", "statusLegacy", "queryBasic", "queryFull", "RCON", "ping", "createClient", "MinecraftServer"], keyword = ["host", "hostname"], argument = 0 },
+]
+
+# Seen in: lovell_sharp (test/bench/perf.js Jimp.read(file)). Jimp.read also takes a URL and fetches it.
+[[rule]]
+id = "js-jimp-read"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "Jimp read from URL"
+import_is_evidence = false
+modules = ["jimp", "jimp/*"]
+call = [
+  { names = ["Jimp.read", "read", "default.read"], argument = 0, keyword = ["url"], unless_local = true },
+]
+
+# By knowledge: the WebSocket client of lib0, the library under Yjs (yjs_yjs imports lib0 in 45 files, none of them lib0/websocket).
+[[rule]]
+id = "js-lib0-websocket"
+languages = ["javascript", "typescript"]
+category = "socket"
+library = "lib0 WebSocket client"
+modules = ["lib0/websocket"]
+call = [
+  { names = ["WebsocketClient"], argument = 0 },
+]
+
+# ------------------------------------------------------------------ TypeScript: from the repositories ranked 41 to 140 by stars of typescript
+
+# Seen in: HeyPuter_puter (src/backend/services/socket/SocketService.ts:374 createAdapter of @socket.io/redis-streams-adapter),
+# gitroomhq_postiz-app (apps/backend/src/app.module.ts: new ThrottlerStorageRedisService(url)), better-auth_better-auth (@better-auth/redis-storage redisStorage).
+# Kept apart from ts-redis-extras so that its generic any_receiver names (emit, release) are not turned on in socket.io servers.
+[[rule]]
+id = "ts-redis-adapters-extra"
+languages = ["typescript", "javascript"]
+category = "database"
+library = "Redis streams adapter, throttler storage and auth storage"
+modules = ["@socket.io/redis-streams-adapter", "@nest-lab/throttler-storage-redis", "@better-auth/redis-storage"]
+call = [
+  { names = ["createAdapter", "ThrottlerStorageRedisService", "redisStorage"], keyword = ["url", "host"], argument = 0 },
+]
+
+# Seen in: ReactiveX_rxjs (apps/rxjs.dev/src/app/navigation/navigation.service.ts:56 this.http.get), TanStack_query (examples/angular/*/services/*/api.ts, 33 files),
+# TanStack_table. Angular's HttpClient is injected: its methods on any object of a file that imports @angular/common/http.
+[[rule]]
+id = "ts-angular-http"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "Angular HttpClient"
+modules = ["@angular/common/http"]
+call = [
+  { names = ["HttpRequest"], argument = 1, construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get", "post", "put", "patch", "delete", "head", "options", "jsonp"], argument = 0, any_receiver = true },
+  { names = ["request"], argument = 1, any_receiver = true },
+]
+
+# Seen in: portainer_portainer (app/portainer/user-activity/user-activity.rest.js:18 $http({...}), app/edge/rest/*.js: 59 $resource(...),
+# app/portainer/services/fileUpload.js:23 Upload.upload({ url })). AngularJS services are injected, never imported.
+[[rule]]
+id = "ts-angularjs-http"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "AngularJS $http, $resource and ng-file-upload"
+call = [
+  { names = ["$http", "$http.get", "$http.post", "$http.put", "$http.delete", "$http.patch", "$http.head", "$http.jsonp", "Upload.upload", "Upload.http"], keyword = ["url"], argument = 0 },
+  { names = ["$resource"], argument = 0, construction = true },
+]
+
+# Seen in: better-auth_better-auth (packages/telemetry/src/index.ts:40 betterFetch(telemetryEndpoint), 104 files of packages/*).
+[[rule]]
+id = "ts-better-fetch"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "better-fetch"
+modules = ["@better-fetch/fetch"]
+call = [
+  { names = ["betterFetch", "."], keyword = ["url"], argument = 0 },
+  { names = ["createFetch"], keyword = ["baseURL"], construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["$fetch"], argument = 0, any_receiver = true },
+]
+
+# Seen in: Dokploy_dokploy (apps/dokploy/src/lib/auth-client.ts:13 createAuthClient), every-app_open-seo (src/lib/auth-client.ts:14),
+# t3-oss_create-t3-app (cli/template/extras/src/server/better-auth/client.ts), better-auth_better-auth (packages/*: validateAuthorizationCode,
+# refreshAccessToken, clientCredentialsToken of better-auth/oauth2 and @better-auth/core/oauth2, which call token endpoints).
+[[rule]]
+id = "ts-better-auth-client"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "Better Auth client and OAuth2 helpers"
+modules = ["better-auth/client", "better-auth/react", "better-auth/vue", "better-auth/solid", "better-auth/svelte", "better-auth/oauth2", "@better-auth/core/oauth2", "@better-auth/expo/client"]
+call = [
+  { names = ["createAuthClient"], keyword = ["baseURL"], argument = 0 },
+  { names = ["validateAuthorizationCode", "refreshAccessToken", "clientCredentialsToken", "validateToken", "fetchRefusingRedirects"], keyword = ["tokenEndpoint", "jwksEndpoint"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["getSession", "$fetch", "signOut"], any_receiver = true },
+]
+
+# Seen in: prisma_orm (packages/3-extensions/supabase/src/runtime/supabase.ts:236 createRemoteJWKSet(new URL(jwksUrl))).
+# Only the remote key set fetches; the rest of jose works on the machine.
+[[rule]]
+id = "ts-jose-remote-jwks"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "jose remote JWK set"
+import_is_evidence = false
+modules = ["jose"]
+call = [
+  { names = ["createRemoteJWKSet"], argument = 0 },
+]
+
+# Seen in: jitsi_jitsi-meet (react/features/base/i18n/i18next.ts), portainer_portainer (app/i18n.ts), outline_outline (app/utils/i18n.ts),
+# SigNoz_signoz (frontend/src/ReactI18/index.tsx). The backend is handed to i18next.use(); it fetches loadPath.
+[[rule]]
+id = "ts-i18next-http-backend"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "i18next HTTP backend"
+modules = ["i18next-http-backend", "i18next-xhr-backend", "i18next-fetch-backend"]
+call = [
+  { names = [".", "default", "HttpBackend"], keyword = ["loadPath"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["loadUrl"], argument = 0, any_receiver = true },
+]
+
+# Seen in: mifi_lossless-cut (src/main/index.ts:87 downloadChromeExtension), RSSNext_Folo (apps/desktop/layer/main/src/manager/bootstrap.ts:191),
+# ZuodaoTech_everyone-can-use-english (enjoy/src/main.ts:112), Kong_insomnia, chatboxai_chatbox. Downloads extensions from the Chrome Web Store.
+[[rule]]
+id = "ts-electron-devtools-installer"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "electron-devtools-installer (downloads extensions)"
+modules = ["electron-devtools-installer", "electron-devtools-installer/*"]
+call = [
+  { names = [".", "default", "default.default", "installExtension", "downloadChromeExtension"], argument = 0 },
+]
+
+# Seen in: voideditor_void (extensions/json-language-features/server/src/node/jsonServerMain.ts:29 xhr({ url: uri })), 7 files.
+# gaxios by knowledge (the HTTP client of googleapis; hcengineering_platform and yikart_AiToEarn import its types).
+[[rule]]
+id = "ts-request-light-gaxios"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "request-light and gaxios"
+modules = ["request-light", "gaxios"]
+call = [
+  { names = ["xhr", "request", "Gaxios", "instance.request"], keyword = ["url"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["request"], any_receiver = true },
+]
+
+# Seen in: honojs_hono (src/helper/handler/define-handler.test.ts:207 hc<typeof app>('http://localhost'), through relative imports).
+# By knowledge: hc of hono/client and proxy of hono/proxy send requests.
+[[rule]]
+id = "ts-hono-client"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "Hono RPC client and proxy helper"
+modules = ["hono/client", "hono/proxy"]
+call = [
+  { names = ["hc", "proxy"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["$get", "$post", "$put", "$delete", "$patch", "$ws"], any_receiver = true },
+]
+
+# Seen in: outline_outline (server/routes/api/documents/documents.test.ts, plugins/storage/server/api/files.test.ts), gitroomhq_postiz-app
+# (libraries/nestjs-libraries/src/integrations/social/vk.provider.ts:189). Only form.submit(url) sends; the form is otherwise data.
+[[rule]]
+id = "ts-form-data-submit"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "form-data submit"
+import_is_evidence = false
+modules = ["form-data"]
+call = [
+  { names = ["submit"], argument = 0, any_receiver = true },
+]
+
+# Seen in: nextauthjs_next-auth (packages/frameworks-express/test/session.test.ts:37 supertest(app)), voideditor_void.
+[[rule]]
+id = "ts-supertest"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "supertest"
+modules = ["supertest"]
+call = [
+  { names = [".", "default", "agent", "request"], argument = 0 },
+]
+
+# Seen in: ReactiveX_rxjs (apps/rxjs.dev/src/app/shared/stackblitz.service.ts:27 openProject), chakra-ui_chakra-ui (apps/www/lib/stackblitz.ts:237).
+[[rule]]
+id = "ts-stackblitz-sdk"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "StackBlitz SDK"
+modules = ["@stackblitz/sdk"]
+call = [
+  { names = ["openProject", "embedProject", "openGithubProject", "embedGithubProject", "openProjectId", "embedProjectId", "connect"], argument = 0 },
+]
+
+# Seen in: gitroomhq_postiz-app (autopost.service.ts: rss-parser), DayuanJiang_next-ai-draw-io (@extractus/article-extractor),
+# lissy93_web-check (api/tech-stack.js:31 wappalyzer.open(url)), nextauthjs_next-auth (.github/broken-link-checker/src/index.ts:212),
+# vbenjs_vue-vben-admin (internal/vite-config/src/plugins/importmap.ts:65 @jspm/generator), slidevjs_slidev (packages/client/setup/monaco.ts:67 @typescript/ata),
+# hypit-ai_hypit (packages/browser-capture/src/browser.ts:31 @puppeteer/browsers install), solidjs_solid (tests/downloaded.spec.ts:31 gitly download),
+# rohitg00_agentmemory (scripts/release/registry.mjs:53 sigstore verify), lerna_lerna (libs/core/src/lib/pack-directory.ts:72 @npmcli/arborist),
+# Kong_insomnia (src/main/importers/importers/wsdl.ts:91 getJsonForWSDL), Twigpine_openclaude (WebSearchTool/providers/duckduckgo.ts:92),
+# pear-devs_pear-desktop (plugins/do-not-track/blocker.ts:51 ElectronBlocker.fromLists), ant-design_ant-design-pro (src/pages/chatbot/service.ts:14 XRequest).
+[[rule]]
+id = "ts-remote-fetchers"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "library that downloads a remote resource"
+modules = ["rss-parser", "@extractus/article-extractor", "wappalyzer", "broken-link-checker", "@jspm/generator", "@typescript/ata", "@puppeteer/browsers", "gitly", "sigstore", "@npmcli/arborist", "apiconnect-wsdl", "duck-duck-scrape", "@ghostery/adblocker", "@ghostery/adblocker-electron", "@ghostery/adblocker-puppeteer", "@ghostery/adblocker-playwright", "@ant-design/x-sdk", "giget", "degit", "tiged"]
+call = [
+  { names = ["parseURL", "extract", "SiteChecker", "HtmlUrlChecker", "UrlChecker", "HtmlChecker", "setupTypeAcquisition", "install", "resolveBuildId", "download", "getJsonForWSDL", "XRequest", "downloadTemplate", "."], keyword = ["url", "baseUrl"], argument = 0 },
+  { names = ["Generator", "Arborist", "sign", "verify", "attest", "search", "searchImages", "searchNews", "searchVideos", "autocomplete", "fromLists", "fromPrebuiltAdsAndTracking", "fromPrebuiltAdsOnly", "fromPrebuiltFull", "fromPrebuiltAdsOnlyCached"], keyword = ["defaultProvider", "registry"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["parseURL", "open", "enqueue", "reify", "buildIdealTree", "loadVirtual", "traceInstall", "link", "clone"], argument = 0, any_receiver = true },
+]
+
+# Seen in: ReactiveX_rxjs (apps/rxjs.dev/scripts/test-pwa-score.js lighthouse, tests/e2e/visual-testing.e2e-spec.ts:9 browser.get of protractor),
+# niklasvh_html2canvas (scripts/create-reftests.js:12 new Chromeless()), microsoft_playwright-mcp (tests/library.spec.ts @playwright/mcp).
+[[rule]]
+id = "ts-browser-automation-extras"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "Lighthouse, Protractor, Chromeless or Playwright MCP"
+modules = ["lighthouse", "lighthouse/*", "protractor", "chromeless", "@playwright/mcp", "chrome-launcher"]
+call = [
+  { names = [".", "default", "browser.get", "browser.navigate", "Chromeless", "createConnection", "launch"], keyword = ["url", "chromePath"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["goto", "get", "navigate"], argument = 0, any_receiver = true },
+]
+
+# Seen in: videojs_video.js (packages/adapters/hlsjs-video, dash-video/src/adapter.ts:55 dashjs.MediaPlayer().create(),
+# shaka-video/src/adapter.ts). The players download the stream they are given.
+[[rule]]
+id = "ts-streaming-players"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "HLS, DASH and Shaka stream players"
+modules = ["hls.js", "hls.js/*", "dashjs", "shaka-player", "shaka-player/*"]
+call = [
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["loadSource", "attachSource", "load"], argument = 0, any_receiver = true },
+  { names = ["initialize"], argument = 1, any_receiver = true },
+]
+
+# Seen in: gitroomhq_postiz-app (libraries/react-shared-libraries/src/helpers/uppy.upload.ts: @uppy/xhr-upload, @uppy/aws-s3),
+# hcengineering_platform (plugins/recorder-resources/src/uploader.ts:52 new tus.Upload).
+[[rule]]
+id = "ts-upload-clients"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "Uppy and tus upload clients"
+modules = ["@uppy/xhr-upload", "@uppy/aws-s3", "@uppy/aws-s3-multipart", "@uppy/tus", "@uppy/transloadit", "@uppy/companion-client", "tus-js-client"]
+call = [
+  { names = ["Upload", "tus.Upload"], keyword = ["endpoint", "uploadUrl"], construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["start", "upload", "retryAll"], any_receiver = true },
+]
+
+# Seen in: firecrawl_open-lovable (lib/sandbox/providers/vercel-provider.ts:41 Sandbox.create, :77 runCommand, app/api/create-ai-sandbox/route.ts).
+[[rule]]
+id = "ts-vercel-sandbox"
+languages = ["typescript", "javascript"]
+category = "cloud"
+library = "Vercel Sandbox"
+modules = ["@vercel/sandbox"]
+call = [
+  { names = ["Sandbox.create", "Sandbox.get"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["runCommand", "writeFiles", "readFile", "mkDir", "stop", "extendTimeout"], any_receiver = true },
+]
+
+# Seen in: shardeum_shardeum (scripts/environmentGeneration/src/googleSheets.js:21 google.sheets, :32 sheets.spreadsheets.values.get),
+# hcengineering_platform (services/gmail, calendar: google.gmail, google.calendar), yikart_AiToEarn (google.youtube).
+[[rule]]
+id = "ts-googleapis"
+languages = ["typescript", "javascript"]
+category = "cloud"
+library = "Google APIs client"
+modules = ["googleapis", "@googleapis/*"]
+call = [
+  { names = ["google.sheets", "google.gmail", "google.calendar", "google.youtube", "google.drive", "google.docs", "google.slides", "google.forms", "google.people", "google.admin", "google.oauth2", "google.tasks", "google.chat", "google.analytics", "google.analyticsdata", "google.searchconsole", "google.webmasters", "google.androidpublisher", "google.storage", "google.compute", "google.iam", "google.cloudresourcemanager", "google.youtubeAnalytics", "google.mybusinessbusinessinformation", "google.mybusinessaccountmanagement", "google.businessprofileperformance", "google.auth.OAuth2", "google.auth.GoogleAuth", "google.auth.JWT", "google.options", "gmail", "sheets", "calendar", "drive", "youtube"], construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["get", "list", "insert", "update", "patch", "delete", "send", "batchUpdate", "batchGet", "append", "create", "watch", "modify", "import", "trash", "query", "getToken", "refreshAccessToken", "revokeToken", "getProfile"], any_receiver = true },
+]
+
+# Seen in: mckaywrigley_chatbot-ui (app/[locale]/layout.tsx:7, login/page.tsx: createServerClient / createBrowserClient of @supabase/ssr),
+# nextauthjs_next-auth (packages/adapter-supabase/src/index.ts:17 createClient).
+[[rule]]
+id = "ts-supabase"
+languages = ["typescript", "javascript"]
+category = "database"
+library = "Supabase client"
+modules = ["@supabase/ssr", "@supabase/supabase-js", "@supabase/auth-helpers-nextjs", "@supabase/auth-helpers-react", "@supabase/auth-helpers-sveltekit", "@supabase/postgrest-js", "@supabase/storage-js", "@supabase/functions-js", "@supabase/auth-js"]
+call = [
+  { names = ["createServerClient", "createBrowserClient", "createClient", "createPagesBrowserClient", "createPagesServerClient", "createRouteHandlerClient", "createServerComponentClient", "createClientComponentClient", "createMiddlewareClient", "PostgrestClient", "StorageClient", "FunctionsClient", "AuthClient", "GoTrueClient"], keyword = ["supabaseUrl", "url"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["from", "rpc", "getUser", "getSession", "signInWithPassword", "signInWithOAuth", "signInWithOtp", "signUp", "signOut", "exchangeCodeForSession", "verifyOtp", "resetPasswordForEmail", "upload", "download", "createSignedUrl", "createSignedUrls", "invoke"], any_receiver = true },
+]
+
+# Seen in: umami-software_umami (src/app/mcp/route.ts:35 UmamiClient), gitroomhq_postiz-app (integrations/social/farcaster.provider.ts:22 NeynarAPIClient,
+# bluesky.provider.ts:161 AtpAgent), hcengineering_platform (services/payment/pod-payment/src/providers/polar/client.ts:30 Polar),
+# yikart_AiToEarn (twitter.service.ts:57 @xdevplatform/xdk Client, volcengine.service.ts:331 vodOpenapi.VodService), videojs_video.js (site/src/actions/mux.ts:19 Mux),
+# supermemoryai_supermemory (packages/docs-test: new Supermemory()), jitsi_jitsi-meet (react/features/dropbox/functions.web.ts:145 Dropbox, gifs GiphyFetch),
+# ItzCrazyKns_Vane (stockWidget.ts:6 YahooFinance), vuetifyjs_vuetify (docs/src/composables/cosmic.ts:10 createBucketClient),
+# prisma_orm (apps/telemetry-backend/scripts/deploy.ts:21 ComputeClient, createManagementApiClient), every-app_open-seo (autumn.ts:12 Autumn,
+# deploy/alchemy/alchemy.run.ts @distilled.cloud/cloudflare), nanocoai_nanoclaw (OneCLI, createOpencodeClient), FuelLabs_fuels-ts (getInfo of
+# @changesets/get-github-info), slymnoyann_hey.xyz (StorageClient.create), DayuanJiang_next-ai-draw-io (lib/langfuse.ts:88 LangfuseClient),
+# TanStack_query (examples/svelte/algolia: searchClient of @algolia/client-search).
+# The first argument of several of these constructors is an API key: it is not read.
+[[rule]]
+id = "ts-saas-api-clients"
+languages = ["typescript", "javascript"]
+category = "cloud"
+library = "hosted service SDK"
+modules = ["@umami/api-client", "@neynar/nodejs-sdk", "@polar-sh/sdk", "@xdevplatform/xdk", "@volcengine/openapi", "@mux/mux-node", "@atproto/api", "supermemory", "dropbox", "yahoo-finance2", "@giphy/js-fetch-api", "@cosmicjs/sdk", "@prisma/compute-sdk", "@prisma/management-api-sdk", "autumn-js", "@onecli-sh/sdk", "@opencode-ai/sdk", "@opencode-ai/sdk/*", "@changesets/get-github-info", "@lens-chain/storage-client", "@distilled.cloud/cloudflare", "@distilled.cloud/cloudflare/*", "@langfuse/client", "langfuse", "@algolia/client-search", "@algolia/client-*", "@heyputer/puter.js", "@cursor/sdk"]
+call = [
+  { names = ["UmamiClient", "NeynarAPIClient", "Polar", "Client", "OAuth2", "vodOpenapi.VodService", "Mux", "AtpAgent", "BskyAgent", "Agent", "Supermemory", "Dropbox", "DropboxAuth", "YahooFinance", "default", "GiphyFetch", "createBucketClient", "ComputeClient", "createManagementApiClient", "Autumn", "OneCLI", "ApprovalClient", "createOpencodeClient", "createOpencode", "createOpencodeServer", "getInfo", "getInfoFromPullRequest", "StorageClient.create", "LangfuseClient", "Langfuse", "searchClient", "algoliasearch"], keyword = ["baseURL", "baseUrl", "serverURL", "apiUrl", "apiEndpoint", "endpoint", "url", "host", "service"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["search", "searchSingleIndex", "saveObjects", "publishCast", "lookupUserByCustodyAddress", "fetchBulkUsers", "uploadBlob", "post", "uploadFile", "uploadAsJson", "filesUpload", "filesDownload", "quote", "chart", "gifs", "trending", "check", "track", "getObjects", "deploy"], any_receiver = true },
+]
+
+# Seen in: vuetifyjs_vuetify (packages/docs/src/main.ts:60 Swetrix.init, utils/analytics.ts:9 track), voideditor_void (22 files: new TelemetryReporter of
+# @vscode/extension-telemetry, platform/telemetry/common/1dsAppender.ts:31 AppInsightsCore, experimentationService.ts getExperimentationService),
+# jitsi_jitsi-meet (analytics/handlers/amplitude/lib.native.ts:14 amplitude.init), RSSNext_Folo (posthog-react-native, initialize/analytics.ts
+# @react-native-firebase/analytics, hooks/useMessaging.ts @react-native-firebase/messaging), Kong_insomnia (ui/hooks/use-cio.tsx:46 AnalyticsBrowser.load),
+# gitroomhq_postiz-app (@dub/analytics), DayuanJiang_next-ai-draw-io (instrumentation.ts:19 LangfuseSpanProcessor), supermemoryai_supermemory (@posthog/ai withTracing),
+# HeyPuter_puter (deviceSignals.js:70 dispatchSignals of @prelude.so/js-sdk). The first argument is often a key: it is not read.
+[[rule]]
+id = "ts-analytics-telemetry"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "analytics and telemetry SDK"
+modules = ["swetrix", "@vscode/extension-telemetry", "@microsoft/1ds-post-js", "@microsoft/1ds-core-js", "@microsoft/applicationinsights-web", "applicationinsights", "@amplitude/analytics-browser", "@amplitude/analytics-react-native", "@amplitude/analytics-node", "posthog-react-native", "@posthog/ai", "@customerio/cdp-analytics-browser", "@dub/analytics", "@dub/analytics/*", "mux-embed", "vscode-tas-client", "tas-client-umd", "@langfuse/otel", "@langfuse/tracing", "@react-native-firebase/analytics", "@react-native-firebase/messaging", "@react-native-firebase/app-check", "@react-native-firebase/crashlytics", "@better-auth/telemetry", "@prelude.so/js-sdk", "@prelude.so/js-sdk/*", "@segment/analytics-next", "@vercel/analytics", "@vercel/speed-insights"]
+call = [
+  { names = ["init", "track", "trackViews", "trackPageview", "trackError", "TelemetryReporter", "PostChannel", "AppInsightsCore", "ApplicationInsights", "createInstance", "PostHog", "withTracing", "AnalyticsBrowser.load", "inject", "monitor", "getExperimentationService", "ExperimentationService", "LangfuseSpanProcessor", "getAnalytics", "logEvent", "getMessaging", "getToken", "registerDeviceForRemoteMessages", "initializeAppCheck", "createTelemetry", "dispatchSignals"], keyword = ["baseUrl", "baseURL", "endpointUrl", "apiUrl", "host", "serverUrl"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["sendTelemetryEvent", "sendTelemetryErrorEvent", "sendRawTelemetryEvent", "sendDangerousTelemetryEvent", "sendTelemetryException", "capture", "identify", "screen", "flush", "trackEvent", "trackPageView", "getTreatmentVariable", "getTreatmentVariableAsync"], any_receiver = true },
+]
+
+# Seen in: DayuanJiang_next-ai-draw-io (lib/ai-providers.ts:1152 createAihubmix), Dokploy_dokploy (packages/server/src/utils/ai/select-ai-provider.ts:84
+# createOllama of ai-sdk-ollama), jitsi_jitsi-meet (stream-effects/virtual-background/workers/VBInferenceWorker.ts:243 bs.createSegmenter,
+# face-landmarks/FaceLandmarksHelper.ts:100 new Human: both download models), ZuodaoTech_everyone-can-use-english (enjoy/src/renderer/hooks/use-transcribe.tsx:411
+# SpeechRecognizer of the Azure speech SDK).
+[[rule]]
+id = "ts-ai-model-clients"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "LLM provider, speech service or model download"
+modules = ["@aihubmix/ai-sdk-provider", "ai-sdk-ollama", "@tensorflow-models/*", "@tensorflow/tfjs", "@tensorflow/tfjs-converter", "@tensorflow/tfjs-node", "@vladmandic/human", "microsoft-cognitiveservices-speech-sdk"]
+call = [
+  { names = ["createAihubmix", "aihubmix", "createOllama", "ollama", "createSegmenter", "createDetector", "load", "loadGraphModel", "loadLayersModel", "Human", "SpeechConfig.fromEndpoint", "SpeechConfig.fromHost"], keyword = ["baseURL", "baseUrl", "modelUrl", "modelBasePath", "url"], argument = 0 },
+  { names = ["SpeechRecognizer", "SpeechSynthesizer", "TranslationRecognizer", "ConversationTranscriber", "SpeechConfig.fromSubscription", "SpeechConfig.fromAuthorizationToken", "SpeechTranslationConfig.fromSubscription"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["recognizeOnceAsync", "startContinuousRecognitionAsync", "speakTextAsync", "speakSsmlAsync", "warmup", "segmentPeople", "estimateFaces"], any_receiver = true },
+]
+
+# Seen in: gitroomhq_postiz-app (libraries/nestjs-libraries/src/chat/load.tools.service.ts:62 new Agent, mastra.store.ts:3 PostgresStore,
+# mastra.service.ts:14 new Mastra), chatboxai_chatbox (src/main/knowledge-base/db.ts:112 LibSQLVector), supermemoryai_supermemory (packages/tools/src/mastra).
+[[rule]]
+id = "ts-mastra"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "Mastra agents and stores"
+modules = ["@mastra/core", "@mastra/core/*", "@mastra/pg", "@mastra/libsql", "@mastra/mcp", "@mastra/memory", "@mastra/rag", "@mastra/mongodb", "@mastra/upstash"]
+call = [
+  { names = ["PostgresStore", "PgVector", "LibSQLStore", "LibSQLVector", "MongoDBStore", "MongoDBVector", "UpstashStore"], keyword = ["connectionString", "url", "connectionUrl", "host"], argument = 0 },
+  { names = ["Agent", "MCPClient", "MCPConfiguration"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["generate", "stream", "generateVNext", "streamVNext", "generateLegacy", "streamLegacy", "getTools", "listTools", "getToolsets", "listToolsets"], any_receiver = true },
+]
+
+# Seen in: ZuodaoTech_everyone-can-use-english (enjoy/src/main/db/index.ts:100 new Sequelize of sequelize-typescript), outline_outline (server/storage/database.ts),
+# sequelize_sequelize (packages/*: @sequelize/core, the dialect packages, 467 files).
+[[rule]]
+id = "ts-sequelize"
+languages = ["typescript", "javascript"]
+category = "database"
+library = "Sequelize (sequelize-typescript and Sequelize 7)"
+modules = ["sequelize-typescript", "@sequelize/core", "@sequelize/postgres", "@sequelize/mysql", "@sequelize/mariadb", "@sequelize/mssql", "@sequelize/db2", "@sequelize/db2-ibmi", "@sequelize/snowflake", "@sequelize/oracle"]
+call = [
+  { names = ["Sequelize"], keyword = ["host", "url", "server", "account", "database"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["authenticate", "sync", "query", "transaction", "findAll", "findOne", "findByPk", "findOrCreate", "findAndCountAll", "create", "bulkCreate", "update", "destroy", "upsert", "count", "save", "reload", "increment", "decrement", "max", "min", "sum"], any_receiver = true },
+]
+
+# Seen in: drizzle-team_drizzle-orm (integration-tests/tests/gel/gel.test.ts: gel createClient; tidb.test.mjs:55 connect of @tidbcloud/serverless;
+# drizzle-orm/src/libsql/wasm/index.ts:28 @libsql/client-wasm; netlify-db/driver.ts:217 getDatabase; tests/xata/xata.ts:12 buildClient),
+# nextauthjs_next-auth (adapter-edgedb/test/index.test.ts:5 createClient, adapter-surrealdb Surreal, adapter-fauna/test/index.test.ts:12 new Client,
+# adapter-pouchdb, adapter-xata), better-auth_better-auth (demo/nextjs/lib/auth.ts:71 LibsqlDialect, docs/scripts/sync-typesense.ts:75 typesense Client),
+# typeorm_typeorm (packages/typeorm/src/platform/PlatformTools.ts: pg-native, typeorm-aurora-data-api-driver, @sap/hana-client, pg-query-stream),
+# sequelize_sequelize (packages/db2, snowflake, ibmi: ibm_db, snowflake-sdk, odbc), prisma_orm (postgres-driver.ts:504 new Cursor of pg-cursor),
+# umami-software_umami (src/lib/prisma.ts:922 readReplicas), nextauthjs_next-auth (@prisma/extension-accelerate withAccelerate).
+[[rule]]
+id = "ts-database-clients"
+languages = ["typescript", "javascript"]
+category = "database"
+library = "database client"
+modules = ["gel", "edgedb", "surrealdb", "surrealdb.js", "fauna", "faunadb", "@xata.io/client", "@tidbcloud/serverless", "@libsql/client-wasm", "@libsql/kysely-libsql", "@netlify/db", "typesense", "pouchdb", "pouchdb-browser", "pouchdb-node", "pg-native", "pg-cursor", "pg-query-stream", "typeorm-aurora-data-api-driver", "@sap/hana-client", "ibm_db", "snowflake-sdk", "odbc", "@prisma/extension-read-replicas", "@prisma/extension-accelerate", "@clickhouse/client-web", "arangojs", "rethinkdb", "nano"]
+call = [
+  { names = ["createClient", "createHttpClient", "Surreal", "Client", "buildClient", "connect", "LibsqlDialect", "getDatabase", "PouchDB", ".", "default", "createConnection", "createPool", "open", "openSync", "pool", "readReplicas", "withAccelerate", "Database", "QueryStream", "Cursor"], keyword = ["url", "dsn", "host", "endpoint", "databaseURL", "nodes", "accessUrl", "account", "connectionString"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["query", "querySingle", "queryRequired", "queryRequiredSingle", "execute", "connect", "signin", "signup", "authenticate", "use", "sync", "replicate", "bulkDocs", "allDocs", "querySync", "connectSync", "search", "documents", "collections", "getRecords", "sql"], any_receiver = true },
+]
+
+# Seen in: requarks_wiki (backend/modules/authentication/ldap/authentication.ts:233 new Client, :121 bind, :139 search, :247 startTLS).
+[[rule]]
+id = "ts-ldap"
+languages = ["typescript", "javascript"]
+category = "socket"
+library = "LDAP client"
+modules = ["ldapts", "ldapjs", "activedirectory2", "activedirectory", "ldap-authentication"]
+call = [
+  { names = ["Client", "createClient", ".", "default", "authenticate"], keyword = ["url", "ldapOpts"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["bind", "search", "unbind", "startTLS", "add", "modify", "del", "compare", "exop", "modifyDN", "findUser", "findGroup", "authenticate"], any_receiver = true },
+]
+
+# Seen in: maotoumao_MusicFree (src/infra/webdav.ts:240 createClient(cred.url)), hcengineering_platform (foundations/server/packages/minio/src/index.ts:63
+# new Client of minio), Kong_insomnia (src/sync/git/*: isomorphic-git, 16 files).
+[[rule]]
+id = "ts-file-transfer-clients"
+languages = ["typescript", "javascript"]
+category = "file_transfer"
+library = "WebDAV, MinIO or isomorphic-git client"
+modules = ["webdav", "minio", "isomorphic-git", "isomorphic-git/http/node", "isomorphic-git/http/web"]
+call = [
+  { names = ["createClient", "Client", "clone", "fetch", "push", "pull", "getRemoteInfo", "getRemoteInfo2", "listServerRefs", "fastForward"], keyword = ["url", "endPoint", "endpoint"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["getDirectoryContents", "getFileContents", "putFileContents", "stat", "createDirectory", "deleteFile", "moveFile", "copyFile", "exists", "createReadStream", "createWriteStream", "customRequest", "putObject", "getObject", "fPutObject", "fGetObject", "statObject", "removeObject", "removeObjects", "listObjects", "listObjectsV2", "bucketExists", "makeBucket", "presignedGetObject", "presignedPutObject", "presignedUrl", "copyObject", "getPartialObject"], any_receiver = true },
+]
+
+# Seen in: prisma_orm (packages/2-mongo-family/*/test/integration/*.test.ts: 90 MongoMemoryReplSet.create). Starts a mongod and downloads it first.
+[[rule]]
+id = "ts-mongodb-memory-server"
+languages = ["typescript", "javascript"]
+category = "process"
+library = "mongodb-memory-server (starts mongod)"
+modules = ["mongodb-memory-server", "mongodb-memory-server-core", "mongodb-memory-server-global"]
+call = [
+  { names = ["MongoMemoryServer.create", "MongoMemoryReplSet.create", "MongoMemoryServer", "MongoMemoryReplSet", "MongoBinary.getPath", "MongoInstance.create"] },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["start", "getUri", "waitUntilRunning"], any_receiver = true },
+]
+
+# Seen in: gitroomhq_postiz-app (apps/orchestrator/src/health.controller.ts:12 Connection.connect, temporal/temporal.module.ts:27 TemporalModule.register,
+# 20 files use TemporalService of nestjs-temporal-core: workflow.start, signalWithStart, getWorkflowHandle, terminateWorkflow).
+[[rule]]
+id = "ts-temporal"
+languages = ["typescript", "javascript"]
+category = "rpc"
+library = "Temporal client and worker"
+modules = ["@temporalio/client", "@temporalio/worker", "nestjs-temporal-core", "nestjs-temporal"]
+call = [
+  { names = ["Connection.connect", "Connection.lazy", "NativeConnection.connect", "Client", "WorkflowClient", "Worker.create", "TemporalModule.register", "TemporalModule.registerAsync", "TemporalModule.forRoot", "TemporalModule.forRootAsync"], keyword = ["address", "connection"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["start", "execute", "signalWithStart", "getWorkflowHandle", "signal", "query", "terminate", "cancel", "result", "describe", "startWorkflow", "signalWorkflow", "queryWorkflow", "terminateWorkflow", "cancelWorkflow", "executeWorkflow", "listSearchAttributes", "run"], any_receiver = true },
+]
+
+# Seen in: rohitg00_agentmemory (src/index.ts:247 registerWorker(config.engineUrl), 99 files: sdk.trigger, sdk.registerFunction over the engine's WebSocket).
+[[rule]]
+id = "ts-iii-sdk"
+languages = ["typescript", "javascript"]
+category = "rpc"
+library = "iii engine SDK"
+modules = ["iii-sdk"]
+call = [
+  { names = ["registerWorker", "init"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["trigger", "call", "registerFunction", "registerTrigger"], any_receiver = true },
+]
+
+# Seen in: Kong_insomnia (src/main/ipc/grpc.ts:247 new grpcReflection.Client), prisma_orm (apps/lsp-playground/src/client/main.ts monaco-languageclient,
+# apps/lsp-playground/src/bridge.ts vscode-ws-jsonrpc).
+[[rule]]
+id = "ts-rpc-extras"
+languages = ["typescript", "javascript"]
+category = "rpc"
+library = "gRPC reflection or JSON-RPC over WebSocket"
+modules = ["grpc-reflection-js", "vscode-ws-jsonrpc", "monaco-languageclient", "monaco-languageclient/*"]
+call = [
+  { names = ["Client", "toSocket", "listen", "MonacoLanguageClient", "LanguageClientWrapper"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["listServices", "fileContainingSymbol", "fileByFilename", "start", "sendRequest", "sendNotification"], any_receiver = true },
+]
+
+# Seen in: hcengineering_platform (services/ai-bot/love-agent/src/agent.ts:153 cli.runApp of @livekit/agents, utils.ts Room of @livekit/rtc-node,
+# plugins/love-resources livekit-client; services/telegram/pod-telegram: telegram), pear-devs_pear-desktop (plugins/music-together/connection.ts:67 new Peer,
+# plugins/discord/discord-service.ts:79 @xhayper/discord-rpc Client), ZuodaoTech_everyone-can-use-english (app-settings-provider.tsx:218 createConsumer),
+# jitsi_jitsi-meet (lib-jitsi-meet, @xmpp/client, react-native-webrtc), RSSNext_Folo (apps/desktop/layer/main/src/manager/app.ts:122 PushReceiver),
+# statelyai_xstate (examples/*: createInspector of @statelyai/sdk, 104 files).
+[[rule]]
+id = "ts-realtime-clients"
+languages = ["typescript", "javascript"]
+category = "socket"
+library = "LiveKit, PeerJS, Jitsi, XMPP, ActionCable, MTProto or push receiver"
+modules = ["livekit-client", "@livekit/rtc-node", "@livekit/agents", "peerjs", "lib-jitsi-meet", "@rails/actioncable", "actioncable", "@xmpp/client", "telegram", "@eneris/push-receiver", "@xhayper/discord-rpc", "discord-rpc", "react-native-webrtc", "@statelyai/sdk", "@statelyai/inspect"]
+call = [
+  { names = ["Room", "Room.connect", "connect", "cli.runApp", "WorkerOptions", "Peer", "JitsiConnection", "JitsiMeetJS.JitsiConnection", "createConsumer", "client", "TelegramClient", "PushReceiver", "Client", "RTCPeerConnection", "createInspector", "createWebSocketInspector", "createBrowserInspector"], keyword = ["url", "wsURL", "host", "service", "serverUrl"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["connect", "call", "initJitsiConference", "start", "send", "invoke", "sendMessage", "login", "setActivity", "subscribe", "publishTrack", "publishData", "createOffer"], any_receiver = true },
+]
+
+# Seen in: slymnoyann_hey.xyz (wagmi in 14 files, viem helpers), gitroomhq_postiz-app (apps/frontend/src/components/auth/providers/wallet.provider.tsx:58 clusterApiUrl),
+# shardeum_shardeum (src/setup/helpers.ts ethers), FuelLabs_fuels-ts (fuels in 337 files: Provider, launchTestNode). By knowledge: the providers and transports
+# that send JSON-RPC to a node.
+[[rule]]
+id = "ts-web3-rpc"
+languages = ["typescript", "javascript"]
+category = "rpc"
+library = "Ethereum, Solana or Fuel node client"
+modules = ["viem", "viem/*", "ethers", "ethers/*", "wagmi", "wagmi/*", "@wagmi/core", "web3", "@solana/web3.js", "@solana/kit", "fuels", "@fuel-ts/account"]
+call = [
+  { names = ["createPublicClient", "createWalletClient", "createTestClient", "createClient", "http", "webSocket", "JsonRpcProvider", "WebSocketProvider", "getDefaultProvider", "InfuraProvider", "AlchemyProvider", "EtherscanProvider", "ethers.JsonRpcProvider", "ethers.WebSocketProvider", "ethers.getDefaultProvider", "providers.JsonRpcProvider", "ethers.providers.JsonRpcProvider", "Web3", "Connection", "createSolanaRpc", "createSolanaRpcSubscriptions", "Provider", "Provider.create", "createConfig"], keyword = ["url", "transport", "rpc"], argument = 0 },
+  { names = ["clusterApiUrl"], argument = 0, construction = true },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["readContract", "writeContract", "simulateContract", "getBalance", "getBalances", "getBlockNumber", "getBlock", "getTransaction", "getTransactionReceipt", "sendTransaction", "sendRawTransaction", "waitForTransactionReceipt", "waitForTransaction", "estimateGas", "getLogs", "multicall", "getCode", "getAccountInfo", "getLatestBlockhash", "confirmTransaction", "requestAirdrop", "sendAndConfirmTransaction", "useReadContract", "useWriteContract", "useBalance", "useSendTransaction", "useBlockNumber", "useWaitForTransactionReceipt", "useSimulateContract"], any_receiver = true },
+]
+
+# Seen in: lerna_lerna (libs/core/src/lib/npm-install.ts:50 childProcess.exec(cmd, args), 49 files: exec, execSync, spawn, spawnStreaming).
+[[rule]]
+id = "ts-lerna-child-process"
+languages = ["typescript", "javascript"]
+category = "process"
+library = "@lerna/child-process"
+modules = ["@lerna/child-process"]
+call = [
+  { names = ["exec", "execSync", "spawn", "spawnSync", "spawnStreaming"], argument = 0 },
+]
+
+# Seen in: Twigpine_openclaude (src/utils/ShellCommand.ts:414 treeKill), voideditor_void (test/automation/src/code.ts:170), pixijs_pixijs (tree-kill),
+# jestjs_jest (packages/jest-reporters/src/NotifyReporter.ts node-notifier, e2e/__tests__/workerForceExit.test.ts:78 find-process,
+# packages/jest-worker/__benchmarks__/test.js worker-farm), babel_babel (packages/babel-node/src/babel-node.ts:144 kexec),
+# hcengineering_platform (pods/preview/src/utils/pdf.ts:22 new Poppler), lerna_lerna (libs/commands/info envinfo),
+# RSSNext_Folo (apps/desktop/layer/main/src/constants/system.ts:3 machineIdSync), balena-io_etcher (drivelist),
+# electron-squirrel-startup (RSSNext_Folo, ZuodaoTech_everyone-can-use-english, balena-io_etcher, hcengineering_platform: runs Update.exe at import),
+# mantinedev_mantine (scripts/docs/deploy-alpha.ts:8 ghPages.publish), slidevjs_slidev (packages/slidev/node/resolver.ts:255 run(parseNi),
+# node/cli.ts:264 startTunnel of untun), niklasvh_html2canvas (karma.conf.js node-simctl, appium-ios-simulator; tests/sauceconnect.js:3),
+# prisma_orm (apps/lsp-playground/src/bridge.ts createServerProcess of vscode-ws-jsonrpc/server).
+[[rule]]
+id = "ts-process-helpers"
+languages = ["typescript", "javascript"]
+category = "process"
+library = "process starting helper"
+modules = ["tree-kill", "find-process", "node-notifier", "worker-farm", "kexec", "node-poppler", "envinfo", "node-machine-id", "drivelist", "electron-squirrel-startup", "gh-pages", "@antfu/ni", "untun", "node-simctl", "appium-ios-simulator", "appium-xcode", "sauce-connect-launcher", "npm-lifecycle", "vscode-ws-jsonrpc/server", "ps-list", "pidtree", "pidusage", "font-list"]
+call = [
+  { names = [".", "default", "notify", "machineId", "machineIdSync", "publish", "run", "startTunnel", "Poppler", "list", "getFonts", "createServerProcess", "getDevices", "createDevice", "getSimulator", "kill"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["notify", "pdfToCairo", "pdfToPpm", "pdfToText", "pdfInfo", "pdfImages", "pdfToHtml", "pdfSeparate", "pdfUnite", "pdfAttach", "pdfDetach", "pdfFonts", "run", "boot", "shutdown", "openUrl", "launchApp"], argument = 0, any_receiver = true },
+]
+
+# Seen in: ZuodaoTech_everyone-can-use-english, chatboxai_chatbox and RSSNext_Folo (electron main processes: 5 utilityProcess.fork,
+# 3 shell.openPath, in files whose other Electron calls stay local).
+[[rule]]
+id = "ts-electron-process"
+languages = ["typescript", "javascript"]
+category = "process"
+library = "Electron utilityProcess and shell.openPath"
+import_is_evidence = false
+modules = ["electron", "electron/main"]
+call = [
+  { names = ["utilityProcess.fork", "shell.openPath", "app.relaunch", "electron.utilityProcess.fork", "electron.shell.openPath"], argument = 0 },
+]
+
+# Seen in: babel_babel (packages/babel-node/test/fixtures/cli/node-execArgv/in-files/payload.js:4 cluster.fork()).
+[[rule]]
+id = "ts-node-cluster"
+languages = ["typescript", "javascript"]
+category = "process"
+library = "node:cluster"
+import_is_evidence = false
+modules = ["cluster"]
+call = [
+  { names = ["fork", "default.fork"] },
+]
+
+# Seen in: drizzle-team_drizzle-orm (integration-tests/tests/bun/bun-sql.test.ts:363 new BunSQL(connectionString) from `import { SQL as BunSQL } from 'bun'`),
+# supermemoryai_supermemory, Twigpine_openclaude, google-labs-code_design.md (bun). By knowledge: the clients and the $ shell that Bun exports.
+[[rule]]
+id = "ts-bun-module"
+languages = ["typescript", "javascript"]
+category = "database"
+library = "Bun SQL, Redis, S3 and shell"
+import_is_evidence = false
+modules = ["bun"]
+call = [
+  { names = ["SQL", "sql", "RedisClient", "redis", "S3Client", "s3", "connect", "udpSocket"], keyword = ["url", "hostname", "endpoint"], argument = 0 },
+]
+
+# Seen in: supermemoryai_supermemory and Twigpine_openclaude (scripts importing from 'bun'). By knowledge: the $ shell and spawn that Bun exports start programs.
+[[rule]]
+id = "ts-bun-shell"
+languages = ["typescript", "javascript"]
+category = "process"
+library = "Bun shell"
+import_is_evidence = false
+modules = ["bun"]
+call = [
+  { names = ["$", "spawn", "spawnSync"], argument = 0 },
+]
+
+# Seen in: no repository of the sample (by knowledge): the globals of Bun and Deno that reach another host (Bun.spawn and Deno.Command are in js-deno-bun-process).
+[[rule]]
+id = "ts-bun-deno-globals"
+languages = ["typescript", "javascript"]
+category = "socket"
+library = "Bun or Deno network globals"
+call = [
+  { names = ["Bun.connect", "Bun.udpSocket", "Bun.SQL", "Bun.sql", "Bun.redis", "Bun.RedisClient", "Bun.S3Client", "Bun.s3", "Bun.$", "Deno.connect", "Deno.connectTls", "Deno.startTls", "Deno.resolveDns", "Deno.openKv", "Deno.createHttpClient"], keyword = ["hostname", "url", "endpoint"], argument = 0 },
+]
+
+# Seen in: RSSNext_Folo (apps/mobile: 34 Linking.openURL of react-native, src/modules/settings/routes/Plan.tsx:546 openURL of expo-linking,
+# src/lib/native/index.ts:29 WebBrowser.openBrowserAsync, src/lib/auth.ts:264 openAuthSessionAsync), chatboxai_chatbox (src/renderer/platform/mobile_platform.ts:165
+# Browser.open, src/renderer/packages/openLinkWithAuth.ts:52 AppLauncher.openUrl). Like shell.openExternal: another program opens the address.
+[[rule]]
+id = "ts-mobile-open-url"
+languages = ["typescript", "javascript"]
+category = "process"
+library = "React Native, Expo or Capacitor URL opener"
+import_is_evidence = false
+modules = ["react-native", "expo-linking", "expo-web-browser", "@capacitor/browser", "@capacitor/app-launcher"]
+call = [
+  { names = ["Linking.openURL", "Linking.sendIntent", "openURL", "openBrowserAsync", "openAuthSessionAsync", "WebBrowser.openBrowserAsync", "WebBrowser.openAuthSessionAsync", "Browser.open", "AppLauncher.openUrl"], keyword = ["url"], argument = 0 },
+]
+
+# Seen in: maotoumao_MusicFree (src/widgets/overlays/SharePosterPanel.tsx:110 downloadFile({ fromUrl }) of @dr.pogodin/react-native-fs, 40 files),
+# RSSNext_Folo (apps/mobile/src/modules/ota/provider.tsx:137 Updates.checkForUpdateAsync, :151 fetchUpdateAsync; expo-file-system in 9 files),
+# jitsi_jitsi-meet (react/features/base/net-info/NetworkInfoService.native.ts:54 NetInfo.addEventListener, which probes reachabilityUrl),
+# TanStack_query and maotoumao_MusicFree (netinfo), chatboxai_chatbox (src/renderer/native/stream-http.ts StreamHttp of capacitor-stream-http).
+[[rule]]
+id = "ts-mobile-network"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "React Native, Expo or Capacitor networking"
+modules = ["@dr.pogodin/react-native-fs", "react-native-fs", "expo-file-system", "expo-file-system/*", "expo-updates", "@react-native-community/netinfo", "capacitor-stream-http", "react-native-blob-util", "rn-fetch-blob"]
+call = [
+  { names = ["downloadFile", "uploadFiles", "downloadAsync", "uploadAsync", "createDownloadResumable", "File.downloadFileAsync", "downloadFileAsync", "checkForUpdateAsync", "fetchUpdateAsync", "fetch", "refresh", "configure", "addEventListener", "useNetInfo", "NetInfo.fetch", "NetInfo.refresh", "NetInfo.configure", "NetInfo.addEventListener", "StreamHttp.startStream", "startStream", "config"], keyword = ["fromUrl", "toUrl", "url", "reachabilityUrl"], argument = 0 },
+  # Uses of a client made elsewhere: the name on any object of a file that imports the library.
+  { names = ["downloadAsync", "uploadAsync", "resumeAsync", "startStream"], any_receiver = true },
+]
+
+# Seen in: chatboxai_chatbox (@capacitor/core in 12 files, @capacitor/filesystem in 6: only local calls there). By knowledge: CapacitorHttp
+# and Filesystem.downloadFile send requests; the rest of these modules stays on the device.
+[[rule]]
+id = "ts-capacitor-http"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "Capacitor HTTP and file download"
+import_is_evidence = false
+modules = ["@capacitor/core", "@capacitor/filesystem", "@capacitor/file-transfer"]
+call = [
+  { names = ["CapacitorHttp.request", "CapacitorHttp.get", "CapacitorHttp.post", "CapacitorHttp.put", "CapacitorHttp.patch", "CapacitorHttp.delete", "Filesystem.downloadFile", "FileTransfer.downloadFile", "FileTransfer.uploadFile"], keyword = ["url"], argument = 0 },
+]
+
+# Seen in: hcengineering_platform (pods/authProviders/src/github.ts:27 new GitHubStrategy, google.ts:27), outline_outline (plugins/google/server/auth/google.ts:46,
+# plugins/slack/server/auth/slack.ts:69, plugins/azure/server/auth/azure.ts:35). The strategy calls the provider's token and profile endpoints on login.
+[[rule]]
+id = "ts-passport-oauth-strategies"
+languages = ["typescript", "javascript"]
+category = "http"
+library = "Passport OAuth strategy"
+modules = ["passport-github2", "passport-github", "passport-google-oauth20", "passport-google-oauth2", "passport-google-oauth", "passport-slack-oauth2", "passport-slack", "@outlinewiki/passport-azure-ad-oauth2", "passport-azure-ad-oauth2", "passport-azure-ad", "passport-discord", "passport-facebook", "passport-twitter", "passport-gitlab2", "passport-microsoft", "passport-linkedin-oauth2", "passport-openidconnect", "passport-saml", "@node-saml/passport-saml"]
+call = [
+  { names = ["Strategy", "OAuth2Strategy", "OIDCStrategy", ".", "default"], keyword = ["tokenURL", "authorizationURL", "issuer", "entryPoint"], construction = true },
 ]

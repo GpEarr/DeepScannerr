@@ -22,7 +22,7 @@ languages = ["bash"]
 category = "http"
 library = "package manager"
 call = [
-  { names = ["pip install", "pip3 install", "pip download", "pipx install", "uv add", "uv sync", "poetry install", "poetry add", "conda install", "npm install", "npm i", "npm ci", "npm publish", "npm view", "npm info", "npm show", "npm stage", "npm dist-tag", "npm owner", "npm access", "npm deprecate", "npm unpublish", "npm login", "npm whoami", "npm audit", "npm outdated", "npm search", "pnpm i", "pnpm view", "pnpm publish", "pnpm audit", "pnpm outdated", "yarn info", "yarn npm", "yarn publish", "yarn audit", "yarn outdated", "bun publish", "bun i", "gem push", "cargo publish", "twine upload", "poetry publish", "dotnet nuget", "npx", "yarn install", "yarn add", "pnpm install", "pnpm add", "apt-get install", "apt-get update", "apt install", "apt update", "yum install", "dnf install", "apk add", "apk update", "zypper install", "brew install", "gem install", "bundle install", "go get", "go install", "go mod download", "cargo install", "cargo fetch", "cargo publish", "dotnet restore", "dotnet add", "nuget restore", "nuget install", "mvn deploy", "composer install", "composer require", "snap install", "choco install", "add-apt-repository", "apt-key adv", "dpkg-reconfigure", "pnpx", "bunx", "pnpm dlx", "yarn dlx", "npm exec", "npm update", "yarn upgrade", "pnpm update", "bun install", "bun add", "deno install", "nvm install", "fnm install", "volta install", "pyenv install", "rustup install", "rustup update", "rustup toolchain", "rustup target", "rustup component", "sdk install", "asdf install", "mport install", "pkg_add", "pkg install", "port install", "uv pip", "uv tool", "uvx", "pipx run", "conda create", "mamba install", "micromamba install", "dotnet tool", "dotnet workload", "gem update", "bundle update", "cargo update", "go mod tidy", "apt-get upgrade", "apt-get dist-upgrade", "apt upgrade", "dnf upgrade", "yum update", "apk upgrade", "brew update", "brew upgrade", "choco upgrade", "winget install", "scoop install", "git lfs", "asdf plugin", "pre-commit install", "pre-commit install-hooks", "pre-commit autoupdate", "pre-commit run", "gpg --recv-keys", "gpg --recv-key", "gpg --receive-keys", "gpg --fetch-keys", "gpg --search-keys", "gpg --send-keys", "gpg --refresh-keys", "gpg2 --recv-keys"] },
+  { names = ["pip install", "pip3 install", "pip download", "pipx install", "uv add", "uv sync", "poetry install", "poetry add", "conda install", "npm install", "npm i", "npm ci", "npm publish", "npm view", "npm info", "npm show", "npm stage", "npm dist-tag", "npm owner", "npm access", "npm deprecate", "npm unpublish", "npm login", "npm whoami", "npm audit", "npm outdated", "npm search", "pnpm i", "pnpm view", "pnpm publish", "pnpm audit", "pnpm outdated", "yarn info", "yarn npm", "yarn publish", "yarn audit", "yarn outdated", "bun publish", "bun i", "gem push", "cargo publish", "twine upload", "poetry publish", "dotnet nuget", "npx", "yarn install", "yarn add", "pnpm install", "pnpm add", "apt-get install", "apt-get update", "apt install", "apt update", "yum install", "dnf install", "apk add", "apk update", "zypper install", "brew install", "gem install", "bundle install", "go get", "go install", "go mod download", "cargo install", "cargo fetch", "cargo publish", "dotnet restore", "dotnet add", "nuget restore", "nuget install", "mvn deploy", "composer install", "composer require", "snap install", "choco install", "add-apt-repository", "apt-key adv", "dpkg-reconfigure", "pnpx", "bunx", "pnpm dlx", "yarn dlx", "npm exec", "npm update", "yarn upgrade", "pnpm update", "bun install", "bun add", "deno install", "nvm install", "fnm install", "volta install", "pyenv install", "rustup install", "rustup update", "rustup toolchain", "rustup target", "rustup component", "sdk install", "asdf install", "mport install", "pkg_add", "pkg install", "port install", "uv pip", "uv tool", "uvx", "pipx run", "conda create", "mamba install", "micromamba install", "dotnet tool", "dotnet workload", "gem update", "bundle update", "cargo update", "go mod tidy", "apt-get upgrade", "apt-get dist-upgrade", "apt upgrade", "dnf upgrade", "yum update", "apk upgrade", "brew update", "brew upgrade", "choco upgrade", "winget install", "scoop install", "git lfs", "asdf plugin", "pre-commit install", "pre-commit install-hooks", "pre-commit autoupdate", "pre-commit run", "gpg --recv-keys", "gpg --recv-key", "gpg --receive-keys", "gpg --fetch-keys", "gpg --search-keys", "gpg --send-keys", "gpg --refresh-keys", "gpg2 --recv-keys", "brew tap", "brew bundle", "brew cask", "brew cu", "brew fetch", "brew reinstall", "brew search", "brew outdated", "brew livecheck", "brew services", "apt-get build-dep", "apt-get source", "apt-get download", "apt-get changelog", "apt-get full-upgrade", "apt full-upgrade", "apt download", "apt changelog", "cargo metadata", "cargo fuzz", "cargo clippy", "cargo cinstall", "cargo cbuild", "cargo ctest", "cargo doc", "cargo bench", "cargo generate-lockfile", "cargo tree", "cargo outdated", "cargo binstall", "cargo nextest", "cargo yank", "cargo owner", "cargo deny", "cargo udeps", "cargo upgrade", "rustup default", "rustup override", "rustup self", "rustup show", "uv run", "uv lock", "uv venv", "uv python", "uv build", "uv publish", "uv export", "nvm ls-remote", "nvm install-latest-npm", "nvm reinstall-packages", "sdk env", "sdk upgrade", "sdk selfupdate", "sdk update", "sdk list", "sdk ls", "gvm install", "gvm get", "gvm update", "gvm listall", "pyenv update"] },
 ]
 
 [[rule]]
@@ -85,6 +85,8 @@ call = [
   { names = ["nc", "ncat", "netcat", "telnet", "nmap", "ping", "ping6", "traceroute", "tracepath", "mtr", "dig", "nslookup", "host", "whois", "nping", "hping3", "arping", "fping", "masscan"], find = "host", options = ["p", "s", "w", "i", "x", "X", "q", "e", "c", "I", "W", "t", "m", "M", "S", "l", "T", "source-port", "g", "G", "O", "P", "oN", "oX", "oG", "oA", "iL", "D", "f", "n", "Q"] },
   { names = ["socat", "websocat", "wscat", "stunnel", "iperf", "iperf3"], keyword = ["c", "connect", "client"], find = "url" },
   { names = ["openssl s_client"], keyword = ["connect"] },
+  { names = ["openssl s_time"], keyword = ["connect"] },
+  { names = ["openssl ocsp"], keyword = ["url", "host"] },
 ]
 
 [[rule]]
@@ -185,7 +187,7 @@ languages = ["bash"]
 category = "http"
 library = "package manager"
 call = [
-  { names = ["apk", "pacman", "yay", "paru", "pamac", "yum", "dnf", "zypper", "aptitude", "apt-file", "apt-add-repository", "yum-config-manager", "dnf-config-manager", "rpm", "rpm2cpio", "pkg", "pkgin", "pkg_add", "opkg", "emerge", "xbps-install", "xbps-query", "nix", "nix-env", "nix-shell", "nix-build", "nix-channel", "nixos-rebuild", "flatpak", "snap", "snapcraft", "tlmgr", "cpan", "cpanm", "luarocks", "opam", "cabal", "ghcup", "mix", "pip", "pip2", "pip3", "pipenv", "pdm", "hatch", "mamba", "micromamba", "conda", "corepack", "gem", "bundle", "bundler", "composer", "rbenv install", "nodenv install", "goenv install", "phpenv install", "luaenv install", "perlbrew install", "nodeenv", "debootstrap", "mmdebstrap", "pacstrap", "dpkg-source", "yarn", "bun", "deno", "pnpm", "npm", "go mod", "go build", "go run", "go test", "go generate", "go env", "go list", "cargo build", "cargo run", "cargo test", "cargo check", "cargo search", "cargo login", "cargo add", "cargo vendor", "cargo-audit", "cargo audit", "gradle", "mvn", "ant", "sbt", "dotnet build", "dotnet run", "dotnet publish", "dotnet test", "dotnet new", "twine", "vsce", "ovsx", "gh-pages", "dput", "codecov"] },
+  { names = ["apk", "pacman", "yay", "paru", "pamac", "yum", "dnf", "zypper", "aptitude", "apt-file", "apt-add-repository", "yum-config-manager", "dnf-config-manager", "rpm", "rpm2cpio", "pkg", "pkgin", "pkg_add", "opkg", "emerge", "xbps-install", "xbps-query", "nix", "nix-env", "nix-shell", "nix-build", "nix-channel", "nixos-rebuild", "flatpak", "snap", "snapcraft", "tlmgr", "cpan", "cpanm", "luarocks", "opam", "cabal", "ghcup", "mix", "pip", "pip2", "pip3", "pipenv", "pdm", "hatch", "mamba", "micromamba", "conda", "corepack", "gem", "bundle", "bundler", "composer", "rbenv install", "nodenv install", "goenv install", "phpenv install", "luaenv install", "perlbrew install", "nodeenv", "debootstrap", "mmdebstrap", "pacstrap", "dpkg-source", "yarn", "bun", "deno", "pnpm", "npm", "go mod", "go build", "go run", "go test", "go generate", "go env", "go list", "cargo build", "cargo run", "cargo test", "cargo check", "cargo search", "cargo login", "cargo add", "cargo vendor", "cargo-audit", "cargo audit", "gradle", "mvn", "ant", "sbt", "dotnet build", "dotnet run", "dotnet publish", "dotnet test", "dotnet new", "twine", "vsce", "ovsx", "gh-pages", "dput", "codecov", "microdnf", "dnf5", "dnf4", "tdnf", "pact", "apt-cyg", "apm", "conda.exe", "mamba.exe", "mas", "rustup-init", "sdkmanager", "luarocks-5.4", "luarocks5.4", "luarocks-5.1", "eopkg", "swupd", "slackpkg", "sbopkg", "apt-fast", "nala", "pkcon", "urpmi", "guix", "spack", "vcpkg", "conan", "pixi", "rye", "poetry", "pip-sync", "pip-compile"] },
 ]
 
 # Seen in: tw93_Mole, community-scripts_ProxmoxVE, VSCodium_vscodium, termux_termux-packages.
@@ -253,7 +255,7 @@ languages = ["bash"]
 category = "rpc"
 library = "container engine"
 call = [
-  { names = ["docker manifest", "docker search", "docker trust", "docker scout", "docker swarm", "docker service", "docker stack", "docker node", "docker secret", "docker config", "docker plugin", "docker commit", "docker diff", "docker export", "docker import", "docker history", "docker pause", "docker unpause", "docker port", "docker rename", "docker update", "docker builder", "docker version", "docker-compose down", "docker-compose logs", "docker-compose ps", "docker-compose exec", "docker-compose build", "docker-compose run", "docker-compose restart", "docker-compose stop", "docker-compose start", "docker-compose config", "docker-compose rm", "docker-compose kill", "docker-compose version", "docker-machine", "docker-buildx", "docker-credential-helper", "podman-compose", "podman build", "podman machine", "podman system", "podman network", "podman volume", "podman pod", "podman kube", "podman cp", "podman image", "podman container", "podman commit", "podman tag", "podman save", "podman load", "podman info", "podman version", "podman images", "nerdctl", "ctr", "crictl", "buildah", "skopeo", "cosign", "oras", "regctl", "crane", "trivy", "grype", "syft", "dive", "lazydocker", "ctop", "dockerd", "containerd", "runc", "systemd-nspawn", "machinectl", "nsenter"] },
+  { names = ["docker manifest", "docker search", "docker trust", "docker scout", "docker swarm", "docker service", "docker stack", "docker node", "docker secret", "docker config", "docker plugin", "docker commit", "docker diff", "docker export", "docker import", "docker history", "docker pause", "docker unpause", "docker port", "docker rename", "docker update", "docker builder", "docker version", "docker-compose down", "docker-compose logs", "docker-compose ps", "docker-compose exec", "docker-compose build", "docker-compose run", "docker-compose restart", "docker-compose stop", "docker-compose start", "docker-compose config", "docker-compose rm", "docker-compose kill", "docker-compose version", "docker-machine", "docker-buildx", "docker-credential-helper", "podman-compose", "podman build", "podman machine", "podman system", "podman network", "podman volume", "podman pod", "podman kube", "podman cp", "podman image", "podman container", "podman commit", "podman tag", "podman save", "podman load", "podman info", "podman version", "podman images", "nerdctl", "ctr", "crictl", "buildah", "skopeo", "cosign", "oras", "regctl", "crane", "trivy", "grype", "syft", "dive", "lazydocker", "ctop", "dockerd", "containerd", "runc", "systemd-nspawn", "machinectl", "nsenter", "podman compose", "podman secret", "podman rename", "podman kill", "podman restart", "podman rmi", "podman wait", "podman top", "podman stats", "podman events", "podman attach", "podman create", "podman port", "podman pause", "podman unpause", "podman export", "podman import", "podman manifest", "podman search", "podman play", "podman generate", "podman healthcheck", "podman update", "podman artifact", "podman farm", "podman logout", "podman-remote", "docker-gen", "docker logout", "docker checkpoint", "docker sbom", "docker init", "docker model"] },
 ]
 
 # Seen in: pi-hole_pi-hole (gravity DB, sqlite), community-scripts_ProxmoxVE (mariadb, postgres setup),
@@ -287,7 +289,7 @@ languages = ["bash"]
 category = "cloud"
 library = "cloud command line"
 call = [
-  { names = ["azd", "eb", "sls", "serverless", "supabase", "pscale", "turso", "neonctl", "railway", "scw", "linode-cli", "vultr-cli", "hcloud", "upctl", "kops", "minikube", "kind", "k3s", "k3d", "k0s", "kubeadm", "kubectx", "kubens", "kustomize", "skaffold", "tilt", "flux", "fluxctl", "helmfile", "velero", "rancher", "nomad", "packer", "vagrant-cloud", "boundary", "waypoint", "terragrunt", "cdktf", "crossplane", "okteto", "telepresence", "stern", "kubeseal", "openstack", "ibmcloud-cli", "expo", "eas", "hub", "tea", "az.cmd", "aws.exe", "gcloud.cmd", "kubectl.exe", "gam", "gsutil.py", "gcloud-storage", "mgc", "ecs-cli", "copilot", "awsume", "saml2aws", "aws-vault", "doppler", "infisical", "chamber", "sops", "age-plugin-yubikey", "cfssl", "smallstep", "consul-template", "envconsul", "vault-agent", "teleport", "tsh", "tctl", "tbot", "session-manager-plugin", "mssh", "gcloud-ssh"], keyword = ["server", "s", "context", "kubeconfig", "host", "url", "H", "repository-url", "project", "region", "endpoint"], argument = 0 },
+  { names = ["azd", "eb", "sls", "serverless", "supabase", "pscale", "turso", "neonctl", "railway", "scw", "linode-cli", "vultr-cli", "hcloud", "upctl", "kops", "minikube", "kind", "k3s", "k3d", "k0s", "kubeadm", "kubectx", "kubens", "kustomize", "skaffold", "tilt", "flux", "fluxctl", "helmfile", "velero", "rancher", "nomad", "packer", "vagrant-cloud", "boundary", "waypoint", "terragrunt", "cdktf", "crossplane", "okteto", "telepresence", "stern", "kubeseal", "openstack", "ibmcloud-cli", "expo", "eas", "hub", "tea", "az.cmd", "aws.exe", "gcloud.cmd", "kubectl.exe", "gam", "gsutil.py", "gcloud-storage", "mgc", "ecs-cli", "copilot", "awsume", "saml2aws", "aws-vault", "doppler", "infisical", "chamber", "sops", "age-plugin-yubikey", "cfssl", "smallstep", "consul-template", "envconsul", "vault-agent", "teleport", "tsh", "tctl", "tbot", "session-manager-plugin", "mssh", "gcloud-ssh", "aws-sso-util", "aws-sso", "axiom-scan", "axiom-exec", "axiom-fleet", "axiom-fleet2", "axiom-ls", "axiom-rm", "axiom-select", "axiom-ssh", "axiom-scp", "axiom-init", "axiom-power", "axiom-deploy", "kubeconform", "kubeval", "e2b", "modal", "runpodctl", "vastai", "lambda-cloud"], keyword = ["server", "s", "context", "kubeconfig", "host", "url", "H", "repository-url", "project", "region", "endpoint"], argument = 0 },
 ]
 
 # Seen in: community-scripts_ProxmoxVE (Ansible, Salt, Puppet, Chef add-ons), hwdsl2_setup-ipsec-vpn.
@@ -320,7 +322,7 @@ languages = ["bash"]
 category = "file_transfer"
 library = "version control"
 call = [
-  { names = ["svn export", "svn up", "svn switch", "svn info", "svn log", "svn ls", "svn list", "svn cat", "svn import", "svn merge", "svn copy", "svn cp", "svn diff", "svn blame", "svn propget", "svnlite", "svnadmin", "svnsync", "svnrdump", "hg update", "hg incoming", "hg outgoing", "hg serve", "hg bundle", "hg import", "hg export", "hg identify", "bzr branch", "bzr pull", "bzr push", "bzr checkout", "cvs checkout", "cvs update", "cvs co", "fossil clone", "fossil pull", "fossil push", "fossil sync", "git svn", "git archive", "git bundle", "git request-pull", "git daemon", "git http-fetch", "git http-push", "git imap-send", "git instaweb", "git fetch-pack", "git send-pack", "git fast-import", "git subtree", "git-extras", "git fork", "git sync", "git-sync", "git-remote-https", "git-remote-http", "git-remote-ssh", "git-upload-pack", "git-receive-pack", "git-upload-archive", "gitstatusd", "git credential"], find = "url", options = ["b", "branch", "depth", "o", "origin", "c", "config", "C", "j", "jobs", "u", "upstream", "reference", "shallow-since", "filter", "username", "password", "r", "revision", "m", "message"] },
+  { names = ["svn export", "svn up", "svn switch", "svn info", "svn log", "svn ls", "svn list", "svn cat", "svn import", "svn merge", "svn copy", "svn cp", "svn diff", "svn blame", "svn propget", "svnlite", "svnadmin", "svnsync", "svnrdump", "hg update", "hg incoming", "hg outgoing", "hg serve", "hg bundle", "hg import", "hg export", "hg identify", "bzr branch", "bzr pull", "bzr push", "bzr checkout", "cvs checkout", "cvs update", "cvs co", "fossil clone", "fossil pull", "fossil push", "fossil sync", "git svn", "git archive", "git bundle", "git request-pull", "git daemon", "git http-fetch", "git http-push", "git imap-send", "git instaweb", "git fetch-pack", "git send-pack", "git fast-import", "git subtree", "git-extras", "git fork", "git sync", "git-sync", "git-remote-https", "git-remote-http", "git-remote-ssh", "git-upload-pack", "git-receive-pack", "git-upload-archive", "gitstatusd", "git credential", "hg in", "hg out", "hg fetch", "git maintenance"], find = "url", options = ["b", "branch", "depth", "o", "origin", "c", "config", "C", "j", "jobs", "u", "upstream", "reference", "shallow-since", "filter", "username", "password", "r", "revision", "m", "message"] },
 ]
 
 # Seen in: community-scripts_ProxmoxVE (all install and ct scripts), docker-mailserver_docker-mailserver,
@@ -331,7 +333,7 @@ languages = ["bash"]
 category = "process"
 library = "service manager"
 call = [
-  { names = ["systemctl start", "systemctl restart", "systemctl stop", "systemctl reload", "systemctl reload-or-restart", "systemctl try-restart", "systemctl kill", "systemctl enable", "systemctl disable", "systemctl isolate", "systemctl daemon-reload", "systemctl mask", "systemctl unmask", "systemctl edit", "systemctl poweroff", "systemctl reboot", "systemctl set-default", "service", "rc-service", "rc-update", "update-rc.d", "runsv", "supervisorctl", "supervisord", "s6-svc", "launchctl", "initctl", "monit", "pm2", "forever", "crontab", "run-parts", "systemd-run", "loginctl", "machinectl", "busctl", "gdbus", "qdbus", "dbus-send", "dbus-launch", "dbus-run-session", "sshd", "nginx", "apache2", "apachectl", "httpd", "caddy", "haproxy", "squid", "dnsmasq", "unbound", "named", "postfix", "dovecot", "redis-server", "mysqld", "mysqld_safe", "postgres", "memcached", "php-fpm", "php-fpm8.4", "gunicorn", "uvicorn", "hypercorn", "daphne", "waitress-serve", "http-server", "live-server", "nodemon", "rackup", "puma", "unicorn"], argument = 0 },
+  { names = ["systemctl start", "systemctl restart", "systemctl stop", "systemctl reload", "systemctl reload-or-restart", "systemctl try-restart", "systemctl kill", "systemctl enable", "systemctl disable", "systemctl isolate", "systemctl daemon-reload", "systemctl mask", "systemctl unmask", "systemctl edit", "systemctl poweroff", "systemctl reboot", "systemctl set-default", "service", "rc-service", "rc-update", "update-rc.d", "runsv", "supervisorctl", "supervisord", "s6-svc", "launchctl", "initctl", "monit", "pm2", "forever", "crontab", "run-parts", "systemd-run", "loginctl", "machinectl", "busctl", "gdbus", "qdbus", "dbus-send", "dbus-launch", "dbus-run-session", "sshd", "nginx", "apache2", "apachectl", "httpd", "caddy", "haproxy", "squid", "dnsmasq", "unbound", "named", "postfix", "dovecot", "redis-server", "mysqld", "mysqld_safe", "postgres", "memcached", "php-fpm", "php-fpm8.4", "gunicorn", "uvicorn", "hypercorn", "daphne", "waitress-serve", "http-server", "live-server", "nodemon", "rackup", "puma", "unicorn", "sv", "chkconfig", "apache2ctl", "telinit", "openrc", "s6-rc", "s6-svscanctl", "s6-svstat", "svc", "svcadm", "sysrc", "invoke-rc.d", "start-stop-daemon", "php-fpm7", "systemd-notify"], argument = 0 },
 ]
 
 # Seen in: community-scripts_ProxmoxVE (~1,500 call sites), termux_termux-packages, tw93_Mole,
@@ -343,5 +345,141 @@ languages = ["bash"]
 category = "process"
 library = "program started by the script"
 call = [
-  { names = ["python", "python2", "python3", "python3.10", "python3.11", "python3.12", "python3.13", "pypy", "pypy3", "ipython", "node", "nodejs", "perl", "php", "ruby", "irb", "lua", "luajit", "tclsh", "expect", "osascript", "Rscript", "julia", "groovy", "swift", "dart", "flutter", "java", "javac", "jshell", "jar", "dotnet", "mono", "wine", "wine64", "bash", "sh", "dash", "zsh", "ksh", "fish", "ash", "busybox", "pwsh", "powershell", "tmux", "screen", "byobu", "make", "gmake", "cmake", "ninja", "meson", "bazel", "rake", "gcc", "g++", "cc", "c++", "clang", "clang++", "rustc", "nasm", "pytest", "tox", "nox", "npx", "xdg-open", "open", "gio open", "gnome-open", "sensible-browser", "chromium", "chromium-browser", "google-chrome", "firefox", "firefox-esr", "xterm", "x-terminal-emulator", "gnome-terminal", "kitty", "wezterm", "alacritty", "gdb", "lldb", "strace", "ltrace", "valgrind", "xvfb-run", "Xvfb", "startx", "openbox", "sway", "godot", "node-gyp", "pkgconf", "pkg-config"], argument = 0 },
+  { names = ["python", "python2", "python3", "python3.10", "python3.11", "python3.12", "python3.13", "pypy", "pypy3", "ipython", "node", "nodejs", "perl", "php", "ruby", "irb", "lua", "luajit", "tclsh", "expect", "osascript", "Rscript", "julia", "groovy", "swift", "dart", "flutter", "java", "javac", "jshell", "jar", "dotnet", "mono", "wine", "wine64", "bash", "sh", "dash", "zsh", "ksh", "fish", "ash", "busybox", "pwsh", "powershell", "tmux", "screen", "byobu", "make", "gmake", "cmake", "ninja", "meson", "bazel", "rake", "gcc", "g++", "cc", "c++", "clang", "clang++", "rustc", "nasm", "pytest", "tox", "nox", "npx", "xdg-open", "open", "gio open", "gnome-open", "sensible-browser", "chromium", "chromium-browser", "google-chrome", "firefox", "firefox-esr", "xterm", "x-terminal-emulator", "gnome-terminal", "kitty", "wezterm", "alacritty", "gdb", "lldb", "strace", "ltrace", "valgrind", "xvfb-run", "Xvfb", "startx", "openbox", "sway", "godot", "node-gyp", "pkgconf", "pkg-config", "setsid", "su", "runuser", "chroot", "arch-chroot", "schroot", "proot", "unshare", "cgexec", "taskset", "numactl", "chpst", "gosu", "su-exec", "pkexec", "s6-setuidgid", "fakeroot", "parallel", "daemonize", "zellij", "gulp", "grunt", "emulator", "qemu", "wine-stable", "winetricks", "tsx", "ts-node"], argument = 0 },
+]
+
+# ------------------------------------------------------------------ Shell: from the repositories ranked 41 to 140 by stars of shell
+
+# Seen in: six2dez_reconftw (nuclei, ffuf, ghauri, faraday-cli, interactsh-client, dnstake, notify, xnLinkFinder),
+# 1N3_Sn1per (wpscan, gobuster, whatweb, wafw00f, arachni, blackwidow, cutycapt, theHarvester, amass, subfinder, shodan).
+# Web scanners and reconnaissance tools that send HTTP requests to the target or query a remote API.
+[[rule]]
+id = "shell-web-recon-tools"
+languages = ["bash"]
+category = "http"
+library = "web scanner or reconnaissance tool"
+call = [
+  { names = ["nuclei", "wpscan", "gobuster", "ffuf", "feroxbuster", "dirsearch", "dirb", "wfuzz", "whatweb", "wafw00f", "webtech", "cmsmap", "cmseek", "joomscan", "droopescan", "arachni", "blackwidow", "cutycapt", "xsstrike", "dalfox", "arjun", "ghauri", "commix", "gau", "waybackurls", "katana", "hakrawler", "gospider", "httprobe", "xnLinkFinder", "roboxtractor", "waymore", "favirecon", "mantra", "interactsh-client", "faraday-cli", "apileaks", "shodan", "censys", "theHarvester", "h8mail", "amass", "subfinder", "assetfinder", "github-subdomains", "github-endpoints", "gitlab-subdomains", "Web-Cache-Vulnerability-Scanner", "smuggler", "crlfuzz", "nomore403", "subzy", "dnstake", "gowitness", "aquatone", "eyewitness", "cewl", "goohak", "uncover", "cariddi", "subjs", "cdncheck", "asnmap", "notify", "urlfinder", "jsluice", "getJS", "trufflehog", "nikto.pl", "zap-cli", "zap.sh", "burpsuite"], find = "url", options = ["H", "header", "o", "output", "w", "wordlist", "t", "threads", "c", "concurrency", "l", "list", "x", "e", "extensions", "rl", "rate-limit", "timeout", "config", "pc", "provider-config", "tags", "severity", "s", "id"] },
+]
+
+# Seen in: 1N3_Sn1per (msfconsole, msfdb, omp -h $OPENVAS_HOST, amap, enum4linux, amass, massdns, altdns),
+# six2dez_reconftw (dnsx, puredns, brutespray, dnsvalidator), v1s1t0r1sh3r3_airgeddon (aireplay-ng, mdk4, reaver,
+# bully, bettercap, hcxdumptool, wash).
+# Scanners, brute forcers, exploitation frameworks and active wireless tools: they open connections to, or send
+# frames at, the hosts they are given. OpenVAS omp takes the manager host with -h.
+[[rule]]
+id = "shell-network-attack-tools"
+languages = ["bash"]
+category = "socket"
+library = "network scanner, brute forcer or exploitation tool"
+call = [
+  { names = ["msfconsole", "msfrpc", "msfdb", "amap", "enum4linux", "enum4linux-ng", "smbmap", "crackmapexec", "netexec", "nxc", "evil-winrm", "kerbrute", "responder", "medusa", "ncrack", "patator", "brutespray", "brutex", "clusterd", "naabu", "rustscan", "zmap", "unicornscan", "dnsx", "puredns", "massdns", "shuffledns", "dnsvalidator", "dnsrecon", "dnsenum", "fierce", "altdns", "tlsx", "smap", "impacket-smbclient", "impacket-secretsdump", "impacket-psexec", "aireplay-ng", "airbase-ng", "mdk3", "mdk4", "reaver", "bully", "bettercap", "ettercap", "hcxdumptool", "wash"], find = "host", options = ["p", "port", "u", "U", "w", "W", "P", "t", "T", "o", "r", "s", "c", "e", "x", "i", "l", "L", "M", "m", "f", "q", "b", "d", "rate", "resolvers", "wordlist"] },
+  { names = ["omp", "gvm-cli", "gvm-script"], keyword = ["h", "host", "hostname"] },
+]
+
+# Seen in: wulabing_Xray_onekey (getent ahostsv4 "${domain}"), EtherDream_jsproxy (getent ahosts $domain),
+# oracle_docker-images (getent hosts "$host"), spiritLHLS_ecs (nexttrace, gostun), moovweb_gvm (finger),
+# testssl_testssl.sh (avahi-resolve).
+# Name lookups through the resolver, remote syslog (logger -n host), traceroute and STUN clients.
+[[rule]]
+id = "shell-network-lookup-more"
+languages = ["bash"]
+category = "socket"
+library = "network tool"
+call = [
+  { names = ["getent hosts", "getent ahosts", "getent ahostsv4", "getent ahostsv6"], argument = 0 },
+  { names = ["logger"], keyword = ["n", "server"], require_keyword = true },
+  { names = ["nexttrace", "finger", "gostun", "stun", "stunclient", "avahi-browse", "avahi-resolve", "avahi-resolve-host-name", "dns-sd", "mdns-scan", "ipinfo"], find = "host", options = ["p", "q", "m", "T", "f", "g", "s"] },
+]
+
+# Seen in: kunchenguid_firstmate (pi --version, agy, cursor-agent, kiro-cli in bin/fm-agent-process-lib.sh),
+# frankbria_ralph-claude-code (agent harnesses next to claude and codex).
+# Coding agents and chat clients that call a hosted language model API.
+[[rule]]
+id = "shell-llm-agent-clis"
+languages = ["bash"]
+category = "http"
+library = "LLM agent command line"
+call = [
+  { names = ["pi", "agy", "grok", "kimi", "cursor-agent", "kiro-cli", "qwen", "crush", "amp", "goose", "droid", "devin", "q chat", "cline", "auggie", "kilocode", "plandex", "mods", "aichat", "sgpt", "tgpt", "fabric"], find = "url" },
+]
+
+# Seen in: raycast_script-commands (bw unlock, bw send delete in commands/productivity/bitwarden),
+# steipete_agent-scripts (op item get in skills/npm/scripts/npm-auth.sh).
+# Bitwarden, 1Password and LastPass clients: each command reads or writes the vault over HTTPS.
+[[rule]]
+id = "shell-password-manager-clis"
+languages = ["bash"]
+category = "http"
+library = "password manager command line"
+call = [
+  { names = ["bw", "op", "lpass", "keeper", "dcli", "rbw", "bws", "akeyless", "1password"] },
+]
+
+# Seen in: HQarroum_docker-android (adb shell, adb wait-for-device, adb -a -P 5037 server), 1N3_Sn1per (adb connect $TARGET),
+# 34306_vphone-aio (iproxy 22222 22222), raycast_script-commands (xcrun simctl).
+# The adb server, usbmuxd and the simulator service are other processes; adb connect reaches a device over TCP.
+[[rule]]
+id = "shell-device-bridges"
+languages = ["bash"]
+category = "rpc"
+library = "mobile device bridge"
+call = [
+  { names = ["adb connect", "adb disconnect", "adb pair"], argument = 0 },
+  { names = ["adb", "fastboot", "iproxy", "idevice_id", "ideviceinfo", "ideviceinstaller", "idevicesyslog", "idevicepair", "idevicescreenshot", "idevicedebug", "pymobiledevice3", "xcrun simctl", "xcrun devicectl", "simctl", "scrcpy", "termux-api"], keyword = ["s", "H", "P", "serial"] },
+]
+
+# Seen in: raycast_script-commands (warp-cli disconnect, mullvad connect, vpnutil start, lgtv tv screenOff, soco _all_),
+# Fmstrat_winapps (xfreerdp /v:${RDP_IP} in installer.sh and bin/winapps), 1N3_Sn1per (rdesktop),
+# raycast_script-commands (scutil --nc start, vpnutil start).
+# VPN clients, remote desktop clients and programs that drive a device on the network.
+[[rule]]
+id = "shell-vpn-remote-desktop"
+languages = ["bash"]
+category = "socket"
+library = "VPN client or remote desktop"
+call = [
+  { names = ["warp-cli", "mullvad", "vpnutil", "nordvpn", "expressvpn", "protonvpn", "protonvpn-cli", "windscribe", "piactl", "wgcf", "surfshark-vpn", "scutil --nc", "openfortivpn", "globalprotect", "anyconnect"] },
+  { names = ["xfreerdp", "xfreerdp3", "wlfreerdp", "sdl-freerdp", "rdesktop", "remmina", "vncviewer", "xtightvncviewer", "tigervnc", "x2goclient", "xpra attach"], find = "host" },
+  { names = ["lgtv", "soco", "catt", "kdeconnect-cli", "hass-cli"] },
+]
+
+# Seen in: angristan_wireguard-install (systemctl is-active, firewall-cmd --permanent), wulabing_Xray_onekey (systemctl show),
+# ClemensElflein_OpenMower (nmcli -t -f TYPE,STATE), SuperManito_LinuxMirrors (timedatectl status), spiritLHLS_ecs (hostnamectl),
+# frankbria_ralph-claude-code (notify-send), RetroPie_RetroPie-Setup (bt-device --connect), pivpn_pivpn (pihole restartdns).
+# Commands that ask a running daemon (systemd, NetworkManager, firewalld, BlueZ, the notification server, Pi-hole FTL)
+# over D-Bus or its socket.
+[[rule]]
+id = "shell-system-daemon-clients"
+languages = ["bash"]
+category = "rpc"
+library = "system daemon client"
+call = [
+  { names = ["systemctl status", "systemctl is-active", "systemctl is-enabled", "systemctl is-failed", "systemctl show", "systemctl list-units", "systemctl list-timers", "systemctl list-unit-files", "systemctl list-sockets", "systemctl list-dependencies", "systemctl is-system-running", "systemctl reset-failed", "systemctl cat", "systemctl preset"] },
+  { names = ["nmcli", "firewall-cmd", "firewall-offline-cmd", "timedatectl", "hostnamectl", "localectl", "notify-send", "bt-device", "bluetoothctl", "hcitool", "wpa_cli", "iwctl", "connmanctl", "networkctl", "udisksctl", "fwupdmgr", "pihole"] },
+]
+
+# Seen in: oracle_docker-images (lsnrctl stop in OracleWebCenterContent, dgmgrl sys@"$PRIMARY_DB_CONN_STR" in checkDBStatus.sh,
+# dbca -silent in createDB.sh, wlst.sh in OracleWebLogic, tmshutdown -y in OracleTuxedo).
+# Oracle listener, Data Guard, clusterware and WebLogic tools: they connect to a database instance or an admin server.
+[[rule]]
+id = "shell-oracle-tools"
+languages = ["bash"]
+category = "database"
+library = "Oracle database and middleware tool"
+call = [
+  { names = ["lsnrctl", "dgmgrl", "dbca", "srvctl", "crsctl", "asmcmd", "emctl", "orachk", "wlst.sh", "wlst", "startWebLogic.sh", "stopWebLogic.sh", "startManagedWebLogic.sh", "tmshutdown", "tmboot", "tmadmin", "gsmctl", "gdsctl", "cmctl", "mkstore", "dbshut", "dbstart", "netca", "datapatch"] },
+]
+
+# Seen in: raycast_script-commands (trans :en, tldr), guarinogabriel_Mac-CLI and raycast_script-commands (networkQuality),
+# thoughtbot_laptop (softwareupdate --install-rosetta), super-linter_super-linter (pip-audit, goreleaser),
+# docker-library_official-images (bashbrew list, bashbrew cat), spiritLHLS_ecs (yabs, geekbench5 --upload).
+# Command lines that call a web API or download what they are asked for.
+[[rule]]
+id = "shell-http-clis-more"
+languages = ["bash"]
+category = "http"
+library = "command line HTTP or web API client"
+call = [
+  { names = ["trans", "tldr", "networkQuality", "softwareupdate", "step ca", "step ssh", "goreleaser", "pip-audit", "safety check", "osv-scanner", "bashbrew", "yabs", "geekbench", "geekbench4", "geekbench5", "geekbench6", "speedtest-go", "librespeed-cli", "ia", "gdown", "kaggle", "wandb", "dvc pull", "dvc push", "dvc fetch", "git-cliff", "release-it", "semantic-release", "vsce publish", "ovsx publish"], find = "url" },
 ]

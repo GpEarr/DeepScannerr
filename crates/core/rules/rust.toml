@@ -33,7 +33,7 @@ id = "rust-sqlx"
 languages = ["rust"]
 category = "database"
 library = "sqlx"
-modules = ["sqlx", "sqlx::postgres", "sqlx::mysql", "sqlx::sqlite", "sqlx::any", "sqlx::pool"]
+modules = ["sqlx", "sqlx::postgres", "sqlx::mysql", "sqlx::sqlite", "sqlx::any", "sqlx::pool", "sqlx_core", "sqlx_core::*", "sqlx_postgres", "sqlx_mysql"]
 values = ["sqlite"]
 call = [
   { names = ["PgPool::connect", "MySqlPool::connect", "AnyPool::connect", "Pool::connect", "PgPool::connect_lazy", "MySqlPool::connect_lazy", "PgConnection::connect", "MySqlConnection::connect", "AnyConnection::connect", "PgConnectOptions::from_str", "MySqlConnectOptions::from_str"], argument = 0 },
@@ -41,6 +41,9 @@ call = [
   { names = ["SqlitePool::connect", "SqlitePool::connect_lazy", "SqliteConnection::connect", "SqliteConnectOptions::from_str", "SqlitePoolOptions::new", "SqliteConnectOptions::new"], in_process = true },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["fetch_one", "fetch_all", "fetch_optional", "fetch", "execute", "begin", "commit", "rollback", "acquire"], any_receiver = true },
+  # Added: connections opened by the pool or connection options, listeners and COPY.
+  { names = ["PgPool::connect_with", "MySqlPool::connect_with", "AnyPool::connect_with", "Pool::connect_with", "PgPool::connect_lazy_with", "MySqlPool::connect_lazy_with", "PgConnection::connect_with", "MySqlConnection::connect_with", "PgListener::connect", "PgListener::connect_with", "postgres::PgListener::connect"], argument = 0 },
+  { names = ["copy_in_raw", "copy_out_raw", "fetch_many", "execute_many", "listen", "listen_all", "begin_with"], any_receiver = true },
 ]
 
 [[rule]]
@@ -90,10 +93,17 @@ id = "rust-grpc"
 languages = ["rust"]
 category = "rpc"
 library = "tonic or other RPC client"
-modules = ["tonic::transport", "tonic", "grpcio", "tarpc", "jsonrpsee", "jsonrpsee::http_client", "jsonrpsee::ws_client", "jsonrpc_core_client", "ldap3", "capnp_rpc"]
+modules = ["tonic::transport", "tonic", "grpcio", "tarpc", "jsonrpsee", "jsonrpsee::http_client", "jsonrpsee::ws_client", "jsonrpc_core_client", "ldap3", "capnp_rpc", "tonic::client", "tonic::transport::*", "tonic_web_wasm_client", "tonic_web_wasm_client::*", "tonic_health::pb::health_client", "tonic_reflection::pb::*"]
 call = [
   { names = ["Channel::from_static", "Channel::from_shared", "Endpoint::from_static", "Endpoint::from_shared", "Endpoint::new", "transport::Channel::from_static", "transport::Endpoint::from_static", "transport::Endpoint::new", "HttpClientBuilder::default().build", "WsClientBuilder::default().build", "LdapConn::new", "LdapConnAsync::new", "ChannelBuilder::new().connect"], argument = 0 },
   { names = ["HttpClientBuilder::default", "WsClientBuilder::default", "ChannelBuilder::new"] },
+  # Added: other ways to name the destination of a channel.
+  { names = ["Channel::builder", "transport::Channel::builder", "Endpoint::try_from", "Endpoint::from", "transport::Endpoint::try_from", "transport::Endpoint::from_shared", "transport::Channel::from_shared", "Client::new", "HttpClientBuilder::new().build", "WsClientBuilder::new().build"], argument = 0 },
+  { names = ["Channel::balance_list", "Channel::balance_channel", "transport::Channel::balance_list", "transport::Channel::balance_channel", "Grpc::new", "client::Grpc::new", "Grpc::with_origin"] },
+  # Added: an endpoint or a generated client connected here (`XxxClient::connect(url)`, `endpoint.connect_lazy()`).
+  { names = ["connect", "connect_lazy", "connect_with_connector", "connect_with_connector_lazy", "secure_connect", "connect_timeout"], argument = 0, any_receiver = true },
+  # Added: the calls of tonic::client::Grpc made elsewhere.
+  { names = ["unary", "server_streaming", "client_streaming", "streaming"], any_receiver = true },
 ]
 
 [[rule]]
@@ -134,6 +144,8 @@ call = [
   { names = ["Session::new", "RepoBuilder::new"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["exec", "channel_session", "sftp", "scp_recv", "scp_send", "retr", "put_file", "fetch", "push", "clone"], any_receiver = true },
+  # Added: a git2 remote connected here.
+  { names = ["connect_auth", "download", "upload"], any_receiver = true },
 ]
 
 [[rule]]
@@ -160,6 +172,10 @@ call = [
   { names = ["Shell::new"] },
   # Added: xshell's Shell::cmd, a command built elsewhere and started here (portable_pty).
   { names = ["cmd", "spawn_command"], argument = 0, any_receiver = true },
+  # Added: other builders and exec calls.
+  { names = ["CommandBuilder::from_argv", "execvpe", "fexecve", "execveat", "unistd::execv", "unistd::execvp", "unistd::execve", "unistd::execvpe", "Popen::new", "sh", "duct::sh", "duct_sh::sh_dangerous", "sh_dangerous"], argument = 0 },
+  { names = ["CommandBuilder::new_default_prog"] },
+  { names = ["spawn_cmd"], any_receiver = true },
 ]
 
 [[rule]]
@@ -241,6 +257,9 @@ call = [
   { names = ["Api::new", "ApiBuilder::new", "ApiBuilder::from_env", "Api::from_env", "api::tokio::Api::new", "api::sync::Api::new", "api::tokio::ApiBuilder::from_env", "api::sync::ApiBuilder::from_env", "api::tokio::ApiBuilder::new", "api::sync::ApiBuilder::new"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["download", "download_with_progress", "info", "model", "dataset", "space", "repo"], argument = 0, any_receiver = true },
+  # Added: the HFClient API.
+  { names = ["HFClient::new", "HFClient::builder", "HFClient::from_env", "HFClientBuilder::new"] },
+  { names = ["download_file", "download_file_to", "snapshot_download", "list_files", "get_file", "upload_file", "create_repo"], argument = 0, any_receiver = true },
 ]
 
 # Seen in: dani-garcia_vaultwarden (src/storage.rs, src/db/models/attachment.rs)
@@ -434,4 +453,465 @@ modules = ["ureq", "ureq::*", "isahc", "isahc::*", "attohttpc", "minreq", "surf"
 call = [
   # Uses of an agent or client made elsewhere: the name on any object of a file that imports the library.
   { names = ["get", "post", "put", "patch", "delete", "head", "options", "request", "send", "call", "run", "send_json", "send_form", "send_bytes", "send_empty", "send_string"], argument = 0, any_receiver = true },
+]
+
+# ------------------------------------------------------------------ Rust: from the repositories ranked 41 to 140 by stars of rust
+
+# The calls that start a command made by duct's or xshell's cmd! macro: `cmd!(sh, "cargo build").run()`.
+# Seen in: ratatui_ratatui (xtask/src/commands.rs:152, xtask/src/commands/typos.rs:17), gfx-rs_wgpu (xtask/src/run_wasm.rs, xtask/src/changelog.rs)
+# Kept apart from rust-process-wrappers so that these names do not fire in files that import nix::unistd or portable_pty.
+[[rule]]
+id = "rust-duct-xshell-run"
+import_is_evidence = false
+languages = ["rust"]
+category = "process"
+library = "duct or xshell command"
+modules = ["duct", "duct::*", "xshell", "xshell::*", "duct_sh", "subprocess"]
+call = [
+  # duct: run, read, start, reader, unchecked; xshell: run, read, output, quiet; subprocess: popen, capture.
+  { names = ["run", "read", "start", "reader", "output", "read_stderr", "run_with_trace", "run_echo", "run_interactive", "popen", "capture", "stream_stdout", "stream_stdin"], any_receiver = true },
+]
+
+# Seen in: storytold_pdfcraft (apps/pdfcraft-web/src/main.rs:164), yewstack_yew (examples/futures/src/main.rs:53), RustPython_RustPython (crates/wasm/src/browser_module.rs:80)
+# web_sys is the whole browser API: its import alone is not evidence.
+[[rule]]
+id = "rust-web-sys-fetch"
+import_is_evidence = false
+languages = ["rust"]
+category = "http"
+library = "web-sys fetch, WebSocket, EventSource (browser)"
+modules = ["web_sys", "web_sys::*", "eframe::web_sys", "eframe::web_sys::*"]
+call = [
+  { names = ["WebSocket::new", "WebSocket::new_with_str", "WebSocket::new_with_str_sequence", "EventSource::new", "EventSource::new_with_event_source_init_dict"], argument = 0 },
+  { names = ["Request::new_with_str", "Request::new_with_str_and_init"], argument = 0, construction = true },
+  { names = ["XmlHttpRequest::new", "RtcPeerConnection::new", "RtcPeerConnection::new_with_configuration"] },
+  # Uses of a window, a navigator or a request made elsewhere.
+  { names = ["fetch_with_str", "fetch_with_str_and_init", "fetch_with_request", "fetch_with_request_and_init", "send_beacon", "send_beacon_with_opt_str", "open_with_async"], argument = 0, any_receiver = true },
+]
+
+# Seen in: leptos-rs_leptos (router/src/form.rs:66, examples/hackernews/src/api.rs:33, server_fn/src/client.rs:154), yewstack_yew (examples/async_clock/src/services.rs), clockworklabs_SpacetimeDB (sdks/rust/src/websocket.rs:321), slint-ui_slint (tools/lsp/connector/remote.rs:341), surrealdb_surrealdb (surrealdb/src/engine/remote/ws/wasm.rs), ruffle-rs_ruffle (web/src/navigator.rs)
+[[rule]]
+id = "rust-wasm-http"
+languages = ["rust"]
+category = "http"
+library = "gloo-net, reqwasm or tokio-tungstenite-wasm (browser HTTP and WebSocket)"
+modules = ["gloo_net", "gloo_net::*", "gloo::net", "gloo::net::*", "reqwasm", "reqwasm::*", "tokio_tungstenite_wasm", "ehttp"]
+call = [
+  { names = ["http::Request::get", "http::Request::post", "http::Request::put", "http::Request::delete", "http::Request::patch", "http::Request::head", "Request::get", "Request::post", "Request::put", "Request::delete", "Request::patch", "Request::head", "RequestBuilder::new", "http::RequestBuilder::new", "Request::new"], argument = 0 },
+  { names = ["websocket::futures::WebSocket::open", "WebSocket::open", "WebSocket::open_with_protocol", "WebSocket::open_with_protocols", "futures::WebSocket::open", "eventsource::futures::EventSource::new", "EventSource::new", "connect", "connect_with_protocols", "fetch", "fetch_async", "fetch_blocking"], argument = 0 },
+  # Uses of a request built elsewhere.
+  { names = ["send"], any_receiver = true },
+]
+
+# Seen in: hyperium_hyper (src/proto/h2/client.rs), actix_actix-web (awc/src/client/h2proto.rs), cloudflare_pingora
+[[rule]]
+id = "rust-h2"
+languages = ["rust"]
+category = "http"
+library = "h2 (HTTP/2 client)"
+modules = ["h2::client", "h2::client::*"]
+call = [
+  { names = ["handshake", "Builder::handshake", "client::handshake"] },
+  # Uses of a connection made elsewhere.
+  { names = ["send_request", "handshake"], any_receiver = true },
+]
+
+# Seen in: cloudflare_pingora (pingora-core/tests/test_basic.rs:61, hyperlocal), diem_diem (testsuite/forge/src/backend/k8s/cluster_helper.rs:353, hyper_proxy), wezterm_wezterm (wezterm-gui/src/update.rs:40, http_req), bytecodealliance_wasmtime (crates/wasi-http, wstd), mountain-loop_yaak (eventsource_client)
+[[rule]]
+id = "rust-http-more"
+languages = ["rust"]
+category = "http"
+library = "hyperlocal, hyper-proxy, http_req, wasi-http or eventsource client"
+modules = ["hyperlocal", "hyper_proxy", "hyper_proxy2", "http_req", "http_req::*", "wasmtime_wasi_http", "wasmtime_wasi_http::*", "wstd::http", "wstd::http::*", "eventsource_client", "reqwest_client", "hyper_openssl", "hyper_openssl::*"]
+call = [
+  { names = ["request::get", "request::post", "request::head", "Request::new", "RequestBuilder::new", "Uri::new", "Uri::try_from", "ClientBuilder::for_url", "Client::for_url"], argument = 0 },
+  { names = ["Client::unix", "UnixConnector", "ProxyConnector::new", "ProxyConnector::from_proxy", "Proxy::new", "default_send_request", "default_send_request_with_tls_config", "p2::default_send_request", "types::default_send_request", "Client::new", "ReqwestClient::new", "ReqwestClient::user_agent", "HttpsConnector::new", "HttpsConnector::with_connector", "HttpsLayer::new"] },
+  # Uses of a client or request made elsewhere.
+  { names = ["send", "send_request"], any_receiver = true },
+]
+
+# Seen in: ayangweb_BongoCat (crates/bongocat-plugin-manager/src/catalog.rs:149): reqwest reached through the updater's re-export
+[[rule]]
+id = "rust-reqwest-reexport"
+languages = ["rust"]
+category = "http"
+library = "reqwest (re-exported by another crate)"
+modules = ["cargo_packager_updater::reqwest", "cargo_packager_updater::reqwest::*", "tauri_plugin_http::reqwest", "tauri_plugin_http::reqwest::*", "octocrab::reqwest"]
+call = [
+  { names = ["get", "Client::get", "Client::post", "Client::put", "Client::delete", "Client::patch", "Client::head", "blocking::get", "blocking::Client::get", "blocking::Client::post"], argument = 0 },
+  { names = ["Client::request", "Request::new"], argument = 1 },
+  { names = ["Client::new", "Client::builder", "ClientBuilder::new", "blocking::Client::new", "blocking::Client::builder", "blocking::ClientBuilder::new"] },
+  # Uses of a client made elsewhere.
+  { names = ["send", "get", "post", "put", "patch", "delete", "head", "request", "execute"], argument = 0, any_receiver = true },
+]
+
+# Seen in: ayangweb_BongoCat (crates/bongocat-plugin-manager/src/source.rs, crates/bongocat-packaging/src/main.rs)
+[[rule]]
+id = "rust-updaters-more"
+languages = ["rust"]
+category = "http"
+library = "cargo-packager updater or velopack"
+modules = ["cargo_packager_updater", "velopack", "velopack::*", "self_github_update"]
+call = [
+  { names = ["UpdaterBuilder::new", "check_update", "UpdateManager::new"] },
+  { names = ["Config::endpoints"], argument = 0 },
+  # Uses of an updater made elsewhere.
+  { names = ["check_update", "check_for_updates", "download_and_install", "download_updates", "download", "install", "apply_updates_and_restart"], any_receiver = true },
+]
+
+# Seen in: akitaonrails_ai-memory, memvid_memvid (only local files there), firecrawl_pdf-inspector, Zackriya-Solutions_meetily: tokenizers and ort mostly load local files, so only the downloads
+[[rule]]
+id = "rust-model-download"
+import_is_evidence = false
+languages = ["rust"]
+category = "http"
+library = "tokenizers or ort (model download from the Hugging Face hub or a URL)"
+modules = ["tokenizers", "tokenizers::*", "ort", "ort::*"]
+call = [
+  { names = ["Tokenizer::from_pretrained", "tokenizer::Tokenizer::from_pretrained", "FromPretrainedParameters"], argument = 0 },
+  # Uses of a session builder made elsewhere.
+  { names = ["commit_from_url", "from_pretrained"], argument = 0, any_receiver = true },
+]
+
+# Seen in: ast-grep_ast-grep (crates/cli/tests/verify_test.rs:166), mountain-loop_yaak (crates-cli/yaak-cli/tests/common/mod.rs:15), sharkdp_hyperfine (tests/integration_tests.rs), rwf2_Rocket (testbench/src/server.rs:65, procspawn)
+[[rule]]
+id = "rust-test-process"
+languages = ["rust"]
+category = "process"
+library = "assert_cmd, snapbox::cmd, insta-cmd, procspawn, escargot (start a program)"
+modules = ["assert_cmd", "assert_cmd::*", "snapbox::cmd", "snapbox::cmd::*", "insta_cmd", "procspawn", "escargot", "trycmd"]
+call = [
+  { names = ["Command::new", "Command::cargo_bin", "Command::from_std", "cmd::Command::new", "cargo::cargo_bin", "cargo_bin", "get_cargo_bin", "CargoBuild::new", "TestCases::new", "spawn", "Builder::new"], argument = 0 },
+  # Uses of a command or a process builder made elsewhere: `cmd.assert()`, `Command::cargo_bin(..)?.output()`.
+  { names = ["assert", "output", "status", "spawn"], any_receiver = true },
+]
+
+# Seen in: linera-io_linera-protocol (linera-bridge/tests/e2e/src/lib.rs, testcontainers; linera-indexer/lib/src/db/postgres/tests.rs, dockertest)
+[[rule]]
+id = "rust-containers"
+languages = ["rust"]
+category = "cloud"
+library = "testcontainers or dockertest (Docker containers)"
+modules = ["testcontainers", "testcontainers::*", "testcontainers_modules", "testcontainers_modules::*", "dockertest", "dockertest::*", "docker_api", "shiplift"]
+call = [
+  { names = ["DockerCompose::with_local_client", "DockerCompose::with_auto_client", "compose::DockerCompose::with_local_client", "DockerTest::new", "Docker::new", "Docker::unix", "GenericImage::new"] },
+  # Uses of an image, a container or a test made elsewhere.
+  { names = ["start", "up", "run", "run_async", "exec", "pull_image", "with_exposed_port", "get_host_port_ipv4", "stop", "rm"], any_receiver = true },
+]
+
+# Seen in: linera-io_linera-protocol (linera-bridge/src/proof/gen.rs:84, linera-bridge/src/relay/mod.rs:304), nautechsystems_nautilus_trader (crates/adapters/blockchain)
+[[rule]]
+id = "rust-ethereum-rpc"
+languages = ["rust"]
+category = "rpc"
+library = "alloy or ethers (Ethereum JSON-RPC provider)"
+modules = ["alloy::providers", "alloy::providers::*", "alloy::rpc::client", "alloy::rpc::client::*", "alloy::transports", "alloy::transports::*", "alloy::contract", "alloy::contract::*", "alloy_provider", "alloy_provider::*", "alloy_rpc_client", "alloy_transport_http", "alloy_transport_ws", "alloy_contract", "ethers::providers", "ethers::providers::*", "ethers_providers", "web3"]
+call = [
+  { names = ["ProviderBuilder::new().connect_http", "ProviderBuilder::new().on_http", "RpcClient::new_http", "ClientBuilder::default().http", "Http::new", "Provider::try_from", "Provider::connect", "Provider::new_client", "Ws::connect", "Http::new", "transports::Http::new"], argument = 0 },
+  { names = ["ProviderBuilder::new", "ProviderBuilder::default", "RootProvider::new"] },
+  # Uses of a provider made elsewhere.
+  { names = ["connect_http", "connect_ws", "connect_ipc", "on_http", "on_ws", "on_ipc", "connect"], argument = 0, any_receiver = true },
+  { names = ["get_block_number", "get_balance", "send_transaction", "send_raw_transaction", "get_transaction_receipt", "get_transaction_by_hash", "get_logs", "get_chain_id", "estimate_gas", "get_code_at", "get_storage_at", "get_block_by_number", "get_block_by_hash", "get_block", "subscribe_blocks", "subscribe_logs", "subscribe_pending_transactions", "get_transaction_count", "get_gas_price", "raw_request", "get_proof", "get_fee_history", "watch_pending_transaction", "call", "send", "get_receipt", "watch"], any_receiver = true },
+]
+
+# Seen in: leptos-rs_leptos (examples/todo_app_sqlite_axum/e2e/tests/fixtures/world/mod.rs, fantoccini; projects/ory-kratos/e2e/tests/app_suite.rs:384, chromiumoxide)
+[[rule]]
+id = "rust-browser-automation"
+languages = ["rust"]
+category = "http"
+library = "fantoccini, thirtyfour, chromiumoxide or headless_chrome (WebDriver, CDP)"
+modules = ["fantoccini", "fantoccini::*", "thirtyfour", "thirtyfour::*", "chromiumoxide", "chromiumoxide::*", "headless_chrome", "headless_chrome::*"]
+call = [
+  { names = ["ClientBuilder::native", "ClientBuilder::rustls", "ClientBuilder::new", "Browser::launch", "Browser::default", "Browser::new", "BrowserConfig::builder", "LaunchOptions::default", "LaunchOptionsBuilder::default"] },
+  { names = ["WebDriver::new", "Browser::connect", "Browser::connect_with_config", "Browser::connect_with_timeout", "Client::new"], argument = 0 },
+  # Uses of a client or browser made elsewhere.
+  { names = ["connect", "goto", "new_page", "new_tab", "navigate_to"], argument = 0, any_receiver = true },
+]
+
+# Seen in: AprilNEA_OpenLogi (crates/openlogi-flow/src/discovery.rs:396), slint-ui_slint (tools/editor/preview/remote.rs:240)
+[[rule]]
+id = "rust-mdns"
+languages = ["rust"]
+category = "socket"
+library = "mdns-sd, libmdns, zeroconf or simple-mdns (multicast DNS discovery)"
+modules = ["mdns_sd", "mdns_sd::*", "libmdns", "zeroconf", "zeroconf::*", "simple_mdns", "simple_mdns::*", "mdns", "astro_dnssd"]
+call = [
+  { names = ["ServiceDaemon::new", "Responder::new", "Responder::spawn", "MdnsBrowser::new", "MdnsService::new", "discover::all"] },
+  # Uses of a daemon made elsewhere.
+  { names = ["browse", "register", "resolve_hostname", "unregister", "register_resolve"], argument = 0, any_receiver = true },
+]
+
+# Seen in: niri-wm_niri (src/main.rs:263), neondatabase_neon (safekeeper/src/bin/safekeeper.rs:768), stalwartlabs_stalwart (crates/common/src/manager/systemd.rs)
+[[rule]]
+id = "rust-sd-notify"
+languages = ["rust"]
+category = "socket"
+library = "sd-notify or libsystemd (datagram to the systemd service manager)"
+modules = ["sd_notify", "libsystemd::daemon", "systemd::daemon"]
+call = [
+  { names = ["notify", "notify_with_fds", "notify_barrier"] },
+]
+
+# Seen in: none of the repositories push; metrics_exporter_prometheus in atuinsh_atuin and tokio-rs_axum only serves. Only the push calls.
+[[rule]]
+id = "rust-metrics-push"
+import_is_evidence = false
+languages = ["rust"]
+category = "http"
+library = "prometheus or metrics-exporter-prometheus push gateway"
+modules = ["prometheus", "prometheus::*", "metrics_exporter_prometheus", "metrics_exporter_prometheus::*", "prometheus_push", "statsd", "cadence", "cadence::*", "metrics_exporter_statsd"]
+call = [
+  # push_metrics(job, grouping, url, metric_families, basic_auth): the gateway is the third argument.
+  { names = ["push_metrics", "push_add_metrics", "push_collector", "push_add_collector"], argument = 2 },
+  { names = ["UdpMetricSink::from", "QueuingMetricSink::from", "BufferedUdpMetricSink::from", "statsd::Client::new", "Client::new", "StatsdBuilder::from"], argument = 0 },
+  # Uses of a builder made elsewhere.
+  { names = ["with_push_gateway"], argument = 0, any_receiver = true },
+]
+
+# Seen in: linera-io_linera-protocol (examples/agent/src/main.rs:149, rig), leptos-rs_leptos (projects/openapi-openai-api-swagger-ui/src/open_ai.rs, openai_dive)
+[[rule]]
+id = "rust-llm-clients"
+languages = ["rust"]
+category = "http"
+library = "rig, openai_dive, ollama-rs, genai or other LLM API client"
+modules = ["rig", "rig::*", "rig_core", "openai_dive", "openai_dive::*", "ollama_rs", "ollama_rs::*", "genai", "genai::*", "async_anthropic", "anthropic_sdk", "misanthropy", "clust", "mistralai_client", "gemini_rust", "llm_chain", "langchain_rust", "langchain_rust::*", "async_openai_wasm", "allms"]
+call = [
+  { names = ["Client::from_env", "Client::new", "Client::builder", "Ollama::new", "Ollama::default", "Ollama::from_url", "openai::Client::from_env", "providers::openai::Client::from_env", "providers::anthropic::Client::from_env", "providers::ollama::Client::from_env", "OpenAI::new", "OpenAI::from_env", "Anthropic::new", "LLMBuilder::new"] },
+  # Uses of a client or an agent made elsewhere.
+  { names = ["chat", "prompt", "completion", "completions", "create", "create_stream", "generate", "send_chat_messages", "send_chat_messages_stream", "exec_chat", "exec_chat_stream", "embeddings", "embed_texts", "embed_text", "list_local_models", "pull_model", "generate_embeddings", "stream_chat", "chat_completion", "messages"], any_receiver = true },
+]
+
+# Seen in: gitbutlerapp_gitbutler (crates/but-gpui/src/backend/metrics.rs:670, crates/but/src/utils/metrics.rs:726)
+[[rule]]
+id = "rust-product-analytics"
+languages = ["rust"]
+category = "http"
+library = "posthog-rs, segment or other analytics client"
+modules = ["posthog_rs", "posthog_rs::*", "segment", "segment::*", "mixpanel_rs", "amplitude", "rudderanalytics", "rudderanalytics::*"]
+call = [
+  { names = ["client", "Client::new", "ClientOptionsBuilder::default", "HttpClient::new", "HttpClient::default", "RudderAnalytics::load"], argument = 0 },
+  # Uses of a client made elsewhere.
+  { names = ["capture", "capture_batch", "capture_immediate", "capture_batch_immediate", "send", "track", "identify", "flush"], any_receiver = true },
+]
+
+# Seen in: zeroclaw-labs_zeroclaw (crates/zeroclaw-channels/src/matrix.rs:1899, nostr.rs:44, whatsapp_web.rs:4110)
+[[rule]]
+id = "rust-chat-clients"
+languages = ["rust"]
+category = "http"
+library = "Matrix, Nostr, WhatsApp, Telegram, Discord or Slack bot client"
+modules = ["matrix_sdk", "matrix_sdk::*", "nostr_sdk", "nostr_sdk::*", "whatsapp_rust", "whatsapp_rust::*", "whatsapp_rust_tokio_transport", "whatsapp_rust_ureq_http_client", "teloxide", "teloxide::*", "frankenstein", "frankenstein::*", "serenity", "serenity::*", "twilight_http", "twilight_gateway", "poise", "slack_rust", "discord_rich_presence"]
+call = [
+  { names = ["Client::builder", "Client::new", "Bot::new", "Bot::from_env", "Bot::builder", "Api::new", "TokioWebSocketTransportFactory::new", "UreqHttpClient::new", "DiscordIpcClient::new"] },
+  { names = ["homeserver_url", "server_name_or_homeserver_url", "add_relay", "add_relays", "add_read_relay", "add_write_relay"], argument = 0, any_receiver = true },
+  # Uses of a client, a room or a bot made elsewhere.
+  { names = ["connect", "login_username", "login", "sync", "sync_once", "send", "send_event", "send_event_builder", "send_private_msg", "send_message", "send_direct_msg", "subscribe", "fetch_events", "send_attachment", "join_room_by_id", "get_room", "restore_session"], any_receiver = true },
+]
+
+# Seen in: nautechsystems_nautilus_trader (crates/adapters/interactive_brokers/src/stubs.rs:113, execution/reports.rs:929)
+[[rule]]
+id = "rust-trading-apis"
+languages = ["rust"]
+category = "socket"
+library = "ibapi (Interactive Brokers TWS API) or other broker client"
+modules = ["ibapi", "ibapi::*", "databento", "databento::*", "binance", "binance::*", "apca", "apca::*"]
+call = [
+  { names = ["Client::connect", "client::Client::connect", "LiveClient::builder", "HistoricalClient::builder", "ApiInfo::from_env", "Client::new"], argument = 0 },
+  # Uses of a client made elsewhere.
+  { names = ["contract_details", "market_data", "realtime_bars", "historical_data", "place_order", "submit_order", "cancel_order", "positions", "account_summary", "managed_accounts", "server_time", "next_valid_order_id", "all_open_orders", "executions", "tick_by_tick_last"], any_receiver = true },
+]
+
+# Seen in: stalwartlabs_stalwart (crates/store/src/backend/foundationdb_c/main.rs:104, read.rs, write.rs), leptos-rs_leptos (projects/meilisearch-searchbar/src/main.rs:38, meilisearch_sdk)
+[[rule]]
+id = "rust-foundationdb"
+languages = ["rust"]
+category = "database"
+library = "FoundationDB, TiKV or other distributed store client"
+modules = ["foundationdb", "foundationdb::*", "tikv_client", "tikv_client::*", "surrealkv", "aerospike", "aerospike::*", "couchbase", "couchbase::*", "arangors", "arangors::*", "influxdb2", "influxdb2::*", "questdb", "questdb::*", "rbatis", "rbdc_pg", "rbdc_mysql", "meilisearch_sdk", "meilisearch_sdk::*", "typesense", "opensearch", "opensearch::*"]
+call = [
+  { names = ["Database::new", "Database::default", "Database::new_compat", "Database::from_path", "RawClient::new", "TransactionClient::new", "Client::new", "Client::connect", "Sender::from_conf", "Sender::from_env"], argument = 0 },
+  { names = ["boot", "api::FdbApiBuilder::default"] },
+  # Uses of a database made elsewhere.
+  { names = ["create_trx", "transact", "transact_boxed", "begin_optimistic", "begin_pessimistic", "batch_get", "scan", "write_points", "query_raw", "flush"], any_receiver = true },
+]
+
+# Seen in: vectordotdev_vector (src/sinks/greptimedb, src/sinks/databend, src/sinks/databricks_zerobus)
+[[rule]]
+id = "rust-ingest-clients"
+languages = ["rust"]
+category = "database"
+library = "GreptimeDB ingester, Databend client or Databricks Zerobus SDK"
+modules = ["greptimedb_ingester", "greptimedb_ingester::*", "databend_client", "databend_client::*", "databend_driver", "databend_driver::*", "databricks_zerobus_ingest_sdk", "databricks_zerobus_ingest_sdk::*"]
+call = [
+  { names = ["Client::with_urls", "APIClient::new", "APIClient::from_dsn", "Client::new", "ZerobusSdk::new", "ZerobusSdk::builder"], argument = 0 },
+  { names = ["Database::new_with_dbname", "ClientBuilder::default"] },
+  # Uses of a client made elsewhere.
+  { names = ["insert", "row_insert", "query", "query_all", "query_row", "exec", "create_stream", "create_arrow_stream", "ingest_record", "ingest_records", "stream_upload", "upload_to_stage", "flush"], any_receiver = true },
+]
+
+# Seen in: BloopAI_vibe-kanban (crates/relay-webrtc/src/peer.rs:62, client.rs:211), GraphiteEditor_Graphite (document/peer-transport/src/room.rs:132)
+[[rule]]
+id = "rust-webrtc"
+languages = ["rust"]
+category = "socket"
+library = "webrtc-rs, matchbox or str0m (WebRTC peer connection)"
+modules = ["webrtc", "webrtc::*", "webrtc_ice", "webrtc_ice::*", "matchbox_socket", "matchbox_socket::*", "str0m", "str0m::*"]
+call = [
+  { names = ["WebRtcSocket::new_reliable", "WebRtcSocket::new_unreliable", "WebRtcSocket::new_ggrs", "WebRtcSocket::builder", "WebRtcSocketBuilder::new"], argument = 0 },
+  { names = ["APIBuilder::new", "Agent::new", "Rtc::builder", "Rtc::new"] },
+  # Uses of an API or a peer connection made elsewhere.
+  { names = ["new_peer_connection", "create_offer", "create_answer", "set_remote_description", "add_ice_candidate", "create_data_channel", "gather_candidates"], any_receiver = true },
+]
+
+# Seen in: nautechsystems_nautilus_trader (crates/network/benches/websocket_latency.rs:293, sockudo_ws), lexmount_moli (websockets)
+[[rule]]
+id = "rust-websocket-more"
+languages = ["rust"]
+category = "socket"
+library = "sockudo-ws, tokio-websockets, ezsockets, websockets or reqwest-websocket"
+modules = ["sockudo_ws", "sockudo_ws::*", "tokio_websockets", "tokio_websockets::*", "ezsockets", "ezsockets::*", "websockets", "reqwest_websocket", "reqwest_websocket::*", "websocket_lite", "async_wsocket", "async_wsocket::*", "yawc", "yawc::*"]
+call = [
+  { names = ["WebSocketStream::client", "ClientBuilder::new", "ClientBuilder::from_uri", "WebSocket::connect", "websocket", "connect", "connect_async", "ezsockets::connect", "ClientConfig::new", "WebSocket::new"], argument = 0 },
+  # Uses of a client made elsewhere.
+  { names = ["upgrade", "connect", "send", "send_text"], any_receiver = true },
+]
+
+# Seen in: cloudflare_pingora (pingora-openssl/src/lib.rs, pingora-boringssl, pingora-s2n), vectordotdev_vector (src/net.rs, lib/vector-core/src/tls/outgoing.rs), bytecodealliance_wasmtime (crates/wasi-tls/src/providers/openssl.rs:27), tokio-rs_axum (examples/low-level-openssl)
+[[rule]]
+id = "rust-tls-more"
+languages = ["rust"]
+category = "socket"
+library = "tokio-openssl, tokio-boring or s2n-tls (TLS client stream)"
+modules = ["tokio_openssl", "tokio_boring", "boring_tokio", "s2n_tls_tokio", "s2n_tls_tokio::*", "async_native_tls", "async_tls", "futures_rustls", "postgres_openssl", "tokio_postgres_rustls", "postgres_native_tls"]
+call = [
+  { names = ["SslStream::new", "connect", "tokio_boring::connect", "TlsConnector::new", "TlsConnector::from", "MakeTlsConnector::new", "MakeRustlsConnect::new"], argument = 0 },
+  # Uses of a stream or a connector made elsewhere.
+  { names = ["connect"], argument = 0, any_receiver = true },
+]
+
+# Seen in: BloopAI_vibe-kanban (crates/embedded-ssh/src/sftp.rs, russh_sftp), ai-openshell_openshell (crates/openshell-sandbox/src/sftp.rs:560), wezterm_wezterm (wezterm-ssh/src/auth.rs, libssh_rs)
+[[rule]]
+id = "rust-ssh-more"
+languages = ["rust"]
+category = "file_transfer"
+library = "russh-sftp, libssh-rs or other SSH client"
+modules = ["russh_sftp::client", "russh_sftp::client::*", "libssh_rs", "libssh_rs::*", "thrussh", "thrussh::client", "async_ssh2_lite", "async_ssh2_lite::*", "wezterm_ssh"]
+call = [
+  { names = ["SftpSession::new", "client::SftpSession::new", "Session::new", "AsyncSession::connect", "Session::connect"] },
+  { names = ["set_option", "connect"], any_receiver = true },
+  # Uses of a session made elsewhere.
+  { names = ["userauth_password", "userauth_publickey_auto", "userauth_agent", "userauth_public_key", "channel_new", "sftp", "scp_new", "open", "create", "read_dir", "remove_file", "rename"], any_receiver = true },
+]
+
+# Seen in: ruffle-rs_ruffle (desktop/src/dbus.rs:59), longbridge_gpui-kit (crates/base/src/reduce_motion.rs:199), qarmin_czkawka (czkawka_core/src/common/fs_ops.rs:93)
+[[rule]]
+id = "rust-xdg-portal"
+languages = ["rust"]
+category = "rpc"
+library = "ashpd (XDG desktop portal over D-Bus)"
+modules = ["ashpd", "ashpd::*"]
+call = [
+  { names = ["Settings::new", "GameMode::new", "trash_file", "desktop::trash::trash_file", "desktop::settings::Settings::new", "desktop::game_mode::GameMode::new", "OpenFileRequest::default", "SaveFileRequest::default", "OpenURIRequest::default", "OpenDirectoryRequest::default", "Screencast::new", "Camera::new", "Location::new", "Notification::new", "NetworkMonitor::new", "Secret::new", "Background::request", "Screenshot::request"] },
+  # Uses of a portal proxy made elsewhere.
+  { names = ["send", "send_uri", "send_file", "response", "read", "read_all", "color_scheme", "reduced_motion", "receive_color_scheme_changed", "register", "query_status", "select_sources", "start"], any_receiver = true },
+]
+
+# Seen in: stalwartlabs_stalwart (crates/common/src/config/smtp/resolver.rs:318, crates/smtp/src/outbound/dane/dnssec.rs:90, crates/common/src/network/dns/update.rs:49), ai-openshell_openshell (crates/openshell-supervisor-network/src/policy_dns, hickory_proto)
+# mail-auth is imported in most of Stalwart for its types: the import alone is not evidence.
+[[rule]]
+id = "rust-dns-more"
+import_is_evidence = false
+languages = ["rust"]
+category = "socket"
+library = "mail-auth resolver, dns-update or hickory client (DNS queries and updates)"
+modules = ["mail_auth", "mail_auth::*", "dns_update", "dns_update::*", "hickory_proto::udp", "hickory_proto::tcp", "hickory_proto::xfer", "hickory_client", "hickory_client::*", "trust_dns_client", "trust_dns_client::*", "domain::resolv", "domain::resolv::*", "simple_dns", "rsdns", "rsdns::*"]
+call = [
+  { names = ["MessageAuthenticator::new", "MessageAuthenticator::new_cloudflare", "MessageAuthenticator::new_cloudflare_tls", "MessageAuthenticator::new_google", "MessageAuthenticator::new_quad9", "MessageAuthenticator::new_quad9_tls", "MessageAuthenticator::new_system_conf", "Resolver::new", "Resolver::new_system_conf", "StubResolver::new", "StubResolver::run"] },
+  { names = ["DnsUpdater::new_rfc2136_tsig", "DnsUpdater::new_rfc2136_sig0", "DnsUpdater::new_cloudflare", "DnsUpdater::new_digitalocean", "DnsUpdater::new_desec", "DnsUpdater::new_ovh", "DnsUpdater::new_pebble", "UdpClientStream::builder", "UdpClientStream::new", "TcpClientStream::new", "UdpClientConnection::new", "TcpClientConnection::new", "AsyncClient::connect", "Client::new", "Client::connect"], argument = 0 },
+  # Uses of a resolver or an updater made elsewhere.
+  { names = ["mx_lookup", "txt_lookup", "ipv4_lookup", "ipv6_lookup", "ip_lookup", "ptr_lookup", "tlsa_lookup", "verify_spf", "verify_spf_helo", "verify_spf_sender", "verify_dkim", "verify_arc", "verify_dmarc", "verify_iprev", "query", "lookup_host", "lookup_addr"], any_receiver = true },
+]
+
+# Seen in: jj-vcs_jj (local-working-copy/src/fsmonitor.rs:190)
+[[rule]]
+id = "rust-watchman"
+languages = ["rust"]
+category = "socket"
+library = "watchman_client (Watchman daemon over its socket)"
+modules = ["watchman_client", "watchman_client::*"]
+call = [
+  { names = ["Connector::new", "prelude::Connector::new"] },
+  # Uses of a connector or a client made elsewhere.
+  { names = ["connect", "resolve_root", "query", "subscribe", "get_sockname", "clock", "watch_project"], any_receiver = true },
+]
+
+# Seen in: vectordotdev_vector (src/gcp.rs:474, goauth), xai-org_grok-build (crates/codegen/xai-file-utils/src/gcs.rs:534, gcloud_storage), tikv_tikv (components/cloud/gcp/src/client.rs, tame_oauth)
+[[rule]]
+id = "rust-google-cloud-more"
+languages = ["rust"]
+category = "cloud"
+library = "Google Cloud client (gcloud-sdk crates, goauth, tame-oauth)"
+modules = ["gcloud_storage", "gcloud_storage::*", "gcloud_pubsub", "gcloud_pubsub::*", "gcloud_spanner", "gcloud_spanner::*", "gcloud_auth", "gcloud_auth::*", "gcloud_sdk", "gcloud_sdk::*", "goauth", "goauth::*", "tame_oauth", "tame_oauth::*", "tame_gcs", "tame_gcs::*", "firestore", "firestore::*", "gcp_bigquery_client", "gcp_bigquery_client::*"]
+call = [
+  { names = ["get_token", "get_token_with_client", "get_token_legacy", "Client::new", "ClientConfig::default", "client::Client::new", "Client::from_service_account_key_file", "FirestoreDb::new", "GoogleApi::from_function"] },
+  # Uses of a client or a token provider made elsewhere.
+  { names = ["upload_object", "download_object", "download_streamed_object", "get_object", "delete_object", "list_objects", "copy_object", "rewrite_object", "publish", "subscribe", "get_token", "single_use_read_only_transaction", "read_write_transaction", "apply"], any_receiver = true },
+]
+
+# Seen in: slint-ui_slint (editors/zed/src/slint.rs:56, 114)
+[[rule]]
+id = "rust-zed-extension"
+languages = ["rust"]
+category = "http"
+library = "zed_extension_api (downloads and HTTP of a Zed extension)"
+modules = ["zed_extension_api", "zed_extension_api::*"]
+call = [
+  { names = ["download_file", "github_release_by_tag_name", "latest_github_release", "http_client::fetch", "http_client::fetch_stream", "npm_install_package", "npm_package_latest_version"], argument = 0 },
+  { names = ["HttpRequest::builder"] },
+  # Uses of a request made elsewhere.
+  { names = ["fetch", "fetch_stream"], any_receiver = true },
+]
+
+# Seen in: BloopAI_vibe-kanban (crates/executors/src/executors/acp/harness.rs:307), xai-org_grok-build (crates/codegen/xai-acp-lib/src/gateway.rs)
+# The protocol is imported in many files for its types: the import alone is not evidence.
+[[rule]]
+id = "rust-agent-client-protocol"
+import_is_evidence = false
+languages = ["rust"]
+category = "rpc"
+library = "agent-client-protocol (JSON-RPC to a coding agent over its standard streams)"
+modules = ["agent_client_protocol", "agent_client_protocol::*", "agent_client_protocol_schema"]
+call = [
+  { names = ["ClientSideConnection::new"] },
+  # Uses of a connection made elsewhere.
+  { names = ["new_session", "load_session", "set_session_mode", "set_session_model", "fork_session", "resume_session"], any_receiver = true },
+]
+
+# Seen in: influxdata_influxdb (core/trace_exporters/src/jaeger.rs: only the protocol there, over std::net::UdpSocket); the transports of the thrift crate
+[[rule]]
+id = "rust-thrift"
+languages = ["rust"]
+category = "rpc"
+library = "Apache Thrift transport"
+modules = ["thrift::transport", "thrift::transport::*", "thrift::server"]
+call = [
+  { names = ["TTcpChannel::with_stream", "TTcpChannel::new"] },
+  # Uses of a channel made elsewhere.
+  { names = ["open"], argument = 0, any_receiver = true },
+]
+
+# Seen in: surrealdb_surrealdb (the SDK's own tests and examples: `Surreal::new::<Ws>("localhost:8000")`, `engine::any::connect(url)`)
+# The crate is also the server's: the import alone is not evidence.
+[[rule]]
+id = "rust-surrealdb-sdk"
+import_is_evidence = false
+languages = ["rust"]
+category = "database"
+library = "SurrealDB client SDK"
+modules = ["surrealdb", "surrealdb::engine::any", "surrealdb::engine::remote::ws", "surrealdb::engine::remote::http", "surrealdb::engine::remote::*"]
+call = [
+  { names = ["Surreal::new", "engine::any::connect", "connect", "any::connect"], argument = 0 },
+  { names = ["Surreal::init"] },
+  # Uses of a client made elsewhere.
+  { names = ["signin", "signup", "use_ns", "use_db"], any_receiver = true },
 ]
