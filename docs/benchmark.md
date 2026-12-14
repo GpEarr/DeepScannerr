@@ -429,6 +429,23 @@ Le cause dei 56 punti persi:
 - 2 sono `scrapy.Request` restituite con `yield`, che il motore di Scrapy scarica; 1 è `wandb.log`.
 - 2 sono uno stub gRPC di sing-box ricevuto da un altro file; 1 è `post_without_redirects` di rustfs; 1 è `Get-VirusReport`, un cmdlet di un modulo PowerShell che il catalogo non ha.
 
+**Catalogo ampliato dai repository dal 41° al 140° di ogni linguaggio.** Lo stesso lavoro del primo ampliamento è stato ripetuto sui 100 repository successivi per stelle di ogni linguaggio, esclusi i 270 già usati e i 90 del quarto campione, che resta così una misura su codice da cui nessuna regola è stata scritta (`benchmarks/top_repositories-2.json`, 898 repository: due di Python non hanno file che DeepScannerr legga). Dai census e dalle voci `import` sono state scritte 304 regole nuove e 86 regole esistenti hanno avuto nomi o moduli aggiunti, nessuno tolto: il catalogo passa da 450 a 754 regole. Due parole chiave che avrebbero mostrato un segreto come destinazione (`nugetapikey`, `credentials`) non sono più lette. Insieme sono cambiati due punti del motore che la scansione di questi repository ha fatto emergere: i Dockerfile e gli script senza estensione (letti dal loro `#!`) prima non erano letti affatto, quindi i loro comandi non erano né segnalati né estratti nei campioni; e uno spazio non separabile prima di `password=` faceva fallire la scansione di un intero repository (johnthebrit/AzureMasterClass).
+
+| Linguaggio | Voci prima | Voci dopo | Chiamate prima | Chiamate dopo |
+|---|---|---|---|---|
+| C# | 38.268 | 49.299 | 35.519 | 45.554 |
+| Go | 118.601 | 147.386 | 110.272 | 138.414 |
+| Java | 131.301 | 163.449 | 126.337 | 158.234 |
+| JavaScript | 12.777 | 13.898 | 12.391 | 13.502 |
+| PowerShell | 38.879 | 42.193 | 38.747 | 42.064 |
+| Python | 96.746 | 109.798 | 91.253 | 104.407 |
+| Rust | 96.439 | 104.927 | 95.485 | 103.296 |
+| Shell | 67.173 | 79.371 | 67.017 | 79.213 |
+| TypeScript | 60.760 | 77.399 | 57.553 | 73.719 |
+| **Totale** | **660.944** | **787.720** | **634.574** | **758.403** |
+
+Delle 114.762 righe che ora hanno una chiamata e prima non avevano voci, 91.153 vengono dal catalogo, 17.286 dai Dockerfile e 6.323 dagli script senza estensione. Nessuna riga che era una chiamata smette di esserlo; delle 1.735 righe che non hanno più una voce, 1.728 sono import spostati o diventati chiamate nello stesso file e 7 sono import in file di test Java (Pulsar, Debezium, spring-ai-alibaba) dove ciò che ora è riconosciuto sta dentro uno stub di Mockito. Di 30 voci nuove estratte a caso e lette a mano, 19 sono comunicazioni reali, 3 dubbie (un `UsePostgres` che configura un archivio, un `ListAsync` che può essere un aiuto del test, un `createAuthClient` che costruisce un client) e 8 no: programmi locali e funzioni negli script senza estensione ora letti (dokku, uno script `configure` di autoconf), uno script avviato da un `RUN`, SQLite, `defineConfig` di Playwright e un archivio di Helm in memoria. I campioni annotati: 202 su 202, 126 su 126 e 135 su 136 come prima; il quarto passa da 122 a **126 su 178 (70,8%)**, 86,3% senza il file di LSPosed. Le nuove regole trovano `new DruidDataSource()`, `wandb.log` e due chiamate di `zx`; restano fuori le cause elencate sopra, che non sono librerie mancanti ma il modo in cui la chiamata è scritta (Binder, `zx` senza import, richieste su un client segnalato in un'altra riga). Nei file con chiamate inserite apposta: 224 su 232 trovate (96,6%), 21 segnalazioni sbagliate su 342 (6,1%).
+
 ## Come è stata fatta ogni misura
 
 **Connessioni in uscita.** Su macOS lo script esegue `scan` e `report` dentro `sandbox-exec` con la regola `deny network*` e confronta il risultato con quello ottenuto senza restrizioni. Prima verifica che la restrizione funzioni davvero: una connessione a un socket locale riesce fuori dalla sandbox e fallisce dentro. A questo si aggiunge un fatto di costruzione: tra le librerie da cui lo strumento è compilato non c'è alcun client di rete (`cargo tree -p deepscannerr-cli`); l'unico codice di rete è il server HTTP di `serve`, che ascolta e non apre connessioni. Limite: la misura dimostra che l'analisi non ha bisogno della rete, non registra i singoli tentativi.

@@ -1,0 +1,5420 @@
+{
+ "python": [
+  {
+   "repo": "karpathy/nanochat",
+   "stars": 61304,
+   "size_kb": 2520,
+   "description": "The best ChatGPT that $100 can buy."
+  },
+  {
+   "repo": "MemPalace/mempalace",
+   "stars": 60932,
+   "size_kb": 35355,
+   "description": "The best-benchmarked open-source AI memory system. And it's free."
+  },
+  {
+   "repo": "CorentinJ/Real-Time-Voice-Cloning",
+   "stars": 60274,
+   "size_kb": 369730,
+   "description": "Clone a voice in 5 seconds to generate arbitrary speech in real-time"
+  },
+  {
+   "repo": "meta-llama/llama",
+   "stars": 59669,
+   "size_kb": 1150,
+   "description": "Inference code for Llama models"
+  },
+  {
+   "repo": "FoundationAgents/OpenManus",
+   "stars": 59102,
+   "size_kb": 4665,
+   "description": "No fortress, purely open ground.  OpenManus is Coming."
+  },
+  {
+   "repo": "pathwaycom/serviette",
+   "stars": 58596,
+   "size_kb": 67886,
+   "description": "A no-code RAG server that keeps answers in sync with your documents. Works with 8 vector databases. "
+  },
+  {
+   "repo": "ultralytics/yolov5",
+   "stars": 58381,
+   "size_kb": 18235,
+   "description": "Ultralytics YOLOv5 in PyTorch for object detection, instance segmentation, classification, training,"
+  },
+  {
+   "repo": "Textualize/rich",
+   "stars": 58129,
+   "size_kb": 50635,
+   "description": "Rich is a Python library for rich text and beautiful formatting in the terminal."
+  },
+  {
+   "repo": "microsoft/VibeVoice",
+   "stars": 57830,
+   "size_kb": 216545,
+   "description": "Open-Source Frontier Voice AI"
+  },
+  {
+   "repo": "deepfakes/faceswap",
+   "stars": 57655,
+   "size_kb": 205378,
+   "description": "Deepfakes Software For All"
+  },
+  {
+   "repo": "Zie619/n8n-workflows",
+   "stars": 57480,
+   "size_kb": 52547,
+   "description": "all of the workflows of n8n i could find (also from the site itself)"
+  },
+  {
+   "repo": "ageitgey/face_recognition",
+   "stars": 56931,
+   "size_kb": 103973,
+   "description": "The world's simplest facial recognition api for Python and the command line"
+  },
+  {
+   "repo": "soimort/you-get",
+   "stars": 56840,
+   "size_kb": 3576,
+   "description": ":arrow_double_down: Dumb downloader that scrapes the web"
+  },
+  {
+   "repo": "bmad-code-org/BMAD-METHOD",
+   "stars": 56664,
+   "size_kb": 63465,
+   "description": "Breakthrough Method for Agile Ai Driven Development"
+  },
+  {
+   "repo": "psf/requests",
+   "stars": 54839,
+   "size_kb": 13504,
+   "description": "A simple, yet elegant, HTTP library."
+  },
+  {
+   "repo": "xai-org/grok-1",
+   "stars": 52265,
+   "size_kb": 1008,
+   "description": "Grok open release"
+  },
+  {
+   "repo": "HKUDS/nanobot",
+   "stars": 50753,
+   "size_kb": 115296,
+   "description": "Your lightweight open-source personal agent."
+  },
+  {
+   "repo": "Aider-AI/aider",
+   "stars": 50469,
+   "size_kb": 140356,
+   "description": "aider is AI pair programming in your terminal"
+  },
+  {
+   "repo": "anthropics/claude-plugins-official",
+   "stars": 49846,
+   "size_kb": 22303,
+   "description": "Official, Anthropic-managed directory of high quality Claude Code Plugins."
+  },
+  {
+   "repo": "hiroi-sora/Umi-OCR",
+   "stars": 49434,
+   "size_kb": 281373,
+   "description": "OCR software, free and offline. \u5f00\u6e90\u3001\u514d\u8d39\u7684\u79bb\u7ebfOCR\u8f6f\u4ef6\u3002\u652f\u6301\u622a\u5c4f/\u6279\u91cf\u5bfc\u5165\u56fe\u7247\uff0cPDF\u6587\u6863\u8bc6\u522b\uff0c\u6392\u9664\u6c34\u5370/\u9875\u7709\u9875\u811a\uff0c\u626b\u63cf/\u751f\u6210\u4e8c\u7ef4\u7801\u3002\u5185\u7f6e\u591a\u56fd\u8bed\u8a00\u5e93\u3002"
+  },
+  {
+   "repo": "paperless-ngx/paperless-ngx",
+   "stars": 49285,
+   "size_kb": 241610,
+   "description": "A community-supported supercharged document management system: scan, index and archive all your docu"
+  },
+  {
+   "repo": "shiyu-coder/Kronos",
+   "stars": 49231,
+   "size_kb": 9539,
+   "description": "Kronos: A Foundation Model for the Language of Financial Markets"
+  },
+  {
+   "repo": "exo-explore/exo",
+   "stars": 48815,
+   "size_kb": 43669,
+   "description": "Run frontier AI locally."
+  },
+  {
+   "repo": "AstrBotDevs/AstrBot",
+   "stars": 48404,
+   "size_kb": 89660,
+   "description": "AI Agent Assistant & development framework that integrates lots of IM platforms, LLMs, plugins and A"
+  },
+  {
+   "repo": "oobabooga/textgen",
+   "stars": 47762,
+   "size_kb": 32098,
+   "description": "Open-source desktop app for local LLMs. Text, vision, tool-calling, OpenAI/Anthropic-compatible API."
+  },
+  {
+   "repo": "9001/copyparty",
+   "stars": 47629,
+   "size_kb": 9882,
+   "description": "Portable file server with accelerated resumable uploads, dedup, WebDAV, SFTP, FTP, TFTP, zeroconf, m"
+  },
+  {
+   "repo": "mitmproxy/mitmproxy",
+   "stars": 47614,
+   "size_kb": 70081,
+   "description": "An interactive TLS-capable intercepting HTTP proxy for penetration testers and software developers."
+  },
+  {
+   "repo": "ifixai-ai/iFixAi",
+   "stars": 47501,
+   "size_kb": 30823,
+   "description": "Independent Auditing of AI Agents. Run by human or the agent itself, to answer the most crucial ques"
+  },
+  {
+   "repo": "vnpy/vnpy",
+   "stars": 46751,
+   "size_kb": 334439,
+   "description": "\u57fa\u4e8ePython\u7684\u5f00\u6e90\u91cf\u5316\u4ea4\u6613\u5e73\u53f0\u5f00\u53d1\u6846\u67b6"
+  },
+  {
+   "repo": "OpenBMB/VoxCPM",
+   "stars": 44096,
+   "size_kb": 4267,
+   "description": "VoxCPM2: Tokenizer-Free TTS for Multilingual Speech Generation, Creative Voice Design, and True-to-L"
+  },
+  {
+   "repo": "ManimCommunity/manim",
+   "stars": 44057,
+   "size_kb": 51504,
+   "description": "A community-maintained Python framework for creating mathematical animations. "
+  },
+  {
+   "repo": "agno-agi/agno",
+   "stars": 43499,
+   "size_kb": 352380,
+   "description": "The self-managing agent platform"
+  },
+  {
+   "repo": "666ghj/BettaFish",
+   "stars": 42903,
+   "size_kb": 1,
+   "description": "\u5fae\u8206\uff1a\u4eba\u4eba\u53ef\u7528\u7684\u591aAgent\u8206\u60c5\u5206\u6790\u52a9\u624b\uff0c\u6253\u7834\u4fe1\u606f\u8327\u623f\uff0c\u8fd8\u539f\u8206\u60c5\u539f\u8c8c\uff0c\u9884\u6d4b\u672a\u6765\u8d70\u5411\uff0c\u8f85\u52a9\u51b3\u7b56\uff01\u4ece0\u5b9e\u73b0\uff0c\u4e0d\u4f9d\u8d56\u4efb\u4f55\u6846\u67b6\u3002"
+  },
+  {
+   "repo": "mingrammer/diagrams",
+   "stars": 42859,
+   "size_kb": 78543,
+   "description": ":art: Diagram as Code for prototyping cloud system architectures"
+  },
+  {
+   "repo": "psf/black",
+   "stars": 42294,
+   "size_kb": 9097,
+   "description": "The uncompromising Python code formatter"
+  },
+  {
+   "repo": "soxoj/maigret",
+   "stars": 41944,
+   "size_kb": 41169,
+   "description": "\ud83d\udd75\ufe0f\u200d\u2642\ufe0f Collect a dossier on a person by username from 6K websites"
+  },
+  {
+   "repo": "anthropics/financial-services",
+   "stars": 41852,
+   "size_kb": 936,
+   "description": ""
+  },
+  {
+   "repo": "hpcaitech/ColossalAI",
+   "stars": 41427,
+   "size_kb": 69212,
+   "description": "Making large AI models cheaper, faster and more accessible"
+  },
+  {
+   "repo": "VectifyAI/PageIndex",
+   "stars": 41269,
+   "size_kb": 34094,
+   "description": "\ud83d\udcd1 PageIndex: Document Index for Vectorless, Reasoning-based RAG"
+  },
+  {
+   "repo": "datalab-to/marker",
+   "stars": 41259,
+   "size_kb": 24159,
+   "description": "Convert PDF to markdown + JSON quickly with high accuracy"
+  },
+  {
+   "repo": "HKUDS/LightRAG",
+   "stars": 41170,
+   "size_kb": 118707,
+   "description": "[EMNLP2025] LightRAG: Simple and Fast Retrieval-Augmented Generation"
+  },
+  {
+   "repo": "zai-org/ChatGLM-6B",
+   "stars": 40802,
+   "size_kb": 9362,
+   "description": "ChatGLM-6B: An Open Bilingual Dialogue Language Model | \u5f00\u6e90\u53cc\u8bed\u5bf9\u8bdd\u8bed\u8a00\u6a21\u578b"
+  },
+  {
+   "repo": "searxng/searxng",
+   "stars": 40513,
+   "size_kb": 130829,
+   "description": "SearXNG is a free internet metasearch engine which aggregates results from various search services a"
+  },
+  {
+   "repo": "2noise/ChatTTS",
+   "stars": 40066,
+   "size_kb": 10772,
+   "description": "A generative speech model for daily dialogue."
+  },
+  {
+   "repo": "HKUDS/Vibe-Trading",
+   "stars": 40056,
+   "size_kb": 109917,
+   "description": "\"Vibe-Trading: Your Personal Trading Agent\""
+  },
+  {
+   "repo": "google/langextract",
+   "stars": 39701,
+   "size_kb": 13343,
+   "description": "A Python library for extracting structured information from unstructured text using LLMs with precis"
+  },
+  {
+   "repo": "RVC-Project/Retrieval-based-Voice-Conversion-WebUI",
+   "stars": 39623,
+   "size_kb": 15453,
+   "description": "Easily train a good VC model with voice data <= 10 mins!"
+  },
+  {
+   "repo": "lm-sys/FastChat",
+   "stars": 39554,
+   "size_kb": 35323,
+   "description": "An open platform for training, serving, and evaluating large language models. Release repo for Vicun"
+  },
+  {
+   "repo": "sqlmapproject/sqlmap",
+   "stars": 39225,
+   "size_kb": 99459,
+   "description": "Automatic SQL injection and database takeover tool"
+  },
+  {
+   "repo": "ahujasid/mcp-for-blender",
+   "stars": 38922,
+   "size_kb": 4747,
+   "description": "Community plugin to control Blender 3D with any LLM of your choice. Not affiliated with the official"
+  },
+  {
+   "repo": "agentscope-ai/QwenPaw",
+   "stars": 38779,
+   "size_kb": 154950,
+   "description": "Your Personal AI Assistant; easy to install, deploy on your own machine or on the cloud; supports mu"
+  },
+  {
+   "repo": "httpie/cli",
+   "stars": 38762,
+   "size_kb": 6925,
+   "description": "\ud83e\udd67 HTTPie CLI  \u2014 modern, user-friendly command-line HTTP client for the API era. JSON support, colors"
+  },
+  {
+   "repo": "chatchat-space/Langchain-Chatchat",
+   "stars": 38729,
+   "size_kb": 144496,
+   "description": "Langchain-Chatchat\uff08\u539fLangchain-ChatGLM\uff09\u57fa\u4e8e Langchain \u4e0e ChatGLM, Qwen \u4e0e Llama \u7b49\u8bed\u8a00\u6a21\u578b\u7684 RAG \u4e0e Agent \u5e94\u7528 | L"
+  },
+  {
+   "repo": "blakeblackshear/frigate",
+   "stars": 38581,
+   "size_kb": 136929,
+   "description": "NVR with realtime local object detection for IP cameras"
+  },
+  {
+   "repo": "myshell-ai/OpenVoice",
+   "stars": 38435,
+   "size_kb": 3944,
+   "description": "Instant voice cloning by MIT and MyShell. Audio foundation model."
+  },
+  {
+   "repo": "mouredev/Hello-Python",
+   "stars": 38253,
+   "size_kb": 5715,
+   "description": "Curso para aprender el lenguaje de programaci\u00f3n Python desde cero y para principiantes. 100 clases, "
+  },
+  {
+   "repo": "anthropics/knowledge-work-plugins",
+   "stars": 38046,
+   "size_kb": 6963,
+   "description": "Open source repository of plugins primarily intended for knowledge workers to use in Claude Cowork"
+  },
+  {
+   "repo": "agentscope-ai/agentscope",
+   "stars": 37542,
+   "size_kb": 71036,
+   "description": "Build and run agents you can see, understand and trust."
+  },
+  {
+   "repo": "LAION-AI/Open-Assistant",
+   "stars": 37338,
+   "size_kb": 35477,
+   "description": "OpenAssistant is a chat-based assistant that understands tasks, can interact with third-party system"
+  },
+  {
+   "repo": "satwikkansal/wtfpython",
+   "stars": 37170,
+   "size_kb": 1464,
+   "description": "What the f*ck Python? \ud83d\ude31"
+  },
+  {
+   "repo": "microsoft/graphrag",
+   "stars": 37059,
+   "size_kb": 209280,
+   "description": "A modular graph-based Retrieval-Augmented Generation (RAG) system"
+  },
+  {
+   "repo": "babysor/MockingBird",
+   "stars": 36851,
+   "size_kb": 130787,
+   "description": "\ud83d\ude80Clone a voice in 5 seconds to generate arbitrary speech in real-time"
+  },
+  {
+   "repo": "jax-ml/jax",
+   "stars": 36779,
+   "size_kb": 208724,
+   "description": "Composable transformations of Python+NumPy programs: differentiate, vectorize, JIT to GPU/TPU, and m"
+  },
+  {
+   "repo": "MetaCubeX/mihomo",
+   "stars": 36639,
+   "size_kb": 14516,
+   "description": "A simple Python Pydantic model for Honkai: Star Rail parsed data from the Mihomo API."
+  },
+  {
+   "repo": "hankcs/HanLP",
+   "stars": 36554,
+   "size_kb": 72906,
+   "description": "\u4e2d\u6587\u5206\u8bcd \u8bcd\u6027\u6807\u6ce8 \u547d\u540d\u5b9e\u4f53\u8bc6\u522b \u4f9d\u5b58\u53e5\u6cd5\u5206\u6790 \u6210\u5206\u53e5\u6cd5\u5206\u6790 \u8bed\u4e49\u4f9d\u5b58\u5206\u6790 \u8bed\u4e49\u89d2\u8272\u6807\u6ce8 \u6307\u4ee3\u6d88\u89e3 \u98ce\u683c\u8f6c\u6362 \u8bed\u4e49\u76f8\u4f3c\u5ea6 \u65b0\u8bcd\u53d1\u73b0 \u5173\u952e\u8bcd\u77ed\u8bed\u63d0\u53d6 \u81ea\u52a8\u6458\u8981 \u6587\u672c\u5206\u7c7b\u805a\u7c7b \u62fc\u97f3\u7b80\u7e41\u8f6c\u6362 \u81ea\u7136\u8bed\u8a00\u5904\u7406"
+  },
+  {
+   "repo": "dgtlmoon/changedetection.io",
+   "stars": 36399,
+   "size_kb": 156676,
+   "description": "Best and simplest tool for website change detection, web page monitoring, and website change alerts."
+  },
+  {
+   "repo": "NandhaKishorM/laya",
+   "stars": 36348,
+   "size_kb": 25025,
+   "description": "Non-autoregressive System 1 decision engine. Typed choice, score and yes/no decisions over any text "
+  },
+  {
+   "repo": "kovidgoyal/kitty",
+   "stars": 36163,
+   "size_kb": 83638,
+   "description": "If you live in the terminal, kitty is made for you! Cross-platform, fast, feature-rich, GPU based."
+  },
+  {
+   "repo": "CloakHQ/CloakBrowser",
+   "stars": 35866,
+   "size_kb": 8276,
+   "description": "Stealth Chromium that passes every bot detection test. Drop-in Playwright replacement with source-le"
+  },
+  {
+   "repo": "XingangPan/DragGAN",
+   "stars": 35817,
+   "size_kb": 34847,
+   "description": "Official Code for DragGAN (SIGGRAPH 2023)"
+  },
+  {
+   "repo": "ocrmypdf/OCRmyPDF",
+   "stars": 35571,
+   "size_kb": 72701,
+   "description": "OCRmyPDF adds an OCR text layer to scanned PDF files, allowing them to be searched"
+  },
+  {
+   "repo": "geekcomputers/Python",
+   "stars": 35547,
+   "size_kb": 50127,
+   "description": "My Python Examples"
+  },
+  {
+   "repo": "fxsjy/jieba",
+   "stars": 35272,
+   "size_kb": 56033,
+   "description": "\u7ed3\u5df4\u4e2d\u6587\u5206\u8bcd"
+  },
+  {
+   "repo": "huggingface/diffusers",
+   "stars": 35107,
+   "size_kb": 121317,
+   "description": "\ud83e\udd17 Diffusers: State-of-the-art diffusion models for image, video, and audio generation in PyTorch."
+  },
+  {
+   "repo": "OpenBMB/ChatDev",
+   "stars": 34962,
+   "size_kb": 391601,
+   "description": "ChatDev 2.0: Dev All through LLM-powered Multi-Agent Collaboration"
+  },
+  {
+   "repo": "tinygrad/tinygrad",
+   "stars": 34219,
+   "size_kb": 142885,
+   "description": "You like pytorch? You like micrograd? You love tinygrad! \u2764\ufe0f "
+  },
+  {
+   "repo": "lllyasviel/ControlNet",
+   "stars": 34179,
+   "size_kb": 125281,
+   "description": "Let us control diffusion models!"
+  },
+  {
+   "repo": "fishaudio/fish-speech",
+   "stars": 34158,
+   "size_kb": 33236,
+   "description": "SOTA Open Source TTS"
+  },
+  {
+   "repo": "explosion/spaCy",
+   "stars": 34145,
+   "size_kb": 204479,
+   "description": "\ud83d\udcab Industrial-strength Natural Language Processing (NLP) in Python"
+  },
+  {
+   "repo": "nicolargo/glances",
+   "stars": 34113,
+   "size_kb": 70529,
+   "description": "Glances an Eye on your system. A top/htop alternative for GNU/Linux, BSD, macOS and Windows operatin"
+  },
+  {
+   "repo": "topoteretes/cognee",
+   "stars": 33995,
+   "size_kb": 313571,
+   "description": "Cognee is the open-source agent memory SDK. Give your AI agents persistent long-term for free"
+  },
+  {
+   "repo": "chenfei-wu/TaskMatrix",
+   "stars": 33856,
+   "size_kb": 41169,
+   "description": ""
+  },
+  {
+   "repo": "numpy/numpy",
+   "stars": 33649,
+   "size_kb": 190017,
+   "description": "The fundamental package for scientific computing with Python."
+  },
+  {
+   "repo": "Pythagora-io/gpt-pilot",
+   "stars": 33621,
+   "size_kb": 359925,
+   "description": "The first real AI developer"
+  },
+  {
+   "repo": "baidu/Unlimited-OCR",
+   "stars": 33587,
+   "size_kb": 80279,
+   "description": "Unlimited OCR Works: Welcome the Era of One-shot Long-horizon Parsing."
+  },
+  {
+   "repo": "getzep/graphiti",
+   "stars": 33537,
+   "size_kb": 18768,
+   "description": "Build Real-Time Knowledge Graphs for AI Agents"
+  },
+  {
+   "repo": "XX-net/XX-Net",
+   "stars": 33488,
+   "size_kb": 60524,
+   "description": "A proxy tool to bypass GFW."
+  },
+  {
+   "repo": "shadowsocks/shadowsocks",
+   "stars": 33480,
+   "size_kb": 891,
+   "description": ""
+  },
+  {
+   "repo": "certbot/certbot",
+   "stars": 33385,
+   "size_kb": 78879,
+   "description": "Certbot is EFF's tool to obtain certs from Let's Encrypt and (optionally) auto-enable HTTPS on your "
+  },
+  {
+   "repo": "hsliuping/TradingAgents-CN",
+   "stars": 33309,
+   "size_kb": 102327,
+   "description": "\u57fa\u4e8e\u591a\u667a\u80fd\u4f53LLM\u7684\u4e2d\u6587\u91d1\u878d\u4ea4\u6613\u6846\u67b6 - TradingAgents\u4e2d\u6587\u589e\u5f3a\u7248"
+  },
+  {
+   "repo": "tirth8205/code-review-graph",
+   "stars": 33168,
+   "size_kb": 27372,
+   "description": "Local-first code intelligence graph for MCP and CLI. Builds a persistent map of your codebase so AI "
+  },
+  {
+   "repo": "ScrapeGraphAI/Scrapegraph-ai",
+   "stars": 33137,
+   "size_kb": 17331,
+   "description": "Python scraper based on AI"
+  },
+  {
+   "repo": "open-mmlab/mmdetection",
+   "stars": 33064,
+   "size_kb": 64771,
+   "description": "OpenMMLab Detection Toolbox and Benchmark"
+  },
+  {
+   "repo": "FujiwaraChoki/MoneyPrinterV2",
+   "stars": 32715,
+   "size_kb": 447,
+   "description": "Automate the process of making money online."
+  },
+  {
+   "repo": "openai/openai-python",
+   "stars": 32368,
+   "size_kb": 34296,
+   "description": "The official Python library for the OpenAI API"
+  },
+  {
+   "repo": "browser-use/video-use",
+   "stars": 32337,
+   "size_kb": 923,
+   "description": "Edit videos with coding agents"
+  },
+  {
+   "repo": "oraios/serena",
+   "stars": 32226,
+   "size_kb": 13361,
+   "description": "A powerful MCP toolkit for coding, providing semantic retrieval and editing capabilities  - the IDE "
+  },
+  {
+   "repo": "jumpserver/jumpserver",
+   "stars": 32131,
+   "size_kb": 205083,
+   "description": "JumpServer is an Open-source Privileged Access Management (PAM) platform with AI-powered capabilitie"
+  },
+  {
+   "repo": "Lightning-AI/pytorch-lightning",
+   "stars": 31515,
+   "size_kb": 134519,
+   "description": "Pretrain, finetune ANY AI model of ANY size on 1 or 10,000+ GPUs with zero code changes."
+  },
+  {
+   "repo": "tqdm/tqdm",
+   "stars": 31403,
+   "size_kb": 6259,
+   "description": ":zap: A Fast, Extensible Progress Bar for Python and CLI"
+  }
+ ],
+ "javascript": [
+  {
+   "repo": "drawdb-io/drawdb",
+   "stars": 40511,
+   "size_kb": 8007,
+   "description": "Free, simple, and intuitive online database diagram editor and SQL generator."
+  },
+  {
+   "repo": "mksglu/context-mode",
+   "stars": 39860,
+   "size_kb": 69338,
+   "description": "Free, local plugin that keeps tool output out of your coding agent's context window. Sandbox and SQL"
+  },
+  {
+   "repo": "preactjs/preact",
+   "stars": 39050,
+   "size_kb": 20374,
+   "description": "\u269b\ufe0f Fast 3kB React alternative with the same modern API. Components & Virtual DOM."
+  },
+  {
+   "repo": "naptha/tesseract.js",
+   "stars": 38903,
+   "size_kb": 109272,
+   "description": "Pure Javascript OCR for more than 100 Languages \ud83d\udcd6\ud83c\udf89\ud83d\udda5"
+  },
+  {
+   "repo": "Anil-matcha/Open-Generative-AI",
+   "stars": 38888,
+   "size_kb": 116217,
+   "description": "Uncensored AI Image & Video Generator \u2014 Free AI image & video generation studio with 800+ models (Fl"
+  },
+  {
+   "repo": "Dogfalo/materialize",
+   "stars": 38759,
+   "size_kb": 165858,
+   "description": "Materialize, a CSS Framework based on Material Design"
+  },
+  {
+   "repo": "songquanpeng/one-api",
+   "stars": 37561,
+   "size_kb": 15963,
+   "description": "LLM API \u7ba1\u7406 & \u5206\u53d1\u7cfb\u7edf\uff0c\u652f\u6301 OpenAI\u3001Azure\u3001Anthropic Claude\u3001Google Gemini\u3001DeepSeek\u3001\u5b57\u8282\u8c46\u5305\u3001ChatGLM\u3001\u6587\u5fc3\u4e00\u8a00\u3001\u8baf\u98de\u661f\u706b\u3001\u901a\u4e49\u5343"
+  },
+  {
+   "repo": "fastify/fastify",
+   "stars": 37503,
+   "size_kb": 11351,
+   "description": "Fast and low overhead web framework, for Node.js"
+  },
+  {
+   "repo": "markedjs/marked",
+   "stars": 37360,
+   "size_kb": 11510,
+   "description": "A markdown parser and compiler. Built for speed."
+  },
+  {
+   "repo": "SillyTavern/SillyTavern",
+   "stars": 36746,
+   "size_kb": 217033,
+   "description": "LLM Frontend for Power Users."
+  },
+  {
+   "repo": "ryanhanwu/How-To-Ask-Questions-The-Smart-Way",
+   "stars": 36202,
+   "size_kb": 380,
+   "description": "\u672c\u6587\u539f\u6587\u7531\u77e5\u540d Hacker Eric S. Raymond \u6240\u64b0\u5beb\uff0c\u6559\u4f60\u5982\u4f55\u6b63\u78ba\u7684\u63d0\u51fa\u6280\u8853\u554f\u984c\u4e26\u7372\u5f97\u4f60\u6eff\u610f\u7684\u7b54\u6848\u3002"
+  },
+  {
+   "repo": "carbon-app/carbon",
+   "stars": 36164,
+   "size_kb": 24550,
+   "description": ":black_heart: Create and share beautiful images of your source code"
+  },
+  {
+   "repo": "openai/codex-plugin-cc",
+   "stars": 35921,
+   "size_kb": 158,
+   "description": "Use Codex from Claude Code to review code or delegate tasks."
+  },
+  {
+   "repo": "typicode/husky",
+   "stars": 35420,
+   "size_kb": 4846,
+   "description": "Git hooks made easy \ud83d\udc36 woof!"
+  },
+  {
+   "repo": "alvarotrigo/fullPage.js",
+   "stars": 35340,
+   "size_kb": 17429,
+   "description": "fullPage plugin by Alvaro Trigo. Create full screen pages fast and simple"
+  },
+  {
+   "repo": "sahat/hackathon-starter",
+   "stars": 35261,
+   "size_kb": 18481,
+   "description": "A boilerplate for Node.js web applications"
+  },
+  {
+   "repo": "NginxProxyManager/nginx-proxy-manager",
+   "stars": 35041,
+   "size_kb": 24265,
+   "description": "Docker container for managing Nginx proxy hosts with a simple, powerful interface"
+  },
+  {
+   "repo": "qishibo/AnotherRedisDesktopManager",
+   "stars": 34869,
+   "size_kb": 6915,
+   "description": "\ud83d\ude80\ud83d\ude80\ud83d\ude80A faster, better and more stable Redis desktop manager [GUI client], compatible with Linux, Windo"
+  },
+  {
+   "repo": "gethomepage/homepage",
+   "stars": 34069,
+   "size_kb": 58445,
+   "description": "A highly customizable homepage (or startpage / application dashboard) with Docker and service API in"
+  },
+  {
+   "repo": "zenorocha/clipboard.js",
+   "stars": 34066,
+   "size_kb": 3631,
+   "description": ":scissors: Modern copy to clipboard. No Flash. Just 3kb gzipped :clipboard:"
+  },
+  {
+   "repo": "decolua/9router",
+   "stars": 33434,
+   "size_kb": 20379,
+   "description": "Unlimited FREE AI coding. Connect Claude Code, Codex, Cursor, Cline, Copilot, Antigravity to FREE Cl"
+  },
+  {
+   "repo": "jackwener/OpenCLI",
+   "stars": 33426,
+   "size_kb": 24065,
+   "description": "Make Any Website your CLI & automate your logged-in Chrome for AI agents (Claude Code, Cursor, MCP)."
+  },
+  {
+   "repo": "airbnb/lottie-web",
+   "stars": 32933,
+   "size_kb": 358131,
+   "description": "Render After Effects animations natively on Web, Android and iOS, and React Native. http://airbnb.io"
+  },
+  {
+   "repo": "lovell/sharp",
+   "stars": 32923,
+   "size_kb": 60909,
+   "description": "High performance Node.js image processing, the fastest module to resize JPEG, PNG, WebP, AVIF and TI"
+  },
+  {
+   "repo": "gulpjs/gulp",
+   "stars": 32902,
+   "size_kb": 1117,
+   "description": "A toolkit to automate & enhance your workflow"
+  },
+  {
+   "repo": "greensock/GSAP",
+   "stars": 32242,
+   "size_kb": 14943,
+   "description": "GSAP (GreenSock Animation Platform): high-performance JavaScript animation for anything JavaScript c"
+  },
+  {
+   "repo": "ascoders/weekly",
+   "stars": 31722,
+   "size_kb": 8812,
+   "description": "\u524d\u7aef\u7cbe\u8bfb\u5468\u520a\u3002\u5e2e\u4f60\u7406\u89e3\u6700\u524d\u6cbf\u3001\u5b9e\u7528\u7684\u6280\u672f\u3002"
+  },
+  {
+   "repo": "docsifyjs/docsify",
+   "stars": 31632,
+   "size_kb": 31631,
+   "description": "\ud83c\udccf A magical documentation site generator."
+  },
+  {
+   "repo": "webtorrent/webtorrent",
+   "stars": 31493,
+   "size_kb": 54146,
+   "description": "\u26a1\ufe0f Streaming torrent client for the web"
+  },
+  {
+   "repo": "GoogleChrome/lighthouse",
+   "stars": 31366,
+   "size_kb": 331216,
+   "description": "Automated auditing, performance metrics, and best practices for the web."
+  },
+  {
+   "repo": "parallax/jsPDF",
+   "stars": 31320,
+   "size_kb": 144221,
+   "description": "Client-side JavaScript PDF generation for everyone."
+  },
+  {
+   "repo": "SortableJS/Sortable",
+   "stars": 31210,
+   "size_kb": 2775,
+   "description": "Reorderable drag-and-drop lists for modern browsers and touch devices. No jQuery or framework requir"
+  },
+  {
+   "repo": "layui/layui",
+   "stars": 30603,
+   "size_kb": 34168,
+   "description": "\u4e00\u5957\u9075\u5faa\u6d4f\u89c8\u5668\u539f\u751f\u6001\u5f00\u53d1\u6a21\u5f0f\u7684 Web UI \u7ec4\u4ef6\u5e93\u3002"
+  },
+  {
+   "repo": "VincentGarreau/particles.js",
+   "stars": 30166,
+   "size_kb": 158,
+   "description": "A lightweight JavaScript library for creating particles"
+  },
+  {
+   "repo": "sampotts/plyr",
+   "stars": 29962,
+   "size_kb": 66901,
+   "description": "Deprecated in favour of Video.js 10; security updates only. Simple HTML5, YouTube and Vimeo player."
+  },
+  {
+   "repo": "foundation/yeti",
+   "stars": 29825,
+   "size_kb": 149906,
+   "description": "A CSS-first, native, zero-build layout and styling framework for web designers."
+  },
+  {
+   "repo": "vuejs/vue-cli",
+   "stars": 29477,
+   "size_kb": 31134,
+   "description": "\ud83d\udee0\ufe0f webpack-based tooling for Vue.js Development"
+  },
+  {
+   "repo": "react-boilerplate/react-boilerplate",
+   "stars": 29427,
+   "size_kb": 8943,
+   "description": "\ud83d\udd25 A highly scalable, offline-first foundation with the best developer experience and a focus on perf"
+  },
+  {
+   "repo": "jarrodwatts/claude-hud",
+   "stars": 29380,
+   "size_kb": 3896,
+   "description": "A Claude Code plugin that shows what's happening - context usage, active tools, running agents, and "
+  },
+  {
+   "repo": "immerjs/immer",
+   "stars": 29000,
+   "size_kb": 8234,
+   "description": "Create the next immutable state by mutating the current one"
+  },
+  {
+   "repo": "tastejs/todomvc",
+   "stars": 28976,
+   "size_kb": 78229,
+   "description": "Helping you select a JavaScript framework - Todo apps for React.js, Angular, Vue and many more"
+  },
+  {
+   "repo": "Z-Siqi/Clash-for-Windows_Chinese",
+   "stars": 28690,
+   "size_kb": 248989,
+   "description": "Clash for Windows \u7684\u524d\u6c49\u5316\u7248. \u73b0\u5728\u63d0\u4f9b Clash for Windows \u7684\u6539\u8fdb\u7248\u672c, \u8fd9\u5305\u62ec Mihomo \u6838\u5fc3\u66ff\u6362, AnyTLS \u7b49\u73b0\u4ee3\u534f\u8bae\u517c\u5bb9"
+  },
+  {
+   "repo": "eyaltoledano/claude-task-master",
+   "stars": 28623,
+   "size_kb": 29084,
+   "description": "An AI-powered task-management system you can drop into Cursor, Lovable, Windsurf, Roo, and others."
+  },
+  {
+   "repo": "jamiebuilds/the-super-tiny-compiler",
+   "stars": 28543,
+   "size_kb": 41,
+   "description": ":snowman: Possibly the smallest compiler ever"
+  },
+  {
+   "repo": "kenwheeler/slick",
+   "stars": 28501,
+   "size_kb": 3804,
+   "description": "the last carousel you'll ever need"
+  },
+  {
+   "repo": "tj/commander.js",
+   "stars": 28468,
+   "size_kb": 4189,
+   "description": "node.js command-line interfaces made easy"
+  },
+  {
+   "repo": "vuejs/vuex",
+   "stars": 28270,
+   "size_kb": 16581,
+   "description": "\ud83d\uddc3\ufe0f Centralized State Management for Vue.js."
+  },
+  {
+   "repo": "digitalocean/nginxconfig.io",
+   "stars": 28227,
+   "size_kb": 9520,
+   "description": "\u2699\ufe0f NGINX config generator on steroids \ud83d\udc89"
+  },
+  {
+   "repo": "caolan/async",
+   "stars": 28109,
+   "size_kb": 8464,
+   "description": "Async utilities for node and the browser"
+  },
+  {
+   "repo": "jashkenas/backbone",
+   "stars": 28063,
+   "size_kb": 27250,
+   "description": "Give your JS App some Backbone with Models, Views, Collections, and Events"
+  },
+  {
+   "repo": "michalsnik/aos",
+   "stars": 28049,
+   "size_kb": 1465,
+   "description": "Animate on scroll library"
+  },
+  {
+   "repo": "citrolabs/ego-lite",
+   "stars": 27831,
+   "size_kb": 10457,
+   "description": "The fastest browser for AI agents to run browser automation, built for sharing your logged-in browse"
+  },
+  {
+   "repo": "eslint/eslint",
+   "stars": 27713,
+   "size_kb": 57224,
+   "description": "Find and fix problems in your JavaScript code."
+  },
+  {
+   "repo": "YMFE/yapi",
+   "stars": 27674,
+   "size_kb": 232820,
+   "description": "YApi \u662f\u4e00\u4e2a\u53ef\u672c\u5730\u90e8\u7f72\u7684\u3001\u6253\u901a\u524d\u540e\u7aef\u53caQA\u7684\u3001\u53ef\u89c6\u5316\u7684\u63a5\u53e3\u7ba1\u7406\u5e73\u53f0"
+  },
+  {
+   "repo": "Automattic/mongoose",
+   "stars": 27447,
+   "size_kb": 169438,
+   "description": "MongoDB object modeling designed to work in an asynchronous environment."
+  },
+  {
+   "repo": "jashkenas/underscore",
+   "stars": 27272,
+   "size_kb": 7327,
+   "description": "JavaScript's utility _ belt"
+  },
+  {
+   "repo": "philc/vimium",
+   "stars": 27170,
+   "size_kb": 6859,
+   "description": "The hacker's browser."
+  },
+  {
+   "repo": "ai/nanoid",
+   "stars": 27150,
+   "size_kb": 5904,
+   "description": "A tiny (118 bytes), secure, URL-friendly, unique string ID generator for JavaScript"
+  },
+  {
+   "repo": "ajaxorg/ace",
+   "stars": 27131,
+   "size_kb": 44895,
+   "description": "Ace (Ajax.org Cloud9 Editor)"
+  },
+  {
+   "repo": "remy/nodemon",
+   "stars": 26655,
+   "size_kb": 3087,
+   "description": "Monitor for any changes in your node.js application and automatically restart the server - perfect f"
+  },
+  {
+   "repo": "simple-icons/simple-icons",
+   "stars": 26356,
+   "size_kb": 68951,
+   "description": "SVG icons for popular brands"
+  },
+  {
+   "repo": "rollup/rollup",
+   "stars": 26312,
+   "size_kb": 38968,
+   "description": "Next-generation ES module bundler"
+  },
+  {
+   "repo": "rstacruz/nprogress",
+   "stars": 26310,
+   "size_kb": 722,
+   "description": "For slim progress bars like on YouTube, Medium, etc"
+  },
+  {
+   "repo": "feathericons/feather",
+   "stars": 26045,
+   "size_kb": 16149,
+   "description": "Simply beautiful open-source icons"
+  },
+  {
+   "repo": "select2/select2",
+   "stars": 25890,
+   "size_kb": 14640,
+   "description": "Select2 is a jQuery based replacement for select boxes. It supports searching, remote data sets, and"
+  },
+  {
+   "repo": "spicetify/cli",
+   "stars": 25887,
+   "size_kb": 10801,
+   "description": "Command-line tool to customize Spotify client. Supports Windows, macOS, and Linux."
+  },
+  {
+   "repo": "JakeChampion/fetch",
+   "stars": 25801,
+   "size_kb": 581,
+   "description": "A window.fetch JavaScript polyfill."
+  },
+  {
+   "repo": "localForage/localForage",
+   "stars": 25796,
+   "size_kb": 4858,
+   "description": "\ud83d\udcbe Offline storage, improved. Wraps IndexedDB, WebSQL, or localStorage using a simple but powerful AP"
+  },
+  {
+   "repo": "Modernizr/Modernizr",
+   "stars": 25678,
+   "size_kb": 20166,
+   "description": "Modernizr is a JavaScript library that detects HTML5 and CSS3 features in the user\u2019s browser."
+  },
+  {
+   "repo": "zloirock/core-js",
+   "stars": 25514,
+   "size_kb": 155902,
+   "description": "Standard Library"
+  },
+  {
+   "repo": "goldfire/howler.js",
+   "stars": 25487,
+   "size_kb": 32239,
+   "description": "Javascript audio library for the modern web."
+  },
+  {
+   "repo": "request/request",
+   "stars": 25467,
+   "size_kb": 2290,
+   "description": "\ud83c\udfca\ud83c\udffe Simplified HTTP request client."
+  },
+  {
+   "repo": "dimsemenov/PhotoSwipe",
+   "stars": 25322,
+   "size_kb": 30495,
+   "description": "JavaScript image gallery for mobile and desktop, modular, framework independent"
+  },
+  {
+   "repo": "dnshe/DNSHE-FreeDomains",
+   "stars": 25223,
+   "size_kb": 354,
+   "description": "\ud83c\udf10 DNSHE \u2014 Free subdomains for developers, with Anycast DNS, a REST API, and free renewal within 180 "
+  },
+  {
+   "repo": "highlightjs/highlight.js",
+   "stars": 25037,
+   "size_kb": 16472,
+   "description": "JavaScript syntax highlighter with language auto-detection and zero dependencies."
+  },
+  {
+   "repo": "Gar-b-age/CookLikeHOC",
+   "stars": 24939,
+   "size_kb": 205236,
+   "description": "\ud83e\udd62\u50cf\u8001\u4e61\u9e21\ud83d\udc14\u90a3\u6837\u505a\u996d\u3002\u5df2\u6dfb\u52a02026\u5e74\u53d1\u5e03\u7684\u300a\u8001\u4e61\u9e21\u83dc\u54c1\u6eaf\u6e90\u62a5\u544a 2.0\u4e2d\u65b0\u51fa\u73b0\u7684\u83dc\u54c1\u3002\u4e3b\u8981\u90e8\u5206\u4e8e2024\u5e74\u5b8c\u5de5\uff0c\u975e\u8001\u4e61\u9e21\u5b98\u65b9\u4ed3\u5e93\u3002\u6587\u5b57\u6765\u81ea\u300a\u8001\u4e61\u9e21\u83dc\u54c1\u6eaf\u6e90\u62a5\u544a\u300b\uff0c\u5e76\u505a\u5f52\u7eb3\u3001\u7f16\u8f91\u4e0e\u6574\u7406\u3002CookLik"
+  },
+  {
+   "repo": "timqian/chinese-independent-blogs",
+   "stars": 24810,
+   "size_kb": 11765,
+   "description": "\u4e2d\u6587\u72ec\u7acb\u535a\u5ba2\u5217\u8868"
+  },
+  {
+   "repo": "qeeqbox/social-analyzer",
+   "stars": 24699,
+   "size_kb": 62755,
+   "description": "API, CLI, and Web App for analyzing and finding a person's profile in 1000 social media \\ websites"
+  },
+  {
+   "repo": "goldbergyoni/javascript-testing-best-practices",
+   "stars": 24620,
+   "size_kb": 10417,
+   "description": "\ud83d\udcd7\ud83c\udf10 \ud83d\udea2 Comprehensive and exhaustive JavaScript & Node.js testing best practices (August 2025)"
+  },
+  {
+   "repo": "winstonjs/winston",
+   "stars": 24517,
+   "size_kb": 4429,
+   "description": "A logger for just about everything."
+  },
+  {
+   "repo": "hammerjs/hammer.js",
+   "stars": 24307,
+   "size_kb": 13728,
+   "description": "A javascript library for multi-touch gestures :// You can touch this"
+  },
+  {
+   "repo": "semantic-release/semantic-release",
+   "stars": 24233,
+   "size_kb": 9588,
+   "description": "\ud83d\udce6\ud83d\ude80 Fully automated version management and package publishing"
+  },
+  {
+   "repo": "ramda/ramda",
+   "stars": 24045,
+   "size_kb": 8459,
+   "description": ":ram: Practical functional Javascript"
+  },
+  {
+   "repo": "node-red/node-red",
+   "stars": 23974,
+   "size_kb": 76429,
+   "description": "Low-code programming for event-driven applications"
+  },
+  {
+   "repo": "tailwindlabs/heroicons",
+   "stars": 23943,
+   "size_kb": 2628,
+   "description": "A set of free MIT-licensed high-quality SVG icons for UI development."
+  },
+  {
+   "repo": "copy/v86",
+   "stars": 23823,
+   "size_kb": 16890,
+   "description": "x86 PC emulator and x86-to-wasm JIT, running in the browser"
+  },
+  {
+   "repo": "validatorjs/validator.js",
+   "stars": 23726,
+   "size_kb": 5719,
+   "description": "String validation"
+  },
+  {
+   "repo": "pure-css/pure",
+   "stars": 23708,
+   "size_kb": 10151,
+   "description": "A set of small, responsive CSS modules that you can use in every web project."
+  },
+  {
+   "repo": "xifangczy/cat-catch",
+   "stars": 23635,
+   "size_kb": 7361,
+   "description": "\u732b\u6293 \u6d4f\u89c8\u5668\u8d44\u6e90\u55c5\u63a2\u6269\u5c55 / cat-catch Browser Resource Sniffing Extension"
+  },
+  {
+   "repo": "jaredhanson/passport",
+   "stars": 23508,
+   "size_kb": 847,
+   "description": "Simple, unobtrusive authentication for Node.js."
+  },
+  {
+   "repo": "chalk/chalk",
+   "stars": 23348,
+   "size_kb": 1070,
+   "description": "\ud83d\udd8d Terminal string styling done right"
+  },
+  {
+   "repo": "ovity/octotree",
+   "stars": 23340,
+   "size_kb": 82917,
+   "description": "GitHub on steroids"
+  },
+  {
+   "repo": "yjs/yjs",
+   "stars": 23184,
+   "size_kb": 73724,
+   "description": "Shared data types for building collaborative software"
+  },
+  {
+   "repo": "bilibili/flv.js",
+   "stars": 23170,
+   "size_kb": 1672,
+   "description": "HTML5 FLV Player"
+  },
+  {
+   "repo": "gildas-lormeau/SingleFile",
+   "stars": 23166,
+   "size_kb": 362506,
+   "description": "Web Extension for saving a faithful copy of a complete web page in a single HTML file"
+  },
+  {
+   "repo": "benweet/stackedit",
+   "stars": 23121,
+   "size_kb": 37527,
+   "description": "In-browser Markdown editor"
+  },
+  {
+   "repo": "wwebjs/whatsapp-web.js",
+   "stars": 23051,
+   "size_kb": 6667,
+   "description": "A WhatsApp client library for NodeJS that connects through the WhatsApp Web browser app"
+  },
+  {
+   "repo": "mochajs/mocha",
+   "stars": 22905,
+   "size_kb": 33183,
+   "description": "\u2615\ufe0f Classic, reliable, trusted test framework for Node.js and the browser"
+  },
+  {
+   "repo": "svg/svgo",
+   "stars": 22875,
+   "size_kb": 6984,
+   "description": "SVG Optimizer for Node.js and CLI. \u2699\ufe0f"
+  },
+  {
+   "repo": "websockets/ws",
+   "stars": 22857,
+   "size_kb": 16560,
+   "description": "Simple to use, fast and thoroughly tested WebSocket client and server for Node.js"
+  }
+ ],
+ "typescript": [
+  {
+   "repo": "TanStack/query",
+   "stars": 50817,
+   "size_kb": 153616,
+   "description": "\ud83e\udd16 Powerful asynchronous state management, server-state utilities and data fetching for the web. TS/J"
+  },
+  {
+   "repo": "slidevjs/slidev",
+   "stars": 49843,
+   "size_kb": 84154,
+   "description": "Presentation Slides for Developers"
+  },
+  {
+   "repo": "abhigyanpatwari/GitNexus",
+   "stars": 49168,
+   "size_kb": 146449,
+   "description": "GitNexus: The Zero-Server Code Intelligence Engine "
+  },
+  {
+   "repo": "pixijs/pixijs",
+   "stars": 49118,
+   "size_kb": 138923,
+   "description": "The HTML5 Creation Engine: Create beautiful digital content with the fastest, most flexible 2D WebGL"
+  },
+  {
+   "repo": "prisma/orm",
+   "stars": 47826,
+   "size_kb": 341347,
+   "description": "The Prisma ORM: write your application in TypeScript with human-readable queries instead of SQL. Hos"
+  },
+  {
+   "repo": "slab/quill",
+   "stars": 47378,
+   "size_kb": 18429,
+   "description": "Quill is a modern WYSIWYG editor built for compatibility and extensibility"
+  },
+  {
+   "repo": "mifi/lossless-cut",
+   "stars": 47066,
+   "size_kb": 27894,
+   "description": "The swiss army knife of lossless video/audio editing"
+  },
+  {
+   "repo": "fastapi/full-stack-fastapi-template",
+   "stars": 46474,
+   "size_kb": 7401,
+   "description": "Full-stack web application template with FastAPI, React, SQLModel, PostgreSQL, Vite, Tailwind CSS, s"
+  },
+  {
+   "repo": "jestjs/jest",
+   "stars": 45458,
+   "size_kb": 324808,
+   "description": "Delightful JavaScript Testing."
+  },
+  {
+   "repo": "react-hook-form/react-hook-form",
+   "stars": 44942,
+   "size_kb": 33112,
+   "description": "\ud83d\udccb React Hooks for form state management and validation (Web + React Native)"
+  },
+  {
+   "repo": "AykutSarac/jsoncrack.com",
+   "stars": 44723,
+   "size_kb": 42065,
+   "description": "\u2728 Innovative and open-source visualization application that transforms various data formats, such as"
+  },
+  {
+   "repo": "colinhacks/zod",
+   "stars": 44615,
+   "size_kb": 27581,
+   "description": "TypeScript-first schema validation with static type inference"
+  },
+  {
+   "repo": "HeyPuter/puter",
+   "stars": 44376,
+   "size_kb": 79257,
+   "description": "\ud83c\udf10 The Internet Computer! Free, Open-Source, and Self-Hostable."
+  },
+  {
+   "repo": "babel/babel",
+   "stars": 44092,
+   "size_kb": 157400,
+   "description": "\ud83d\udc20 Babel is a compiler for writing next generation JavaScript."
+  },
+  {
+   "repo": "streamich/react-use",
+   "stars": 43974,
+   "size_kb": 84830,
+   "description": "React Hooks \u2014 \ud83d\udc4d"
+  },
+  {
+   "repo": "gitroomhq/postiz-app",
+   "stars": 43752,
+   "size_kb": 74999,
+   "description": "\ud83d\udce8 The ultimate agentic social media scheduling tool \ud83e\udd16"
+  },
+  {
+   "repo": "FuelLabs/fuels-ts",
+   "stars": 42854,
+   "size_kb": 115813,
+   "description": "Fuel Network Typescript SDK"
+  },
+  {
+   "repo": "chatboxai/chatbox",
+   "stars": 42744,
+   "size_kb": 78837,
+   "description": "Powerful AI Client"
+  },
+  {
+   "repo": "nolimits4web/swiper",
+   "stars": 41918,
+   "size_kb": 84760,
+   "description": "Most modern mobile touch slider with hardware accelerated transitions"
+  },
+  {
+   "repo": "hexojs/hexo",
+   "stars": 41793,
+   "size_kb": 7340,
+   "description": "A fast, simple & powerful blog framework, powered by Node.js."
+  },
+  {
+   "repo": "outline/outline",
+   "stars": 41564,
+   "size_kb": 353871,
+   "description": "The fastest knowledge base for growing teams. Beautiful, realtime collaborative, feature packed, and"
+  },
+  {
+   "repo": "Yeachan-Heo/oh-my-claudecode",
+   "stars": 41349,
+   "size_kb": 179213,
+   "description": "Teams-first Multi-agent orchestration for Claude Code"
+  },
+  {
+   "repo": "JCodesMore/ai-website-cloner-template",
+   "stars": 41115,
+   "size_kb": 1709,
+   "description": "Clone any website with one command using AI coding agents"
+  },
+  {
+   "repo": "vuetifyjs/vuetify",
+   "stars": 41063,
+   "size_kb": 102890,
+   "description": "\ud83d\udc09 Vue Component Framework"
+  },
+  {
+   "repo": "trpc/trpc",
+   "stars": 41020,
+   "size_kb": 132422,
+   "description": "\ud83e\uddd9\u200d\u2640\ufe0f  Move Fast and Break Nothing. End-to-end typesafe APIs made easy. "
+  },
+  {
+   "repo": "microsoft/playwright-mcp",
+   "stars": 41011,
+   "size_kb": 2160,
+   "description": "Playwright MCP server"
+  },
+  {
+   "repo": "chakra-ui/chakra-ui",
+   "stars": 40797,
+   "size_kb": 299154,
+   "description": "Chakra UI is a component system for building SaaS products with speed \u26a1\ufe0f"
+  },
+  {
+   "repo": "umami-software/umami",
+   "stars": 40789,
+   "size_kb": 35983,
+   "description": "Umami is a privacy-first web and product analytics platform. Traffic, campaigns, behavior, conversio"
+  },
+  {
+   "repo": "vadimdemedes/ink",
+   "stars": 40389,
+   "size_kb": 2489,
+   "description": "\ud83c\udf08 React for interactive command-line apps"
+  },
+  {
+   "repo": "videojs/video.js",
+   "stars": 40314,
+   "size_kb": 268974,
+   "description": "Video.js v10 - open source media player framework for HTML and React."
+  },
+  {
+   "repo": "Kong/insomnia",
+   "stars": 40224,
+   "size_kb": 170629,
+   "description": "The open-source, cross-platform API client for GraphQL, REST, WebSockets, SSE and gRPC. With Cloud, "
+  },
+  {
+   "repo": "ZuodaoTech/everyone-can-use-english",
+   "stars": 40068,
+   "size_kb": 277724,
+   "description": "\u4eba\u4eba\u90fd\u80fd\u7528\u82f1\u8bed"
+  },
+  {
+   "repo": "RSSNext/Folo",
+   "stars": 39491,
+   "size_kb": 79504,
+   "description": "\ud83e\udde1 Folo is the AI RSS Reader"
+  },
+  {
+   "repo": "xyflow/xyflow",
+   "stars": 39382,
+   "size_kb": 48354,
+   "description": "React Flow |\u00a0Svelte Flow |\u00a0Vue Flow - Powerful open source libraries for building node-based UIs wit"
+  },
+  {
+   "repo": "AdguardTeam/AdGuardHome",
+   "stars": 39297,
+   "size_kb": 52536,
+   "description": "Network-wide ads & trackers blocking DNS server"
+  },
+  {
+   "repo": "ueberdosis/tiptap",
+   "stars": 39296,
+   "size_kb": 93894,
+   "description": "The headless rich text editor framework for web artisans."
+  },
+  {
+   "repo": "Dokploy/dokploy",
+   "stars": 39060,
+   "size_kb": 39291,
+   "description": "Open Source Alternative to Vercel, Netlify and Heroku."
+  },
+  {
+   "repo": "ant-design/ant-design-pro",
+   "stars": 39033,
+   "size_kb": 43074,
+   "description": "\ud83d\udc68\ud83c\udffb\u200d\ud83d\udcbb\ud83d\udc69\ud83c\udffb\u200d\ud83d\udcbb Use Ant Design like a Pro!"
+  },
+  {
+   "repo": "portainer/portainer",
+   "stars": 38993,
+   "size_kb": 59670,
+   "description": "Making Docker and Kubernetes management easy."
+  },
+  {
+   "repo": "musistudio/claude-code-router",
+   "stars": 38589,
+   "size_kb": 49318,
+   "description": "One local control plane for every AI agent: route across models, fuse new capabilities, orchestrate "
+  },
+  {
+   "repo": "ItzCrazyKns/Vane",
+   "stars": 38514,
+   "size_kb": 113093,
+   "description": "Vane is an AI-powered answering engine."
+  },
+  {
+   "repo": "DayuanJiang/next-ai-draw-io",
+   "stars": 37554,
+   "size_kb": 13795,
+   "description": "Draw and edit draw.io diagrams by chatting with an AI. Web app, desktop app, and an MCP server for C"
+  },
+  {
+   "repo": "solidjs/solid",
+   "stars": 37100,
+   "size_kb": 48590,
+   "description": "A declarative, efficient, and flexible JavaScript library for building user interfaces."
+  },
+  {
+   "repo": "typeorm/typeorm",
+   "stars": 36703,
+   "size_kb": 42564,
+   "description": "TypeScript & JavaScript ORM for Node.js \u2014 supports PostgreSQL, MySQL, MariaDB, SQLite, SQL Server, O"
+  },
+  {
+   "repo": "date-fns/date-fns",
+   "stars": 36657,
+   "size_kb": 27137,
+   "description": "\u23f3 Modern JavaScript date utility library \u231b\ufe0f"
+  },
+  {
+   "repo": "drizzle-team/drizzle-orm",
+   "stars": 36609,
+   "size_kb": 73548,
+   "description": "ORM"
+  },
+  {
+   "repo": "alan2207/bulletproof-react",
+   "stars": 36137,
+   "size_kb": 2249,
+   "description": "\ud83d\udee1\ufe0f \u269b\ufe0f A simple, scalable, and powerful architecture for building production ready React applications"
+  },
+  {
+   "repo": "lerna/lerna",
+   "stars": 36029,
+   "size_kb": 55636,
+   "description": "Lerna is a fast, modern build system for managing and publishing multiple JavaScript/TypeScript pack"
+  },
+  {
+   "repo": "lissy93/web-check",
+   "stars": 35807,
+   "size_kb": 30303,
+   "description": "\ud83d\udd75\ufe0f\u200d\u2642\ufe0f All-in-one OSINT tool for analysing any website"
+  },
+  {
+   "repo": "balena-io/etcher",
+   "stars": 34885,
+   "size_kb": 103508,
+   "description": "Flash OS images to SD cards & USB drives, safely and easily."
+  },
+  {
+   "repo": "Twigpine/openclaude",
+   "stars": 34783,
+   "size_kb": 44147,
+   "description": "runs anywhere. uses anything"
+  },
+  {
+   "repo": "pmndrs/react-three-fiber",
+   "stars": 34365,
+   "size_kb": 31695,
+   "description": "\ud83c\udde8\ud83c\udded A React renderer for Three.js"
+  },
+  {
+   "repo": "jaredpalmer/formik",
+   "stars": 34294,
+   "size_kb": 17152,
+   "description": "Build forms in React, without the tears \ud83d\ude2d "
+  },
+  {
+   "repo": "pear-devs/pear-desktop",
+   "stars": 34235,
+   "size_kb": 25179,
+   "description": "Pear \ud83c\udf50 is extension for music player"
+  },
+  {
+   "repo": "vbenjs/vue-vben-admin",
+   "stars": 33938,
+   "size_kb": 49642,
+   "description": "A modern vue admin panel built with Vue3, Shadcn UI, Vite, TypeScript, and Monorepo. It's fast!"
+  },
+  {
+   "repo": "Yeachan-Heo/oh-my-codex",
+   "stars": 33929,
+   "size_kb": 40824,
+   "description": "OmX - Oh My codeX: Your codex is not alone. Add hooks, agent teams, HUDs, and so much more."
+  },
+  {
+   "repo": "honojs/hono",
+   "stars": 33474,
+   "size_kb": 10641,
+   "description": "Web framework built on Web Standards"
+  },
+  {
+   "repo": "mckaywrigley/chatbot-ui",
+   "stars": 33288,
+   "size_kb": 3644,
+   "description": "AI chat for any model."
+  },
+  {
+   "repo": "hypit-ai/hypit",
+   "stars": 33274,
+   "size_kb": 71775,
+   "description": "Clone any viral video with AI agents. Not just a script, the whole workflow: swap the face, the word"
+  },
+  {
+   "repo": "immutable-js/immutable-js",
+   "stars": 33016,
+   "size_kb": 188864,
+   "description": "Immutable persistent data collections for Javascript which increase efficiency and simplicity."
+  },
+  {
+   "repo": "floating-ui/floating-ui",
+   "stars": 32953,
+   "size_kb": 42166,
+   "description": "A JavaScript library to position floating elements and create interactions for them."
+  },
+  {
+   "repo": "SigNoz/signoz",
+   "stars": 32843,
+   "size_kb": 135429,
+   "description": "SigNoz is an open-source, OpenTelemetry-native observability platform for your team and their AI age"
+  },
+  {
+   "repo": "dream-num/univer",
+   "stars": 32645,
+   "size_kb": 188226,
+   "description": "Build your own AI office with Univer Office SDK. Bring editing, calculation, collaboration, and file"
+  },
+  {
+   "repo": "refined-github/refined-github",
+   "stars": 32634,
+   "size_kb": 29730,
+   "description": ":octocat: Browser extension that simplifies the GitHub interface and adds useful features"
+  },
+  {
+   "repo": "vercel/swr",
+   "stars": 32501,
+   "size_kb": 8334,
+   "description": "React Hooks for Data Fetching"
+  },
+  {
+   "repo": "supermemoryai/supermemory",
+   "stars": 32206,
+   "size_kb": 215871,
+   "description": "Memory and context engine + app that is extremely fast, scalable, and can be run fully locally. The "
+  },
+  {
+   "repo": "mantinedev/mantine",
+   "stars": 32114,
+   "size_kb": 386178,
+   "description": "A fully featured React components library"
+  },
+  {
+   "repo": "codex-team/editor.js",
+   "stars": 32018,
+   "size_kb": 21768,
+   "description": "A block-style editor with clean JSON output"
+  },
+  {
+   "repo": "niklasvh/html2canvas",
+   "stars": 31918,
+   "size_kb": 117300,
+   "description": "Screenshots with JavaScript"
+  },
+  {
+   "repo": "ianstormtaylor/slate",
+   "stars": 31758,
+   "size_kb": 29689,
+   "description": "A completely customizable framework for building rich text editors. (Currently in beta.)"
+  },
+  {
+   "repo": "ReactiveX/rxjs",
+   "stars": 31737,
+   "size_kb": 53353,
+   "description": "A reactive programming library for JavaScript"
+  },
+  {
+   "repo": "fabricjs/fabric.js",
+   "stars": 31582,
+   "size_kb": 263049,
+   "description": "Javascript Canvas Library, SVG-to-Canvas (& canvas-to-SVG) Parser"
+  },
+  {
+   "repo": "heroui-inc/heroui",
+   "stars": 31431,
+   "size_kb": 114498,
+   "description": "\ud83d\ude80 Beautiful, fast and modern React UI library. (Previously NextUI)"
+  },
+  {
+   "repo": "the1812/Bilibili-Evolved",
+   "stars": 31383,
+   "size_kb": 355301,
+   "description": "\u5f3a\u5927\u7684\u54d4\u54e9\u54d4\u54e9\u589e\u5f3a\u811a\u672c"
+  },
+  {
+   "repo": "nanocoai/nanoclaw",
+   "stars": 31276,
+   "size_kb": 38926,
+   "description": "Your own always-on AI assistant: self-hosted, open source, lightweight. Each agent runs in its own c"
+  },
+  {
+   "repo": "shardeum/shardeum",
+   "stars": 31130,
+   "size_kb": 29293,
+   "description": "Shardeum is an EVM based autoscaling blockchain"
+  },
+  {
+   "repo": "better-auth/better-auth",
+   "stars": 31092,
+   "size_kb": 186133,
+   "description": "The most comprehensive authentication framework"
+  },
+  {
+   "repo": "rohitg00/agentmemory",
+   "stars": 30922,
+   "size_kb": 59539,
+   "description": "#1 Persistent memory for AI coding agents based on real-world benchmarks"
+  },
+  {
+   "repo": "statelyai/xstate",
+   "stars": 30651,
+   "size_kb": 281289,
+   "description": "State machines, statecharts, and actors for complex logic"
+  },
+  {
+   "repo": "every-app/open-seo",
+   "stars": 30600,
+   "size_kb": 45070,
+   "description": "Open source alternative to Semrush and Ahrefs"
+  },
+  {
+   "repo": "cheeriojs/cheerio",
+   "stars": 30573,
+   "size_kb": 24112,
+   "description": "The fast, flexible, and elegant library for parsing and manipulating HTML and XML."
+  },
+  {
+   "repo": "jitsi/jitsi-meet",
+   "stars": 30414,
+   "size_kb": 395054,
+   "description": "Jitsi Meet - Secure, Simple and Scalable Video Conferences that you use as a standalone app or embed"
+  },
+  {
+   "repo": "sequelize/sequelize",
+   "stars": 30359,
+   "size_kb": 82169,
+   "description": "Feature-rich ORM for modern Node.js and TypeScript, it supports PostgreSQL (with JSON and JSONB supp"
+  },
+  {
+   "repo": "google-labs-code/design.md",
+   "stars": 29986,
+   "size_kb": 448,
+   "description": "A format specification for describing a visual identity to coding agents. DESIGN.md gives agents a p"
+  },
+  {
+   "repo": "yamadashy/repomix",
+   "stars": 29899,
+   "size_kb": 31664,
+   "description": "\ud83d\udce6 Repomix is a powerful tool that packs your entire repository into a single, AI-friendly file. Perf"
+  },
+  {
+   "repo": "alibaba/page-agent",
+   "stars": 29813,
+   "size_kb": 3457,
+   "description": "JavaScript in-page GUI agent. Control web interfaces with natural language."
+  },
+  {
+   "repo": "maotoumao/MusicFree",
+   "stars": 29787,
+   "size_kb": 27620,
+   "description": "\u63d2\u4ef6\u5316\u3001\u5b9a\u5236\u5316\u3001\u65e0\u5e7f\u544a\u7684\u514d\u8d39\u97f3\u4e50\u64ad\u653e\u5668"
+  },
+  {
+   "repo": "requarks/wiki",
+   "stars": 29495,
+   "size_kb": 56638,
+   "description": "Wiki.js | Next Generation Open Source Wiki"
+  },
+  {
+   "repo": "slymnoyann/hey.xyz",
+   "stars": 29319,
+   "size_kb": 66069,
+   "description": "Hey is a decentralized and permissionless social media app built with Lens Protocol \ud83c\udf3f"
+  },
+  {
+   "repo": "yikart/AiToEarn",
+   "stars": 29307,
+   "size_kb": 377622,
+   "description": "Let's use AI to Earn!"
+  },
+  {
+   "repo": "t3-oss/create-t3-app",
+   "stars": 29263,
+   "size_kb": 8482,
+   "description": "The best way to start a full-stack, typesafe Next.js app "
+  },
+  {
+   "repo": "firecrawl/open-lovable",
+   "stars": 29073,
+   "size_kb": 718,
+   "description": "\ud83d\udd25 Clone and recreate any website as a modern React app in seconds"
+  },
+  {
+   "repo": "postcss/postcss",
+   "stars": 28980,
+   "size_kb": 11461,
+   "description": "Transforming styles with JS plugins"
+  },
+  {
+   "repo": "fingerprintjs/fingerprintjs",
+   "stars": 28976,
+   "size_kb": 3976,
+   "description": "The most advanced free and open-source browser fingerprinting library"
+  },
+  {
+   "repo": "getredash/redash",
+   "stars": 28925,
+   "size_kb": 68749,
+   "description": "Make Your Company Data Driven. Connect to any data source, easily visualize, dashboard and share you"
+  },
+  {
+   "repo": "tailwindlabs/headlessui",
+   "stars": 28865,
+   "size_kb": 7103,
+   "description": "Completely unstyled, fully accessible UI components, designed to integrate beautifully with Tailwind"
+  },
+  {
+   "repo": "TanStack/table",
+   "stars": 28796,
+   "size_kb": 58664,
+   "description": "\ud83e\udd16 Headless UI for building powerful tables & datagrids for TS/JS -  React-Table, Vue-Table, Solid-Ta"
+  },
+  {
+   "repo": "voideditor/void",
+   "stars": 28684,
+   "size_kb": 56708,
+   "description": ""
+  },
+  {
+   "repo": "nextauthjs/next-auth",
+   "stars": 28388,
+   "size_kb": 70532,
+   "description": "Authentication for the Web."
+  },
+  {
+   "repo": "hcengineering/platform",
+   "stars": 28336,
+   "size_kb": 329189,
+   "description": "Huly \u2014 All-in-One Project Management Platform (alternative to Linear, Jira, Slack, Notion, Motion)"
+  }
+ ],
+ "go": [
+  {
+   "repo": "Tencent/WeKnora",
+   "stars": 39462,
+   "size_kb": 266808,
+   "description": "Open-source LLM knowledge platform: turn raw documents into a queryable RAG, an autonomous reasoning"
+  },
+  {
+   "repo": "docker/compose",
+   "stars": 39210,
+   "size_kb": 31090,
+   "description": "Define and run multi-container applications with Docker"
+  },
+  {
+   "repo": "harness/harness",
+   "stars": 39092,
+   "size_kb": 62274,
+   "description": "Harness Open Source is an end-to-end developer platform with Source Control Management, CI/CD Pipeli"
+  },
+  {
+   "repo": "glanceapp/glance",
+   "stars": 38639,
+   "size_kb": 20582,
+   "description": "A self-hosted dashboard that puts all your feeds in one place"
+  },
+  {
+   "repo": "istio/istio",
+   "stars": 38589,
+   "size_kb": 313682,
+   "description": "Connect, secure, control, and observe services."
+  },
+  {
+   "repo": "restic/restic",
+   "stars": 37932,
+   "size_kb": 71328,
+   "description": "Fast, secure, efficient backup program"
+  },
+  {
+   "repo": "IceWhaleTech/CasaOS",
+   "stars": 37866,
+   "size_kb": 181044,
+   "description": "CasaOS - A simple, easy-to-use, elegant open-source Personal Cloud system."
+  },
+  {
+   "repo": "1Panel-dev/1Panel",
+   "stars": 37652,
+   "size_kb": 119587,
+   "description": "\ud83d\udd25 1Panel is a modern, open-source Linux server management panel and a lightweight AI management plat"
+  },
+  {
+   "repo": "hashicorp/vault",
+   "stars": 36641,
+   "size_kb": 367859,
+   "description": "A tool for secrets management, encryption as a service, and privileged access management"
+  },
+  {
+   "repo": "seaweedfs/seaweedfs",
+   "stars": 36567,
+   "size_kb": 286588,
+   "description": "SeaweedFS is a distributed storage system for object storage (S3), file systems, Iceberg table bucke"
+  },
+  {
+   "repo": "vxcontrol/pentagi",
+   "stars": 36193,
+   "size_kb": 61314,
+   "description": "Fully autonomous AI Agents system capable of performing complex penetration testing tasks"
+  },
+  {
+   "repo": "binwiederhier/ntfy",
+   "stars": 36100,
+   "size_kb": 44750,
+   "description": "Send push notifications to your phone or desktop using PUT/POST"
+  },
+  {
+   "repo": "derailed/k9s",
+   "stars": 35289,
+   "size_kb": 69832,
+   "description": "\ud83d\udc36 Kubernetes CLI To Manage Your Clusters In Style!"
+  },
+  {
+   "repo": "github/github-mcp-server",
+   "stars": 35268,
+   "size_kb": 58584,
+   "description": "GitHub's official MCP Server"
+  },
+  {
+   "repo": "unknwon/the-way-to-go_ZH_CN",
+   "stars": 34974,
+   "size_kb": 12602,
+   "description": "\u300aThe Way to Go\u300b\u4e2d\u6587\u8bd1\u672c\uff0c\u4e2d\u6587\u6b63\u5f0f\u540d\u300aGo \u5165\u95e8\u6307\u5357\u300b"
+  },
+  {
+   "repo": "v2fly/v2ray-core",
+   "stars": 34853,
+   "size_kb": 69530,
+   "description": "A platform for building proxies to bypass network restrictions."
+  },
+  {
+   "repo": "ehang-io/nps",
+   "stars": 34265,
+   "size_kb": 9168,
+   "description": "\u4e00\u6b3e\u8f7b\u91cf\u7ea7\u3001\u9ad8\u6027\u80fd\u3001\u529f\u80fd\u5f3a\u5927\u7684\u5185\u7f51\u7a7f\u900f\u4ee3\u7406\u670d\u52a1\u5668\u3002\u652f\u6301tcp\u3001udp\u3001socks5\u3001http\u7b49\u51e0\u4e4e\u6240\u6709\u6d41\u91cf\u8f6c\u53d1\uff0c\u53ef\u7528\u6765\u8bbf\u95ee\u5185\u7f51\u7f51\u7ad9\u3001\u672c\u5730\u652f\u4ed8\u63a5\u53e3\u8c03\u8bd5\u3001ssh\u8bbf\u95ee\u3001\u8fdc\u7a0b\u684c\u9762\uff0c\u5185\u7f51dns\u89e3\u6790\u3001\u5185\u7f51sock"
+  },
+  {
+   "repo": "projectdiscovery/nuclei",
+   "stars": 33773,
+   "size_kb": 52626,
+   "description": "Nuclei is a fast, customizable vulnerability scanner powered by the global security community and bu"
+  },
+  {
+   "repo": "podman-container-tools/podman",
+   "stars": 33516,
+   "size_kb": 197317,
+   "description": "Podman: A tool for managing OCI containers and pods."
+  },
+  {
+   "repo": "zeromicro/go-zero",
+   "stars": 33467,
+   "size_kb": 33494,
+   "description": "A cloud-native Go microservices framework with cli tool for productivity."
+  },
+  {
+   "repo": "labstack/echo",
+   "stars": 32981,
+   "size_kb": 7125,
+   "description": "High performance, minimalist Go web framework"
+  },
+  {
+   "repo": "grafana/k6",
+   "stars": 32547,
+   "size_kb": 89585,
+   "description": "A modern load testing tool, using Go and JavaScript"
+  },
+  {
+   "repo": "beego/beego",
+   "stars": 32483,
+   "size_kb": 11985,
+   "description": "beego is an open-source, high-performance web framework for the Go programming language."
+  },
+  {
+   "repo": "kubernetes/minikube",
+   "stars": 32306,
+   "size_kb": 305912,
+   "description": "Run Kubernetes locally"
+  },
+  {
+   "repo": "dokku/dokku",
+   "stars": 32270,
+   "size_kb": 29668,
+   "description": "A docker-powered PaaS that helps you build and manage the lifecycle of applications"
+  },
+  {
+   "repo": "abiosoft/colima",
+   "stars": 32047,
+   "size_kb": 3300,
+   "description": "Container runtimes on macOS (and Linux) with minimal setup"
+  },
+  {
+   "repo": "iawia002/lux",
+   "stars": 31875,
+   "size_kb": 2566,
+   "description": "\ud83d\udc7e Fast and simple video download library and CLI tool written in Go"
+  },
+  {
+   "repo": "gitleaks/gitleaks",
+   "stars": 31782,
+   "size_kb": 5672,
+   "description": "Find secrets with Gitleaks \ud83d\udd11"
+  },
+  {
+   "repo": "netbirdio/netbird",
+   "stars": 31769,
+   "size_kb": 190001,
+   "description": "NetBird securely connects people, machines and AI agents across any network with one identity-based "
+  },
+  {
+   "repo": "opentofu/opentofu",
+   "stars": 31207,
+   "size_kb": 291809,
+   "description": "OpenTofu lets you declaratively manage your cloud infrastructure."
+  },
+  {
+   "repo": "chubin/wttr.in",
+   "stars": 30893,
+   "size_kb": 14826,
+   "description": ":partly_sunny: The right way to check the weather"
+  },
+  {
+   "repo": "helm/helm",
+   "stars": 30841,
+   "size_kb": 30591,
+   "description": "The Kubernetes Package Manager"
+  },
+  {
+   "repo": "spf13/viper",
+   "stars": 30683,
+   "size_kb": 1712,
+   "description": "Go configuration with fangs"
+  },
+  {
+   "repo": "XIU2/CloudflareSpeedTest",
+   "stars": 30615,
+   "size_kb": 406,
+   "description": "\ud83c\udf29\u300c\u81ea\u9009\u4f18\u9009 IP\u300d\u6d4b\u8bd5 Cloudflare CDN \u5ef6\u8fdf\u548c\u901f\u5ea6\uff0c\u83b7\u53d6\u6700\u5feb IP \uff01\u5f53\u7136\u4e5f\u652f\u6301\u5176\u4ed6 CDN / \u591a\u4e2a\u89e3\u6790 IP \u7684\u7f51\u7ad9 ~"
+  },
+  {
+   "repo": "sipeed/picoclaw",
+   "stars": 30217,
+   "size_kb": 41660,
+   "description": "Tiny, Fast, and Deployable anywhere \u2014 automate the mundane, unleash your creativity"
+  },
+  {
+   "repo": "micro-editor/micro",
+   "stars": 30186,
+   "size_kb": 14192,
+   "description": "A modern and intuitive terminal-based text editor"
+  },
+  {
+   "repo": "goharbor/harbor",
+   "stars": 30183,
+   "size_kb": 267817,
+   "description": "Harbor is a CNCF graduated open-source container registry to manage container images and other OCI a"
+  },
+  {
+   "repo": "trufflesecurity/trufflehog",
+   "stars": 30061,
+   "size_kb": 54026,
+   "description": "Find, verify, and analyze leaked credentials"
+  },
+  {
+   "repo": "authelia/authelia",
+   "stars": 29931,
+   "size_kb": 95790,
+   "description": "The Single Sign-On Multi-Factor portal for web apps. OpenID Certified\u2122 and Post-Quantum Cryptography"
+  },
+  {
+   "repo": "GopeedLab/gopeed",
+   "stars": 29899,
+   "size_kb": 31274,
+   "description": "  A fast, modern download manager for HTTP, BitTorrent, Magnet, HlS(m3u8), FTP and ed2k. Cross-platf"
+  },
+  {
+   "repo": "charmbracelet/crush",
+   "stars": 29682,
+   "size_kb": 49196,
+   "description": "Glamourous agentic coding for all \ud83d\udc98"
+  },
+  {
+   "repo": "gastownhall/beads",
+   "stars": 29631,
+   "size_kb": 229705,
+   "description": "Beads - A memory upgrade for your coding agent"
+  },
+  {
+   "repo": "cloudreve/cloudreve",
+   "stars": 29079,
+   "size_kb": 9554,
+   "description": "\ud83c\udf29 Self-hosted file management and sharing system, supports multiple storage providers"
+  },
+  {
+   "repo": "fyne-io/fyne",
+   "stars": 28916,
+   "size_kb": 122675,
+   "description": "Cross platform GUI toolkit in Go inspired by Material Design"
+  },
+  {
+   "repo": "charmbracelet/glow",
+   "stars": 28498,
+   "size_kb": 3102,
+   "description": "Render markdown on the CLI, with pizzazz! \ud83d\udc85\ud83c\udffb"
+  },
+  {
+   "repo": "henrygd/beszel",
+   "stars": 28103,
+   "size_kb": 14966,
+   "description": "Lightweight server monitoring with historical data, docker stats, and alerts."
+  },
+  {
+   "repo": "go-kit/kit",
+   "stars": 27388,
+   "size_kb": 7390,
+   "description": "A standard library for microservices."
+  },
+  {
+   "repo": "rancher/rancher",
+   "stars": 26445,
+   "size_kb": 190738,
+   "description": "Complete container management platform"
+  },
+  {
+   "repo": "openfaas/faas",
+   "stars": 26276,
+   "size_kb": 33759,
+   "description": "OpenFaaS - Serverless Functions Made Simple"
+  },
+  {
+   "repo": "stretchr/testify",
+   "stars": 26261,
+   "size_kb": 2072,
+   "description": "A toolkit with common assertions and mocks that plays nicely with the standard library"
+  },
+  {
+   "repo": "dapr/dapr",
+   "stars": 26247,
+   "size_kb": 219226,
+   "description": "Dapr is a portable runtime for building distributed applications across cloud and edge, combining ev"
+  },
+  {
+   "repo": "OpenListTeam/OpenList",
+   "stars": 26201,
+   "size_kb": 10188,
+   "description": "A new AList Fork to Anti Trust Crisis"
+  },
+  {
+   "repo": "go-kratos/kratos",
+   "stars": 26059,
+   "size_kb": 10035,
+   "description": "Your ultimate Go microservices framework for the cloud-native era."
+  },
+  {
+   "repo": "nsqio/nsq",
+   "stars": 25779,
+   "size_kb": 14165,
+   "description": "A realtime distributed messaging platform"
+  },
+  {
+   "repo": "sirupsen/logrus",
+   "stars": 25776,
+   "size_kb": 1451,
+   "description": "Structured, pluggable logging for Go."
+  },
+  {
+   "repo": "asdf-vm/asdf",
+   "stars": 25639,
+   "size_kb": 4528,
+   "description": "Extendable version manager with support for Ruby, Node.js, Elixir, Erlang & more"
+  },
+  {
+   "repo": "gocolly/colly",
+   "stars": 25613,
+   "size_kb": 9701,
+   "description": "Elegant Scraper and Crawler Framework for Golang"
+  },
+  {
+   "repo": "navidrome/navidrome",
+   "stars": 25342,
+   "size_kb": 75738,
+   "description": "\ud83c\udfa7 Your Personal Streaming Service "
+  },
+  {
+   "repo": "tsenart/vegeta",
+   "stars": 25265,
+   "size_kb": 4623,
+   "description": "HTTP load testing tool and library. It's over 9000!"
+  },
+  {
+   "repo": "dolthub/dolt",
+   "stars": 25126,
+   "size_kb": 191369,
+   "description": "Dolt \u2013 Git for Data"
+  },
+  {
+   "repo": "temporalio/temporal",
+   "stars": 25063,
+   "size_kb": 187197,
+   "description": "Temporal service"
+  },
+  {
+   "repo": "go-delve/delve",
+   "stars": 24989,
+   "size_kb": 35447,
+   "description": "Delve is a debugger for the Go programming language."
+  },
+  {
+   "repo": "FiloSottile/age",
+   "stars": 24967,
+   "size_kb": 1586,
+   "description": "A simple, modern and secure encryption tool (and Go library) with small explicit keys, no config opt"
+  },
+  {
+   "repo": "gorilla/websocket",
+   "stars": 24893,
+   "size_kb": 436,
+   "description": "Package gorilla/websocket is a fast, well-tested and widely used WebSocket implementation for Go."
+  },
+  {
+   "repo": "charmbracelet/gum",
+   "stars": 24876,
+   "size_kb": 1073,
+   "description": "A tool for glamorous shell scripts \ud83c\udf80"
+  },
+  {
+   "repo": "TecharoHQ/anubis",
+   "stars": 24870,
+   "size_kb": 31292,
+   "description": "Weighs the soul of incoming HTTP requests to stop AI crawlers"
+  },
+  {
+   "repo": "argoproj/argo-cd",
+   "stars": 24815,
+   "size_kb": 242716,
+   "description": "Declarative Continuous Deployment for Kubernetes"
+  },
+  {
+   "repo": "uber-go/zap",
+   "stars": 24710,
+   "size_kb": 1983,
+   "description": "Blazing fast, structured, leveled logging in Go."
+  },
+  {
+   "repo": "knadh/listmonk",
+   "stars": 24694,
+   "size_kb": 55069,
+   "description": "High performance, self-hosted, newsletter and mailing list manager with a modern dashboard. Single b"
+  },
+  {
+   "repo": "urfave/cli",
+   "stars": 24337,
+   "size_kb": 13241,
+   "description": "A declarative, simple, fast, and fun package for building command line tools in Go"
+  },
+  {
+   "repo": "yorukot/superfile",
+   "stars": 24245,
+   "size_kb": 93357,
+   "description": "Pretty fancy and modern terminal file manager"
+  },
+  {
+   "repo": "air-verse/air",
+   "stars": 24180,
+   "size_kb": 34195,
+   "description": "\u2601\ufe0f Live reload for Go apps"
+  },
+  {
+   "repo": "getsops/sops",
+   "stars": 24038,
+   "size_kb": 145405,
+   "description": "Simple and flexible tool for managing secrets"
+  },
+  {
+   "repo": "pranshuparmar/witr",
+   "stars": 23632,
+   "size_kb": 9675,
+   "description": "Why is this running? Trace any process, port, container, or file back to what started it - CLI + TUI"
+  },
+  {
+   "repo": "slimtoolkit/slim",
+   "stars": 23552,
+   "size_kb": 81966,
+   "description": "Slim(toolkit): Don't change anything in your container image and minify it by up to 30x (and for com"
+  },
+  {
+   "repo": "valyala/fasthttp",
+   "stars": 23530,
+   "size_kb": 5213,
+   "description": "Fast HTTP package for Go. Tuned for high performance. Zero memory allocations in hot paths. Up to 10"
+  },
+  {
+   "repo": "jaegertracing/jaeger",
+   "stars": 23516,
+   "size_kb": 47287,
+   "description": "CNCF Jaeger, a Distributed Tracing Platform"
+  },
+  {
+   "repo": "HyNetworks/hysteria",
+   "stars": 23388,
+   "size_kb": 10958,
+   "description": "Hysteria is powerful, lightning-fast, and censorship-resistant open-source proxy software"
+  },
+  {
+   "repo": "go-chi/chi",
+   "stars": 23356,
+   "size_kb": 3862,
+   "description": "lightweight, idiomatic and composable router for building Go HTTP services"
+  },
+  {
+   "repo": "grpc/grpc-go",
+   "stars": 23141,
+   "size_kb": 47295,
+   "description": "The Go language implementation of gRPC. HTTP/2 based RPC"
+  },
+  {
+   "repo": "micro/go-micro",
+   "stars": 23076,
+   "size_kb": 41750,
+   "description": "A framework for agents, tools and services"
+  },
+  {
+   "repo": "mislav/hub",
+   "stars": 22949,
+   "size_kb": 7336,
+   "description": "A command-line tool that makes git easier to use with GitHub."
+  },
+  {
+   "repo": "wavetermdev/waveterm",
+   "stars": 22828,
+   "size_kb": 61205,
+   "description": "An open-source, AI-integrated, cross-platform terminal for seamless workflows"
+  },
+  {
+   "repo": "m1k1o/neko",
+   "stars": 22806,
+   "size_kb": 92177,
+   "description": "A self hosted virtual browser that runs in docker and uses WebRTC."
+  },
+  {
+   "repo": "livekit/livekit",
+   "stars": 22678,
+   "size_kb": 21410,
+   "description": "End-to-end realtime stack for connecting humans and AI"
+  },
+  {
+   "repo": "lima-vm/lima",
+   "stars": 22653,
+   "size_kb": 20434,
+   "description": "Linux virtual machines, with a focus on running containers"
+  },
+  {
+   "repo": "redis/go-redis",
+   "stars": 22300,
+   "size_kb": 24837,
+   "description": "Redis Go client"
+  },
+  {
+   "repo": "putyy/res-downloader",
+   "stars": 21892,
+   "size_kb": 28235,
+   "description": "\u89c6\u9891\u53f7\u3001\u5c0f\u7a0b\u5e8f\u3001\u6296\u97f3\u3001\u5feb\u624b\u3001\u5c0f\u7ea2\u4e66\u3001\u76f4\u64ad\u6d41\u3001m3u8\u3001\u9177\u72d7\u3001QQ\u97f3\u4e50\u7b49\u5e38\u89c1\u7f51\u7edc\u8d44\u6e90\u4e0b\u8f7d!"
+  },
+  {
+   "repo": "gorilla/mux",
+   "stars": 21830,
+   "size_kb": 543,
+   "description": "Package gorilla/mux is a powerful HTTP router and URL matcher for building Go web servers with \ud83e\udd8d"
+  },
+  {
+   "repo": "charmbracelet/vhs",
+   "stars": 21657,
+   "size_kb": 40572,
+   "description": "Your CLI home video recorder \ud83d\udcfc"
+  },
+  {
+   "repo": "containerd/containerd",
+   "stars": 21599,
+   "size_kb": 146534,
+   "description": "An open and reliable container runtime"
+  },
+  {
+   "repo": "samber/lo",
+   "stars": 21455,
+   "size_kb": 9326,
+   "description": "\ud83d\udca5  A Lodash-style Go library based on Go 1.18+ Generics (map, filter, contains, find...)"
+  },
+  {
+   "repo": "nats-io/nats-server",
+   "stars": 21438,
+   "size_kb": 67915,
+   "description": "High-Performance server for NATS.io, the cloud and edge native messaging system."
+  },
+  {
+   "repo": "qax-os/excelize",
+   "stars": 21181,
+   "size_kb": 8345,
+   "description": "Go language library for reading and writing Microsoft Excel\u2122 (XLAM / XLSM / XLSX / XLTM / XLTX) spre"
+  },
+  {
+   "repo": "bluenviron/mediamtx",
+   "stars": 20929,
+   "size_kb": 11321,
+   "description": "Ready-to-use Media-over-QUIC / SRT / WebRTC / RTSP / RTMP / LL-HLS / MPEG-TS / RTP live media server"
+  },
+  {
+   "repo": "rakyll/hey",
+   "stars": 20839,
+   "size_kb": 1086,
+   "description": "HTTP load generator, ApacheBench (ab) replacement"
+  },
+  {
+   "repo": "gofr-dev/gofr",
+   "stars": 20753,
+   "size_kb": 32339,
+   "description": "An opinionated GoLang framework for accelerated microservice development. Built in support for datab"
+  },
+  {
+   "repo": "antonmedv/fx",
+   "stars": 20743,
+   "size_kb": 8312,
+   "description": "Terminal JSON viewer & processor"
+  },
+  {
+   "repo": "apache/casbin",
+   "stars": 20548,
+   "size_kb": 5534,
+   "description": "Apache Casbin: an authorization library that supports access control models like ACL, RBAC, ABAC."
+  },
+  {
+   "repo": "bettercap/bettercap",
+   "stars": 20463,
+   "size_kb": 28870,
+   "description": "The Swiss Army knife for 802.11, BLE, HID, CAN-bus, IPv4 and IPv6 networks reconnaissance and MITM a"
+  }
+ ],
+ "java": [
+  {
+   "repo": "scwang90/SmartRefreshLayout",
+   "stars": 25072,
+   "size_kb": 274026,
+   "description": "\ud83d\udd25\u4e0b\u62c9\u5237\u65b0\u3001\u4e0a\u62c9\u52a0\u8f7d\u3001\u4e8c\u7ea7\u5237\u65b0\u3001\u6dd8\u5b9d\u4e8c\u697c\u3001RefreshLayout\u3001OverScroll\uff0cAndroid\u667a\u80fd\u4e0b\u62c9\u5237\u65b0\u6846\u67b6\uff0c\u652f\u6301\u8d8a\u754c\u56de\u5f39\u3001\u8d8a\u754c\u62d6\u52a8\uff0c\u5177\u6709\u6781\u5f3a\u7684\u6269\u5c55\u6027\uff0c\u96c6\u6210\u4e86\u51e0\u5341\u79cd\u70ab\u9177\u7684Header\u548c "
+  },
+  {
+   "repo": "apache/skywalking",
+   "stars": 25046,
+   "size_kb": 184483,
+   "description": "APM, Application Performance Monitoring System"
+  },
+  {
+   "repo": "dataease/dataease",
+   "stars": 24789,
+   "size_kb": 369121,
+   "description": "\ud83d\udd25 \u4eba\u4eba\u53ef\u7528\u7684\u5f00\u6e90 BI \u5de5\u5177\uff0c\u6570\u636e\u53ef\u89c6\u5316\u795e\u5668\u3002An open-source BI tool alternative to Tableau."
+  },
+  {
+   "repo": "greenrobot/EventBus",
+   "stars": 24665,
+   "size_kb": 1742,
+   "description": "Event bus for Android and Java that simplifies communication between Activities, Fragments, Threads,"
+  },
+  {
+   "repo": "Netflix/Hystrix",
+   "stars": 24475,
+   "size_kb": 9828,
+   "description": "Hystrix is a latency and fault tolerance library designed to isolate points of access to remote syst"
+  },
+  {
+   "repo": "redisson/redisson",
+   "stars": 24445,
+   "size_kb": 38540,
+   "description": "Redisson: Valkey & Redis Java Client and Real-Time Data Platform. Sync/Async/RxJava/Reactive API. Ex"
+  },
+  {
+   "repo": "google/gson",
+   "stars": 24241,
+   "size_kb": 23710,
+   "description": "A Java serialization/deserialization library to convert Java Objects into JSON and back"
+  },
+  {
+   "repo": "EnterpriseQualityCoding/FizzBuzzEnterpriseEdition",
+   "stars": 23963,
+   "size_kb": 340,
+   "description": "FizzBuzz Enterprise Edition is a no-nonsense implementation of FizzBuzz made by serious businessmen "
+  },
+  {
+   "repo": "alibaba/Sentinel",
+   "stars": 23142,
+   "size_kb": 8604,
+   "description": "A powerful flow control component enabling reliability, resilience and monitoring for microservices."
+  },
+  {
+   "repo": "doocs/source-code-hunter",
+   "stars": 23116,
+   "size_kb": 103687,
+   "description": "\ud83d\ude31 \u4ece\u6e90\u7801\u5c42\u9762\uff0c\u5256\u6790\u6316\u6398\u4e92\u8054\u7f51\u884c\u4e1a\u4e3b\u6d41\u6280\u672f\u7684\u5e95\u5c42\u5b9e\u73b0\u539f\u7406\uff0c\u4e3a\u5e7f\u5927\u5f00\u53d1\u8005 \u201c\u63d0\u5347\u6280\u672f\u6df1\u5ea6\u201d \u63d0\u4f9b\u4fbf\u5229\u3002\u76ee\u524d\u5f00\u653e Spring \u5168\u5bb6\u6876\uff0cMybatis\u3001Netty\u3001Dubbo \u6846\u67b6\uff0c\u53ca Redis\u3001Tom"
+  },
+  {
+   "repo": "apache/rocketmq",
+   "stars": 22668,
+   "size_kb": 47738,
+   "description": "Apache RocketMQ is a cloud native messaging and streaming platform, making it simple to build event-"
+  },
+  {
+   "repo": "elunez/eladmin",
+   "stars": 21877,
+   "size_kb": 14387,
+   "description": "eladmin jpa \u7248\u672c\uff1a\u9879\u76ee\u57fa\u4e8e Spring Boot 2.7.18\u3001 Jpa\u3001 Spring Security\u3001Redis\u3001Vue\u7684\u524d\u540e\u7aef\u5206\u79bb\u7684\u540e\u53f0\u7ba1\u7406\u7cfb\u7edf\uff0c\u9879\u76ee\u91c7\u7528\u5206\u6a21\u5757\u5f00\u53d1\u65b9\u5f0f\uff0c \u6743\u9650\u63a7"
+  },
+  {
+   "repo": "brettwooldridge/HikariCP",
+   "stars": 21263,
+   "size_kb": 5061,
+   "description": "\u5149 HikariCP\u30fbA solid, high-performance, JDBC connection pool at last."
+  },
+  {
+   "repo": "mybatis/mybatis-3",
+   "stars": 20431,
+   "size_kb": 160019,
+   "description": "MyBatis SQL mapper framework for Java"
+  },
+  {
+   "repo": "linlinjava/litemall",
+   "stars": 20424,
+   "size_kb": 24622,
+   "description": "\u53c8\u4e00\u4e2a\u5c0f\u5546\u57ce\u3002litemall = Spring Boot\u540e\u7aef + Vue\u7ba1\u7406\u5458\u524d\u7aef + \u5fae\u4fe1\u5c0f\u7a0b\u5e8f\u7528\u6237\u524d\u7aef + Vue\u7528\u6237\u79fb\u52a8\u7aef"
+  },
+  {
+   "repo": "didi/DoKit",
+   "stars": 20406,
+   "size_kb": 59051,
+   "description": "\u4e00\u6b3e\u9762\u5411\u6cdb\u524d\u7aef\u4ea7\u54c1\u7814\u53d1\u5168\u751f\u547d\u5468\u671f\u7684\u6548\u7387\u5e73\u53f0\u3002"
+  },
+  {
+   "repo": "yudaocode/SpringBoot-Labs",
+   "stars": 20104,
+   "size_kb": 1813,
+   "description": "\u4e00\u4e2a\u6db5\u76d6\u516d\u4e2a\u4e13\u680f\uff1aSpring Boot 2.X\u3001Spring Cloud\u3001Spring Cloud Alibaba\u3001Dubbo\u3001\u5206\u5e03\u5f0f\u6d88\u606f\u961f\u5217\u3001\u5206\u5e03\u5f0f\u4e8b\u52a1\u7684\u4ed3\u5e93\u3002\u5e0c\u671b\u80d6\u53cb\u5c0f\u624b\u4e00\u6296\uff0c\u53f3\u4e0a\u89d2\u6765\u4e2a Sta"
+  },
+  {
+   "repo": "YunaiV/yudao-cloud",
+   "stars": 19898,
+   "size_kb": 76518,
+   "description": "ruoyi-vue-pro \u5168\u65b0 Cloud \u7248\u672c\uff0c\u4f18\u5316\u91cd\u6784\u6240\u6709\u529f\u80fd\u3002\u57fa\u4e8e Spring Cloud Alibaba + MyBatis Plus + Vue & Element \u5b9e\u73b0\u7684\u540e\u53f0\u7ba1\u7406\u7cfb\u7edf "
+  },
+  {
+   "repo": "ReactiveX/RxAndroid",
+   "stars": 19877,
+   "size_kb": 1070,
+   "description": "RxJava bindings for Android"
+  },
+  {
+   "repo": "dromara/Sa-Token",
+   "stars": 19135,
+   "size_kb": 15146,
+   "description": "\u2728 \u5f00\u6e90\u3001\u514d\u8d39\u3001\u4e00\u7ad9\u5f0f Java \u6743\u9650\u8ba4\u8bc1\u6846\u67b6\uff0c\u8ba9\u9274\u6743\u53d8\u5f97\u7b80\u5355\u3001\u4f18\u96c5\uff01\u2014\u2014 \u767b\u5f55\u8ba4\u8bc1\u3001\u6743\u9650\u8ba4\u8bc1\u3001\u5206\u5e03\u5f0f Session \u4f1a\u8bdd\u3001\u5fae\u670d\u52a1\u7f51\u5173\u9274\u6743\u3001SSO \u5355\u70b9\u767b\u5f55\u3001OAuth2.0 \u7edf\u4e00\u8ba4\u8bc1\u3001jwt \u96c6\u6210"
+  },
+  {
+   "repo": "antlr/antlr4",
+   "stars": 19059,
+   "size_kb": 70688,
+   "description": "ANTLR (ANother Tool for Language Recognition) is a powerful parser generator for reading, processing"
+  },
+  {
+   "repo": "dianping/cat",
+   "stars": 18917,
+   "size_kb": 114117,
+   "description": "CAT \u4f5c\u4e3a\u670d\u52a1\u7aef\u9879\u76ee\u57fa\u7840\u7ec4\u4ef6\uff0c\u63d0\u4f9b\u4e86 Java, C/C++, Node.js, Python, Go \u7b49\u591a\u8bed\u8a00\u5ba2\u6237\u7aef\uff0c\u5df2\u7ecf\u5728\u7f8e\u56e2\u70b9\u8bc4\u7684\u57fa\u7840\u67b6\u6784\u4e2d\u95f4\u4ef6\u6846\u67b6\uff08MVC\u6846\u67b6\uff0cRPC\u6846\u67b6\uff0c\u6570\u636e\u5e93\u6846\u67b6\uff0c\u7f13\u5b58\u6846"
+  },
+  {
+   "repo": "Baseflow/PhotoView",
+   "stars": 18785,
+   "size_kb": 16896,
+   "description": "Implementation of ImageView for Android that supports zooming, by various touch gestures."
+  },
+  {
+   "repo": "LMAX-Exchange/disruptor",
+   "stars": 18515,
+   "size_kb": 10129,
+   "description": "High Performance Inter-Thread Messaging Library"
+  },
+  {
+   "repo": "APIJSON/APIJSON",
+   "stars": 18381,
+   "size_kb": 75834,
+   "description": "\ud83c\udfc6 Real-Time no-code, powerful and secure ORM \ud83d\ude80  providing APIs and Docs without coding by Backend, a"
+  },
+  {
+   "repo": "ben-manes/caffeine",
+   "stars": 17968,
+   "size_kb": 118115,
+   "description": "A high performance caching library for Java"
+  },
+  {
+   "repo": "Tencent/tinker",
+   "stars": 17680,
+   "size_kb": 7290,
+   "description": "Tinker is a hot-fix solution library for Android, it supports dex, library and resources update with"
+  },
+  {
+   "repo": "infinilabs/analysis-ik",
+   "stars": 17509,
+   "size_kb": 15543,
+   "description": "\ud83d\ude8c The IK Analysis plugin integrates Lucene IK analyzer into Elasticsearch and OpenSearch, support cu"
+  },
+  {
+   "repo": "material-components/material-components-android",
+   "stars": 17509,
+   "size_kb": 183696,
+   "description": "[MAINTENANCE MODE] Modular and customizable Material Design UI components for Android"
+  },
+  {
+   "repo": "baomidou/mybatis-plus",
+   "stars": 17489,
+   "size_kb": 34710,
+   "description": "An powerful enhanced toolkit of MyBatis for simplify development"
+  },
+  {
+   "repo": "openzipkin/zipkin",
+   "stars": 17478,
+   "size_kb": 77474,
+   "description": "Zipkin is a distributed tracing system"
+  },
+  {
+   "repo": "alibaba/DataX",
+   "stars": 17419,
+   "size_kb": 26004,
+   "description": "DataX\u662f\u963f\u91cc\u4e91DataWorks\u6570\u636e\u96c6\u6210\u7684\u5f00\u6e90\u7248\u672c\u3002"
+  },
+  {
+   "repo": "prestodb/presto",
+   "stars": 16783,
+   "size_kb": 289264,
+   "description": "The official home of the Presto distributed SQL query engine for big data"
+  },
+  {
+   "repo": "nostra13/Android-Universal-Image-Loader",
+   "stars": 16781,
+   "size_kb": 27133,
+   "description": "Powerful and flexible library for loading, caching and displaying images on Android."
+  },
+  {
+   "repo": "cryptomator/cryptomator",
+   "stars": 16693,
+   "size_kb": 37579,
+   "description": "Cryptomator for Windows, macOS, and Linux: Secure client-side encryption for your cloud storage, ens"
+  },
+  {
+   "repo": "shuzheng/zheng",
+   "stars": 16624,
+   "size_kb": 41340,
+   "description": "\u57fa\u4e8eSpring+SpringMVC+Mybatis\u5206\u5e03\u5f0f\u654f\u6377\u5f00\u53d1\u7cfb\u7edf\u67b6\u6784\uff0c\u63d0\u4f9b\u6574\u5957\u516c\u5171\u5fae\u670d\u52a1\u670d\u52a1\u6a21\u5757\uff1a\u96c6\u4e2d\u6743\u9650\u7ba1\u7406\uff08\u5355\u70b9\u767b\u5f55\uff09\u3001\u5185\u5bb9\u7ba1\u7406\u3001\u652f\u4ed8\u4e2d\u5fc3\u3001\u7528\u6237\u7ba1\u7406\uff08\u652f\u6301\u7b2c\u4e09\u65b9\u767b\u5f55\uff09\u3001\u5fae\u4fe1\u5e73\u53f0\u3001\u5b58\u50a8\u7cfb\u7edf\u3001\u914d"
+  },
+  {
+   "repo": "zaproxy/zaproxy",
+   "stars": 16440,
+   "size_kb": 202607,
+   "description": "The ZAP by Checkmarx Core project"
+  },
+  {
+   "repo": "android-hacker/VirtualXposed",
+   "stars": 16115,
+   "size_kb": 49794,
+   "description": "A simple app to use Xposed without root, unlock the bootloader or modify system image, etc."
+  },
+  {
+   "repo": "microg/GmsCore",
+   "stars": 15739,
+   "size_kb": 17424,
+   "description": "Free implementation of Play Services"
+  },
+  {
+   "repo": "android10/Android-CleanArchitecture",
+   "stars": 15534,
+   "size_kb": 5191,
+   "description": "This is a sample app that is part of a series of blog posts I have written about how to architect an"
+  },
+  {
+   "repo": "mockito/mockito",
+   "stars": 15450,
+   "size_kb": 49851,
+   "description": "Most popular Mocking framework for unit tests written in Java"
+  },
+  {
+   "repo": "theonedev/onedev",
+   "stars": 15408,
+   "size_kb": 266142,
+   "description": "The Unified and Autonomous Development Platform"
+  },
+  {
+   "repo": "apache/pulsar",
+   "stars": 15387,
+   "size_kb": 306491,
+   "description": "Apache Pulsar - distributed pub-sub messaging system"
+  },
+  {
+   "repo": "java-decompiler/jd-gui",
+   "stars": 15250,
+   "size_kb": 56989,
+   "description": "A standalone Java Decompiler GUI"
+  },
+  {
+   "repo": "elastic/logstash",
+   "stars": 14988,
+   "size_kb": 135935,
+   "description": "Logstash - transport and process your logs, events, or other data"
+  },
+  {
+   "repo": "DuGuQiuBai/Java",
+   "stars": 14692,
+   "size_kb": 24346,
+   "description": "27\u5929\u6210\u4e3aJava\u5927\u795e"
+  },
+  {
+   "repo": "eclipse-vertx/vert.x",
+   "stars": 14688,
+   "size_kb": 124347,
+   "description": "Vert.x is a tool-kit for building reactive applications on the JVM"
+  },
+  {
+   "repo": "xpipe-io/xpipe",
+   "stars": 14686,
+   "size_kb": 77450,
+   "description": "Access your entire server infrastructure from your local desktop"
+  },
+  {
+   "repo": "apache/dolphinscheduler",
+   "stars": 14594,
+   "size_kb": 227196,
+   "description": "Apache DolphinScheduler is the modern data orchestration platform. Agile to create high performance "
+  },
+  {
+   "repo": "Tencent/QMUI_Android",
+   "stars": 14473,
+   "size_kb": 21963,
+   "description": "\u63d0\u9ad8 Android UI \u5f00\u53d1\u6548\u7387\u7684 UI \u5e93"
+  },
+  {
+   "repo": "GoogleContainerTools/jib",
+   "stars": 14463,
+   "size_kb": 17035,
+   "description": "\ud83c\udfd7 Build container images for your Java applications."
+  },
+  {
+   "repo": "hdodenhof/CircleImageView",
+   "stars": 14453,
+   "size_kb": 1003,
+   "description": "A circular ImageView for Android"
+  },
+  {
+   "repo": "alibaba/ARouter",
+   "stars": 14444,
+   "size_kb": 26914,
+   "description": "\ud83d\udcaa A framework for assisting in the renovation of Android componentization (\u5e2e\u52a9 Android App \u8fdb\u884c\u7ec4\u4ef6\u5316\u6539\u9020\u7684\u8def\u7531"
+  },
+  {
+   "repo": "Netflix/zuul",
+   "stars": 14112,
+   "size_kb": 6928,
+   "description": "Zuul is a gateway service that provides dynamic routing, monitoring, resiliency, security, and more."
+  },
+  {
+   "repo": "sqshq/piggymetrics",
+   "stars": 13957,
+   "size_kb": 1512,
+   "description": "Microservice Architecture with Spring Boot, Spring Cloud and Docker"
+  },
+  {
+   "repo": "pinpoint-apm/pinpoint",
+   "stars": 13878,
+   "size_kb": 281774,
+   "description": "APM, (Application Performance Management) tool for large-scale distributed systems. "
+  },
+  {
+   "repo": "beemdevelopment/Aegis",
+   "stars": 13813,
+   "size_kb": 22840,
+   "description": "A free, secure and open source app for Android to manage your 2-step verification tokens."
+  },
+  {
+   "repo": "seaswalker/spring-analysis",
+   "stars": 13763,
+   "size_kb": 4951,
+   "description": "Spring\u6e90\u7801\u9605\u8bfb"
+  },
+  {
+   "repo": "JessYanCoding/AndroidAutoSize",
+   "stars": 13716,
+   "size_kb": 3131,
+   "description": "\ud83d\udd25 A low-cost Android screen adaptation solution (\u4eca\u65e5\u5934\u6761\u5c4f\u5e55\u9002\u914d\u65b9\u6848\u7ec8\u6781\u7248\uff0c\u4e00\u4e2a\u6781\u4f4e\u6210\u672c\u7684 Android \u5c4f\u5e55\u9002\u914d\u65b9\u6848)."
+  },
+  {
+   "repo": "trinodb/trino",
+   "stars": 13599,
+   "size_kb": 337142,
+   "description": "Official repository of Trino, the distributed SQL query engine for big data, formerly known as Prest"
+  },
+  {
+   "repo": "lgvalle/Material-Animations",
+   "stars": 13524,
+   "size_kb": 8692,
+   "description": "Android Transition animations explanation with examples."
+  },
+  {
+   "repo": "langchain4j/langchain4j",
+   "stars": 13508,
+   "size_kb": 49350,
+   "description": "LangChain4j is an idiomatic, open-source Java library for building LLM-powered applications on the J"
+  },
+  {
+   "repo": "projectlombok/lombok",
+   "stars": 13481,
+   "size_kb": 81686,
+   "description": "Very spicy additions to the Java programming language."
+  },
+  {
+   "repo": "debezium/debezium",
+   "stars": 13434,
+   "size_kb": 101783,
+   "description": "Change data capture for a variety of databases. Please log issues at https://github.com/debezium/dbz"
+  },
+  {
+   "repo": "Bigkoo/Android-PickerView",
+   "stars": 13407,
+   "size_kb": 6389,
+   "description": "This is a picker view for android , support linkage effect, timepicker and optionspicker.\uff08\u65f6\u95f4\u9009\u62e9\u5668\u3001\u7701\u5e02\u533a\u4e09"
+  },
+  {
+   "repo": "macrozheng/mall-swarm",
+   "stars": 13226,
+   "size_kb": 54615,
+   "description": "mall-swarm\u662f\u4e00\u5957\u5fae\u670d\u52a1\u5546\u57ce\u7cfb\u7edf\uff0c\u91c7\u7528\u4e86 Spring Cloud Alibaba\u3001Spring Boot 3.5\u3001Sa-Token\u3001MyBatis\u3001Elasticsearch\u3001Docker\u3001"
+  },
+  {
+   "repo": "pxb1988/dex2jar",
+   "stars": 13155,
+   "size_kb": 8725,
+   "description": "Tools to work with android .dex and java .class files"
+  },
+  {
+   "repo": "alibaba/COLA",
+   "stars": 13116,
+   "size_kb": 3824,
+   "description": "\ud83e\udd64 COLA: Clean Object-oriented & Layered Architecture"
+  },
+  {
+   "repo": "youth5201314/banner",
+   "stars": 12995,
+   "size_kb": 11310,
+   "description": "\ud83d\udd25\ud83d\udd25\ud83d\udd25Banner 2.0 \u6765\u4e86\uff01Android\u5e7f\u544a\u56fe\u7247\u8f6e\u64ad\u63a7\u4ef6\uff0c\u5185\u90e8\u57fa\u4e8eViewPager2\u5b9e\u73b0\uff0cIndicator\u548cUI\u90fd\u53ef\u4ee5\u81ea\u5b9a\u4e49\u3002"
+  },
+  {
+   "repo": "PaperMC/Paper",
+   "stars": 12887,
+   "size_kb": 137630,
+   "description": "The most widely used, high performance Minecraft server that aims to fix gameplay and mechanics inco"
+  },
+  {
+   "repo": "codecentric/spring-boot-admin",
+   "stars": 12854,
+   "size_kb": 116954,
+   "description": "Admin UI for administration of spring boot applications"
+  },
+  {
+   "repo": "apache/zookeeper",
+   "stars": 12847,
+   "size_kb": 166828,
+   "description": "Apache ZooKeeper"
+  },
+  {
+   "repo": "Netflix/eureka",
+   "stars": 12759,
+   "size_kb": 12640,
+   "description": "AWS Service registry for resilient mid-tier load balancing and failover."
+  },
+  {
+   "repo": "google/guice",
+   "stars": 12739,
+   "size_kb": 125627,
+   "description": "Guice (pronounced 'juice') is a lightweight dependency injection framework for Java 11 and above, br"
+  },
+  {
+   "repo": "greenrobot/greenDAO",
+   "stars": 12582,
+   "size_kb": 7353,
+   "description": "greenDAO is a light & fast ORM solution for Android that maps objects to SQLite databases."
+  },
+  {
+   "repo": "zhihu/Matisse",
+   "stars": 12483,
+   "size_kb": 1991,
+   "description": ":fireworks: A well-designed local image and video selector for Android"
+  },
+  {
+   "repo": "daimajia/AndroidViewAnimations",
+   "stars": 12429,
+   "size_kb": 297,
+   "description": "Cute view animation collection."
+  },
+  {
+   "repo": "redis/jedis",
+   "stars": 12388,
+   "size_kb": 20632,
+   "description": "Redis Java client"
+  },
+  {
+   "repo": "daimajia/AndroidSwipeLayout",
+   "stars": 12337,
+   "size_kb": 399,
+   "description": "The Most Powerful Swipe Layout!"
+  },
+  {
+   "repo": "provectus/kafka-ui",
+   "stars": 12334,
+   "size_kb": 30382,
+   "description": "Open-Source Web UI for Apache Kafka Management"
+  },
+  {
+   "repo": "pagehelper-org/Mybatis-PageHelper",
+   "stars": 12304,
+   "size_kb": 5444,
+   "description": "Mybatis\u901a\u7528\u5206\u9875\u63d2\u4ef6"
+  },
+  {
+   "repo": "LaurieWired/GhidraMCP",
+   "stars": 12261,
+   "size_kb": 414,
+   "description": "MCP Server for Ghidra"
+  },
+  {
+   "repo": "grpc/grpc-java",
+   "stars": 12086,
+   "size_kb": 113931,
+   "description": "The Java gRPC implementation. HTTP/2 based RPC"
+  },
+  {
+   "repo": "Yalantis/uCrop",
+   "stars": 12075,
+   "size_kb": 64991,
+   "description": "Image Cropping Library for Android"
+  },
+  {
+   "repo": "Tencent/matrix",
+   "stars": 12070,
+   "size_kb": 199709,
+   "description": "Matrix is a plugin style, non-invasive APM system developed by WeChat."
+  },
+  {
+   "repo": "jd-opensource/joyagent-jdgenie",
+   "stars": 11976,
+   "size_kb": 102676,
+   "description": "\u5f00\u6e90\u7684\u7aef\u5230\u7aef\u4ea7\u54c1\u7ea7\u901a\u7528\u667a\u80fd\u4f53"
+  },
+  {
+   "repo": "Tencent/VasSonic",
+   "stars": 11841,
+   "size_kb": 16215,
+   "description": "VasSonic is a lightweight and high-performance Hybrid framework developed by tencent VAS team, which"
+  },
+  {
+   "repo": "newbee-ltd/newbee-mall",
+   "stars": 11655,
+   "size_kb": 36245,
+   "description": "\ud83d\udd25 \ud83c\udf89newbee-mall\u662f\u4e00\u5957\u7535\u5546\u7cfb\u7edf\uff0c\u5305\u62ec\u57fa\u7840\u7248\u672c(Spring Boot+Thymeleaf)\u3001\u524d\u540e\u7aef\u5206\u79bb\u7248\u672c(Spring Boot+Vue 3+Element-Plus+Vue-Route"
+  },
+  {
+   "repo": "code4craft/webmagic",
+   "stars": 11647,
+   "size_kb": 17446,
+   "description": "A scalable web crawler framework for Java."
+  },
+  {
+   "repo": "apple/pkl",
+   "stars": 11601,
+   "size_kb": 11468,
+   "description": "A configuration as code language with rich validation and tooling."
+  },
+  {
+   "repo": "gyf-dev/ImmersionBar",
+   "stars": 11474,
+   "size_kb": 334405,
+   "description": "android 4.4\u4ee5\u4e0a\u6c89\u6d78\u5f0f\u72b6\u6001\u680f\u548c\u6c89\u6d78\u5f0f\u5bfc\u822a\u680f\u7ba1\u7406\uff0c\u9002\u914d\u6a2a\u7ad6\u5c4f\u5207\u6362\u3001\u5218\u6d77\u5c4f\u3001\u8f6f\u952e\u76d8\u5f39\u51fa\u7b49\u95ee\u9898\uff0c\u53ef\u4ee5\u4fee\u6539\u72b6\u6001\u680f\u5b57\u4f53\u989c\u8272\u548c\u5bfc\u822a\u680f\u56fe\u6807\u989c\u8272\uff0c\u4ee5\u53ca\u4e0d\u53ef\u4fee\u6539\u5b57\u4f53\u989c\u8272\u624b\u673a\u7684\u9002\u914d\uff0c\u9002\u7528\u4e8eActivity\u3001Fr"
+  },
+  {
+   "repo": "realm/realm-java",
+   "stars": 11449,
+   "size_kb": 65920,
+   "description": "Realm is a mobile database: a replacement for SQLite & ORMs"
+  },
+  {
+   "repo": "jhy/jsoup",
+   "stars": 11430,
+   "size_kb": 7753,
+   "description": "jsoup: the Java HTML parser, built for HTML editing, cleaning, scraping, and XSS safety."
+  },
+  {
+   "repo": "apereo/cas",
+   "stars": 11420,
+   "size_kb": 372075,
+   "description": "Apereo CAS - Identity & Single Sign On for all earthlings and beyond."
+  },
+  {
+   "repo": "ssssssss-team/spider-flow",
+   "stars": 11357,
+   "size_kb": 3382,
+   "description": "\u65b0\u4e00\u4ee3\u722c\u866b\u5e73\u53f0\uff0c\u4ee5\u56fe\u5f62\u5316\u65b9\u5f0f\u5b9a\u4e49\u722c\u866b\u6d41\u7a0b\uff0c\u4e0d\u5199\u4ee3\u7801\u5373\u53ef\u5b8c\u6210\u722c\u866b\u3002"
+  },
+  {
+   "repo": "alibaba/spring-ai-alibaba",
+   "stars": 11247,
+   "size_kb": 234588,
+   "description": "Agentic AI Framework for Java Developers"
+  },
+  {
+   "repo": "HMCL-dev/HMCL",
+   "stars": 11201,
+   "size_kb": 45853,
+   "description": "A Minecraft Launcher which is multi-functional, cross-platform and popular"
+  },
+  {
+   "repo": "asLody/VirtualApp",
+   "stars": 11166,
+   "size_kb": 35303,
+   "description": "Virtual Engine for Android(Support 14.0 in business version)"
+  },
+  {
+   "repo": "jwtk/jjwt",
+   "stars": 11150,
+   "size_kb": 3772,
+   "description": "Java JWT: JSON Web Token for Java and Android"
+  },
+  {
+   "repo": "permissions-dispatcher/PermissionsDispatcher",
+   "stars": 11135,
+   "size_kb": 3009,
+   "description": "A declarative API to handle Android runtime permissions."
+  }
+ ],
+ "csharp": [
+  {
+   "repo": "JosefNemec/Playnite",
+   "stars": 14741,
+   "size_kb": 75533,
+   "description": "Video game library manager with support for wide range of 3rd party libraries and game emulation sup"
+  },
+  {
+   "repo": "MonoGame/MonoGame",
+   "stars": 14718,
+   "size_kb": 121219,
+   "description": "One framework for creating powerful cross-platform games."
+  },
+  {
+   "repo": "winsw/winsw",
+   "stars": 14505,
+   "size_kb": 3711,
+   "description": "A wrapper executable that can run any executable as a Windows service, in a permissive license."
+  },
+  {
+   "repo": "itsfatduck/optimizerDuck",
+   "stars": 14290,
+   "size_kb": 16240,
+   "description": "Free, open-source Windows optimization tool for performance, privacy, and simplicity."
+  },
+  {
+   "repo": "kgrzybek/modular-monolith-with-ddd",
+   "stars": 14176,
+   "size_kb": 8423,
+   "description": "Full Modular Monolith application with Domain-Driven Design approach."
+  },
+  {
+   "repo": "JustArchiNET/ArchiSteamFarm",
+   "stars": 13911,
+   "size_kb": 248290,
+   "description": "C# application with primary purpose of farming Steam cards from multiple accounts simultaneously."
+  },
+  {
+   "repo": "OdysseusYuan/LKY_OfficeTools",
+   "stars": 13104,
+   "size_kb": 49445,
+   "description": "\u4e00\u952e\u81ea\u52a8\u5316 \u4e0b\u8f7d\u3001\u5b89\u88c5\u3001\u6fc0\u6d3b Office \u7684\u5229\u5668\u3002"
+  },
+  {
+   "repo": "Unity-Technologies/UnityCsReference",
+   "stars": 13097,
+   "size_kb": 112063,
+   "description": "Unity C# reference source code."
+  },
+  {
+   "repo": "wmjordan/PDFPatcher",
+   "stars": 12804,
+   "size_kb": 74277,
+   "description": "PDF\u8865\u4e01\u4e01\u2014\u2014PDF\u5de5\u5177\u7bb1\uff0c\u53ef\u4ee5\u7f16\u8f91\u4e66\u7b7e\u3001\u526a\u88c1\u65cb\u8f6c\u9875\u9762\u3001\u89e3\u9664\u9650\u5236\u3001\u63d0\u53d6\u6216\u5408\u5e76\u6587\u6863\uff0c\u63a2\u67e5\u6587\u6863\u7ed3\u6784\uff0c\u63d0\u53d6\u56fe\u7247\u3001\u8f6c\u6210\u56fe\u7247\u7b49\u7b49"
+  },
+  {
+   "repo": "dotnet/csharplang",
+   "stars": 12750,
+   "size_kb": 16095,
+   "description": "The official repo for the design of the C# programming language"
+  },
+  {
+   "repo": "Tyrrrz/DiscordChatExporter",
+   "stars": 12561,
+   "size_kb": 4473,
+   "description": "Saves Discord chat logs to a file"
+  },
+  {
+   "repo": "lostindark/DriverStoreExplorer",
+   "stars": 12351,
+   "size_kb": 2633,
+   "description": "Driver Store Explorer"
+  },
+  {
+   "repo": "Kareadita/Kavita",
+   "stars": 12298,
+   "size_kb": 348234,
+   "description": "Kavita is a fast, feature rich, cross platform reading server. Built with the goal of being a full s"
+  },
+  {
+   "repo": "aspnetboilerplate/aspnetboilerplate",
+   "stars": 12003,
+   "size_kb": 65263,
+   "description": "ASP.NET Boilerplate: application framework for ASP.NET Core. Left active open-source development in "
+  },
+  {
+   "repo": "lucasg/Dependencies",
+   "stars": 11999,
+   "size_kb": 15341,
+   "description": "A rewrite of the old legacy software \"depends.exe\" in C# for Windows devs to troubleshoot dll load d"
+  },
+  {
+   "repo": "JiaFeiMiao-K-Cat/DiscImageStudio",
+   "stars": 11983,
+   "size_kb": 63173,
+   "description": ""
+  },
+  {
+   "repo": "LuckyPennySoftware/MediatR",
+   "stars": 11840,
+   "size_kb": 6213,
+   "description": "Simple, unambitious mediator implementation in .NET"
+  },
+  {
+   "repo": "spectreconsole/spectre.console",
+   "stars": 11740,
+   "size_kb": 16592,
+   "description": "A .NET library that makes it easier to create beautiful console applications."
+  },
+  {
+   "repo": "File-New-Project/EarTrumpet",
+   "stars": 11683,
+   "size_kb": 35792,
+   "description": "EarTrumpet - Volume Control for Windows"
+  },
+  {
+   "repo": "chocolatey/choco",
+   "stars": 11579,
+   "size_kb": 51624,
+   "description": "Chocolatey - the package manager for Windows"
+  },
+  {
+   "repo": "dotnet/BenchmarkDotNet",
+   "stars": 11540,
+   "size_kb": 73338,
+   "description": "Powerful .NET library for benchmarking"
+  },
+  {
+   "repo": "tui-cs/Terminal.Gui",
+   "stars": 11348,
+   "size_kb": 201335,
+   "description": "Cross Platform Terminal UI toolkit for .NET"
+  },
+  {
+   "repo": "Cysharp/UniTask",
+   "stars": 11342,
+   "size_kb": 6149,
+   "description": "Provides an efficient allocation free async/await integration for Unity."
+  },
+  {
+   "repo": "mRemoteNG/mRemoteNG",
+   "stars": 11268,
+   "size_kb": 289008,
+   "description": "mRemoteNG is the next generation of mRemote, open source, tabbed, multi-protocol, remote connections"
+  },
+  {
+   "repo": "Tianyu199509/DeskBox",
+   "stars": 11076,
+   "size_kb": 171162,
+   "description": "A free, open-source Windows desktop organizer with native-feeling WinUI 3 widgets."
+  },
+  {
+   "repo": "dotnet/eShop",
+   "stars": 11071,
+   "size_kb": 27554,
+   "description": "A reference .NET application implementing an eCommerce site"
+  },
+  {
+   "repo": "dotnet/orleans",
+   "stars": 10937,
+   "size_kb": 101620,
+   "description": "Cloud Native application framework for .NET"
+  },
+  {
+   "repo": "MathewSachin/Captura",
+   "stars": 10910,
+   "size_kb": 5723,
+   "description": "Capture Screen, Audio, Cursor, Mouse Clicks and Keystrokes"
+  },
+  {
+   "repo": "MudBlazor/MudBlazor",
+   "stars": 10686,
+   "size_kb": 52299,
+   "description": "Blazor Component Library based on Material Design principles. Do more with Blazor, utilizing CSS and"
+  },
+  {
+   "repo": "TechnitiumSoftware/DnsServer",
+   "stars": 10598,
+   "size_kb": 8850,
+   "description": "Technitium DNS Server"
+  },
+  {
+   "repo": "dodyg/practical-aspnetcore",
+   "stars": 10414,
+   "size_kb": 46957,
+   "description": "Practical samples of ASP.NET Core 11, 10, 9, 8.0, 7.0, 6.0, 5.0, 3.1, 2.2, and 2.1,projects you can "
+  },
+  {
+   "repo": "0x7c13/Notepads",
+   "stars": 10402,
+   "size_kb": 65962,
+   "description": "A modern, lightweight text editor with a minimalist design."
+  },
+  {
+   "repo": "runcat-dev/RunCat365",
+   "stars": 10385,
+   "size_kb": 1619,
+   "description": "A cute running cat animation on your windows taskbar."
+  },
+  {
+   "repo": "cefsharp/CefSharp",
+   "stars": 10268,
+   "size_kb": 293388,
+   "description": ".NET (WPF and Windows Forms) bindings for the Chromium Embedded Framework"
+  },
+  {
+   "repo": "LuckyPennySoftware/AutoMapper",
+   "stars": 10166,
+   "size_kb": 127541,
+   "description": "A convention-based object-object mapper in .NET. "
+  },
+  {
+   "repo": "HangfireIO/Hangfire",
+   "stars": 10160,
+   "size_kb": 41770,
+   "description": "An easy way to perform background job processing in .NET and .NET Core applications. No Windows Serv"
+  },
+  {
+   "repo": "Humanizr/Humanizer",
+   "stars": 10039,
+   "size_kb": 16022,
+   "description": "Humanizer meets all your .NET needs for manipulating and displaying strings, enums, dates, times, ti"
+  },
+  {
+   "repo": "AutoDarkMode/Windows-Auto-Night-Mode",
+   "stars": 9925,
+   "size_kb": 62958,
+   "description": "Automatically switches between the dark and light theme of Windows 10 and Windows 11"
+  },
+  {
+   "repo": "MahApps/MahApps.Metro",
+   "stars": 9846,
+   "size_kb": 125264,
+   "description": "A framework that allows developers to cobble together a better UI for their own WPF applications wit"
+  },
+  {
+   "repo": "restsharp/RestSharp",
+   "stars": 9804,
+   "size_kb": 41502,
+   "description": "Simple REST and HTTP API Client for .NET"
+  },
+  {
+   "repo": "lepoco/wpfui",
+   "stars": 9802,
+   "size_kb": 44519,
+   "description": "WPF UI provides the Fluent experience in your known and loved WPF framework. Intuitive design, theme"
+  },
+  {
+   "repo": "FluentValidation/FluentValidation",
+   "stars": 9784,
+   "size_kb": 20054,
+   "description": "A popular .NET validation library for building strongly-typed validation rules."
+  },
+  {
+   "repo": "bchavez/Bogus",
+   "stars": 9755,
+   "size_kb": 6417,
+   "description": ":card_index: A simple fake data generator for C#, F#, and VB.NET. Based on and ported from the famed"
+  },
+  {
+   "repo": "LibreHardwareMonitor/LibreHardwareMonitor",
+   "stars": 9640,
+   "size_kb": 13924,
+   "description": "Libre Hardware Monitor is free software that can monitor the temperature sensors, fan speeds, voltag"
+  },
+  {
+   "repo": "felixse/FluentTerminal",
+   "stars": 9595,
+   "size_kb": 18793,
+   "description": "A Terminal Emulator based on UWP and web technologies."
+  },
+  {
+   "repo": "gibbed/SteamAchievementManager",
+   "stars": 9588,
+   "size_kb": 221,
+   "description": "A manager for game achievements in Steam."
+  },
+  {
+   "repo": "reactiveui/refit",
+   "stars": 9585,
+   "size_kb": 21779,
+   "description": "The automatic type-safe REST library for .NET. Refit turns a REST API into a C# interface and genera"
+  },
+  {
+   "repo": "git-ecosystem/git-credential-manager",
+   "stars": 9529,
+   "size_kb": 9839,
+   "description": "Secure, cross-platform Git credential storage with authentication to GitHub, Azure Repos, and other "
+  },
+  {
+   "repo": "litedb-org/LiteDB",
+   "stars": 9497,
+   "size_kb": 71771,
+   "description": "LiteDB - A .NET NoSQL Document Store in a single data file"
+  },
+  {
+   "repo": "SignalR/SignalR",
+   "stars": 9398,
+   "size_kb": 44647,
+   "description": "Incredibly simple real-time web for .NET"
+  },
+  {
+   "repo": "RayWangQvQ/BiliBiliToolPro",
+   "stars": 9263,
+   "size_kb": 14770,
+   "description": "B \u7ad9\uff08bilibili\uff09\u81ea\u52a8\u4efb\u52a1\u5de5\u5177\uff0c\u652f\u6301docker\u3001\u9752\u9f99\u3001k8s\u7b49\u591a\u79cd\u90e8\u7f72\u65b9\u5f0f\u3002\u5168\u9762\u62e5\u62b1AI\u3002\u654f\u611f\u808c\u4e5f\u80fd\u7528\u3002"
+  },
+  {
+   "repo": "nilaoda/N_m3u8DL-RE",
+   "stars": 9225,
+   "size_kb": 5119,
+   "description": "Cross-Platform, modern and powerful stream downloader for MPD/M3U8/ISM. English/\u7b80\u4f53\u4e2d\u6587/\u7e41\u9ad4\u4e2d\u6587. "
+  },
+  {
+   "repo": "BepInEx/BepInEx",
+   "stars": 9218,
+   "size_kb": 5439,
+   "description": "Unity / XNA game patcher and plugin framework"
+  },
+  {
+   "repo": "LykosAI/StabilityMatrix",
+   "stars": 9134,
+   "size_kb": 149481,
+   "description": "Multi-Platform Package Manager for Stable Diffusion"
+  },
+  {
+   "repo": "BornToBeRoot/NETworkManager",
+   "stars": 9050,
+   "size_kb": 198055,
+   "description": "A powerful open-source tool for managing networks and troubleshooting network problems!"
+  },
+  {
+   "repo": "JeffreySu/WeiXinMPSDK",
+   "stars": 8928,
+   "size_kb": 158007,
+   "description": "\u5fae\u4fe1\u5168\u5e73\u53f0 .NET SDK\uff0c Senparc.Weixin for C#\uff0c\u652f\u6301 .NET Framework \u53ca .NET Core\u3001.NET 10.0\u3002\u5df2\u652f\u6301\u5fae\u4fe1\u516c\u4f17\u53f7\u3001\u5c0f\u7a0b\u5e8f\u3001\u5c0f\u6e38\u620f\u3001\u5fae\u4fe1\u652f\u4ed8\u3001"
+  },
+  {
+   "repo": "STranslate/STranslate",
+   "stars": 8911,
+   "size_kb": 151612,
+   "description": "A ready-to-go translation ocr tool developed with WPF/WPF \u5f00\u53d1\u7684\u4e00\u6b3e\u5373\u7528\u5373\u8d70\u7684\u7ffb\u8bd1\u3001OCR\u5de5\u5177"
+  },
+  {
+   "repo": "ThreeMammals/Ocelot",
+   "stars": 8725,
+   "size_kb": 9451,
+   "description": ".NET API Gateway"
+  },
+  {
+   "repo": "mxgmn/MarkovJunior",
+   "stars": 8665,
+   "size_kb": 14975,
+   "description": "Probabilistic language based on pattern matching and constraint propagation, 153 examples"
+  },
+  {
+   "repo": "gitextensions/gitextensions",
+   "stars": 8655,
+   "size_kb": 161175,
+   "description": "Git Extensions is a standalone UI tool for managing git repositories. It also integrates with Window"
+  },
+  {
+   "repo": "ZyperWave/ZyperWinOptimize",
+   "stars": 8597,
+   "size_kb": 27468,
+   "description": "ZyperWin++\u662f\u4e00\u4e2a\u8f7b\u4fbf\u7684Windows\u4f18\u5316\u5de5\u5177\uff0c\u9002\u7528\u4e8eWin7-Win11\u6700\u65b0\u7248\u7684\u4f18\u5316\uff0c\u5305\u62ec\u6027\u80fd\u4f18\u5316\u3001\u670d\u52a1\u9879\u4f18\u5316\u3001\u5783\u573e\u6e05\u7406\u7b49\u64cd\u4f5c\uff0c\u8fd8\u652f\u6301\u7cfb\u7edf\u6fc0\u6d3b\u548cOffice\u5feb\u901f\u5b89\u88c5\u3002"
+  },
+  {
+   "repo": "reactiveui/ReactiveUI",
+   "stars": 8557,
+   "size_kb": 97985,
+   "description": "A composable, cross-platform MVVM framework for .NET inspired by functional reactive programming. It"
+  },
+  {
+   "repo": "davidfowl/AspNetCoreDiagnosticScenarios",
+   "stars": 8510,
+   "size_kb": 255,
+   "description": "This repository has examples of broken patterns in ASP.NET Core applications"
+  },
+  {
+   "repo": "beeradmoore/dlss-swapper",
+   "stars": 8280,
+   "size_kb": 13953,
+   "description": ""
+  },
+  {
+   "repo": "builtbybel/FluentCleaner",
+   "stars": 8259,
+   "size_kb": 28323,
+   "description": "A fast, beautiful CCleaner alternative for Windows. Native WinUI 3, 4,000+ open rules, see everythin"
+  },
+  {
+   "repo": "OrchardCMS/OrchardCore",
+   "stars": 8241,
+   "size_kb": 374070,
+   "description": "Orchard Core is an open-source modular and multi-tenant application framework built with ASP.NET Cor"
+  },
+  {
+   "repo": "PixiEditor/PixiEditor",
+   "stars": 8193,
+   "size_kb": 168268,
+   "description": "PixiEditor is a Universal Editor for all your 2D needs"
+  },
+  {
+   "repo": "serilog/serilog",
+   "stars": 8063,
+   "size_kb": 84883,
+   "description": "Simple .NET logging with fully-structured events"
+  },
+  {
+   "repo": "SixLabors/ImageSharp",
+   "stars": 8060,
+   "size_kb": 158065,
+   "description": "A modern, cross-platform, 2D Graphics library for .NET"
+  },
+  {
+   "repo": "dvf/blockchain",
+   "stars": 8045,
+   "size_kb": 127,
+   "description": "A simple Blockchain in Python"
+  },
+  {
+   "repo": "stride3d/stride",
+   "stars": 8000,
+   "size_kb": 72169,
+   "description": "Stride (formerly Xenko), a free and open-source cross-platform C# game engine."
+  },
+  {
+   "repo": "btcpayserver/btcpayserver",
+   "stars": 7971,
+   "size_kb": 68457,
+   "description": "Accept Bitcoin payments. Free, open-source & self-hosted, Bitcoin payment processor. "
+  },
+  {
+   "repo": "NickvisionApps/Parabolic",
+   "stars": 7962,
+   "size_kb": 160916,
+   "description": "Download web video and audio"
+  },
+  {
+   "repo": "elsa-workflows/elsa-core",
+   "stars": 7949,
+   "size_kb": 227897,
+   "description": "The Workflow Engine for .NET"
+  },
+  {
+   "repo": "Orbmu2k/nvidiaProfileInspector",
+   "stars": 7814,
+   "size_kb": 2016,
+   "description": ""
+  },
+  {
+   "repo": "MassTransit/MassTransit",
+   "stars": 7804,
+   "size_kb": 54741,
+   "description": "Distributed Application Framework for .NET"
+  },
+  {
+   "repo": "dotnet/wpf",
+   "stars": 7779,
+   "size_kb": 72350,
+   "description": "WPF is a .NET Core UI framework for building Windows desktop applications."
+  },
+  {
+   "repo": "Prowlarr/Prowlarr",
+   "stars": 7771,
+   "size_kb": 276431,
+   "description": "Prowlarr is an indexer manager/proxy built on the popular *arr .net/reactjs base stack to integrate "
+  },
+  {
+   "repo": "mob-sakai/UIEffect",
+   "stars": 7750,
+   "size_kb": 44603,
+   "description": "UIEffect is an open-source package that allows you to intuitively apply rich UI effects directly fro"
+  },
+  {
+   "repo": "sschmid/Entitas",
+   "stars": 7682,
+   "size_kb": 85683,
+   "description": "Entitas is a super fast Entity Component System (ECS) Framework specifically made for C# and Unity"
+  },
+  {
+   "repo": "ElectronNET/Electron.NET",
+   "stars": 7599,
+   "size_kb": 8925,
+   "description": ":electron: Build cross platform desktop apps with ASP.NET Core (Razor Pages, MVC, Blazor)."
+  },
+  {
+   "repo": "xM4ddy/OFGB",
+   "stars": 7514,
+   "size_kb": 74,
+   "description": "GUI Tool To Remove Ads From Various Places Around Windows 11"
+  },
+  {
+   "repo": "builtbybel/Flyoobe",
+   "stars": 7378,
+   "size_kb": 7474,
+   "description": "Flyoobe is the Control Panel for setting up Windows"
+  },
+  {
+   "repo": "RicoSuter/NSwag",
+   "stars": 7371,
+   "size_kb": 65465,
+   "description": "The Swagger/OpenAPI toolchain for .NET, ASP.NET Core and TypeScript. "
+  },
+  {
+   "repo": "HandyOrg/HandyControl",
+   "stars": 7242,
+   "size_kb": 53597,
+   "description": "Contains some simple and commonly used WPF controls"
+  },
+  {
+   "repo": "dotnet/reactive",
+   "stars": 7192,
+   "size_kb": 47223,
+   "description": "The Reactive Extensions for .NET"
+  },
+  {
+   "repo": "Diorser/LiteMonitor",
+   "stars": 7137,
+   "size_kb": 26039,
+   "description": "\u4e00\u6b3e\u8f7b\u91cf\u7ea7\u3001\u9ad8\u5ea6\u53ef\u5b9a\u5236\u7684 Windows\u684c\u9762\u548c\u4efb\u52a1\u680f\u786c\u4ef6\u6027\u80fd\u76d1\u63a7\u5de5\u5177\uff0c\u652f\u6301\u76d1\u6d4b CPU\u3001GPU\u3001\u5185\u5b58\u3001\u78c1\u76d8\u3001\u7f51\u901f\u3001FPS \u8ba1\u6570\u3001\u63d2\u4ef6\u6269\u5c55\u53ca\u5185\u5b58\u6e05\u7406\u3002A lightweight, customizabl"
+  },
+  {
+   "repo": "dotnetcore/CAP",
+   "stars": 7137,
+   "size_kb": 15670,
+   "description": "Distributed transaction solution in micro-service base on eventually consistency, also an eventbus w"
+  },
+  {
+   "repo": "quartznet/quartznet",
+   "stars": 7116,
+   "size_kb": 65200,
+   "description": "Quartz Enterprise Scheduler .NET"
+  },
+  {
+   "repo": "louthy/language-ext",
+   "stars": 7086,
+   "size_kb": 25036,
+   "description": "C# pure functional programming framework - come and get declarative!"
+  },
+  {
+   "repo": "randyrants/sharpkeys",
+   "stars": 7000,
+   "size_kb": 179,
+   "description": "SharpKeys is a utility that manages a Registry key that allows Windows to remap one key to any other"
+  },
+  {
+   "repo": "EllanJiang/GameFramework",
+   "stars": 6943,
+   "size_kb": 6767,
+   "description": "This is literally a game framework, based on Unity game engine. It encapsulates commonly used game m"
+  },
+  {
+   "repo": "PrismLibrary/Prism",
+   "stars": 6887,
+   "size_kb": 31381,
+   "description": "Prism is a framework for building loosely coupled, maintainable, and testable XAML applications in W"
+  },
+  {
+   "repo": "jstedfast/MailKit",
+   "stars": 6883,
+   "size_kb": 28767,
+   "description": "A cross-platform .NET library for IMAP, POP3, and SMTP."
+  },
+  {
+   "repo": "fullstackhero/dotnet-starter-kit",
+   "stars": 6879,
+   "size_kb": 17302,
+   "description": "Production Grade Cloud-Ready .NET 10 Starter Kit (Web API + React Client) with Multitenancy Support,"
+  },
+  {
+   "repo": "Cysharp/MessagePack-CSharp",
+   "stars": 6853,
+   "size_kb": 17689,
+   "description": "The extremely fast MessagePack serializer for C#. / msgpack.org[C#]"
+  },
+  {
+   "repo": "ScottPlot/ScottPlot",
+   "stars": 6821,
+   "size_kb": 142638,
+   "description": "Interactive plotting library for .NET"
+  },
+  {
+   "repo": "mgth/LittleBigMouse",
+   "stars": 6801,
+   "size_kb": 322012,
+   "description": "DPI Aware mouse move across screens"
+  },
+  {
+   "repo": "EduardoPires/EquinoxProject",
+   "stars": 6783,
+   "size_kb": 1759,
+   "description": "Web Application ASP.NET 9 using Clean Architecture, DDD, CQRS, Event Sourcing and a lot of good prac"
+  },
+  {
+   "repo": "pardeike/Harmony",
+   "stars": 6766,
+   "size_kb": 29306,
+   "description": "A library for patching, replacing and decorating .NET and Mono methods during runtime"
+  }
+ ],
+ "rust": [
+  {
+   "repo": "qarmin/czkawka",
+   "stars": 36153,
+   "size_kb": 12533,
+   "description": "Multi functional app to find duplicates, empty folders, similar images etc."
+  },
+  {
+   "repo": "qdrant/qdrant",
+   "stars": 36036,
+   "size_kb": 80719,
+   "description": "Qdrant - High-performance, massive-scale Vector Database and Vector Search Engine for the next gener"
+  },
+  {
+   "repo": "lbjlaq/Antigravity-Manager",
+   "stars": 35557,
+   "size_kb": 131262,
+   "description": "Professional Antigravity Account Manager & Switcher. One-click seamless account switching for Antigr"
+  },
+  {
+   "repo": "fish-shell/fish-shell",
+   "stars": 34744,
+   "size_kb": 203049,
+   "description": "The user-friendly command line shell."
+  },
+  {
+   "repo": "zeroclaw-labs/zeroclaw",
+   "stars": 33772,
+   "size_kb": 364421,
+   "description": "Fast, small, and fully autonomous AI personal assistant infrastructure, any OS, any platform \u2014 deplo"
+  },
+  {
+   "repo": "BigPizzaV3/CodexPlusPlus",
+   "stars": 33681,
+   "size_kb": 120733,
+   "description": "An enhanced tool for CodexApp, striving to make Codex better to use and more comfortable \u4e00\u4e2aCodexApp\u7684"
+  },
+  {
+   "repo": "ankitects/anki",
+   "stars": 33500,
+   "size_kb": 55947,
+   "description": "Anki is a smart spaced repetition flashcard program"
+  },
+  {
+   "repo": "Zackriya-Solutions/meetily",
+   "stars": 33491,
+   "size_kb": 47284,
+   "description": "Privacy-first AI meeting note taker for Windows, macOS and Linux. Free, open source (MIT). On-device"
+  },
+  {
+   "repo": "surrealdb/surrealdb",
+   "stars": 33421,
+   "size_kb": 97374,
+   "description": "A scalable, distributed, collaborative, document-graph database, for the realtime web"
+  },
+  {
+   "repo": "dandavison/delta",
+   "stars": 33119,
+   "size_kb": 11619,
+   "description": "A syntax-highlighting interface for git, diff, blame, and grep/ripgrep"
+  },
+  {
+   "repo": "atuinsh/atuin",
+   "stars": 33037,
+   "size_kb": 94644,
+   "description": "\u2728 Shell history and AI agent sessions, searchable, resumable and synced across machines"
+  },
+  {
+   "repo": "jj-vcs/jj",
+   "stars": 32886,
+   "size_kb": 241225,
+   "description": "A Git-compatible VCS that is both simple and powerful"
+  },
+  {
+   "repo": "yewstack/yew",
+   "stars": 32875,
+   "size_kb": 22051,
+   "description": "Rust / Wasm framework for creating reliable and efficient web applications"
+  },
+  {
+   "repo": "emilk/egui",
+   "stars": 32830,
+   "size_kb": 98184,
+   "description": "egui: an easy-to-use immediate mode GUI in Rust that runs on both web and native"
+  },
+  {
+   "repo": "googleworkspace/cli",
+   "stars": 32765,
+   "size_kb": 10730,
+   "description": " Community CLI for Google Workspace APIs."
+  },
+  {
+   "repo": "nautechsystems/nautilus_trader",
+   "stars": 32307,
+   "size_kb": 341121,
+   "description": "Production-grade Rust-native trading engine with deterministic event-driven architecture"
+  },
+  {
+   "repo": "iced-rs/iced",
+   "stars": 32280,
+   "size_kb": 24064,
+   "description": "A cross-platform GUI library for Rust, inspired by Elm"
+  },
+  {
+   "repo": "linera-io/linera-protocol",
+   "stars": 31976,
+   "size_kb": 244421,
+   "description": "Main repository for the Linera protocol"
+  },
+  {
+   "repo": "influxdata/influxdb",
+   "stars": 31863,
+   "size_kb": 215125,
+   "description": "Scalable datastore for metrics, events, and real-time analytics"
+  },
+  {
+   "repo": "wezterm/wezterm",
+   "stars": 29929,
+   "size_kb": 317497,
+   "description": "A GPU-accelerated cross-platform terminal emulator and multiplexer written by @wez and implemented i"
+  },
+  {
+   "repo": "sharkdp/hyperfine",
+   "stars": 29575,
+   "size_kb": 2314,
+   "description": "A command-line benchmarking tool"
+  },
+  {
+   "repo": "niri-wm/niri",
+   "stars": 29563,
+   "size_kb": 11064,
+   "description": "A scrollable-tiling Wayland compositor."
+  },
+  {
+   "repo": "BloopAI/vibe-kanban",
+   "stars": 28992,
+   "size_kb": 104781,
+   "description": "Get 10X more out of Claude Code, Codex or any coding agent"
+  },
+  {
+   "repo": "vercel-labs/agent-desktop",
+   "stars": 28984,
+   "size_kb": 81911,
+   "description": "Computer use CLI for AI agents"
+  },
+  {
+   "repo": "cloudflare/pingora",
+   "stars": 28479,
+   "size_kb": 7556,
+   "description": "A library for building fast, reliable and evolvable network services."
+  },
+  {
+   "repo": "tokio-rs/axum",
+   "stars": 28308,
+   "size_kb": 6524,
+   "description": "HTTP routing and request-handling library for Rust that focuses on ergonomics and modularity"
+  },
+  {
+   "repo": "xai-org/grok-build",
+   "stars": 28275,
+   "size_kb": 62238,
+   "description": "SpaceXAI's coding agent harness and TUI. Fullscreen, mouse interactive, extensible."
+  },
+  {
+   "repo": "GraphiteEditor/Graphite",
+   "stars": 28229,
+   "size_kb": 68713,
+   "description": "Community-built comprehensive 2D content creation appplication for graphic design, digital art, and "
+  },
+  {
+   "repo": "tree-sitter/tree-sitter",
+   "stars": 27837,
+   "size_kb": 25066,
+   "description": "An incremental parsing system for programming tools"
+  },
+  {
+   "repo": "Schniz/fnm",
+   "stars": 27639,
+   "size_kb": 4384,
+   "description": "\ud83d\ude80 Fast and simple Node.js version manager, built in Rust"
+  },
+  {
+   "repo": "jub0t/Concat",
+   "stars": 27289,
+   "size_kb": 104697,
+   "description": "The open-source CapCut alternative (with MCP)."
+  },
+  {
+   "repo": "AprilNEA/OpenLogi",
+   "stars": 26991,
+   "size_kb": 26494,
+   "description": "\u26a1\ufe0fA native, local-first alternative to Logitech Options+, written in Rust \ud83e\udd80 \u2014 remap buttons, DPI, an"
+  },
+  {
+   "repo": "biomejs/biome",
+   "stars": 26443,
+   "size_kb": 314235,
+   "description": "A toolchain for web projects, aimed to provide functionalities to maintain them. Biome offers format"
+  },
+  {
+   "repo": "rwf2/Rocket",
+   "stars": 25842,
+   "size_kb": 9449,
+   "description": "A web framework for Rust."
+  },
+  {
+   "repo": "clockworklabs/SpacetimeDB",
+   "stars": 25591,
+   "size_kb": 131325,
+   "description": "Development at the speed of light"
+  },
+  {
+   "repo": "tursodatabase/turso",
+   "stars": 25557,
+   "size_kb": 330936,
+   "description": "A SQL database in Rust: SQLite-compatible, now also speaking Postgres (experimental). The LLVM of da"
+  },
+  {
+   "repo": "ayangweb/BongoCat",
+   "stars": 25200,
+   "size_kb": 24619,
+   "description": "\ud83d\udc31 BongoCat \u2014 A cross-platform interactive desktop pet that brings fun to your desktop!"
+  },
+  {
+   "repo": "lexmount/moli",
+   "stars": 25170,
+   "size_kb": 187884,
+   "description": "Best headless browser for AI agents. Lite, Fast, High-Compatibility. Built in Rust"
+  },
+  {
+   "repo": "wrong-nebula/sculta",
+   "stars": 25150,
+   "size_kb": 30755,
+   "description": "A 1.2 MB pure-Rust 3D modeling engine for AI agents, an independent alternative to headless Blender:"
+  },
+  {
+   "repo": "actix/actix-web",
+   "stars": 25041,
+   "size_kb": 19585,
+   "description": "Actix Web is a powerful, pragmatic, and extremely fast web framework for Rust."
+  },
+  {
+   "repo": "slint-ui/slint",
+   "stars": 24988,
+   "size_kb": 122921,
+   "description": "Slint is an open-source declarative GUI toolkit to build native user interfaces for Rust, C++, JavaS"
+  },
+  {
+   "repo": "uutils/coreutils",
+   "stars": 24510,
+   "size_kb": 53859,
+   "description": "Cross-platform Rust rewrite of the GNU coreutils"
+  },
+  {
+   "repo": "ogham/exa",
+   "stars": 24449,
+   "size_kb": 3747,
+   "description": "A modern replacement for \u2018ls\u2019."
+  },
+  {
+   "repo": "eza-community/eza",
+   "stars": 24333,
+   "size_kb": 8369,
+   "description": "A modern alternative to ls"
+  },
+  {
+   "repo": "firecrawl/anydoc",
+   "stars": 23974,
+   "size_kb": 806,
+   "description": "Convert Word, PowerPoint, Excel, OpenDocument, RTF, EPUB, CSV, and PDF to clean Markdown. Built in R"
+  },
+  {
+   "repo": "ratatui/ratatui",
+   "stars": 23589,
+   "size_kb": 144509,
+   "description": "A Rust crate for cooking up terminal user interfaces (TUIs) \ud83d\udc68\u200d\ud83c\udf73\ud83d\udc00 https://ratatui.rs"
+  },
+  {
+   "repo": "neondatabase/neon",
+   "stars": 23494,
+   "size_kb": 83625,
+   "description": "Neon: Serverless Postgres. We separated storage and compute to offer autoscaling, code-like database"
+  },
+  {
+   "repo": "storytold/pdfcraft",
+   "stars": 23182,
+   "size_kb": 144099,
+   "description": "PdfCraft: An open-source PDF reader and editor written from scratch in pure Rust"
+  },
+  {
+   "repo": "vectordotdev/vector",
+   "stars": 23166,
+   "size_kb": 147309,
+   "description": "A high-performance observability data pipeline."
+  },
+  {
+   "repo": "PrimeIntellect-ai/prime-agent",
+   "stars": 23124,
+   "size_kb": 136799,
+   "description": "A self-improving RLM agent for coding workflows and long-running autonomous tasks."
+  },
+  {
+   "repo": "gitui-org/gitui",
+   "stars": 22719,
+   "size_kb": 65805,
+   "description": "Blazing \ud83d\udca5 fast terminal-ui for git written in rust \ud83e\udd80"
+  },
+  {
+   "repo": "RustPython/RustPython",
+   "stars": 22548,
+   "size_kb": 131518,
+   "description": "A Python Interpreter written in Rust"
+  },
+  {
+   "repo": "ai-openshell/openshell",
+   "stars": 22452,
+   "size_kb": 120073,
+   "description": "OpenShell is the safe, private runtime for autonomous AI agents."
+  },
+  {
+   "repo": "longbridge/gpui-kit",
+   "stars": 22406,
+   "size_kb": 48132,
+   "description": "Rust GUI components for building fantastic cross-platform desktop application by using GPUI."
+  },
+  {
+   "repo": "meta/flow",
+   "stars": 22326,
+   "size_kb": 202290,
+   "description": "Adds static typing to JavaScript to improve developer productivity and code quality."
+  },
+  {
+   "repo": "gleam-lang/gleam",
+   "stars": 22133,
+   "size_kb": 31420,
+   "description": "\u2b50\ufe0f A friendly language for building type-safe, scalable systems!"
+  },
+  {
+   "repo": "gitbutlerapp/gitbutler",
+   "stars": 22099,
+   "size_kb": 384823,
+   "description": "The GitButler version control client, backed by Git, powered by Tauri/Rust/Svelte"
+  },
+  {
+   "repo": "bee-san/Ciphey",
+   "stars": 21833,
+   "size_kb": 83256,
+   "description": "\u26a1 Automatically decrypt encryptions without knowing the key or cipher, decode encodings, and crack h"
+  },
+  {
+   "repo": "leptos-rs/leptos",
+   "stars": 21629,
+   "size_kb": 19342,
+   "description": "Build fast web applications with Rust."
+  },
+  {
+   "repo": "huggingface/candle",
+   "stars": 21619,
+   "size_kb": 20565,
+   "description": "Minimalist ML framework for Rust"
+  },
+  {
+   "repo": "valeriansaliou/sonic",
+   "stars": 21404,
+   "size_kb": 4864,
+   "description": "\ud83e\udd94 Fast, lightweight & schema-less search backend. An alternative to Elasticsearch that runs on a few"
+  },
+  {
+   "repo": "nikivdev/code",
+   "stars": 21101,
+   "size_kb": 5660,
+   "description": ""
+  },
+  {
+   "repo": "bee-san/RustScan",
+   "stars": 20935,
+   "size_kb": 15071,
+   "description": "\ud83e\udd16 The Modern Port Scanner \ud83e\udd16"
+  },
+  {
+   "repo": "0x192/universal-android-debloater",
+   "stars": 20679,
+   "size_kb": 9300,
+   "description": "Cross-platform GUI written in Rust using ADB to debloat non-rooted android devices. Improve your pri"
+  },
+  {
+   "repo": "firecrawl/pdf-inspector",
+   "stars": 20358,
+   "size_kb": 13989,
+   "description": "Fast Rust library for PDF inspection, classification, and text extraction. Intelligently detects sca"
+  },
+  {
+   "repo": "storytold/filmcraft",
+   "stars": 19895,
+   "size_kb": 62170,
+   "description": "FilmCraft: An open-source, nonlinear video editor written from scratch in pure Rust"
+  },
+  {
+   "repo": "ccusage/ccusage",
+   "stars": 19874,
+   "size_kb": 26795,
+   "description": "npx ccusage"
+  },
+  {
+   "repo": "xi-editor/xi-editor",
+   "stars": 19783,
+   "size_kb": 9704,
+   "description": "A modern editor with a backend written in Rust."
+  },
+  {
+   "repo": "mountain-loop/yaak",
+   "stars": 19637,
+   "size_kb": 57013,
+   "description": "The most intuitive desktop API client. Organize and execute REST, GraphQL, WebSockets, Server Sent E"
+  },
+  {
+   "repo": "fathyb/carbonyl",
+   "stars": 19627,
+   "size_kb": 283,
+   "description": "Chromium running inside your terminal"
+  },
+  {
+   "repo": "Rigellute/spotify-tui",
+   "stars": 19455,
+   "size_kb": 2403,
+   "description": "Spotify for the terminal written in Rust \ud83d\ude80"
+  },
+  {
+   "repo": "magnitudedev/magnitude",
+   "stars": 19335,
+   "size_kb": 211606,
+   "description": "Open source inference engine that spreads models across your GPU, RAM, and SSD so they run on everyd"
+  },
+  {
+   "repo": "storytold/wordcraft",
+   "stars": 19306,
+   "size_kb": 81008,
+   "description": "WordCraft: an open-source, clean-room word processor in pure Rust"
+  },
+  {
+   "repo": "Ray-lea/Argus",
+   "stars": 19176,
+   "size_kb": 55994,
+   "description": "\u73b0\u4ee3 Windows \u4efb\u52a1\u7ba1\u7406\u5668 \u00b7 A modern task manager for Windows, built with Rust and GPUI Kit."
+  },
+  {
+   "repo": "ruffle-rs/ruffle",
+   "stars": 19087,
+   "size_kb": 188135,
+   "description": "A Flash Player emulator written in Rust"
+  },
+  {
+   "repo": "louis-e/arnis",
+   "stars": 19073,
+   "size_kb": 175693,
+   "description": "Generate any location from the real world in Minecraft with a high level of detail."
+  },
+  {
+   "repo": "bytecodealliance/wasmtime",
+   "stars": 18980,
+   "size_kb": 178413,
+   "description": "A lightweight WebAssembly runtime that is fast, secure, and standards-compliant"
+  },
+  {
+   "repo": "eythaann/Seelen-UI",
+   "stars": 18971,
+   "size_kb": 90985,
+   "description": "The Fully Customizable Desktop Environment for Windows 10/11."
+  },
+  {
+   "repo": "google/magika",
+   "stars": 18920,
+   "size_kb": 239034,
+   "description": "Fast and accurate AI powered file content types detection "
+  },
+  {
+   "repo": "gfx-rs/wgpu",
+   "stars": 18814,
+   "size_kb": 89201,
+   "description": "A cross-platform, safe, pure-Rust graphics API."
+  },
+  {
+   "repo": "Automattic/harper",
+   "stars": 18356,
+   "size_kb": 48826,
+   "description": "Offline, privacy-first grammar checker. Fast, open-source, Rust-powered"
+  },
+  {
+   "repo": "hydralauncher/hydra",
+   "stars": 18049,
+   "size_kb": 236189,
+   "description": "Hydra Launcher is an open-source gaming platform created to be the single tool that you need"
+  },
+  {
+   "repo": "asciinema/asciinema",
+   "stars": 18038,
+   "size_kb": 5048,
+   "description": "Terminal session recorder, streamer and player \ud83d\udcf9"
+  },
+  {
+   "repo": "transact-rs/sqlx",
+   "stars": 17939,
+   "size_kb": 10376,
+   "description": "\ud83e\uddf0 The Rust SQL Toolkit. An async, pure Rust SQL crate featuring compile-time checked queries without"
+  },
+  {
+   "repo": "libracoder/kiri",
+   "stars": 17843,
+   "size_kb": 20672,
+   "description": "Small, fast containers on macOS, Windows and Linux, plus free public links to share what your contai"
+  },
+  {
+   "repo": "rui314/mold",
+   "stars": 17815,
+   "size_kb": 38521,
+   "description": "mold \ud83e\udda0: A Modern Linker in Rust \ud83e\udd80"
+  },
+  {
+   "repo": "getzola/zola",
+   "stars": 17667,
+   "size_kb": 126645,
+   "description": "A fast static site generator in a single binary with everything built-in. https://www.getzola.org"
+  },
+  {
+   "repo": "RyanCodrai/turbovec",
+   "stars": 17598,
+   "size_kb": 9537,
+   "description": "A vector index built on TurboQuant, written in Rust with Python bindings"
+  },
+  {
+   "repo": "memvid/memvid",
+   "stars": 17462,
+   "size_kb": 30510,
+   "description": "Memory layer for AI Agents. Replace complex RAG pipelines with a serverless, single-file memory laye"
+  },
+  {
+   "repo": "ast-grep/ast-grep",
+   "stars": 17151,
+   "size_kb": 11023,
+   "description": "\u26a1A CLI tool for code structural search, lint and rewriting. Written in Rust"
+  },
+  {
+   "repo": "rust-lang/rust-analyzer",
+   "stars": 17081,
+   "size_kb": 128197,
+   "description": "A Rust compiler front-end for IDEs"
+  },
+  {
+   "repo": "clap-rs/clap",
+   "stars": 17070,
+   "size_kb": 20828,
+   "description": "A full featured, fast Command Line Argument Parser for Rust"
+  },
+  {
+   "repo": "akitaonrails/ai-memory",
+   "stars": 17014,
+   "size_kb": 71798,
+   "description": "Solution for long term memory for agent coding CLIs and to facilitate handoff between different agen"
+  },
+  {
+   "repo": "tikv/tikv",
+   "stars": 17004,
+   "size_kb": 141019,
+   "description": "Distributed transactional key-value database, originally created to complement TiDB"
+  },
+  {
+   "repo": "storytold/lightcraft",
+   "stars": 16988,
+   "size_kb": 105285,
+   "description": "LightCraft: An open-source non-destructive photo editor written from scratch in pure Rust"
+  },
+  {
+   "repo": "stalwartlabs/stalwart",
+   "stars": 16911,
+   "size_kb": 56524,
+   "description": "All-in-one Mail & Collaboration server. Secure, scalable and fluent in every protocol (IMAP, JMAP, S"
+  },
+  {
+   "repo": "redox-os/redox",
+   "stars": 16806,
+   "size_kb": 28308,
+   "description": "Mirror of https://gitlab.redox-os.org/redox-os/redox"
+  },
+  {
+   "repo": "diem/diem",
+   "stars": 16660,
+   "size_kb": 123529,
+   "description": "Diem\u2019s mission is to build a trusted and innovative financial network that empowers people and busin"
+  },
+  {
+   "repo": "erkamyaman/rust-anything",
+   "stars": 16643,
+   "size_kb": 379626,
+   "description": "Rewrite your app in Rust, piece by piece, checked against the original at every step. Works with Typ"
+  },
+  {
+   "repo": "hyperium/hyper",
+   "stars": 16638,
+   "size_kb": 21026,
+   "description": "An HTTP library for Rust"
+  }
+ ],
+ "shell": [
+  {
+   "repo": "pystardust/ani-cli",
+   "stars": 14233,
+   "size_kb": 12111,
+   "description": "A cli tool to browse and play anime"
+  },
+  {
+   "repo": "foxlet/macOS-Simple-KVM",
+   "stars": 13934,
+   "size_kb": 6915,
+   "description": "Tools to set up a quick macOS VM in QEMU, accelerated by KVM."
+  },
+  {
+   "repo": "nodesource/distributions",
+   "stars": 13863,
+   "size_kb": 1108,
+   "description": "NodeSource Node.js Binary Distributions"
+  },
+  {
+   "repo": "awslabs/git-secrets",
+   "stars": 13458,
+   "size_kb": 103,
+   "description": "Prevents you from committing secrets and credentials into git repositories"
+  },
+  {
+   "repo": "JetBrains/JetBrainsMono",
+   "stars": 13264,
+   "size_kb": 102799,
+   "description": "JetBrains Mono \u2013 the free and open-source typeface for developers"
+  },
+  {
+   "repo": "tmux-plugins/tmux-resurrect",
+   "stars": 13176,
+   "size_kb": 572,
+   "description": "Persists tmux environment across system restarts."
+  },
+  {
+   "repo": "haoel/haoel.github.io",
+   "stars": 13084,
+   "size_kb": 1062,
+   "description": ""
+  },
+  {
+   "repo": "google/oss-fuzz",
+   "stars": 13021,
+   "size_kb": 54399,
+   "description": "OSS-Fuzz - continuous fuzzing for open source software."
+  },
+  {
+   "repo": "p8952/bocker",
+   "stars": 12724,
+   "size_kb": 373,
+   "description": "Docker implemented in around 100 lines of bash"
+  },
+  {
+   "repo": "FFmpeg-Builds/FFmpeg-Builds",
+   "stars": 12158,
+   "size_kb": 1808,
+   "description": ""
+  },
+  {
+   "repo": "pi-hole/docker-pi-hole",
+   "stars": 11866,
+   "size_kb": 2613,
+   "description": "The official Pi-hole Docker image from pi-hole.net"
+  },
+  {
+   "repo": "jayphelps/git-blame-someone-else",
+   "stars": 11740,
+   "size_kb": 9,
+   "description": "Blame someone else for your bad code."
+  },
+  {
+   "repo": "xykt/IPQuality",
+   "stars": 11720,
+   "size_kb": 9469,
+   "description": "IP\u8d28\u91cf\u68c0\u6d4b\u811a\u672c - IP Quality Check Script"
+  },
+  {
+   "repo": "moovweb/gvm",
+   "stars": 11709,
+   "size_kb": 795,
+   "description": "Go Version Manager"
+  },
+  {
+   "repo": "1N3/Sn1per",
+   "stars": 11642,
+   "size_kb": 33332,
+   "description": "Automated penetration testing & attack surface management platform. Recon, scan, exploit, report - 6"
+  },
+  {
+   "repo": "YanG-1989/m3u",
+   "stars": 11547,
+   "size_kb": 3437,
+   "description": "\u76f4\u64ad\u6e90"
+  },
+  {
+   "repo": "angristan/wireguard-install",
+   "stars": 11496,
+   "size_kb": 191,
+   "description": "WireGuard VPN installer for Linux servers"
+  },
+  {
+   "repo": "oh-my-fish/oh-my-fish",
+   "stars": 11436,
+   "size_kb": 2921,
+   "description": "The Fish Shell Framework"
+  },
+  {
+   "repo": "yonggekkk/sing-box-yg",
+   "stars": 11344,
+   "size_kb": 338216,
+   "description": "Sing-box\u7cbe\u88c5\u6876\u4e94\u5408\u4e00\u534f\u8baeVPS\u4e13\u7528\u811a\u672c\uff1a\u4e09\u5927\u72ec\u5bb6\u529f\u80fd\uff01\u81ea\u7b7e/acme\u53cc\u8bc1\u4e66\u5207\u6362\u3001Argo\u56fa\u5b9a\u4e34\u65f6\u53cc\u96a7\u9053\uff08\u53ef\u5171\u5b58\uff09\u3001Psiphon\u8d5b\u98ceVPN\uff0830\u4e2a\u56fd\u5bb6\uff09\u5206\u6d41\u529f\u80fd\u3001\u672c\u5730IP\u8ba2\u9605\u751f\u6210"
+  },
+  {
+   "repo": "xzhih/one-key-hidpi",
+   "stars": 11210,
+   "size_kb": 3604,
+   "description": "Enable macOS HiDPI and have a native setting."
+  },
+  {
+   "repo": "nicolaka/netshoot",
+   "stars": 11141,
+   "size_kb": 508,
+   "description": "a Docker + Kubernetes network trouble-shooting swiss-army container"
+  },
+  {
+   "repo": "aristocratos/bashtop",
+   "stars": 11112,
+   "size_kb": 883,
+   "description": "Linux/OSX/FreeBSD resource monitor"
+  },
+  {
+   "repo": "super-linter/super-linter",
+   "stars": 10700,
+   "size_kb": 50097,
+   "description": "Combination of multiple linters to run as a GitHub Action or standalone"
+  },
+  {
+   "repo": "LSPosed/MagiskOnWSALocal",
+   "stars": 10613,
+   "size_kb": 28844,
+   "description": "Integrate Magisk root and Google Apps into WSA (Windows Subsystem for Android)"
+  },
+  {
+   "repo": "brendangregg/perf-tools",
+   "stars": 10493,
+   "size_kb": 758,
+   "description": "Performance analysis tools based on Linux perf_events (aka perf) and ftrace"
+  },
+  {
+   "repo": "RetroPie/RetroPie-Setup",
+   "stars": 10466,
+   "size_kb": 24625,
+   "description": "Shell script to set up a Raspberry Pi/Odroid/PC with RetroArch emulator and various cores"
+  },
+  {
+   "repo": "ophub/amlogic-s9xxx-armbian",
+   "stars": 10452,
+   "size_kb": 64532,
+   "description": "Supports running Armbian on Amlogic, Allwinner, and Rockchip devices. Support a311d, s922x, s905x3, "
+  },
+  {
+   "repo": "conda-forge/miniforge",
+   "stars": 10422,
+   "size_kb": 1475,
+   "description": "A conda-forge distribution."
+  },
+  {
+   "repo": "Fmstrat/winapps",
+   "stars": 10265,
+   "size_kb": 6500,
+   "description": "Run Windows apps such as Microsoft Office/Adobe in Linux (Ubuntu/Fedora) and GNOME/KDE as if they we"
+  },
+  {
+   "repo": "rgcr/m-cli",
+   "stars": 9917,
+   "size_kb": 365,
+   "description": "\uf8ff Swiss Army Knife for macOS "
+  },
+  {
+   "repo": "iuricode/padroes-de-commits",
+   "stars": 9776,
+   "size_kb": 84,
+   "description": "Padr\u00f5es de commits"
+  },
+  {
+   "repo": "frankbria/ralph-claude-code",
+   "stars": 9752,
+   "size_kb": 2284,
+   "description": "Autonomous AI development loop for Claude Code with intelligent exit detection"
+  },
+  {
+   "repo": "xdissent/ievms",
+   "stars": 9744,
+   "size_kb": 149,
+   "description": "Automated installation of the Microsoft IE App Compat virtual machines"
+  },
+  {
+   "repo": "docker/docker-bench-security",
+   "stars": 9722,
+   "size_kb": 4536,
+   "description": "The Docker Bench for Security is a script that checks for dozens of common best-practices around dep"
+  },
+  {
+   "repo": "orbstack/orbstack",
+   "stars": 9684,
+   "size_kb": 21,
+   "description": "Fast, light, simple Docker containers & Linux machines"
+  },
+  {
+   "repo": "getsentry/self-hosted",
+   "stars": 9667,
+   "size_kb": 2633,
+   "description": "Sentry, feature-complete and packaged up for low-volume deployments and proofs-of-concept"
+  },
+  {
+   "repo": "kunchenguid/firstmate",
+   "stars": 9631,
+   "size_kb": 63216,
+   "description": "Talk to one agent. Ship with a crew."
+  },
+  {
+   "repo": "jorgebucaran/fisher",
+   "stars": 9484,
+   "size_kb": 1589,
+   "description": "A plugin manager for Fish"
+  },
+  {
+   "repo": "testssl/testssl.sh",
+   "stars": 9342,
+   "size_kb": 152181,
+   "description": "Testing TLS/SSL encryption anywhere on any port "
+  },
+  {
+   "repo": "EtherDream/jsproxy",
+   "stars": 9312,
+   "size_kb": 2889,
+   "description": "An online proxy based on ServiceWorker"
+  },
+  {
+   "repo": "wulabing/Xray_onekey",
+   "stars": 9261,
+   "size_kb": 2972,
+   "description": "Xray \u57fa\u4e8e Nginx \u7684 VLESS + XTLS \u4e00\u952e\u5b89\u88c5\u811a\u672c "
+  },
+  {
+   "repo": "kiddin9/Kwrt",
+   "stars": 9170,
+   "size_kb": 59653,
+   "description": "openwrt \u8f6f\u8def\u7531\u56fa\u4ef6"
+  },
+  {
+   "repo": "guarinogabriel/Mac-CLI",
+   "stars": 9137,
+   "size_kb": 11722,
+   "description": "\uf8ff macOS command line tool for developers \u2013 The ultimate tool to manage your Mac. It provides a huge "
+  },
+  {
+   "repo": "kylemanna/docker-openvpn",
+   "stars": 9083,
+   "size_kb": 389,
+   "description": "\ud83d\udd12 OpenVPN server in a Docker container complete with an EasyRSA PKI CA"
+  },
+  {
+   "repo": "phusion/baseimage-docker",
+   "stars": 9079,
+   "size_kb": 2163,
+   "description": "A minimal Ubuntu base image modified for Docker-friendliness"
+  },
+  {
+   "repo": "thoughtbot/laptop",
+   "stars": 8552,
+   "size_kb": 455,
+   "description": "A shell script to set up a macOS laptop for web and mobile development."
+  },
+  {
+   "repo": "xiaoyaDev/xiaoya-alist",
+   "stars": 8535,
+   "size_kb": 275633,
+   "description": "\u5c0f\u96c5Alist\u7684\u76f8\u5173\u5468\u8fb9"
+  },
+  {
+   "repo": "babun/babun",
+   "stars": 8514,
+   "size_kb": 2920,
+   "description": "Babun - a Windows shell you will love!"
+  },
+  {
+   "repo": "34306/vphone-aio",
+   "stars": 8509,
+   "size_kb": 2741,
+   "description": "1 script run the vphone"
+  },
+  {
+   "repo": "bwya77/vscode-dark-islands",
+   "stars": 8482,
+   "size_kb": 14985,
+   "description": "VSCode theme based off the easemate IDE and Jetbrains islands theme"
+  },
+  {
+   "repo": "six2dez/reconftw",
+   "stars": 8461,
+   "size_kb": 206384,
+   "description": "reconFTW is a tool designed to perform automated recon on a target domain by running the best set of"
+  },
+  {
+   "repo": "zsh-users/antigen",
+   "stars": 8371,
+   "size_kb": 1828,
+   "description": "The plugin manager for zsh."
+  },
+  {
+   "repo": "Dhghomon/easy_rust",
+   "stars": 8298,
+   "size_kb": 5080,
+   "description": "Rust explained using easy English"
+  },
+  {
+   "repo": "PapirusDevelopmentTeam/papirus-icon-theme",
+   "stars": 8269,
+   "size_kb": 348504,
+   "description": "Pixel perfect icon theme for Linux"
+  },
+  {
+   "repo": "teddysun/shadowsocks_install",
+   "stars": 8240,
+   "size_kb": 826,
+   "description": "Auto Install Shadowsocks Server for CentOS/Debian/Ubuntu"
+  },
+  {
+   "repo": "v1s1t0r1sh3r3/airgeddon",
+   "stars": 8216,
+   "size_kb": 73807,
+   "description": "This is a multi-use bash script for Linux systems to audit wireless networks."
+  },
+  {
+   "repo": "rebootuser/LinEnum",
+   "stars": 8119,
+   "size_kb": 248,
+   "description": "Scripted Local Linux Enumeration & Privilege Escalation Checks"
+  },
+  {
+   "repo": "sameersbn/docker-gitlab",
+   "stars": 8116,
+   "size_kb": 8476,
+   "description": "Dockerized GitLab"
+  },
+  {
+   "repo": "longhorn/longhorn",
+   "stars": 8109,
+   "size_kb": 19585,
+   "description": "Cloud-Native distributed storage built on and for Kubernetes"
+  },
+  {
+   "repo": "pivpn/pivpn",
+   "stars": 8080,
+   "size_kb": 2122,
+   "description": "The Simplest VPN installer, designed for Raspberry Pi"
+  },
+  {
+   "repo": "HQarroum/docker-android",
+   "stars": 8001,
+   "size_kb": 540,
+   "description": "\ud83e\udd16 A minimal and customizable Docker image running the Android emulator as a service."
+  },
+  {
+   "repo": "linux-surface/linux-surface",
+   "stars": 7988,
+   "size_kb": 238989,
+   "description": "Linux Kernel for Surface Devices"
+  },
+  {
+   "repo": "zsh-users/zsh-completions",
+   "stars": 7934,
+   "size_kb": 3842,
+   "description": "Additional completion definitions for Zsh."
+  },
+  {
+   "repo": "SuperManito/LinuxMirrors",
+   "stars": 7884,
+   "size_kb": 17223,
+   "description": "GNU/Linux \u66f4\u6362\u7cfb\u7edf\u8f6f\u4ef6\u6e90\u811a\u672c\u53ca Docker \u5b89\u88c5\u4e0e\u6362\u6e90\u811a\u672c"
+  },
+  {
+   "repo": "nilbuild/git-standup",
+   "stars": 7850,
+   "size_kb": 102,
+   "description": "Recall what you or your team did on the last working day"
+  },
+  {
+   "repo": "ohmybash/oh-my-bash",
+   "stars": 7792,
+   "size_kb": 5267,
+   "description": "A delightful community-driven framework for managing your bash configuration, and an auto-update too"
+  },
+  {
+   "repo": "j-hc/revanced-magisk-module",
+   "stars": 7779,
+   "size_kb": 32522,
+   "description": "Extensive ReVanced builder. Builds both modules and APKs. Updated daily."
+  },
+  {
+   "repo": "nginx-proxy/acme-companion",
+   "stars": 7734,
+   "size_kb": 1302,
+   "description": "Automated ACME SSL certificate generation for nginx-proxy"
+  },
+  {
+   "repo": "steipete/agent-scripts",
+   "stars": 7653,
+   "size_kb": 2193,
+   "description": "Scripts for agents, shared between my repositories."
+  },
+  {
+   "repo": "oldratlee/useful-scripts",
+   "stars": 7515,
+   "size_kb": 1730,
+   "description": "\ud83d\udc0c useful scripts for making developer's everyday life easier and happier, involved java, shell etc."
+  },
+  {
+   "repo": "opsnull/follow-me-install-kubernetes-cluster",
+   "stars": 7507,
+   "size_kb": 30524,
+   "description": "\u548c\u6211\u4e00\u6b65\u6b65\u90e8\u7f72 kubernetes \u96c6\u7fa4"
+  },
+  {
+   "repo": "InfinityLoop1308/PipePipe",
+   "stars": 7459,
+   "size_kb": 25215,
+   "description": "An open-source Android app to let you browse YouTube and other services freely. "
+  },
+  {
+   "repo": "nextcloud/docker",
+   "stars": 7446,
+   "size_kb": 2105,
+   "description": "A community maintained docker micro-image for deploying Nextcloud on container platforms"
+  },
+  {
+   "repo": "spiritLHLS/ecs",
+   "stars": 7387,
+   "size_kb": 62232,
+   "description": "VPS \u878d\u5408\u602a\u670d\u52a1\u5668\u6d4b\u8bc4\u811a\u672c \u2014\u2014 \u66f4\u63a8\u8350\u4f7f\u7528\u65e0\u73af\u5883\u4f9d\u8d56\u7684 Go \u7248\u672c\uff1ahttps://github.com/oneclickvirt/ecs VPS Fusion Monster Server Te"
+  },
+  {
+   "repo": "NodeOS/NodeOS",
+   "stars": 7342,
+   "size_kb": 7165,
+   "description": "Lightweight operating system using Node.js as userspace"
+  },
+  {
+   "repo": "marcan/takeover.sh",
+   "stars": 7336,
+   "size_kb": 12,
+   "description": "Wipe and reinstall a running Linux system via SSH, without rebooting. You know you want to."
+  },
+  {
+   "repo": "remote-android/redroid-doc",
+   "stars": 7318,
+   "size_kb": 511,
+   "description": "redroid (Remote-Android) is a multi-arch, GPU enabled, Android in Cloud solution. Track issues / doc"
+  },
+  {
+   "repo": "Wandmalfarbe/pandoc-latex-template",
+   "stars": 7313,
+   "size_kb": 172431,
+   "description": "A pandoc LaTeX template to convert markdown files to PDF or LaTeX."
+  },
+  {
+   "repo": "AbdBarho/stable-diffusion-webui-docker",
+   "stars": 7292,
+   "size_kb": 328,
+   "description": "Easy Docker setup for Stable Diffusion with user-friendly UI"
+  },
+  {
+   "repo": "ONLYOFFICE/DocumentServer",
+   "stars": 7215,
+   "size_kb": 329344,
+   "description": "ONLYOFFICE Docs is a free collaborative online office suite comprising viewers and editors for texts"
+  },
+  {
+   "repo": "actuallymentor/battery",
+   "stars": 7207,
+   "size_kb": 3869,
+   "description": "CLI/GUI for managing the battery charging status for Apple silicon (M1, M2, M3) Macs"
+  },
+  {
+   "repo": "hwdsl2/docker-ipsec-vpn-server",
+   "stars": 7170,
+   "size_kb": 1274,
+   "description": "Docker image to run an IPsec VPN server, with IPsec/L2TP, Cisco IPsec and IKEv2. Auto-generates serv"
+  },
+  {
+   "repo": "docker-library/official-images",
+   "stars": 7065,
+   "size_kb": 35859,
+   "description": "Primary source of truth for the Docker \"Official Images\" program"
+  },
+  {
+   "repo": "git-quick-stats/git-quick-stats",
+   "stars": 7017,
+   "size_kb": 537,
+   "description": "\u2581\u2585\u2586\u2583\u2585 Git quick statistics is a simple and efficient way to access various statistics in git reposit"
+  },
+  {
+   "repo": "oracle/docker-images",
+   "stars": 7009,
+   "size_kb": 19320,
+   "description": "Official source of container configurations, images, and examples for Oracle products and projects"
+  },
+  {
+   "repo": "Gazler/githug",
+   "stars": 6963,
+   "size_kb": 474,
+   "description": "Git your game on!"
+  },
+  {
+   "repo": "wurstmeister/kafka-docker",
+   "stars": 6937,
+   "size_kb": 336,
+   "description": "Dockerfile for Apache Kafka"
+  },
+  {
+   "repo": "sdkman/sdkman-cli",
+   "stars": 6896,
+   "size_kb": 23898,
+   "description": "The SDKMAN! Command Line Interface"
+  },
+  {
+   "repo": "chaifeng/ufw-docker",
+   "stars": 6891,
+   "size_kb": 304,
+   "description": "To fix the Docker and UFW security flaw without disabling iptables"
+  },
+  {
+   "repo": "masonr/yet-another-bench-script",
+   "stars": 6888,
+   "size_kb": 106573,
+   "description": "YABS - a simple bash script to estimate Linux server performance using fio, iperf3, & Geekbench"
+  },
+  {
+   "repo": "marlonrichert/zsh-autocomplete",
+   "stars": 6822,
+   "size_kb": 4494,
+   "description": "\ud83e\udd16 Real-time type-ahead completion for Zsh. Asynchronous find-as-you-type autocompletion."
+  },
+  {
+   "repo": "raycast/script-commands",
+   "stars": 6819,
+   "size_kb": 80472,
+   "description": "Script Commands let you tailor Raycast to your needs. Think of them as little productivity boosts th"
+  },
+  {
+   "repo": "v2fly/fhs-install-v2ray",
+   "stars": 6794,
+   "size_kb": 223,
+   "description": "Bash script for installing V2Ray in operating systems such as Debian / CentOS / Fedora / openSUSE th"
+  },
+  {
+   "repo": "ClemensElflein/OpenMower",
+   "stars": 6785,
+   "size_kb": 86752,
+   "description": "Let's upgrade cheap off-the-shelf robotic mowers to modern, smart RTK GPS based lawn mowing robots!"
+  },
+  {
+   "repo": "SpotX-Official/SpotX-Bash",
+   "stars": 6740,
+   "size_kb": 1349,
+   "description": "SpotX Mac and Linux adblocker for the Spotify desktop client, in Bash"
+  },
+  {
+   "repo": "pyenv/pyenv-virtualenv",
+   "stars": 6725,
+   "size_kb": 706,
+   "description": "a pyenv plugin to manage virtualenv (a.k.a. python-virtualenv)"
+  },
+  {
+   "repo": "The-Z-Labs/linux-exploit-suggester",
+   "stars": 6694,
+   "size_kb": 456,
+   "description": "Linux privilege escalation auditing tool"
+  },
+  {
+   "repo": "jenv/jenv",
+   "stars": 6678,
+   "size_kb": 586,
+   "description": "Manage your Java environment "
+  },
+  {
+   "repo": "mishakorzik/AllHackingTools",
+   "stars": 6672,
+   "size_kb": 16250,
+   "description": " All-in-One Hacking Tools For Hackers! And more hacking tools! For termux."
+  },
+  {
+   "repo": "andreafabrizi/Dropbox-Uploader",
+   "stars": 6598,
+   "size_kb": 381,
+   "description": "Dropbox Uploader is a BASH script which can be used to upload, download, list or delete files from D"
+  }
+ ],
+ "powershell": [
+  {
+   "repo": "safebuffer/vulnerable-AD",
+   "stars": 2355,
+   "size_kb": 31,
+   "description": "Create a vulnerable active directory that's allowing you to test most of the active directory attack"
+  },
+  {
+   "repo": "davidprowe/BadBlood",
+   "stars": 2286,
+   "size_kb": 666,
+   "description": "BadBlood by @davidprowe, Secframe.com, fills a Microsoft Active Directory Domain with a structure an"
+  },
+  {
+   "repo": "AutomatedLab/AutomatedLab",
+   "stars": 2246,
+   "size_kb": 39870,
+   "description": "AutomatedLab is a provisioning solution and framework that lets you deploy complex labs on HyperV an"
+  },
+  {
+   "repo": "DarkCoderSc/PowerRemoteDesktop",
+   "stars": 2244,
+   "size_kb": 24659,
+   "description": "Remote Desktop entirely coded in PowerShell."
+  },
+  {
+   "repo": "ScoopInstaller/Extras",
+   "stars": 2192,
+   "size_kb": 81465,
+   "description": "\ud83d\udce6 The Extras bucket for Scoop."
+  },
+  {
+   "repo": "peewpw/Invoke-PSImage",
+   "stars": 2185,
+   "size_kb": 645,
+   "description": "Encodes a PowerShell script in the pixels of a PNG file and generates a oneliner to execute"
+  },
+  {
+   "repo": "Tavris1/ComfyUI-Easy-Install",
+   "stars": 2176,
+   "size_kb": 158961,
+   "description": "One-click Portable ComfyUI with EZi Desktop - install, manage and customize ComfyUI in one place. \ud83d\udd39 "
+  },
+  {
+   "repo": "last-byte/PersistenceSniper",
+   "stars": 2157,
+   "size_kb": 2515,
+   "description": "Powershell module that can be used by Blue Teams, Incident Responders and System Administrators to h"
+  },
+  {
+   "repo": "Micke-K/IntuneManagement",
+   "stars": 2156,
+   "size_kb": 74036,
+   "description": "Copy, export, import, delete, document and compare policies and profiles in Intune and Azure with Po"
+  },
+  {
+   "repo": "nettitude/PoshC2",
+   "stars": 2146,
+   "size_kb": 119034,
+   "description": "A proxy aware C2 framework used to aid red teamers with post-exploitation and lateral movement."
+  },
+  {
+   "repo": "dafthack/DomainPasswordSpray",
+   "stars": 2110,
+   "size_kb": 66,
+   "description": "DomainPasswordSpray is a tool written in PowerShell to perform a password spray attack against users"
+  },
+  {
+   "repo": "api0cradle/UltimateAppLockerByPassList",
+   "stars": 2101,
+   "size_kb": 695,
+   "description": "The goal of this repository is to document the most common techniques to bypass AppLocker. "
+  },
+  {
+   "repo": "ThioJoe/Windows-Super-God-Mode",
+   "stars": 2086,
+   "size_kb": 354,
+   "description": "Creates shortcuts to virtually every special location or action built into Windows"
+  },
+  {
+   "repo": "FalsePhilosopher/badusb",
+   "stars": 2079,
+   "size_kb": 60795,
+   "description": "Flipper Zero badusb payload library"
+  },
+  {
+   "repo": "Romanitho/Winget-AutoUpdate",
+   "stars": 2066,
+   "size_kb": 3211,
+   "description": "WAU daily updates apps as system and notify connected users. (Allowlist and Blocklist support)"
+  },
+  {
+   "repo": "admindroid-community/powershell-scripts",
+   "stars": 2050,
+   "size_kb": 1004,
+   "description": "Office 365 Reporting PowerShell Scripts"
+  },
+  {
+   "repo": "411Hall/JAWS",
+   "stars": 2032,
+   "size_kb": 42,
+   "description": "JAWS - Just Another Windows (Enum) Script"
+  },
+  {
+   "repo": "Azure/Enterprise-Scale",
+   "stars": 1969,
+   "size_kb": 102720,
+   "description": "The Azure Landing Zones (Enterprise-Scale) architecture provides prescriptive guidance coupled with "
+  },
+  {
+   "repo": "Azure/Microsoft-Defender-for-Cloud",
+   "stars": 1960,
+   "size_kb": 191014,
+   "description": "Welcome to the Microsoft Defender for Cloud community repository"
+  },
+  {
+   "repo": "MicrosoftDocs/Virtualization-Documentation",
+   "stars": 1924,
+   "size_kb": 100984,
+   "description": "Place to store our documentation, code samples, etc for public consumption."
+  },
+  {
+   "repo": "YOURSJEYO/claude-switcher",
+   "stars": 1910,
+   "size_kb": 4758,
+   "description": "Fail-Closed \u8d26\u53f7\u73af\u5883\u7ba1\u7406\u5668:11\u9879\u73af\u5883\u6307\u7eb9\u5ba1\u8ba1(Block-on-Fail)\u3001\u624b\u5199STUN\u534f\u8bae\u6808\u7684WebRTC\u6cc4\u6f0f\u63a2\u9488\u3001Kill-Switch\u65ad\u7f51\u6025\u505c\u3001\u591a\u8d26\u53f7\u5feb\u7167\u9694\u79bb\u3001\u914d\u7f6e\u6f02\u79fb\u81ea\u6108 \u2014\u2014 "
+  },
+  {
+   "repo": "scipag/HardeningKitty",
+   "stars": 1906,
+   "size_kb": 958,
+   "description": "HardeningKitty - Checks and hardens your Windows configuration"
+  },
+  {
+   "repo": "ScoopInstaller/Main",
+   "stars": 1897,
+   "size_kb": 55286,
+   "description": "\ud83d\udce6 The default bucket for Scoop."
+  },
+  {
+   "repo": "builtbybel/bloatbox",
+   "stars": 1887,
+   "size_kb": 2908,
+   "description": "\u2611\ufe0f\ud83c\udf20 Remove Bloatwares from Windows 10"
+  },
+  {
+   "repo": "microsoft/windows-dev-box-setup-scripts",
+   "stars": 1876,
+   "size_kb": 96,
+   "description": "Scripts to simplify setting up a Windows developer box"
+  },
+  {
+   "repo": "orlyjamie/mimikittenz",
+   "stars": 1868,
+   "size_kb": 11,
+   "description": "A post-exploitation powershell tool for extracting juicy info from memory."
+  },
+  {
+   "repo": "ntdevlabs/nano11",
+   "stars": 1851,
+   "size_kb": 23,
+   "description": "Script to build possibly the most trimmed-down Windows 11 experience."
+  },
+  {
+   "repo": "Kevin-Robertson/Invoke-TheHash",
+   "stars": 1828,
+   "size_kb": 102,
+   "description": "PowerShell Pass The Hash Utils"
+  },
+  {
+   "repo": "MScholtes/PS2EXE",
+   "stars": 1808,
+   "size_kb": 334,
+   "description": "Module to compile powershell scripts to executables"
+  },
+  {
+   "repo": "lptstr/winfetch",
+   "stars": 1798,
+   "size_kb": 1914,
+   "description": "\ud83d\udee0 A command-line system information utility written in PowerShell. Like Neofetch, but for Windows."
+  },
+  {
+   "repo": "EmpireMediaScience/A1111-Web-UI-Installer",
+   "stars": 1793,
+   "size_kb": 9749,
+   "description": "Complete installer for Automatic1111's infamous Stable Diffusion WebUI"
+  },
+  {
+   "repo": "lextm/windowsterminal-shell",
+   "stars": 1770,
+   "size_kb": 175,
+   "description": "Install/uninstall scripts for Windows Terminal context menu items"
+  },
+  {
+   "repo": "dartraiden/NVIDIA-patcher",
+   "stars": 1768,
+   "size_kb": 18511,
+   "description": "Adds 3D acceleration support for P106-090 / P106-100 / P104-090 /  P104-100 / P102-100 / CMP 30HX / "
+  },
+  {
+   "repo": "microsoft/ARI",
+   "stars": 1759,
+   "size_kb": 7979,
+   "description": "Azure Resource Inventory - It's a Powerful tool to create EXCEL inventory from Azure Resources with "
+  },
+  {
+   "repo": "dafthack/MFASweep",
+   "stars": 1719,
+   "size_kb": 710,
+   "description": "A tool for checking if MFA is enabled on multiple Microsoft Services"
+  },
+  {
+   "repo": "S3cur3Th1sSh1t/PowerSharpPack",
+   "stars": 1718,
+   "size_kb": 96496,
+   "description": ""
+  },
+  {
+   "repo": "Gerenios/AADInternals",
+   "stars": 1712,
+   "size_kb": 53931,
+   "description": "AADInternals PowerShell module for administering Azure AD and Office 365"
+  },
+  {
+   "repo": "davehull/Kansa",
+   "stars": 1672,
+   "size_kb": 1139,
+   "description": "A Powershell incident response framework"
+  },
+  {
+   "repo": "oschwartz10612/poppler-windows",
+   "stars": 1664,
+   "size_kb": 116,
+   "description": "Download Poppler binaries packaged for Windows with dependencies"
+  },
+  {
+   "repo": "jakehildreth/Locksmith",
+   "stars": 1650,
+   "size_kb": 2237,
+   "description": "A small tool built to find and fix common misconfigurations in Active Directory Certificate Services"
+  },
+  {
+   "repo": "psake/psake",
+   "stars": 1620,
+   "size_kb": 5349,
+   "description": "A build automation tool written in PowerShell"
+  },
+  {
+   "repo": "tokyoneon/Chimera",
+   "stars": 1613,
+   "size_kb": 6056,
+   "description": "Chimera is a PowerShell obfuscation script designed to bypass AMSI and commercial antivirus solution"
+  },
+  {
+   "repo": "DeEpinGh0st/Erebus",
+   "stars": 1572,
+   "size_kb": 20898,
+   "description": "CobaltStrike\u540e\u6e17\u900f\u6d4b\u8bd5\u63d2\u4ef6"
+  },
+  {
+   "repo": "pxlrbt/move-wsl",
+   "stars": 1563,
+   "size_kb": 124,
+   "description": "Easily move your WSL distros VHDX file to a new location."
+  },
+  {
+   "repo": "sandroasp/Microsoft-Integration-and-Azure-Stencils-Pack-for-Visio",
+   "stars": 1532,
+   "size_kb": 328893,
+   "description": "Microsoft Integration, Azure, Power Platform, Office 365 and much more Stencils Pack it\u2019s a Visio pa"
+  },
+  {
+   "repo": "Kevin-Robertson/Powermad",
+   "stars": 1523,
+   "size_kb": 76,
+   "description": "PowerShell MachineAccountQuota and DNS exploit tools"
+  },
+  {
+   "repo": "ios12checker/Windows-Maintenance-Tool",
+   "stars": 1489,
+   "size_kb": 51169,
+   "description": "A powerful, all-in-one Windows maintenance toolkit built entirely in Batch & PowerShell. Designed fo"
+  },
+  {
+   "repo": "irzyxa/Volume2",
+   "stars": 1466,
+   "size_kb": 126845,
+   "description": "Volume\u00b2 - advanced Windows volume control."
+  },
+  {
+   "repo": "Azure-Samples/active-directory-aspnetcore-webapp-openidconnect-v2",
+   "stars": 1437,
+   "size_kb": 13553,
+   "description": "An ASP.NET Core Web App which lets sign-in users (including in your org, many orgs, orgs + personal "
+  },
+  {
+   "repo": "silverhack/monkey365",
+   "stars": 1430,
+   "size_kb": 46008,
+   "description": "Monkey365 is an open-source security assessment tool for Microsoft 365, Azure, and Microsoft Entra I"
+  },
+  {
+   "repo": "felixrieseberg/windows-development-environment",
+   "stars": 1409,
+   "size_kb": 30,
+   "description": ":telescope: Turning Windows into an environment ready for modern development"
+  },
+  {
+   "repo": "simeononsecurity/Windows-Optimize-Harden-Debloat",
+   "stars": 1395,
+   "size_kb": 50624,
+   "description": "Enhance the security and privacy of your Windows 10 and Windows 11 deployments with our fully optimi"
+  },
+  {
+   "repo": "SharePoint/sp-dev-docs",
+   "stars": 1394,
+   "size_kb": 349052,
+   "description": "SharePoint Developer Documentation"
+  },
+  {
+   "repo": "openhab/openhab-distro",
+   "stars": 1386,
+   "size_kb": 3829,
+   "description": "The binary distribution of openHAB"
+  },
+  {
+   "repo": "NytroRST/NetRipper",
+   "stars": 1384,
+   "size_kb": 22870,
+   "description": "NetRipper - Smart traffic sniffing for penetration testers"
+  },
+  {
+   "repo": "chocolatey-community/boxstarter",
+   "stars": 1370,
+   "size_kb": 10251,
+   "description": "Repeatable, reboot resilient windows environment installations made easy using Chocolatey packages"
+  },
+  {
+   "repo": "dafthack/GraphRunner",
+   "stars": 1367,
+   "size_kb": 1022,
+   "description": "A Post-exploitation Toolset for Interacting with the Microsoft Graph API"
+  },
+  {
+   "repo": "nocomp/Flipper_Zero_Badusb_hack5_payloads",
+   "stars": 1362,
+   "size_kb": 2074,
+   "description": "hack5 badusb payloads moded for be played with flipper zero"
+  },
+  {
+   "repo": "sp00n/CoreCycler",
+   "stars": 1361,
+   "size_kb": 213736,
+   "description": "Script to test single core stability, e.g. for PBO & Curve Optimizer on AMD Ryzen or overclocking/un"
+  },
+  {
+   "repo": "Arvanaghi/SessionGopher",
+   "stars": 1350,
+   "size_kb": 20,
+   "description": "SessionGopher is a PowerShell tool that uses WMI to extract saved session information for remote acc"
+  },
+  {
+   "repo": "ScoopInstaller/Install",
+   "stars": 1320,
+   "size_kb": 103,
+   "description": "\ud83d\udce5 Next-generation Scoop (un)installer"
+  },
+  {
+   "repo": "GS-ZeroHook/ZeroHook",
+   "stars": 1318,
+   "size_kb": 34593,
+   "description": "Keep your games hook-free: blocks overlay DLLs, telemetry, and vendor bloat for steadier 1% lows, wi"
+  },
+  {
+   "repo": "neurogen-dev/NeuroAPI",
+   "stars": 1313,
+   "size_kb": 9680,
+   "description": "NeuroAPI: \u0440\u043e\u0441\u0441\u0438\u0439\u0441\u043a\u0438\u0439 AI API \u0434\u043b\u044f Codex CLI \u0438 Claude Code \u2014 \u0431\u0435\u0437\u043e\u043f\u0430\u0441\u043d\u044b\u0435 one-click \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0449\u0438\u043a\u0438 \u0434\u043b\u044f Windo"
+  },
+  {
+   "repo": "hausec/PowerZure",
+   "stars": 1312,
+   "size_kb": 51165,
+   "description": "PowerShell framework to assess Azure security"
+  },
+  {
+   "repo": "microsoft/MSLab",
+   "stars": 1309,
+   "size_kb": 133768,
+   "description": "Azure Local (formerly Azure Stack HCI), Windows 10 and Windows Server rapid lab deployment scripts"
+  },
+  {
+   "repo": "WindowsExploits/Exploits",
+   "stars": 1306,
+   "size_kb": 1048,
+   "description": "Windows Exploits"
+  },
+  {
+   "repo": "microsoft/CSS-Exchange",
+   "stars": 1288,
+   "size_kb": 144081,
+   "description": "Exchange Server support tools and scripts"
+  },
+  {
+   "repo": "lintstar/LSTAR",
+   "stars": 1273,
+   "size_kb": 108727,
+   "description": "LSTAR - CobaltStrike \u7efc\u5408\u540e\u6e17\u900f\u63d2\u4ef6"
+  },
+  {
+   "repo": "EvotecIT/GPOZaurr",
+   "stars": 1261,
+   "size_kb": 1936,
+   "description": "Group Policy Eater is a PowerShell module that aims to gather information about Group Policies but a"
+  },
+  {
+   "repo": "chawyehsu/dorado",
+   "stars": 1241,
+   "size_kb": 22096,
+   "description": "\ud83d\udc1f Yet Another bucket for lovely Scoop"
+  },
+  {
+   "repo": "nccgroup/redsnarf",
+   "stars": 1221,
+   "size_kb": 14251,
+   "description": "RedSnarf is a pen-testing / red-teaming tool for Windows environments"
+  },
+  {
+   "repo": "The-Viper-One/PsMapExec",
+   "stars": 1215,
+   "size_kb": 18093,
+   "description": "Dominate Active Directory with PowerShell. "
+  },
+  {
+   "repo": "grft-dev/graftcode",
+   "stars": 1215,
+   "size_kb": 535,
+   "description": "Connect any code. Call as dependency. The official repository for Graftcode: the integration-free de"
+  },
+  {
+   "repo": "okibcn/wslcompact",
+   "stars": 1211,
+   "size_kb": 96,
+   "description": "Compacts the size of the ever-growing WSL vhdx images."
+  },
+  {
+   "repo": "kelleyma49/PSFzf",
+   "stars": 1203,
+   "size_kb": 3637,
+   "description": "A PowerShell wrapper around the fuzzy finder fzf"
+  },
+  {
+   "repo": "the-xentropy/xencrypt",
+   "stars": 1199,
+   "size_kb": 157,
+   "description": "A PowerShell script anti-virus evasion tool"
+  },
+  {
+   "repo": "johnthebrit/AzureMasterClass",
+   "stars": 1195,
+   "size_kb": 82020,
+   "description": "Repo for the Azure Master Class"
+  },
+  {
+   "repo": "subat0mik/Misconfiguration-Manager",
+   "stars": 1191,
+   "size_kb": 79140,
+   "description": "Misconfiguration Manager is a central knowledge base for all known Microsoft Configuration Manager t"
+  },
+  {
+   "repo": "canix1/ADACLScanner",
+   "stars": 1189,
+   "size_kb": 3226,
+   "description": "Repo for ADACLScan.ps1 - Your number one script for ACL's in Active Directory"
+  },
+  {
+   "repo": "DanMcInerney/icebreaker",
+   "stars": 1187,
+   "size_kb": 186120,
+   "description": "Gets plaintext Active Directory credentials if you're on the internal network but outside the AD env"
+  },
+  {
+   "repo": "tide-emergency/yingji",
+   "stars": 1186,
+   "size_kb": 61107,
+   "description": "\u5e94\u6025\u76f8\u5173\u5185\u5bb9\u79ef\u7d2f"
+  },
+  {
+   "repo": "Mexit/MultiOS-USB",
+   "stars": 1181,
+   "size_kb": 34925,
+   "description": "Boot operating systems directly from ISO/WIM images"
+  },
+  {
+   "repo": "S3cur3Th1sSh1t/Creds",
+   "stars": 1176,
+   "size_kb": 179666,
+   "description": "Some usefull Scripts and Executables for Pentest & Forensics"
+  },
+  {
+   "repo": "StefanScherer/windows-docker-machine",
+   "stars": 1159,
+   "size_kb": 4044,
+   "description": "Work with Windows containers and LCOW on Mac/Linux/Windows"
+  },
+  {
+   "repo": "yegors/deGDID",
+   "stars": 1126,
+   "size_kb": 479,
+   "description": "Deletes all instances of Microsoft's GDID and prevents minting of new ones "
+  },
+  {
+   "repo": "Azure/Azure-Functions",
+   "stars": 1125,
+   "size_kb": 19618,
+   "description": ""
+  },
+  {
+   "repo": "hausec/ADAPE-Script",
+   "stars": 1124,
+   "size_kb": 2105,
+   "description": "Active Directory Assessment and Privilege Escalation Script"
+  },
+  {
+   "repo": "Euro-Office/DesktopEditors",
+   "stars": 1124,
+   "size_kb": 1937,
+   "description": ""
+  },
+  {
+   "repo": "JoelGMSec/AutoRDPwn",
+   "stars": 1120,
+   "size_kb": 17630,
+   "description": "The Shadow Attack Framework"
+  },
+  {
+   "repo": "calebstewart/CVE-2021-1675",
+   "stars": 1117,
+   "size_kb": 132,
+   "description": "Pure PowerShell implementation of CVE-2021-1675 Print Spooler Local Privilege Escalation (PrintNight"
+  },
+  {
+   "repo": "dafthack/MSOLSpray",
+   "stars": 1116,
+   "size_kb": 6,
+   "description": "A password spraying tool for Microsoft Online accounts (Azure/O365). The script logs if a user cred "
+  },
+  {
+   "repo": "mgeeky/ProtectMyTooling",
+   "stars": 1111,
+   "size_kb": 91284,
+   "description": "Multi-Packer wrapper letting us daisy-chain various packers, obfuscators and other Red Team oriented"
+  },
+  {
+   "repo": "redcanaryco/invoke-atomicredteam",
+   "stars": 1101,
+   "size_kb": 473,
+   "description": "Invoke-AtomicRedTeam is a PowerShell module to execute tests as defined in the [atomics folder](http"
+  },
+  {
+   "repo": "EhTagTranslation/Database",
+   "stars": 1100,
+   "size_kb": 252009,
+   "description": "EhTagTranslation \u9879\u76ee\u7684\u7ffb\u8bd1\u6570\u636e\u3002"
+  },
+  {
+   "repo": "NetSPI/PowerHuntShares",
+   "stars": 1087,
+   "size_kb": 72035,
+   "description": "PowerHuntShares is an audit script designed in inventory, analyze, and report excessive privileges c"
+  },
+  {
+   "repo": "microsoft/work-iq",
+   "stars": 1078,
+   "size_kb": 3765,
+   "description": "MCP Server and CLI for accessing Work IQ"
+  },
+  {
+   "repo": "Badgerati/Pode",
+   "stars": 1075,
+   "size_kb": 47067,
+   "description": "Pode is a Cross-Platform PowerShell web framework for creating REST APIs, Web Sites, and TCP/SMTP se"
+  },
+  {
+   "repo": "adbertram/Random-PowerShell-Work",
+   "stars": 1075,
+   "size_kb": 7678,
+   "description": "Random PowerShell Work"
+  },
+  {
+   "repo": "yasewang1337-svg/winutil-cn",
+   "stars": 1070,
+   "size_kb": 21726,
+   "description": "\u9762\u5411 Windows 11 \u7684\u4e2d\u6587\u8f6f\u4ef6\u7ba1\u7406\u4e0e\u7cfb\u7edf\u7ef4\u62a4\u5de5\u5177\uff0c\u652f\u6301 Windows 10 / 11 x64 \u955c\u50cf\u5236\u4f5c\u4e0e\u9ed8\u8ba4\u53ea\u8bfb\u7684 MCP \u63a5\u53e3\u3002\u57fa\u4e8e Chris Titus Tech Windows Ut"
+  },
+  {
+   "repo": "samratashok/ADModule",
+   "stars": 1062,
+   "size_kb": 1799,
+   "description": "Microsoft signed ActiveDirectory PowerShell module"
+  }
+ ]
+}
