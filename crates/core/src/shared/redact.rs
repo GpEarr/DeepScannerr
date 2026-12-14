@@ -76,10 +76,13 @@ fn secret_end(after: &str) -> usize {
         .unwrap_or(after.len());
     let value = &after[..hard];
     for (equals, _) in value.match_indices('=') {
-        let Some(space) = value[..equals].rfind(char::is_whitespace) else {
+        let Some((space, blank)) = value[..equals]
+            .char_indices()
+            .rfind(|(_, character)| character.is_whitespace())
+        else {
             continue;
         };
-        let key = &value[space + 1..equals];
+        let key = &value[space + blank.len_utf8()..equals];
         let is_key = !key.is_empty()
             && key.chars().all(|character| {
                 character.is_alphanumeric() || matches!(character, '_' | '-' | '.')
@@ -99,8 +102,9 @@ fn mask_pairs(text: &str) -> String {
         let (before, after) = rest.split_at(equals);
         let after = &after[1..];
         let key_start = before
-            .rfind(|character: char| ends_value(character) && character != ' ' || character == '?')
-            .map(|position| position + 1)
+            .char_indices()
+            .rfind(|&(_, character)| ends_value(character) && character != ' ' || character == '?')
+            .map(|(position, character)| position + character.len_utf8())
             .unwrap_or(0);
         output.push_str(before);
         output.push('=');
@@ -167,10 +171,11 @@ fn mask_headers(text: &str) -> String {
         output.push_str(before);
         output.push_str(": ");
         let name_start = before
-            .rfind(|character: char| {
+            .char_indices()
+            .rfind(|&(_, character)| {
                 !(character.is_alphanumeric() || matches!(character, '-' | '_'))
             })
-            .map_or(0, |position| position + 1);
+            .map_or(0, |(position, character)| position + character.len_utf8());
         let name = &before[name_start..];
         if name.is_empty() || !is_secret_key(name) {
             rest = after;
@@ -494,6 +499,19 @@ mod tests {
         );
         // A word that merely starts like a prefix is kept.
         assert_eq!(redact("TASKIA ghp_short"), "TASKIA ghp_short");
+    }
+
+    #[test]
+    fn characters_of_several_bytes_around_a_key_are_kept_whole() {
+        // A no-break space, a dash and a letter outside ASCII next to the key.
+        assert_eq!(redact("-u\u{a0}password=S3cret"), "-u\u{a0}password=***");
+        assert_eq!(
+            redact("Server=db;\u{a0}Password=S3cret"),
+            "Server=db;\u{a0}Password=***"
+        );
+        assert_eq!(redact("a=1 \u{a0}b=2"), "a=1 \u{a0}b=2");
+        assert_eq!(redact("—X-Api-Key: S3cret"), "—X-Api-Key: ***");
+        assert_eq!(redact("é: x"), "é: x");
     }
 
     #[test]

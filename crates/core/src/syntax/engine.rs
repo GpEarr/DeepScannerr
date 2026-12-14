@@ -970,8 +970,11 @@ fn marker_hook(marker: Node, source: &str, marks: u32) -> Hook {
                 .map(str::trim_end)
                 .map(|before| {
                     let word = before
-                        .rfind(|character: char| !character.is_alphanumeric() && character != '_')
-                        .map_or(before, |position| &before[position + 1..]);
+                        .char_indices()
+                        .rfind(|&(_, character)| !character.is_alphanumeric() && character != '_')
+                        .map_or(before, |(position, character)| {
+                            &before[position + character.len_utf8()..]
+                        });
                     word.to_string()
                 })
                 .filter(|word| !word.is_empty());
