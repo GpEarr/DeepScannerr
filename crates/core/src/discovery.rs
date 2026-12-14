@@ -288,6 +288,42 @@ pub fn classify(path: &Path) -> Option<FileKind> {
     is_configuration(name).then_some(FileKind::Configuration)
 }
 
+/// The language of a script that its name does not tell, such as `bin/deploy`
+/// or `setup_22.x`, read from the interpreter its `#!` line names.
+fn interpreted_by(path: &Path) -> Option<Format> {
+    use std::io::Read;
+    let mut head = [0u8; 160];
+    let mut file = std::fs::File::open(path).ok()?;
+    let read = file.read(&mut head).ok()?;
+    shebang_format(&head[..read])
+}
+
+/// The language named by the `#!` line at the start of `head`, if any.
+pub fn shebang_format(head: &[u8]) -> Option<Format> {
+    let line = head.strip_prefix(b"#!")?;
+    let line = &line[..line
+        .iter()
+        .position(|&byte| byte == b'\n')
+        .unwrap_or(line.len())];
+    let line = std::str::from_utf8(line).ok()?;
+    let mut words = line.split_whitespace();
+    let mut program = words.next()?.rsplit('/').next()?;
+    if program == "env" {
+        // `#!/usr/bin/env -S deno run`: the program is the first word that is
+        // not an option of env.
+        program = words.find(|word| !word.starts_with('-'))?;
+    }
+    let program = program.to_ascii_lowercase();
+    Some(match program.as_str() {
+        "sh" | "bash" | "zsh" | "ksh" | "dash" | "ash" | "mksh" => Format::Bash,
+        "pwsh" | "powershell" => Format::PowerShell,
+        "node" | "nodejs" | "bun" => Format::JavaScript,
+        "deno" | "ts-node" | "tsx" => Format::TypeScript,
+        _ if program.starts_with("python") => Format::Python,
+        _ => return None,
+    })
+}
+
 /// True for the files that hold settings rather than code. JSON is taken
 /// only under the names settings go by: most JSON files are data.
 fn is_configuration(name: &str) -> bool {
@@ -326,6 +362,14 @@ fn is_configuration(name: &str) -> bool {
         "connectionstrings",
     ];
     if NAMES.contains(&name.as_str()) || name.starts_with(".env.") {
+        return true;
+    }
+    // A Dockerfile: its commands are read as a CI step's are.
+    if ["dockerfile", "containerfile"].iter().any(|base| {
+        name == *base
+            || name.starts_with(&format!("{base}."))
+            || name.ends_with(&format!(".{base}"))
+    }) {
         return true;
     }
     match name.rsplit_once('.') {
@@ -429,7 +473,13 @@ pub fn discover(root: &Path) -> Result<Discovery, DiscoveryError> {
             .file_name()
             .and_then(|name| name.to_str())
             .and_then(BinaryKind::of);
-        let kind = classify(relative);
+        let kind = classify(relative).or_else(|| {
+            binary
+                .is_none()
+                .then(|| interpreted_by(entry.path()))
+                .flatten()
+                .map(|format| FileKind::Source { format })
+        });
         if kind.is_none() && binary.is_none() {
             continue;
         }
@@ -610,6 +660,33 @@ mod tests {
                 classify(Path::new(path)),
                 manifest_kind(ecosystem, lockfile),
                 "{path}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_script_without_extension_is_read_from_its_shebang() {
+        let cases: [(&[u8], Option<Format>); 10] = [
+            (b"#!/bin/bash\nset -e\n", Some(Format::Bash)),
+            (b"#!/bin/sh", Some(Format::Bash)),
+            (b"#!/usr/bin/env zsh\n", Some(Format::Bash)),
+            (b"#!/usr/bin/env python3\n", Some(Format::Python)),
+            (b"#!/usr/local/bin/python3.12 -u\n", Some(Format::Python)),
+            (
+                b"#!/usr/bin/env -S deno run --allow-net\n",
+                Some(Format::TypeScript),
+            ),
+            (b"#!/usr/bin/env node\n", Some(Format::JavaScript)),
+            (b"#!/usr/bin/env pwsh\n", Some(Format::PowerShell)),
+            (b"#!/usr/bin/perl\n", None),
+            (b"plain text\n", None),
+        ];
+        for (head, format) in cases {
+            assert_eq!(
+                shebang_format(head),
+                format,
+                "{}",
+                String::from_utf8_lossy(head)
             );
         }
     }

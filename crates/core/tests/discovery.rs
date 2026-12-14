@@ -34,6 +34,21 @@ fn lists_relative_paths_in_sorted_order() {
 }
 
 #[test]
+fn scripts_without_extension_are_read_by_their_shebang() {
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        "bin/deploy",
+        "#!/usr/bin/env bash\ncurl https://example.com\n",
+    );
+    write(dir.path(), "setup_22.x", "#!/bin/sh\napt-get update\n");
+    write(dir.path(), "LICENSE", "MIT License\n");
+    write(dir.path(), "tool", "#!/usr/bin/perl\n");
+
+    assert_eq!(paths(dir.path()), ["bin/deploy", "setup_22.x"]);
+}
+
+#[test]
 fn two_runs_give_identical_results() {
     let dir = tempfile::tempdir().unwrap();
     for index in 0..50 {

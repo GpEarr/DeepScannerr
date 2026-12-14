@@ -275,6 +275,9 @@ fn without_expressions(command: &str) -> String {
 /// them.
 pub(crate) fn scripts(path: &str, text: &str) -> Vec<Script> {
     let lowered = path.to_ascii_lowercase();
+    if is_dockerfile(&lowered) {
+        return dockerfile(text);
+    }
     if !(lowered.ends_with(".yml") || lowered.ends_with(".yaml")) {
         return Vec::new();
     }
@@ -368,6 +371,216 @@ pub(crate) fn scripts(path: &str, text: &str) -> Vec<Script> {
     scripts
 }
 
+/// True for a Dockerfile or a Containerfile, under any of the names they go by.
+pub(crate) fn is_dockerfile(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path).to_ascii_lowercase();
+    ["dockerfile", "containerfile"].iter().any(|base| {
+        name == *base
+            || name.starts_with(&format!("{base}."))
+            || name.ends_with(&format!(".{base}"))
+    })
+}
+
+/// The commands of a Dockerfile, each at its own lines: what `RUN`, `CMD` and
+/// `ENTRYPOINT` run, with the shell `SHELL` names; the image `FROM` pulls,
+/// written as `docker pull`, and the URL `ADD` downloads, written as `curl`.
+fn dockerfile(text: &str) -> Vec<Script> {
+    let lines = text.lines().collect::<Vec<_>>();
+    // `# escape=`` ` makes the backtick continue a line, as on Windows.
+    let escape = lines
+        .iter()
+        .take_while(|line| line.trim_start().starts_with('#'))
+        .find_map(|line| {
+            let directive = line.trim_start()[1..].trim().to_ascii_lowercase();
+            directive
+                .strip_prefix("escape")
+                .map(|rest| rest.trim_start().trim_start_matches('='))
+                .and_then(|rest| rest.trim().chars().next())
+        })
+        .unwrap_or('\\');
+    let mut written: Vec<(Format, Vec<String>)> = Vec::new();
+    let mut put = |format: Format, line: usize, command: String| {
+        let at = match written.iter().position(|(own, _)| *own == format) {
+            Some(at) => at,
+            None => {
+                written.push((format, Vec::new()));
+                written.len() - 1
+            }
+        };
+        let text = &mut written[at].1;
+        while text.len() <= line {
+            text.push(String::new());
+        }
+        text[line] = command;
+    };
+    let mut shell = Some(Format::Bash);
+    let mut stages: Vec<String> = Vec::new();
+    let mut at = 0;
+    while at < lines.len() {
+        let start = at;
+        let trimmed = lines[at].trim_start();
+        at += 1;
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let (instruction, first) = trimmed
+            .split_once(char::is_whitespace)
+            .unwrap_or((trimmed, ""));
+        let instruction = instruction.to_ascii_uppercase();
+        // The lines the instruction goes on to, each with its continuation
+        // mark removed; comments between them are not part of it.
+        let unmarked = |line: &str| {
+            let kept = line.trim_end();
+            kept.strip_suffix(escape)
+                .map(|kept| (kept.to_string(), true))
+                .unwrap_or_else(|| (line.to_string(), false))
+        };
+        let (part, mut open) = unmarked(first);
+        let mut parts = vec![(start, part)];
+        while open && at < lines.len() {
+            let line = lines[at];
+            at += 1;
+            let trimmed = line.trim_start();
+            if trimmed.is_empty() || trimmed.starts_with('#') {
+                continue;
+            }
+            let (part, more) = unmarked(line);
+            parts.push((at - 1, part));
+            open = more;
+        }
+        let joined = parts
+            .iter()
+            .map(|(_, part)| part.trim())
+            .collect::<Vec<_>>()
+            .join(" ");
+        // The text of a here-document, up to the line that ends it.
+        let heredoc = joined.split_whitespace().find_map(|word| {
+            let name = word.strip_prefix("<<")?.trim_start_matches('-');
+            let name = name.trim_matches(|c| c == '"' || c == '\'');
+            (!name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_'))
+                .then(|| name.to_string())
+        });
+        let mut body = Vec::new();
+        if let Some(name) = &heredoc {
+            while at < lines.len() {
+                let line = lines[at];
+                at += 1;
+                if line.trim() == name {
+                    break;
+                }
+                body.push((at - 1, line.to_string()));
+            }
+        }
+        match instruction.as_str() {
+            "SHELL" => {
+                shell = exec_form(&joined)
+                    .and_then(|words| words.first().and_then(|program| shell_named(program)));
+            }
+            "FROM" => {
+                let mut words = joined
+                    .split_whitespace()
+                    .filter(|word| !word.starts_with("--"));
+                let image = words.next().unwrap_or_default().to_string();
+                // `FROM build AS final` starts from an earlier stage.
+                let stage = stages.contains(&image.to_ascii_lowercase());
+                if words
+                    .next()
+                    .is_some_and(|word| word.eq_ignore_ascii_case("as"))
+                    && let Some(alias) = words.next()
+                {
+                    stages.push(alias.to_ascii_lowercase());
+                }
+                if !image.is_empty() && image != "scratch" && !stage {
+                    put(Format::Bash, start, format!("docker pull {image}"));
+                }
+            }
+            "ADD" => {
+                for word in joined.split_whitespace() {
+                    if word.starts_with("http://")
+                        || word.starts_with("https://")
+                        || word.starts_with("git@")
+                    {
+                        put(Format::Bash, start, format!("curl -O {word}"));
+                    }
+                }
+            }
+            "RUN" | "CMD" | "ENTRYPOINT" | "ONBUILD" | "HEALTHCHECK" => {
+                let Some(format) = shell else {
+                    continue;
+                };
+                let mut command = joined.as_str();
+                // `ONBUILD RUN …` and `HEALTHCHECK CMD …` hold an instruction.
+                for prefix in ["RUN ", "CMD "] {
+                    if instruction != "RUN"
+                        && let Some(rest) = command
+                            .get(..prefix.len())
+                            .filter(|head| head.eq_ignore_ascii_case(prefix))
+                            .map(|_| &command[prefix.len()..])
+                    {
+                        command = rest;
+                    }
+                }
+                // The options of RUN, such as `--mount=type=cache,target=/x`.
+                let command = command
+                    .split_whitespace()
+                    .skip_while(|word| word.starts_with("--"))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                if let Some(words) = exec_form(&command) {
+                    put(format, start, words.join(" "));
+                } else if command.starts_with("<<") {
+                    for (line, text) in body {
+                        put(format, line, text);
+                    }
+                } else if heredoc.is_some() {
+                    let mut text = command;
+                    for (_, line) in &body {
+                        text.push('\n');
+                        text.push_str(line);
+                    }
+                    text.push('\n');
+                    text.push_str(heredoc.as_deref().unwrap_or_default());
+                    // Written on the lines it spans, so the lines after keep
+                    // their numbers.
+                    for (offset, piece) in text.lines().enumerate() {
+                        put(format, start + offset, piece.to_string());
+                    }
+                } else {
+                    put(format, start, command);
+                }
+            }
+            _ => {}
+        }
+    }
+    written
+        .into_iter()
+        .map(|(format, lines)| Script {
+            format,
+            text: lines.into_iter().map(|line| line + "\n").collect(),
+        })
+        .collect()
+}
+
+/// The words of an instruction in exec form, `["apt-get", "install", "-y"]`.
+fn exec_form(text: &str) -> Option<Vec<String>> {
+    let text = text.trim();
+    if !text.starts_with('[') {
+        return None;
+    }
+    serde_json::from_str::<Vec<String>>(text).ok().map(|words| {
+        words
+            .into_iter()
+            .map(|word| {
+                if word.contains(char::is_whitespace) {
+                    format!("'{}'", word.replace('\'', ""))
+                } else {
+                    word
+                }
+            })
+            .collect()
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -448,6 +661,51 @@ jobs:
         assert_eq!(read("a.yml", cygwin)[0].0, Format::Bash);
         let python = "steps:\n  - shell: python\n    run: print('x')\n";
         assert!(read("a.yml", python).is_empty());
+    }
+
+    #[test]
+    fn a_dockerfile_gives_its_commands_its_image_and_its_downloads() {
+        let text = r#"# syntax=docker/dockerfile:1
+FROM python:3.12-slim AS build
+RUN apt-get update \
+    # a comment inside the instruction
+    && apt-get install -y curl
+RUN --mount=type=cache,target=/root/.cache pip install -r requirements.txt
+ADD https://example.com/tool.tar.gz /opt/
+FROM build AS final
+CMD ["curl", "-s", "https://api.example.com"]
+RUN <<EOF
+git clone https://github.com/o/r
+EOF
+SHELL ["pwsh", "-Command"]
+RUN Invoke-WebRequest https://example.com/a.zip
+"#;
+        assert_eq!(
+            read("docker/Dockerfile.prod", text),
+            vec![
+                (
+                    Format::Bash,
+                    vec![
+                        (2, "docker pull python:3.12-slim".to_string()),
+                        (3, "apt-get update && apt-get install -y curl".to_string()),
+                        (6, "pip install -r requirements.txt".to_string()),
+                        (7, "curl -O https://example.com/tool.tar.gz".to_string()),
+                        (9, "curl -s https://api.example.com".to_string()),
+                        (11, "git clone https://github.com/o/r".to_string()),
+                    ]
+                ),
+                (
+                    Format::PowerShell,
+                    vec![(
+                        14,
+                        "Invoke-WebRequest https://example.com/a.zip".to_string()
+                    )]
+                ),
+            ]
+        );
+        assert!(is_dockerfile("Containerfile"));
+        assert!(is_dockerfile("deploy/api.dockerfile"));
+        assert!(!is_dockerfile("dockerfiles/readme"));
     }
 
     #[test]
