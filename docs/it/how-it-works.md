@@ -70,4 +70,4 @@ Il server MCP (`serve`) tiene la scansione in memoria e risponde da lì agli str
 | `crates/core/src/cache.rs` | La cache incrementale, in SQLite. |
 | `crates/core/src/report/`, `diff.rs` | Report e schema, servizi CycloneDX e SARIF, diff. |
 | `crates/cli/src/` | La riga di comando e il server MCP (`serve/`). |
-| `benchmarks/` | Misure riproducibili: chiamate esterne inserite apposta, richiamo su file reali segnati a mano, velocità. |
+| `benchmarks/` | Misure riproducibili: chiamate esterne inserite apposta, richiamo su file reali letti da agenti AI, velocità. |

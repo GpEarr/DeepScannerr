@@ -1,0 +1,1432 @@
+{
+ "1": [
+  {
+   "start": 106,
+   "end": 106,
+   "category": "http",
+   "what": "openai.Completion.create() sends completion request to OpenAI API",
+   "sure": true
+  }
+ ],
+ "2": [
+  {
+   "start": 35,
+   "end": 40,
+   "category": "http",
+   "what": "from_pretrained may download from the Hugging Face Hub if the path is a hub id: tuned model",
+   "sure": false
+  },
+  {
+   "start": 41,
+   "end": 46,
+   "category": "http",
+   "what": "from_pretrained may download from the Hugging Face Hub if the path is a hub id: raw model",
+   "sure": false
+  },
+  {
+   "start": 48,
+   "end": 50,
+   "category": "http",
+   "what": "from_pretrained may download from the Hugging Face Hub if the path is a hub id: tuned tokenizer",
+   "sure": false
+  },
+  {
+   "start": 51,
+   "end": 53,
+   "category": "http",
+   "what": "from_pretrained may download from the Hugging Face Hub if the path is a hub id: raw tokenizer",
+   "sure": false
+  },
+  {
+   "start": 96,
+   "end": 101,
+   "category": "http",
+   "what": "from_pretrained may download from the Hugging Face Hub if the path is a hub id: raw model",
+   "sure": false
+  },
+  {
+   "start": 102,
+   "end": 107,
+   "category": "http",
+   "what": "from_pretrained may download from the Hugging Face Hub if the path is a hub id: diff model",
+   "sure": false
+  },
+  {
+   "start": 109,
+   "end": 111,
+   "category": "http",
+   "what": "from_pretrained may download from the Hugging Face Hub if the path is a hub id: raw tokenizer",
+   "sure": false
+  },
+  {
+   "start": 118,
+   "end": 120,
+   "category": "http",
+   "what": "from_pretrained may download from the Hugging Face Hub if the path is a hub id: diff tokenizer",
+   "sure": false
+  }
+ ],
+ "3": [
+  {
+   "start": 186,
+   "end": 189,
+   "category": "http",
+   "what": "AutoModelForCausalLM.from_pretrained downloads model weights from Hugging Face Hub (default facebook/opt-125m)",
+   "sure": true
+  },
+  {
+   "start": 191,
+   "end": 197,
+   "category": "http",
+   "what": "AutoTokenizer.from_pretrained downloads tokenizer from Hugging Face Hub",
+   "sure": true
+  },
+  {
+   "start": 216,
+   "end": 216,
+   "category": "http",
+   "what": "Trainer.train() may report to external trackers / sync distributed workers depending on config",
+   "sure": false
+  }
+ ],
+ "4": [
+  {
+   "start": 187,
+   "end": 191,
+   "category": "process",
+   "what": "multiprocessing.Pool starts worker processes and maps scoring work over them",
+   "sure": false
+  }
+ ],
+ "5": [
+  {
+   "start": 28,
+   "end": 28,
+   "category": "http",
+   "what": "requests.get(url, stream=True) downloads LPIPS checkpoint",
+   "sure": true
+  },
+  {
+   "start": 32,
+   "end": 32,
+   "category": "http",
+   "what": "r.iter_content streams the response body of the download",
+   "sure": false
+  },
+  {
+   "start": 143,
+   "end": 143,
+   "category": "http",
+   "what": "torchvision models.vgg16(pretrained=True) downloads pretrained weights if not cached",
+   "sure": true
+  }
+ ],
+ "6": [
+  {
+   "start": 18,
+   "end": 18,
+   "category": "http",
+   "what": "from_pretrained may download from the Hugging Face Hub if the path is a hub id: CLIP tokenizer",
+   "sure": false
+  },
+  {
+   "start": 19,
+   "end": 19,
+   "category": "http",
+   "what": "from_pretrained may download from the Hugging Face Hub if the path is a hub id: CLIP text model",
+   "sure": false
+  },
+  {
+   "start": 22,
+   "end": 24,
+   "category": "http",
+   "what": "from_pretrained may download from the Hugging Face Hub if the path is a hub id: T5 tokenizer",
+   "sure": false
+  },
+  {
+   "start": 25,
+   "end": 25,
+   "category": "http",
+   "what": "from_pretrained may download from the Hugging Face Hub if the path is a hub id: T5 encoder model",
+   "sure": false
+  }
+ ],
+ "7": [
+  {
+   "start": 68,
+   "end": 68,
+   "category": "http",
+   "what": "DCAE_HF.from_pretrained(model_name) downloads weights/config from the Hugging Face Hub (may be a local path)",
+   "sure": true
+  }
+ ],
+ "8": [
+  {
+   "start": 159,
+   "end": 159,
+   "category": "socket",
+   "what": "torch.distributed all_reduce exchanges tensors with other ranks (processes)",
+   "sure": false
+  },
+  {
+   "start": 165,
+   "end": 165,
+   "category": "socket",
+   "what": "torch.distributed all_reduce exchanges tensors with other ranks (processes)",
+   "sure": false
+  },
+  {
+   "start": 275,
+   "end": 275,
+   "category": "socket",
+   "what": "torch.distributed barrier synchronizes with other ranks",
+   "sure": false
+  },
+  {
+   "start": 281,
+   "end": 281,
+   "category": "socket",
+   "what": "DistCoordinator.block_all() barrier with other ranks",
+   "sure": false
+  },
+  {
+   "start": 284,
+   "end": 284,
+   "category": "socket",
+   "what": "torch.distributed barrier synchronizes with other ranks",
+   "sure": false
+  }
+ ],
+ "9": [],
+ "10": [],
+ "11": [
+  {
+   "start": 132,
+   "end": 132,
+   "category": "http",
+   "what": "response.aiter_lines() reads the SSE stream from the OpenAI API",
+   "sure": false
+  },
+  {
+   "start": 209,
+   "end": 209,
+   "category": "http",
+   "what": "httpx.AsyncClient constructed for the OpenAI Responses request",
+   "sure": true
+  },
+  {
+   "start": 210,
+   "end": 218,
+   "category": "http",
+   "what": "client.stream POST to https://api.openai.com/v1/responses",
+   "sure": true
+  },
+  {
+   "start": 220,
+   "end": 220,
+   "category": "http",
+   "what": "response.aread() reads the error body of the streamed response",
+   "sure": false
+  },
+  {
+   "start": 229,
+   "end": 229,
+   "category": "http",
+   "what": "httpx.AsyncClient constructed for the model list request",
+   "sure": true
+  },
+  {
+   "start": 230,
+   "end": 232,
+   "category": "http",
+   "what": "client.get of https://api.openai.com/v1/models",
+   "sure": true
+  }
+ ],
+ "12": [
+  {
+   "start": 13,
+   "end": 13,
+   "category": "configuration",
+   "what": "commented-out LLM_API_BASE=http://localhost:11434 (Ollama endpoint)",
+   "sure": false
+  },
+  {
+   "start": 24,
+   "end": 24,
+   "category": "configuration",
+   "what": "FRONTEND_BASE_URL=http://localhost:3000, the frontend the backend loads for PDF generation",
+   "sure": true
+  },
+  {
+   "start": 31,
+   "end": 31,
+   "category": "configuration",
+   "what": "CORS_ORIGINS lists frontend origins (allowed callers, not strictly a destination)",
+   "sure": false
+  }
+ ],
+ "13": [
+  {
+   "start": 57,
+   "end": 64,
+   "category": "process",
+   "what": "subprocess.run starts a fresh Python interpreter with -c code",
+   "sure": true
+  }
+ ],
+ "14": [],
+ "15": [],
+ "16": [],
+ "17": [],
+ "18": [],
+ "19": [],
+ "20": [],
+ "21": [],
+ "22": [],
+ "23": [
+  {
+   "start": 29,
+   "end": 35,
+   "category": "queue",
+   "what": "Celery app constructed with AMQP broker amqp://guest@localhost//",
+   "sure": true
+  },
+  {
+   "start": 45,
+   "end": 45,
+   "category": "queue",
+   "what": "app.start() runs the Celery command line/worker, which connects to the AMQP broker",
+   "sure": false
+  }
+ ],
+ "24": [
+  {
+   "start": 3,
+   "end": 3,
+   "category": "queue",
+   "what": "Celery app client constructed with amqp:// broker",
+   "sure": true
+  },
+  {
+   "start": 12,
+   "end": 12,
+   "category": "queue",
+   "what": "app.start() runs the Celery command line, which may connect to the AMQP broker",
+   "sure": false
+  }
+ ],
+ "25": [
+  {
+   "start": 90,
+   "end": 90,
+   "category": "cloud",
+   "what": "blob.download_as_bytes reads a result from GCS",
+   "sure": true
+  },
+  {
+   "start": 99,
+   "end": 99,
+   "category": "cloud",
+   "what": "blob.upload_from_string writes a result to GCS",
+   "sure": true
+  },
+  {
+   "start": 104,
+   "end": 104,
+   "category": "cloud",
+   "what": "blob.exists() queries GCS",
+   "sure": true
+  },
+  {
+   "start": 105,
+   "end": 105,
+   "category": "cloud",
+   "what": "blob.delete removes the object from GCS",
+   "sure": true
+  },
+  {
+   "start": 120,
+   "end": 120,
+   "category": "cloud",
+   "what": "google.cloud.storage Client constructed",
+   "sure": true
+  },
+  {
+   "start": 124,
+   "end": 128,
+   "category": "http",
+   "what": "requests HTTPAdapter (connection pool) built for the GCS client",
+   "sure": false
+  },
+  {
+   "start": 145,
+   "end": 145,
+   "category": "cloud",
+   "what": "bucket.reload() fetches bucket metadata from GCS",
+   "sure": true
+  },
+  {
+   "start": 209,
+   "end": 211,
+   "category": "database",
+   "what": "firestore.Client constructed",
+   "sure": true
+  },
+  {
+   "start": 216,
+   "end": 216,
+   "category": "cloud",
+   "what": "FirestoreAdminClient constructed",
+   "sure": true
+  },
+  {
+   "start": 224,
+   "end": 224,
+   "category": "cloud",
+   "what": "client.get_field fetches the TTL field config from the Firestore admin API",
+   "sure": true
+  },
+  {
+   "start": 239,
+   "end": 249,
+   "category": "database",
+   "what": "doc.set increments the chord counter in Firestore",
+   "sure": true
+  },
+  {
+   "start": 305,
+   "end": 305,
+   "category": "queue",
+   "what": "app.amqp._retry_publish(callback.delay, ret) publishes the chord callback task to the broker",
+   "sure": false
+  },
+  {
+   "start": 326,
+   "end": 326,
+   "category": "database",
+   "what": "doc.create creates a Firestore document",
+   "sure": true
+  },
+  {
+   "start": 328,
+   "end": 328,
+   "category": "database",
+   "what": "doc.get() reads the Firestore document",
+   "sure": true
+  },
+  {
+   "start": 333,
+   "end": 334,
+   "category": "database",
+   "what": "firestore_client.get_all reads several Firestore documents",
+   "sure": true
+  },
+  {
+   "start": 370,
+   "end": 370,
+   "category": "database",
+   "what": "batch.commit() commits the Firestore batch delete",
+   "sure": true
+  },
+  {
+   "start": 374,
+   "end": 374,
+   "category": "database",
+   "what": "doc.delete() deletes the Firestore document",
+   "sure": true
+  },
+  {
+   "start": 384,
+   "end": 384,
+   "category": "database",
+   "what": "doc.set stores the expiry field in Firestore",
+   "sure": true
+  }
+ ],
+ "26": [],
+ "27": [
+  {
+   "start": 51,
+   "end": 51,
+   "category": "queue",
+   "what": "app.start() runs the Celery command line/worker, broker defined in the config module",
+   "sure": false
+  }
+ ],
+ "28": [],
+ "29": [
+  {
+   "start": 72,
+   "end": 72,
+   "category": "http",
+   "what": "hf_hub_download fetches model files from the Hugging Face Hub",
+   "sure": true
+  }
+ ],
+ "30": [
+  {
+   "start": 208,
+   "end": 208,
+   "category": "http",
+   "what": "snapshot_download fetches the model repo from the Hugging Face Hub",
+   "sure": true
+  },
+  {
+   "start": 222,
+   "end": 222,
+   "category": "http",
+   "what": "snapshot_download retry from the Hugging Face Hub with Xet disabled",
+   "sure": true
+  }
+ ],
+ "31": [],
+ "32": [],
+ "33": [],
+ "34": [],
+ "35": [
+  {
+   "start": 45,
+   "end": 55,
+   "category": "process",
+   "what": "subprocess.run node on state_js.test.mjs",
+   "sure": true
+  },
+  {
+   "start": 127,
+   "end": 152,
+   "category": "process",
+   "what": "subprocess.run node --eval for getRefValue test",
+   "sure": true
+  },
+  {
+   "start": 164,
+   "end": 227,
+   "category": "process",
+   "what": "subprocess.run node --eval for mergeSlotProps test",
+   "sure": true
+  },
+  {
+   "start": 238,
+   "end": 276,
+   "category": "process",
+   "what": "subprocess.run node --eval for form data test",
+   "sure": true
+  },
+  {
+   "start": 296,
+   "end": 381,
+   "category": "process",
+   "what": "subprocess.run node --eval for applyDelta test",
+   "sure": true
+  }
+ ],
+ "36": [],
+ "37": [
+  {
+   "start": 233,
+   "end": 233,
+   "category": "http",
+   "what": "AsyncReflexBuild() constructs a client with its real AiohttpTransport; no request is sent",
+   "sure": false
+  }
+ ],
+ "38": [],
+ "39": [],
+ "40": [],
+ "41": [
+  {
+   "start": 190,
+   "end": 190,
+   "category": "rpc",
+   "what": "FastMCP Client opened against an in-process server object (in-memory transport)",
+   "sure": false
+  },
+  {
+   "start": 191,
+   "end": 191,
+   "category": "rpc",
+   "what": "client.call_tool MCP request to in-process server",
+   "sure": false
+  },
+  {
+   "start": 192,
+   "end": 192,
+   "category": "rpc",
+   "what": "second client.call_tool MCP request to in-process server",
+   "sure": false
+  }
+ ],
+ "42": [
+  {
+   "start": 15,
+   "end": 15,
+   "category": "rpc",
+   "what": "FastMCP Client opened against an in-process server object (in-memory transport)",
+   "sure": false
+  },
+  {
+   "start": 16,
+   "end": 16,
+   "category": "rpc",
+   "what": "client.list_tools MCP request to in-process server",
+   "sure": false
+  },
+  {
+   "start": 32,
+   "end": 32,
+   "category": "rpc",
+   "what": "generated CLI _call_tool calls the tool on the in-memory server",
+   "sure": false
+  }
+ ],
+ "43": [
+  {
+   "start": 107,
+   "end": 111,
+   "category": "process",
+   "what": "subprocess.run starts a Python interpreter running the CLI script",
+   "sure": true
+  }
+ ],
+ "44": [],
+ "45": [],
+ "46": [],
+ "47": [
+  {
+   "start": 22,
+   "end": 22,
+   "category": "http",
+   "what": "yarn install downloads packages from the npm registry in CI",
+   "sure": true
+  }
+ ],
+ "48": [
+  {
+   "start": 23,
+   "end": 23,
+   "category": "http",
+   "what": "yarn install downloads packages",
+   "sure": true
+  },
+  {
+   "start": 37,
+   "end": 37,
+   "category": "configuration",
+   "what": "registry-url npm registry",
+   "sure": true
+  },
+  {
+   "start": 38,
+   "end": 38,
+   "category": "http",
+   "what": "yarn install downloads packages",
+   "sure": true
+  },
+  {
+   "start": 40,
+   "end": 40,
+   "category": "http",
+   "what": "npx rollingversions publish --canary publishes to npm / GitHub",
+   "sure": true
+  },
+  {
+   "start": 53,
+   "end": 53,
+   "category": "configuration",
+   "what": "registry-url npm registry",
+   "sure": true
+  },
+  {
+   "start": 54,
+   "end": 54,
+   "category": "http",
+   "what": "yarn install downloads packages",
+   "sure": true
+  },
+  {
+   "start": 56,
+   "end": 56,
+   "category": "http",
+   "what": "npx rollingversions publish publishes to npm / GitHub",
+   "sure": true
+  }
+ ],
+ "49": [],
+ "50": [],
+ "51": [],
+ "52": [
+  {
+   "start": 68,
+   "end": 79,
+   "category": "process",
+   "what": "spawnSync/spawnSyncFiltered runs python ./wpt.py manifest",
+   "sure": true
+  }
+ ],
+ "53": [
+  {
+   "start": 57,
+   "end": 57,
+   "category": "http",
+   "what": "new undici WebSocket(url) opens a WebSocket connection",
+   "sure": true
+  },
+  {
+   "start": 166,
+   "end": 166,
+   "category": "http",
+   "what": "WebSocket close() sends close frame to the peer",
+   "sure": true
+  },
+  {
+   "start": 177,
+   "end": 177,
+   "category": "http",
+   "what": "WebSocket send() sends data to the peer",
+   "sure": true
+  },
+  {
+   "start": 187,
+   "end": 187,
+   "category": "http",
+   "what": "WebSocket close() during window cleanup",
+   "sure": true
+  }
+ ],
+ "54": [
+  {
+   "start": 24,
+   "end": 24,
+   "category": "process",
+   "what": "execFileSync runs node on fixtures/broken-canvas.mjs",
+   "sure": true
+  }
+ ],
+ "55": [],
+ "56": [],
+ "57": [],
+ "58": [
+  {
+   "start": 23,
+   "end": 23,
+   "category": "http",
+   "what": "npm ci downloads packages from the npm registry",
+   "sure": true
+  },
+  {
+   "start": 40,
+   "end": 40,
+   "category": "file_transfer",
+   "what": "git push of the generated README to the GitHub remote",
+   "sure": true
+  }
+ ],
+ "59": [
+  {
+   "start": 21,
+   "end": 21,
+   "category": "http",
+   "what": "npm ci downloads packages from the npm registry",
+   "sure": true
+  }
+ ],
+ "60": [],
+ "61": [],
+ "62": [
+  {
+   "start": 44,
+   "end": 44,
+   "category": "http",
+   "what": "fetch(url) to the loopback HTTP server started by this script",
+   "sure": false
+  },
+  {
+   "start": 45,
+   "end": 45,
+   "category": "http",
+   "what": "fetch(url) with authorization header to the loopback HTTP server started by this script",
+   "sure": false
+  }
+ ],
+ "63": [
+  {
+   "start": 67,
+   "end": 67,
+   "category": "process",
+   "what": "Start-Process runs the official installer executable",
+   "sure": true
+  }
+ ],
+ "64": [
+  {
+   "start": 41,
+   "end": 41,
+   "category": "process",
+   "what": "execFileSync runs python/python3 to generate archive fixtures",
+   "sure": true
+  }
+ ],
+ "65": [],
+ "66": [],
+ "67": [],
+ "68": [
+  {
+   "start": 129,
+   "end": 129,
+   "category": "http",
+   "what": "Parse.User.logInWith sends a login request to the test Parse Server",
+   "sure": false
+  },
+  {
+   "start": 148,
+   "end": 150,
+   "category": "http",
+   "what": "Parse.User.logInWith sends a login request to the test Parse Server",
+   "sure": false
+  },
+  {
+   "start": 175,
+   "end": 177,
+   "category": "http",
+   "what": "Parse.User.logInWith sends a login request to the test Parse Server",
+   "sure": false
+  },
+  {
+   "start": 203,
+   "end": 203,
+   "category": "http",
+   "what": "Parse.User.logInWith sends a login request to the test Parse Server",
+   "sure": false
+  },
+  {
+   "start": 231,
+   "end": 233,
+   "category": "http",
+   "what": "Parse.User.logInWith sends a login request to the test Parse Server",
+   "sure": false
+  },
+  {
+   "start": 242,
+   "end": 242,
+   "category": "http",
+   "what": "original fetch(url, options) passes Parse Server requests through",
+   "sure": false
+  },
+  {
+   "start": 259,
+   "end": 259,
+   "category": "http",
+   "what": "Parse.User.logInWith sends a login request to the test Parse Server",
+   "sure": false
+  },
+  {
+   "start": 285,
+   "end": 285,
+   "category": "http",
+   "what": "Parse.User.logInWith sends a login request to the test Parse Server",
+   "sure": false
+  },
+  {
+   "start": 310,
+   "end": 310,
+   "category": "http",
+   "what": "Parse.User.logInWith sends a login request to the test Parse Server",
+   "sure": false
+  }
+ ],
+ "69": [
+  {
+   "start": 103,
+   "end": 108,
+   "category": "http",
+   "what": "jwksClient constructed for the Keycloak JWKS endpoint",
+   "sure": true
+  },
+  {
+   "start": 112,
+   "end": 112,
+   "category": "http",
+   "what": "authUtils.getSigningKey(client, keyId) fetches the signing key from the Keycloak JWKS endpoint (via helper)",
+   "sure": false
+  }
+ ],
+ "70": [
+  {
+   "start": 74,
+   "end": 87,
+   "category": "http",
+   "what": "fetch POST to https://oauth2.googleapis.com/token exchanges the code for an access token",
+   "sure": true
+  },
+  {
+   "start": 110,
+   "end": 116,
+   "category": "http",
+   "what": "fetch GET https://www.googleapis.com/games/v1/players/me reads the player profile",
+   "sure": true
+  }
+ ],
+ "71": [],
+ "72": [],
+ "73": [],
+ "74": [
+  {
+   "start": 18,
+   "end": 18,
+   "category": "configuration",
+   "what": "registry-url npm registry",
+   "sure": true
+  },
+  {
+   "start": 20,
+   "end": 20,
+   "category": "http",
+   "what": "npm i -g @liriliri/lsla downloads package",
+   "sure": true
+  },
+  {
+   "start": 21,
+   "end": 21,
+   "category": "http",
+   "what": "npm i downloads packages",
+   "sure": true
+  },
+  {
+   "start": 24,
+   "end": 24,
+   "category": "http",
+   "what": "npm publish uploads package to npm registry",
+   "sure": true
+  }
+ ],
+ "75": [
+  {
+   "start": 23,
+   "end": 23,
+   "category": "http",
+   "what": "npm install -g @liriliri/lsla downloads package",
+   "sure": true
+  },
+  {
+   "start": 24,
+   "end": 24,
+   "category": "http",
+   "what": "npm i downloads packages",
+   "sure": true
+  }
+ ],
+ "76": [],
+ "77": [],
+ "78": [],
+ "79": [],
+ "80": [],
+ "81": [],
+ "82": [
+  {
+   "start": 31,
+   "end": 72,
+   "category": "http",
+   "what": "http.get fetches a region page from www.stats.gov.cn",
+   "sure": true
+  }
+ ],
+ "83": [],
+ "84": [],
+ "85": [],
+ "86": [],
+ "87": [],
+ "88": [
+  {
+   "start": 16,
+   "end": 16,
+   "category": "http",
+   "what": "pnpm install downloads packages from the npm registry",
+   "sure": true
+  }
+ ],
+ "89": [],
+ "90": [],
+ "91": [],
+ "92": [],
+ "93": [],
+ "94": [
+  {
+   "start": 46,
+   "end": 46,
+   "category": "http",
+   "what": "page.goto navigates the browser to /ngsw/state on the served app",
+   "sure": true
+  }
+ ],
+ "95": [
+  {
+   "start": 274,
+   "end": 304,
+   "category": "process",
+   "what": "execFile runs which -a ng",
+   "sure": true
+  }
+ ],
+ "96": [
+  {
+   "start": 84,
+   "end": 84,
+   "category": "process",
+   "what": "spawnSync runs node with devkit-admin.mts for one benchmark scenario",
+   "sure": true
+  }
+ ],
+ "97": [],
+ "98": [],
+ "99": [],
+ "100": [],
+ "101": [],
+ "102": [
+  {
+   "start": 32,
+   "end": 35,
+   "category": "http",
+   "what": "undici fetch GET of Discord /gateway/bot for the recommended shard count",
+   "sure": true
+  },
+  {
+   "start": 336,
+   "end": 336,
+   "category": "http",
+   "what": "client.rest.patch sends a PATCH to the Discord REST API to set positions",
+   "sure": true
+  }
+ ],
+ "103": [],
+ "104": [],
+ "105": [],
+ "106": [],
+ "107": [
+  {
+   "start": 220,
+   "end": 227,
+   "category": "http",
+   "what": "fetch PATCH /api/scenes/{id} renames the scene",
+   "sure": true
+  },
+  {
+   "start": 276,
+   "end": 290,
+   "category": "http",
+   "what": "fetch PUT /api/scenes/{id} saves the scene graph",
+   "sure": true
+  },
+  {
+   "start": 328,
+   "end": 328,
+   "category": "http",
+   "what": "new EventSource opens the SSE stream /api/scenes/{id}/events",
+   "sure": true
+  },
+  {
+   "start": 369,
+   "end": 373,
+   "category": "http",
+   "what": "fetch POST /api/scenes/{id}/thumbnail uploads the thumbnail",
+   "sure": true
+  },
+  {
+   "start": 397,
+   "end": 397,
+   "category": "http",
+   "what": "Next.js router.refresh() refetches the route from the server",
+   "sure": false
+  }
+ ],
+ "108": [],
+ "109": [],
+ "110": [],
+ "111": [],
+ "112": [
+  {
+   "start": 11,
+   "end": 64,
+   "category": "http",
+   "what": "new PuppeteerCrawler crawler client that loads pages in Chrome",
+   "sure": true
+  },
+  {
+   "start": 66,
+   "end": 66,
+   "category": "http",
+   "what": "crawler.addRequests enqueues https://news.ycombinator.com/ (local queue; fetched by run)",
+   "sure": false
+  },
+  {
+   "start": 69,
+   "end": 69,
+   "category": "http",
+   "what": "crawler.run() launches Chrome and fetches the queued URLs",
+   "sure": true
+  }
+ ],
+ "113": [
+  {
+   "start": 3,
+   "end": 9,
+   "category": "http",
+   "what": "new PuppeteerCrawler crawler client",
+   "sure": true
+  },
+  {
+   "start": 11,
+   "end": 11,
+   "category": "http",
+   "what": "Sitemap.load fetches https://crawlee.dev/sitemap.xml",
+   "sure": true
+  },
+  {
+   "start": 13,
+   "end": 13,
+   "category": "http",
+   "what": "crawler.addRequests enqueues sitemap URLs (local queue; fetched by run)",
+   "sure": false
+  },
+  {
+   "start": 16,
+   "end": 16,
+   "category": "http",
+   "what": "crawler.run() launches Chrome and fetches the queued URLs",
+   "sure": true
+  }
+ ],
+ "114": [
+  {
+   "start": 3,
+   "end": 9,
+   "category": "http",
+   "what": "new CheerioCrawler constructs the HTTP crawler client",
+   "sure": true
+  },
+  {
+   "start": 11,
+   "end": 11,
+   "category": "http",
+   "what": "Sitemap.load downloads https://crawlee.dev/sitemap.xml",
+   "sure": true
+  },
+  {
+   "start": 16,
+   "end": 16,
+   "category": "http",
+   "what": "crawler.run() requests the queued URLs",
+   "sure": true
+  }
+ ],
+ "115": [
+  {
+   "start": 9,
+   "end": 9,
+   "category": "http",
+   "what": "Actor.main initializes the Apify actor, may connect to the Apify platform",
+   "sure": false
+  },
+  {
+   "start": 10,
+   "end": 25,
+   "category": "http",
+   "what": "new CheerioCrawler HTTP crawler client",
+   "sure": true
+  },
+  {
+   "start": 18,
+   "end": 18,
+   "category": "http",
+   "what": "enqueueLinks adds to request queue, remote when run on the Apify platform",
+   "sure": true
+  },
+  {
+   "start": 22,
+   "end": 22,
+   "category": "http",
+   "what": "Dataset.pushData stores to dataset, remote when run on the Apify platform",
+   "sure": true
+  },
+  {
+   "start": 27,
+   "end": 27,
+   "category": "http",
+   "what": "crawler.run fetches https://apify.com/press-kit and /about",
+   "sure": true
+  },
+  {
+   "start": 35,
+   "end": 35,
+   "category": "http",
+   "what": "run({ runtime }) runs the actor through the test tools (platform API or local process)",
+   "sure": false
+  },
+  {
+   "start": 36,
+   "end": 36,
+   "category": "http",
+   "what": "result.getDataset() reads the run dataset, possibly via Apify API",
+   "sure": false
+  }
+ ],
+ "116": [],
+ "117": [
+  {
+   "start": 25,
+   "end": 48,
+   "category": "http",
+   "what": "Crawlee FileDownload crawler constructed (HTTP download client)",
+   "sure": true
+  },
+  {
+   "start": 51,
+   "end": 54,
+   "category": "http",
+   "what": "crawler.addRequests enqueues download.blender.org URLs (queue is local storage by default)",
+   "sure": false
+  },
+  {
+   "start": 57,
+   "end": 57,
+   "category": "http",
+   "what": "crawler.run() downloads the queued URLs over HTTP",
+   "sure": true
+  }
+ ],
+ "118": [
+  {
+   "start": 28,
+   "end": 28,
+   "category": "http",
+   "what": "pnpm install downloads packages",
+   "sure": true
+  },
+  {
+   "start": 44,
+   "end": 44,
+   "category": "http",
+   "what": "pnpm install downloads packages",
+   "sure": true
+  }
+ ],
+ "119": [
+  {
+   "start": 44,
+   "end": 44,
+   "category": "http",
+   "what": "pnpm install downloads packages from the npm registry",
+   "sure": true
+  }
+ ],
+ "120": [
+  {
+   "start": 25,
+   "end": 25,
+   "category": "http",
+   "what": "pnpm install downloads packages from the npm registry",
+   "sure": true
+  },
+  {
+   "start": 41,
+   "end": 41,
+   "category": "http",
+   "what": "pnpm install downloads packages from the npm registry",
+   "sure": true
+  }
+ ],
+ "121": [],
+ "122": [],
+ "123": [],
+ "124": [],
+ "125": [],
+ "126": [
+  {
+   "start": 18,
+   "end": 18,
+   "category": "database",
+   "what": "QueryRow counts active users in sessions",
+   "sure": true
+  },
+  {
+   "start": 36,
+   "end": 36,
+   "category": "database",
+   "what": "QueryRow selects session by token",
+   "sure": true
+  },
+  {
+   "start": 65,
+   "end": 65,
+   "category": "database",
+   "what": "Exec inserts session",
+   "sure": true
+  },
+  {
+   "start": 76,
+   "end": 76,
+   "category": "database",
+   "what": "Exec updates session update_at",
+   "sure": true
+  },
+  {
+   "start": 93,
+   "end": 93,
+   "category": "database",
+   "what": "Exec updates session props",
+   "sure": true
+  },
+  {
+   "start": 101,
+   "end": 101,
+   "category": "database",
+   "what": "Exec deletes session",
+   "sure": true
+  },
+  {
+   "start": 109,
+   "end": 109,
+   "category": "database",
+   "what": "Exec deletes expired sessions",
+   "sure": true
+  }
+ ],
+ "127": [
+  {
+   "start": 109,
+   "end": 109,
+   "category": "http",
+   "what": "window.open(i.href) navigates the browser to an external import help page",
+   "sure": false
+  }
+ ],
+ "128": [],
+ "129": [],
+ "130": [
+  {
+   "start": 92,
+   "end": 97,
+   "category": "process",
+   "what": "spawnSync runs bun run.ts for one scenario cell",
+   "sure": true
+  }
+ ],
+ "131": [],
+ "132": [
+  {
+   "start": 50,
+   "end": 54,
+   "category": "process",
+   "what": "spawnSync runs the Python analyzer script: unpacked capture",
+   "sure": true
+  },
+  {
+   "start": 82,
+   "end": 86,
+   "category": "process",
+   "what": "spawnSync runs the Python analyzer script: rerun on changed capture",
+   "sure": true
+  },
+  {
+   "start": 114,
+   "end": 116,
+   "category": "process",
+   "what": "spawnSync runs python3 -c to find sys.executable",
+   "sure": true
+  },
+  {
+   "start": 120,
+   "end": 124,
+   "category": "process",
+   "what": "spawnSync runs the Python analyzer script: initial frame run",
+   "sure": true
+  },
+  {
+   "start": 136,
+   "end": 140,
+   "category": "process",
+   "what": "spawnSync runs the Python analyzer script: run without ffmpeg",
+   "sure": true
+  },
+  {
+   "start": 151,
+   "end": 155,
+   "category": "process",
+   "what": "spawnSync runs the Python analyzer script: repopulate run",
+   "sure": true
+  },
+  {
+   "start": 161,
+   "end": 165,
+   "category": "process",
+   "what": "spawnSync runs the Python analyzer script: run without video",
+   "sure": true
+  },
+  {
+   "start": 182,
+   "end": 185,
+   "category": "process",
+   "what": "spawnSync runs the Python analyzer script: unsupported directory",
+   "sure": true
+  },
+  {
+   "start": 197,
+   "end": 201,
+   "category": "process",
+   "what": "spawnSync runs the Python analyzer script: initial run before symlink",
+   "sure": true
+  },
+  {
+   "start": 214,
+   "end": 218,
+   "category": "process",
+   "what": "spawnSync runs the Python analyzer script: capture with symlink",
+   "sure": true
+  },
+  {
+   "start": 237,
+   "end": 241,
+   "category": "process",
+   "what": "spawnSync runs the Python analyzer script: symlinked raw destination",
+   "sure": true
+  },
+  {
+   "start": 258,
+   "end": 262,
+   "category": "process",
+   "what": "spawnSync runs the Python analyzer script: symlinked frames destination",
+   "sure": true
+  },
+  {
+   "start": 277,
+   "end": 281,
+   "category": "process",
+   "what": "spawnSync runs the Python analyzer script: source inside output",
+   "sure": true
+  },
+  {
+   "start": 300,
+   "end": 304,
+   "category": "process",
+   "what": "spawnSync runs the Python analyzer script: source symlink inside output",
+   "sure": true
+  },
+  {
+   "start": 318,
+   "end": 322,
+   "category": "process",
+   "what": "spawnSync runs the Python analyzer script: output inside capture",
+   "sure": true
+  },
+  {
+   "start": 358,
+   "end": 360,
+   "category": "process",
+   "what": "spawnSync runs python3 -c DRIVER for the zip-slip check",
+   "sure": true
+  }
+ ],
+ "133": [],
+ "134": [],
+ "135": []
+}

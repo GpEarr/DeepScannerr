@@ -70,4 +70,4 @@ El servidor MCP (`serve`) mantiene el análisis en memoria y responde con él a 
 | `crates/core/src/cache.rs` | La caché incremental, en SQLite. |
 | `crates/core/src/report/`, `diff.rs` | Informes y esquema, servicios CycloneDX y SARIF, diff. |
 | `crates/cli/src/` | La línea de comandos y el servidor MCP (`serve/`). |
-| `benchmarks/` | Mediciones reproducibles: llamadas externas plantadas, exhaustividad en archivos reales marcados a mano, velocidad. |
+| `benchmarks/` | Mediciones reproducibles: llamadas externas plantadas, exhaustividad en archivos reales leídos por agentes de IA, velocidad. |
