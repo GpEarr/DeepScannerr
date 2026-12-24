@@ -157,8 +157,8 @@ Para qué sirve cada dependencia directa:
 |---|---|---|
 | SQLite (la amalgamation, compilada mediante `libsqlite3-sys` con la feature `bundled`) | `libsqlite3-sys` | Dominio público |
 | Los parsers en C de las gramáticas de tree-sitter | los crates `tree-sitter-*` | MIT |
-| El catálogo de reglas de llamadas externas (207 reglas) | `crates/core/rules/` | Apache-2.0, parte de DeepScannerr |
+| El catálogo de reglas de llamadas externas (736 reglas) | `crates/core/rules/` | Apache-2.0, parte de DeepScannerr |
 
 ## Herramientas usadas solo por los benchmarks
 
-Los scripts de `benchmarks/` usan solo la biblioteca estándar de Python. `scip_truth.py` ejecuta los indexadores SCIP de cada lenguaje (scip-go, scip-java, scip-dotnet, scip-typescript, scip-python, `rust-analyzer scip`), instalados por quien lo ejecuta, para construir las respuestas de referencia del grafo de llamadas. La [comparación](comparison.md) instala Graphify (`graphifyy` en PyPI, Apache-2.0) y CodeGraph (`@colbymchenry/codegraph` en npm, MIT) en un directorio propio, fuera del repositorio; ninguno de los dos es una dependencia de DeepScannerr.
+Los scripts de `benchmarks/` usan solo la biblioteca estándar de Python.

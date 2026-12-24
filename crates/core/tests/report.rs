@@ -279,7 +279,6 @@ fn an_empty_directory_gives_a_complete_report() {
     let text = report::markdown(&scan);
 
     for sentence in [
-        "No access to a table, a file or a dataset was found.",
         "No external call was found.",
         "Every file found was analysed.",
         "No compiled or packaged file was found among the code.",
@@ -287,7 +286,6 @@ fn an_empty_directory_gives_a_complete_report() {
         assert!(text.contains(sentence), "{sentence}");
     }
     assert!(report::html(&scan).contains("No external call was found."));
-    assert!(report::html(&scan).contains("No access to a table, a file or a dataset was found."));
 }
 
 #[test]

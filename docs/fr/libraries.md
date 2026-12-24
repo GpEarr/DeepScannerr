@@ -157,8 +157,8 @@ cargo tree -p deepscannerr-cli -e normal,no-proc-macro --prefix none
 |---|---|---|
 | SQLite (l'amalgamation, compilée via `libsqlite3-sys` avec la feature `bundled`) | `libsqlite3-sys` | Domaine public |
 | Les analyseurs syntaxiques C des grammaires tree-sitter | les crates `tree-sitter-*` | MIT |
-| Le catalogue des règles d'appels externes (207 règles) | `crates/core/rules/` | Apache-2.0, fait partie de DeepScannerr |
+| Le catalogue des règles d'appels externes (736 règles) | `crates/core/rules/` | Apache-2.0, fait partie de DeepScannerr |
 
 ## Outils utilisés uniquement par les benchmarks
 
-Les scripts de `benchmarks/` n'utilisent que la bibliothèque standard de Python. `scip_truth.py` exécute les indexeurs SCIP de chaque langage (scip-go, scip-java, scip-dotnet, scip-typescript, scip-python, `rust-analyzer scip`), installés par la personne qui le lance, pour construire les réponses de référence du graphe d'appels. La [comparaison](comparison.md) installe Graphify (`graphifyy` sur PyPI, Apache-2.0) et CodeGraph (`@colbymchenry/codegraph` sur npm, MIT) dans un répertoire qui leur est propre, hors du dépôt ; aucun des deux n'est une dépendance de DeepScannerr.
+Les scripts de `benchmarks/` n'utilisent que la bibliothèque standard de Python.

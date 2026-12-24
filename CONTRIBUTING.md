@@ -5,7 +5,7 @@ Thank you for helping. DeepScannerr audits code that must not leave the machine,
 ## Ways to help
 
 - **Run it on your code.** If DeepScannerr misses an external call or reports a wrong one, open an issue with the *External call not found or wrong* form. A short snippet that shows it is the most useful thing you can send.
-- **Pick a good first issue.** Issues labelled [`good first issue`](https://github.com/GpEarr/DeepScannerr/labels/good%20first%20issue) are small and self-contained: a rule of the external call catalog, an entrypoint framework, a translation of the documentation.
+- **Pick a good first issue.** Issues labelled [`good first issue`](https://github.com/GpEarr/DeepScannerr/labels/good%20first%20issue) are small and self-contained: a rule of the external call catalog, a way of writing a call that is not recognised, a translation of the documentation.
 - **Ask or propose.** Questions and ideas go to [Discussions](https://github.com/GpEarr/DeepScannerr/discussions). A proposal that is agreed there becomes an issue on the [board](https://github.com/orgs/GpEarr/projects/1).
 - **Report a vulnerability privately.** See [SECURITY.md](SECURITY.md); never in a public issue.
 
@@ -52,7 +52,7 @@ cargo xtask verify --doctor
 
 ## Send a change
 
-1. Branch from `develop`, with a short name: `fix/python-aiohttp-session`, `feat/entrypoints-fastify`.
+1. Branch from `develop`, with a short name: `fix/python-aiohttp-session`, `feat/java-binder-calls`.
 2. Keep the change small and on one subject. Write the commit message in English: what changes and why, in the imperative (`Read the base URL of aiohttp sessions`).
 3. Open the pull request towards `develop` and fill in its template. Say what you tested and on which system.
 4. A maintainer reviews it. The CI runs on the pull requests towards `main`, when `develop` is released; until then, the verification of your push is the check.

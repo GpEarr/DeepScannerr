@@ -157,8 +157,8 @@ What each direct dependency is for:
 |---|---|---|
 | SQLite (the amalgamation, compiled through `libsqlite3-sys` with the `bundled` feature) | `libsqlite3-sys` | Public domain |
 | The C parsers of the tree-sitter grammars | the `tree-sitter-*` crates | MIT |
-| The external-call rule catalog (207 rules) | `crates/core/rules/` | Apache-2.0, part of DeepScannerr |
+| The external-call rule catalog (736 rules) | `crates/core/rules/` | Apache-2.0, part of DeepScannerr |
 
 ## Tools used only by the benchmarks
 
-The scripts in `benchmarks/` use only the Python standard library. `scip_truth.py` runs the SCIP indexers of each language (scip-go, scip-java, scip-dotnet, scip-typescript, scip-python, `rust-analyzer scip`), installed by whoever runs it, to build the reference answers of the call graph. The [comparison](comparison.md) installs Graphify (`graphifyy` on PyPI, Apache-2.0) and CodeGraph (`@colbymchenry/codegraph` on npm, MIT) in a directory of their own, outside the repository; neither is a dependency of DeepScannerr.
+The scripts in `benchmarks/` use only the Python standard library.
