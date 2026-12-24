@@ -93,7 +93,7 @@ fn a_scan_does_not_differ_from_itself_and_the_reverse_swaps_the_sides() {
 }
 
 fn report(calls: Value) -> Value {
-    json!({"schema_version": 2, "external_calls": calls})
+    json!({"schema_version": 3, "external_calls": calls})
 }
 
 fn call(line: u32) -> Value {
@@ -124,8 +124,8 @@ fn what_is_not_a_report_of_this_schema_is_refused() {
     assert!(refused(json!({"name": "something else"})).contains("no `schema_version`"));
     assert!(refused(json!([1, 2])).contains("no `schema_version`"));
     assert!(
-        refused(json!({"schema_version": 1, "projects": [], "external_calls": []}))
-            .contains("version 1 of the schema")
+        refused(json!({"schema_version": 2, "symbols": [], "external_calls": []}))
+            .contains("version 2 of the schema")
     );
-    assert!(refused(json!({"schema_version": 2})).contains("missing field"));
+    assert!(refused(json!({"schema_version": 3})).contains("missing field"));
 }

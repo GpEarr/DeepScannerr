@@ -22,7 +22,7 @@ Lo stesso comando è eseguito da un hook `pre-push` di git e, per ciò che va su
 
 ## 2. Perché
 
-- **DeepScannerr legge codice scritto da altri.** Ogni scanner (COBOL, SQL, JCL, lockfile, manifest) riceve input non fidato. Un panic, un ciclo senza fine o una lettura fuori dalla cartella sono difetti di sicurezza, non solo bug.
+- **DeepScannerr legge codice scritto da altri.** Ogni scanner (le grammatiche tree-sitter, l'SQL, i file di configurazione) riceve input non fidato. Un panic, un ciclo senza fine o una lettura fuori dalla cartella sono difetti di sicurezza, non solo bug.
 - **Il server MCP su HTTP è l'unica superficie di rete**, e la V4 aggiungerà `get_source`, che legge file su richiesta di un agente.
 - **Nella stessa cartella lavorano più sessioni**, che lasciano modifiche non committate. La verifica deve riguardare ciò che viene pushato, non lo stato della cartella.
 - **Oggi c'è solo la CI della documentazione** (`.github/workflows/pages.yml`). I test che richiedono una toolchain assente passano in silenzio: `precise.rs` stampa "skipped" e il test risulta superato.
@@ -45,7 +45,7 @@ Lo stesso comando è eseguito da un hook `pre-push` di git e, per ciò che va su
 
 ## 5. Come sono scritti i requisiti
 
-Il formato EARS è quello di [spec-knowledge-base.md](spec-knowledge-base.md), sezione 5: **Quando**, **Mentre**, **Se ... allora**, **Dove**, oppure nessuna parola chiave per i requisiti sempre validi. Il soggetto è "la verifica", cioè il comando `cargo xtask verify`, oppure "l'hook".
+Il formato EARS è quello di [spec-knowledge-base.md](https://github.com/GpEarr/DeepScannerr/blob/ee09918/docs/spec-knowledge-base.md), sezione 5: **Quando**, **Mentre**, **Se ... allora**, **Dove**, oppure nessuna parola chiave per i requisiti sempre validi. Il soggetto è "la verifica", cioè il comando `cargo xtask verify`, oppure "l'hook".
 
 ## 6. Livelli
 
@@ -132,7 +132,7 @@ Il livello completo vale per i push verso `main` e verso i tag. Il livello rapid
 
 ### S7. Fuzzing degli scanner (P1)
 
-- **S7.1** Il repository deve avere un target di fuzzing per ciascuno di questi scanner: COBOL, SQL, JCL, lockfile e manifest per ecosistema, decodifica delle richieste JSON-RPC del server.
+- **S7.1** Il repository deve avere un target di fuzzing per ciascuno di questi scanner: SQL, YAML e file di configurazione, Dockerfile, decodifica delle richieste JSON-RPC del server.
 - **S7.2** I target devono essere scritti in modo da girare sia con `cargo-fuzz` (libFuzzer) sia con `cargo-afl` (AFL++). Gli autori di libFuzzer hanno smesso di svilupparlo e ne correggono solo i bug: il secondo motore evita di dipendere da lui.
 - **S7.3** Ogni target deve verificare che lo scanner non vada in panic, termini entro un tempo massimo e non legga file fuori dalla cartella data.
 - **S7.4** Mentre il livello è completo, la verifica deve eseguire ogni target per 60 secondi a partire dal corpus versionato in `fuzz/corpus/`.
@@ -165,7 +165,7 @@ Il livello completo vale per i push verso `main` e verso i tag. Il livello rapid
 
 Requisiti che rendono applicabile il piano di test della sezione 9.
 
-- **S10.1** Il repository deve avere `verify/traceability.toml`, che associa a ogni requisito con identificativo delle specifiche i test che lo verificano. Gli identificativi sono R1-R14 in spec.md, K1-K7 in spec-knowledge-base.md e S1-S10 in questo documento.
+- **S10.1** Il repository deve avere `verify/traceability.toml`, che associa a ogni requisito con identificativo delle specifiche i test che lo verificano. Gli identificativi sono R1-R14 in spec.md e S1-S10 in questo documento.
 - **S10.2** Se un requisito con identificativo non ha alcun test in `verify/traceability.toml`, oppure un test elencato non esiste più, allora la verifica deve segnalarlo: come avviso nel livello rapido, come errore nel livello completo dopo la data fissata in DV6.
 - **S10.3** Mentre il livello è completo, la verifica deve misurare la copertura delle righe con `cargo llvm-cov` e fallire se la copertura di un crate scende di più di un punto rispetto al valore conservato in `verify/coverage.toml`.
 - **S10.4** Quando la copertura sale, la verifica deve proporre il nuovo valore senza scriverlo: il valore conservato cambia solo con un commit.
@@ -174,15 +174,12 @@ Requisiti che rendono applicabile il piano di test della sezione 9.
   - due scansioni dello stesso contenuto danno lo stesso risultato (R9);
   - ogni elenco del risultato è ordinato in modo stabile;
   - nessun percorso letto esce dalla cartella data (R1);
-  - un file non analizzabile non interrompe la scansione;
-  - con la V4, l'ordine del piano di documentazione (K3.3).
+  - un file non analizzabile non interrompe la scansione.
 - **S10.7** La CI deve eseguire il livello completo su Linux x86-64 a ogni push e pull request verso `main`, e S3 senza le toolchain del livello preciso su Windows x86-64 e macOS ARM (i sistemi della domanda D2 di spec.md). La CI settimanale deve eseguire il livello completo su tutti e tre.
 - **S10.8** Quando si prepara un rilascio, la verifica `cargo xtask verify --release` deve eseguire, oltre al livello completo:
   - le misure di `benchmarks/measure.py`;
-  - il confronto con il compilatore di `benchmarks/compare.py`;
-  - il benchmark MCP di `benchmarks/mcp_bench.py`;
-  - la prova COBOL di `benchmarks/cobol_corpus.py`.
-- **S10.9** Se una misura di S10.8 è peggiorata rispetto all'ultimo rilascio oltre la soglia fissata in `verify/release.toml` (per la precisione e il recall degli archi di chiamata: un punto), allora la verifica di rilascio deve fallire.
+  - il richiamo sui campioni annotati di `benchmarks/external_recall.py`.
+- **S10.9** Se una misura di S10.8 è peggiorata rispetto all'ultimo rilascio oltre la soglia fissata in `verify/release.toml` (per il richiamo delle chiamate esterne: un punto), allora la verifica di rilascio deve fallire.
 - **S10.10** Se un test fallisce a volte sì e a volte no sullo stesso commit, allora la verifica non deve ripeterlo da sola: il test va messo in `verify/accepted.toml` come instabile, con motivo e scadenza, e trattato come un difetto.
 
 ## 8. Strumenti e licenze
@@ -246,6 +243,8 @@ Il piano descrive che cosa si prova di DeepScannerr, con quali dati, dove, quand
 
 Fuori dall'ambito: le toolchain e le librerie di terzi in sé. Si prova come DeepScannerr le usa, non il loro funzionamento.
 
+> **Dalla V11 (24 dicembre 2026)** il prodotto trova solo le chiamate esterne: non ci sono più dipendenze, licenze, grafo, livello preciso, COBOL, server HTTP né gli strumenti della V4, e i loro test sono tolti. Le tabelle di questa sezione descrivono lo stato del 5 dicembre 2026.
+
 ### 9.2 Livelli di test
 
 | Livello | Che cosa prova | Dove sta | Stato al 5 dicembre 2026 | Quando gira |
@@ -261,7 +260,7 @@ Fuori dall'ambito: le toolchain e le librerie di terzi in sé. Si prova come Dee
 | Analisi statica | Difetti di sicurezza nel codice | CodeQL (S6) | Fatto a mano in passato con SonarQube e Clippy (`docs/quality.md`) | Completo e CI |
 | Catena di fornitura e segreti | Avvisi, licenze, sorgenti, segreti nei commit | cargo-deny, gitleaks, DeepScannerr (S4, S5) | `cargo audit` fatto a mano | Sempre |
 | Prestazioni e risorse | Tempi su 1 milione di righe e dopo la modifica di 10 file, nessuna connessione, determinismo | `benchmarks/measure.py` | Misurato, vedi `docs/benchmark.md` | Rilascio (S10.8) |
-| Accuratezza | Precisione e recall rispetto al compilatore, confronto con Graphify e CodeGraph, benchmark MCP, COBOL reale | `benchmarks/compare.py`, `mcp_bench.py`, `cobol_corpus.py` | Misurato, vedi `docs/comparison.md` e `docs/mcp-benchmark.md` | Rilascio (S10.8) |
+| Accuratezza | Richiamo delle chiamate esterne su file reali annotati a mano, prima e dopo ogni modifica del catalogo | `benchmarks/external_recall.py` | Misurato, vedi `docs/benchmark.md` | Rilascio (S10.8) |
 | Forza dei test | Quanti difetti introdotti apposta i test scoprono | cargo-mutants (S10.5) | Assente | Settimanale |
 
 ### 9.3 Ambienti
@@ -283,9 +282,8 @@ Per le toolchain del livello preciso si prova la versione minima dichiarata nel 
 | Fixture scritte apposta | `crates/core/tests/fixtures/` | Piccole, una per caso, con il risultato atteso accanto. Nessun segreto vero: le credenziali finte sono elencate in `verify/accepted.toml` (S5.3) |
 | Chiamate inserite apposta | `benchmarks/planted/` | Una chiamata per ogni regola del catalogo che la riguarda |
 | Repository pubblici a commit fissato | `repos.tsv` del benchmark, fuori dal repository | Il commit non cambia tra un rilascio e l'altro, salvo una decisione scritta in `docs/benchmark.md` |
-| Corpus COBOL | Repository GnuCOBOL e CardDemo, come in `docs/benchmark.md` | Licenza di ogni repository annotata |
 | Corpus del fuzzing | `fuzz/corpus/` | Parte dalle fixture. Ogni input che ha fatto fallire un target resta nel corpus (S7.5) |
-| Repository non pubblici | Fuori dal repository | Solo per misure, mai copiati nelle fixture (DK4 di spec-knowledge-base.md) |
+| Repository non pubblici | Fuori dal repository | Solo per misure, mai copiati nelle fixture |
 
 ### 9.5 Criteri di ingresso e di uscita
 

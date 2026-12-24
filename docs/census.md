@@ -2,6 +2,8 @@
 
 Data: 2026-12-08, sulla versione 0.1.0. Lingua: italiano. Documento di lavoro: le decisioni sono nella [specifica](spec.md) (D10 e V10) e sulla [board](https://github.com/orgs/GpEarr/projects/1).
 
+> **Superato in parte il 24 dicembre 2026 (D11).** Il nucleo è più stretto di quello proposto qui: solo le chiamate verso l'esterno. Il COBOL, il grafo, gli entrypoint, i flussi, l'uso dei dati e la base di conoscenza sono tolti con la V11. Il documento resta come storia.
+
 ## Le decisioni
 
 Discusso il censimento qui sotto, l'8 dicembre 2026 è stata scelta una strada più netta delle sue prime proposte: **DeepScannerr copre le lacune degli altri strumenti, non li sostituisce** (D10). Dove i verdetti delle tabelle dicono altro, vale questo elenco.
@@ -54,7 +56,7 @@ Ricerca del 2026-12-08; molte fonti sono di produttori, da verificare prima di c
 |---|---|---|
 | SBOM e licenze | Syft, Trivy, ScanCode, ORT, cdxgen, cargo-deny | Alla pari sulle dipendenze dei lockfile (100% rispetto a syft); più deboli sulle licenze (solo dichiarate) e su Maven (niente transitive) |
 | Vulnerabilità e reachability | OSV-Scanner (offline; reachability per Go, Rust compilando, JAR), cdxgen con atom (Java, JS, TS; JVM e fino a 32 GB) | Assenti |
-| Grafo del codice per agenti | codebase-memory-mcp (un binario C, tree-sitter, 158 linguaggi dichiarati), CodeGraph, Graphify, GitNexus, Serena e altri | Uno dei tanti: −18% di costo, nessun guadagno di accuratezza rispetto a grep ([benchmark MCP](mcp-benchmark.md)) |
+| Grafo del codice per agenti | codebase-memory-mcp (un binario C, tree-sitter, 158 linguaggi dichiarati), CodeGraph, Graphify, GitNexus, Serena e altri | Uno dei tanti: −18% di costo, nessun guadagno di accuratezza rispetto a grep ([benchmark MCP](https://github.com/GpEarr/DeepScannerr/blob/ee09918/docs/mcp-benchmark.md)) |
 | Flussi di dati personali verso terzi | Bearer CLI, Privado (Go, Java, JS/TS, PHP, Python, Ruby) | Più ampi (database, code, processi, cloud, COBOL), ma senza sapere cosa è un dato personale |
 | Inventario delle chiamate in uscita | Nessuno strumento dedicato trovato; Application Inspector classifica, non elenca le destinazioni | **Distintivi** |
 | Scoperta del legacy (COBOL, JCL, CICS) | Commerciali, quasi tutti con LLM o cloud: AWS Transform, watsonx Code Assistant for Z, Swimm, Kodesage, CAST Imaging. Open source: cobol-intel (0.3, solo COBOL), jcl-assess (0.1) | **Distintivi**: gratuito, deterministico, offline, legacy e moderno insieme |

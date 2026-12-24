@@ -5,7 +5,6 @@ use super::engine::{
     Binding, Language, Literal, Returns, Scope, Shape, child_of_kind, children, field, line,
     string, text,
 };
-use super::flow::Controls;
 use super::python::before;
 
 pub(super) struct Rust;
@@ -136,28 +135,6 @@ fn bring_use_tree(node: Node, prefix: &str, source: &str, line: u32, scope: &mut
 impl Language for Rust {
     fn grammar(&self) -> tree_sitter::Language {
         tree_sitter_rust::LANGUAGE.into()
-    }
-
-    fn controls(&self) -> &'static Controls {
-        static CONTROLS: Controls = Controls {
-            branches: &["if_expression"],
-            switches: &["match_expression"],
-            arms: &["match_arm"],
-            switches_are_exhaustive: true,
-            break_ends_case: false,
-            loops: &["for_expression", "while_expression", "loop_expression"],
-            tries: &[],
-            catches: &[],
-            finallies: &[],
-            returns: &["return_expression"],
-            throws: &[],
-            breaks: &["break_expression"],
-            continues: &["continue_expression"],
-            propagates: &["try_expression"],
-            names: &["identifier", "field_expression"],
-            assignments: &["assignment_expression", "compound_assignment_expr"],
-        };
-        &CONTROLS
     }
 
     fn separator(&self) -> &'static str {

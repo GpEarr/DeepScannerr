@@ -17,15 +17,18 @@ use serde::{Deserialize, Serialize};
 pub mod catalog;
 mod config;
 mod destination;
+mod routes;
 mod script;
+mod wrappers;
 
 pub use catalog::{CallRule, Catalog, CatalogError, Category, Find, Rule};
 pub use destination::DestinationState;
+pub(crate) use routes::lines as route_lines;
 pub(crate) use script::scripts;
+pub(crate) use wrappers::Script;
 
-use crate::calls::FileCalls;
 use crate::discovery::Format;
-use crate::shared::{Origin, Symbol};
+use crate::shared::{Origin, is_test};
 use crate::syntax::{Call, Facts, Value};
 
 /// What shows that a file reaches outside.
@@ -98,9 +101,6 @@ pub(crate) struct SourceCalls {
     pub(crate) pending: Vec<Pending>,
     /// The rules some call of the file matched, reported or not.
     matched: Vec<usize>,
-    /// The calls matched by a rule of databases, whose SQL says which
-    /// tables they read and write.
-    pub(crate) database_calls: Vec<usize>,
 }
 
 /// The external calls of a source file: its calls matched with the catalog,
@@ -115,15 +115,10 @@ pub(crate) fn calls_in_source(
     embedded: Vec<Pending>,
 ) -> SourceCalls {
     let mut pending = Vec::new();
-    let mut database_calls = Vec::new();
-    let ignore_case = matches!(
-        format,
-        Format::PowerShell | Format::Sql | Format::Cobol | Format::Jcl | Format::Csd
-    );
-    let test = crate::impact::is_test(path);
+    let ignore_case = matches!(format, Format::PowerShell | Format::Sql);
+    let test = is_test(path);
     let mut matched = Vec::new();
-    for (index, call) in facts.calls.iter().enumerate() {
-        let mut sql_read = false;
+    for call in &facts.calls {
         let matches = catalog.matches(format, call, &facts.wildcards, &facts.imports);
         // -WhatIf: the command only says what it would do.
         if format == Format::PowerShell && simulated(call) {
@@ -184,10 +179,6 @@ pub(crate) fn calls_in_source(
             {
                 matched.push(found.rule);
                 continue;
-            }
-            if rule.category == Category::Database && !sql_read {
-                sql_read = true;
-                database_calls.push(index);
             }
             // An engine inside the process: its SQL is read, it is not
             // reported, and the import is not reported in its place.
@@ -398,11 +389,7 @@ pub(crate) fn calls_in_source(
             || pending.call.rule == "shell-program"
             || !certain.contains(&(pending.call.line, pending.call.rule.clone()))
     });
-    SourceCalls {
-        pending,
-        matched,
-        database_calls,
-    }
+    SourceCalls { pending, matched }
 }
 
 /// The lines where a call is certain, not matched by its name alone: a
@@ -427,9 +414,7 @@ pub(crate) fn settle(
     found: &mut SourceCalls,
     routes: &HashSet<u32>,
 ) {
-    let SourceCalls {
-        pending, matched, ..
-    } = found;
+    let SourceCalls { pending, matched } = found;
     pending.retain(|pending| {
         pending.call.origin != Origin::Inferred || !routes.contains(&pending.call.line)
     });
@@ -665,12 +650,10 @@ fn resolve(pending: Pending, settings: &HashMap<&str, Vec<&Setting>>) -> Externa
 /// The external calls of the project, from those of every file: commands
 /// named like a function of the project dropped, the calls of the script
 /// functions that communicate added, destinations read by key looked up
-/// among the settings. `symbols` and `scripts` are those of every file, in
-/// the order of the files.
+/// among the settings. `scripts` are in the order of the files.
 pub(crate) fn finish(
     catalog: &Catalog,
-    symbols: &[Symbol],
-    scripts: &[FileCalls],
+    scripts: &[Script],
     mut pending: Vec<Pending>,
     settings: &[&Setting],
 ) -> Vec<ExternalCall> {
@@ -683,14 +666,7 @@ pub(crate) fn finish(
     }
     // A command of PowerShell named like a function of the project, perhaps
     // in a file it dot-sources, is that function, not another program.
-    let functions = symbols
-        .iter()
-        .filter(|symbol| {
-            symbol.file.to_ascii_lowercase().ends_with(".ps1")
-                || symbol.file.to_ascii_lowercase().ends_with(".psm1")
-        })
-        .map(|symbol| symbol.name.to_ascii_lowercase())
-        .collect::<HashSet<_>>();
+    let functions = wrappers::powershell_names(scripts);
     let mut started = HashSet::new();
     // A function named like a program the catalog knows (`function git {}`
     // to mock it in a test) may hide it only in part of the scripts: the
@@ -702,7 +678,7 @@ pub(crate) fn finish(
                 || catalog.knows_command(Format::Bash, &pending.call.symbol))
                 && started.insert((pending.call.file.clone(), pending.call.line)))
     });
-    shell_functions(symbols, scripts, &mut pending);
+    wrappers::add_calls(scripts, &mut pending);
     let mut calls = pending
         .into_iter()
         .map(|pending| resolve(pending, &by_key))
@@ -710,115 +686,6 @@ pub(crate) fn finish(
     calls.sort();
     calls.dedup();
     calls
-}
-
-/// A function of a Bash or PowerShell script that communicates, itself or
-/// through another such function, makes every call of it an external call
-/// too, in any script of the project: `_get "$url"` in a DNS plugin of
-/// acme.sh, which defines `_get` in its main script.
-fn shell_functions(symbols: &[Symbol], scripts: &[FileCalls], pending: &mut Vec<Pending>) {
-    if scripts.is_empty() {
-        return;
-    }
-    let files = scripts
-        .iter()
-        .map(|file| file.file.as_str())
-        .collect::<HashSet<_>>();
-    let functions = symbols
-        .iter()
-        .filter(|symbol| symbol.kind.is_callable() && files.contains(symbol.file.as_str()))
-        .collect::<Vec<_>>();
-    // Each function that communicates, with one of its entries: a known
-    // command rather than a program or a URL given to a command.
-    let weak =
-        |call: &ExternalCall| matches!(call.rule.as_str(), "shell-program" | "shell-url-argument");
-    let mut communicating: HashMap<String, ExternalCall> = HashMap::new();
-    let offer =
-        |communicating: &mut HashMap<String, ExternalCall>, name: String, call: &ExternalCall| {
-            match communicating.get(&name) {
-                Some(known) if !weak(known) || weak(call) => false,
-                _ => {
-                    communicating.insert(name, call.clone());
-                    true
-                }
-            }
-        };
-    for function in &functions {
-        for inside in pending.iter().filter(|pending| {
-            pending.call.file == function.file
-                && function.line <= pending.call.line
-                && pending.call.line <= function.end_line
-        }) {
-            offer(
-                &mut communicating,
-                function.name.to_ascii_lowercase(),
-                &inside.call,
-            );
-        }
-    }
-    let name_at = |file: &str, line: u32| {
-        functions
-            .iter()
-            .find(|function| function.file == file && function.line == line)
-            .map(|function| function.name.to_ascii_lowercase())
-    };
-    loop {
-        let mut grown = false;
-        for script in scripts {
-            for invocation in &script.calls {
-                let Some(caller) = invocation
-                    .caller
-                    .and_then(|line| name_at(&script.file, line))
-                else {
-                    continue;
-                };
-                if caller == invocation.callee.to_ascii_lowercase() {
-                    continue;
-                }
-                if let Some(entry) = communicating.get(&invocation.callee.to_ascii_lowercase()) {
-                    let entry = entry.clone();
-                    grown |= offer(&mut communicating, caller, &entry);
-                }
-            }
-        }
-        if !grown {
-            break;
-        }
-    }
-    let mut taken = pending
-        .iter()
-        .map(|pending| (pending.call.file.clone(), pending.call.line))
-        .collect::<HashSet<_>>();
-    for script in scripts {
-        for invocation in &script.calls {
-            let callee = invocation.callee.to_ascii_lowercase();
-            let Some(entry) = communicating.get(&callee) else {
-                continue;
-            };
-            let caller = invocation
-                .caller
-                .and_then(|line| name_at(&script.file, line));
-            if caller.as_deref() == Some(callee.as_str())
-                || !taken.insert((script.file.clone(), invocation.line))
-            {
-                continue;
-            }
-            pending.push(Pending {
-                call: ExternalCall {
-                    file: script.file.clone(),
-                    line: invocation.line,
-                    symbol: invocation.callee.clone(),
-                    origin: Origin::Inferred,
-                    detail: Some(format!(
-                        "calls `{}`, a function of the project that communicates ({} at {}:{})",
-                        invocation.callee, entry.symbol, entry.file, entry.line
-                    )),
-                    ..entry.clone()
-                },
-                key: None,
-            });
-        }
-    }
 }
 
 #[cfg(test)]

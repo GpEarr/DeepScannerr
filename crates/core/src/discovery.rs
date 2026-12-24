@@ -23,15 +23,10 @@ use crate::shared::SkippedFile;
 pub const IGNORE_FILE: &str = ".deepscannerrignore";
 
 /// Directories never walked, at any depth, whatever the ignore file says:
-/// version control data and installed packages (read for their licences
-/// only). The tool's own `.deepscannerr` directory is walked like any other:
-/// the graph it holds is no source file, and code put there is not hidden.
+/// version control data and installed packages.
 const SKIPPED_DIRS: [(&str, &str); 2] = [
     (".git", "not walked: version control data"),
-    (
-        "node_modules",
-        "not walked: installed packages, read only for their licences",
-    ),
+    ("node_modules", "not walked: installed packages"),
 ];
 
 /// A source format analysed by V1.
@@ -48,11 +43,6 @@ pub enum Format {
     Sql,
     Bash,
     PowerShell,
-    Cobol,
-    /// The control language of mainframe jobs.
-    Jcl,
-    /// Resource definitions for CICS, as given to its CSD.
-    Csd,
 }
 
 impl Format {
@@ -68,9 +58,6 @@ impl Format {
             Format::Sql => "SQL",
             Format::Bash => "Bash",
             Format::PowerShell => "PowerShell",
-            Format::Cobol => "COBOL",
-            Format::Jcl => "JCL",
-            Format::Csd => "CICS CSD",
         }
     }
 
@@ -86,11 +73,6 @@ impl Format {
             "sql" => Format::Sql,
             "sh" | "bash" => Format::Bash,
             "ps1" | "psm1" => Format::PowerShell,
-            // Programs, copybooks, and sources for the SQL precompilers.
-            "cbl" | "cob" | "cobol" | "cpy" | "pco" | "sqb" => Format::Cobol,
-            // A job, or a procedure that jobs run.
-            "jcl" | "prc" | "proc" => Format::Jcl,
-            "csd" => Format::Csd,
             _ => return None,
         })
     }
@@ -609,15 +591,6 @@ mod tests {
             ("db/schema.sql", Format::Sql),
             ("deploy.sh", Format::Bash),
             ("Build.psm1", Format::PowerShell),
-            ("batch/PAYROLL.CBL", Format::Cobol),
-            ("batch/taxcalc.cob", Format::Cobol),
-            ("copy/EMPREC.cpy", Format::Cobol),
-            ("db2/ledger.sqb", Format::Cobol),
-            ("oracle/ledger.pco", Format::Cobol),
-            ("jobs/PAYJOB.jcl", Format::Jcl),
-            ("proc/PAYPROC.prc", Format::Jcl),
-            ("proc/PAYPROC.PROC", Format::Jcl),
-            ("cics/orders.csd", Format::Csd),
         ];
         for (path, format) in cases {
             assert_eq!(classify(Path::new(path)), source(format), "{path}");

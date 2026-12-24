@@ -263,7 +263,7 @@ fn what_is_kept_for_a_file_is_used_only_for_that_content() {
 
     // Somebody puts the findings of an empty file in place of the real ones.
     let connection = rusqlite::Connection::open(fixture.cache_file()).unwrap();
-    let empty = r#"{"symbols":[],"imports":[],"pending":[],"warnings":[]}"#;
+    let empty = r#"{"script":null,"pending":[],"warnings":[]}"#;
     connection
         .execute(
             "UPDATE files SET result = ?1, hash = x'00' WHERE path = 'main.go'",

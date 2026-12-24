@@ -1,8 +1,7 @@
 //! Reads the files of a scan and puts their analyses together: for each
-//! source file what it declares, imports and calls ([`crate::syntax`]), its
-//! entrypoints, flows and data accesses, and its external calls
-//! ([`crate::external`]); for each configuration file its destinations and
-//! settings. A source file's result depends on nothing but the file, the
+//! source file what it declares, imports and calls ([`crate::syntax`]), and
+//! from that its external calls ([`crate::external`]); for each
+//! configuration file its destinations and settings. A source file's result depends on nothing but the file, the
 //! catalog and this program, so the cache keeps it from one scan to the
 //! next. The project-wide steps come last.
 
@@ -15,13 +14,9 @@ use std::thread;
 use serde::{Deserialize, Serialize};
 
 use crate::cache::{self, Cache, CacheUse};
-use crate::calls::{self, FileCalls, Invocation};
-use crate::data::{self, Dataset, Seen};
 use crate::discovery::{DiscoveredFile, FileKind, Format, Warning};
-use crate::entrypoints::{self, Found};
-use crate::external::{self, Catalog, Evidence, ExternalCall, Pending, Setting};
-use crate::shared::{Import, Reexport, SkippedFile, Symbol, decode};
-use crate::syntax::flow::Flow;
+use crate::external::{self, Catalog, Evidence, ExternalCall, Pending, Script, Setting};
+use crate::shared::{SkippedFile, decode};
 use crate::syntax::{self, MAX_SOURCE_BYTES};
 
 #[derive(Debug, Default)]
@@ -29,21 +24,7 @@ pub(crate) struct Analysis {
     /// How much of the analysis came from the cache.
     pub reuse: CacheUse,
     pub skipped_files: Vec<SkippedFile>,
-    pub symbols: Vec<Symbol>,
-    pub imports: Vec<Import>,
-    pub reexports: Vec<Reexport>,
     pub external_calls: Vec<ExternalCall>,
-    /// The calls of each source file whose calls are linked.
-    pub calls: Vec<FileCalls>,
-    /// The entrypoints each source file shows, before their functions are
-    /// looked up.
-    pub entrypoints: Vec<(String, Vec<Found>)>,
-    /// The steps of the functions of each source file.
-    pub flows: Vec<(String, Vec<Flow>)>,
-    /// The data accesses of each source file, before their function is known.
-    pub accesses: Vec<(String, Vec<Seen>)>,
-    /// The datasets each job gives its programs.
-    pub datasets: Vec<(String, Vec<Dataset>)>,
     pub warnings: Vec<Warning>,
 }
 
@@ -55,26 +36,8 @@ struct FileResult {
     /// Never kept: whether a file can be read is asked at every scan.
     #[serde(skip)]
     skipped: Option<SkippedFile>,
-    symbols: Vec<Symbol>,
-    imports: Vec<Import>,
-    /// What a JavaScript or TypeScript file passes on from other modules.
-    #[serde(default)]
-    reexports: Vec<Reexport>,
-    /// The calls that may reach another function of the project.
-    #[serde(default)]
-    invocations: Vec<Invocation>,
-    /// Where the program is entered, as this file shows it.
-    #[serde(default)]
-    entrypoints: Vec<Found>,
-    /// The steps of each function of the file.
-    #[serde(default)]
-    flows: Vec<Flow>,
-    /// The tables and files the file reads or writes.
-    #[serde(default)]
-    accesses: Vec<Seen>,
-    /// The datasets a job gives its programs.
-    #[serde(default)]
-    datasets: Vec<Dataset>,
+    /// For a Bash or PowerShell file: its functions and what it calls.
+    script: Option<Script>,
     pending: Vec<Pending>,
     /// Never kept: these are values of configuration files as written,
     /// secrets included.
@@ -111,44 +74,14 @@ fn source(
 ) -> FileResult {
     let facts = syntax::analyse(format, path, text, patterns);
     let mut result = FileResult {
-        accesses: facts.accesses.clone(),
-        datasets: facts.datasets.clone(),
-        ..Default::default()
+        script: Script::read(path, format, &facts),
+        ..FileResult::default()
     };
     if let Some(line) = facts.error_line {
         result.warnings.push(Warning {
             message: format!(
-                "{path}: syntax not understood at line {line}; what the file declares and calls may be incomplete"
+                "{path}: syntax not understood at line {line}; the external calls found in it may be incomplete"
             ),
-        });
-    }
-    for symbol in &facts.symbols {
-        result.symbols.push(Symbol {
-            file: path.to_string(),
-            line: symbol.line,
-            kind: symbol.kind,
-            name: symbol.name.clone(),
-            end_line: symbol.end_line,
-            container: symbol.container.clone(),
-            bases: symbol.bases.clone(),
-            default: symbol.default,
-        });
-    }
-    // Bash is not in the call graph, but its functions may communicate for
-    // the scripts that call them.
-    result.invocations = calls::invocations(&facts);
-    for reexport in &facts.reexports {
-        result.reexports.push(Reexport {
-            file: path.to_string(),
-            module: reexport.module.clone(),
-            names: reexport.names.clone(),
-        });
-    }
-    for import in &facts.imports {
-        result.imports.push(Import {
-            file: path.to_string(),
-            line: import.line,
-            module: import.module.clone(),
         });
     }
     // Code of another language the file runs, read with the rules of that
@@ -164,29 +97,17 @@ fn source(
         })
         .collect();
     let mut found = external::calls_in_source(path, format, text, &facts, catalog, embedded);
-    for &index in &found.database_calls {
-        result
-            .accesses
-            .extend(data::sql_in_call(&facts.calls[index]));
-    }
-    result.entrypoints = entrypoints::detect(
+    // `app.get("/orders", list)` registers a route: a client sends nothing
+    // with a handler of the project.
+    let routes = external::route_lines(
         path,
         format,
         text,
         &facts,
         &external::outgoing(&found.pending),
     );
-    // `app.get("/orders", list)` registers a route: a client sends nothing
-    // with a handler of the project.
-    let routes = result
-        .entrypoints
-        .iter()
-        .filter_map(Found::route_line)
-        .collect::<HashSet<_>>();
     external::settle(path, format, &facts, catalog, &mut found, &routes);
     result.pending = found.pending;
-    result.flows = facts.flows;
-    data::redacted(&mut result.accesses, &mut result.datasets);
     result
 }
 
@@ -308,15 +229,10 @@ pub(crate) fn analyse(
         }
     });
     let mut results = Vec::new();
-    let mut calls = Vec::new();
     let mut scripts = Vec::new();
-    let mut entered = Vec::new();
-    let mut flows = Vec::new();
-    let mut accesses = Vec::new();
-    let mut datasets = Vec::new();
     let mut analysed = Vec::new();
     let mut present = HashSet::new();
-    for (file, (result, keep)) in wanted.iter().zip(outcomes) {
+    for (file, (mut result, keep)) in wanted.iter().zip(outcomes) {
         if matches!(file.kind, FileKind::Source { .. }) && result.skipped.is_none() {
             present.insert(file.path.as_str());
             match keep {
@@ -328,36 +244,7 @@ pub(crate) fn analyse(
                 None => reuse.analysed += 1,
             }
         }
-        if let FileKind::Source { format } = file.kind
-            && matches!(format, Format::Bash | Format::PowerShell)
-        {
-            scripts.push(FileCalls {
-                file: file.path.clone(),
-                format,
-                calls: result.invocations.clone(),
-            });
-        }
-        if let FileKind::Source { format } = file.kind
-            && calls::covers(format)
-        {
-            calls.push(FileCalls {
-                file: file.path.clone(),
-                format,
-                calls: result.invocations.clone(),
-            });
-        }
-        if !result.flows.is_empty() {
-            flows.push((file.path.clone(), result.flows.clone()));
-        }
-        if !result.accesses.is_empty() {
-            accesses.push((file.path.clone(), result.accesses.clone()));
-        }
-        if !result.datasets.is_empty() {
-            datasets.push((file.path.clone(), result.datasets.clone()));
-        }
-        if !result.entrypoints.is_empty() {
-            entered.push((file.path.clone(), result.entrypoints.clone()));
-        }
+        scripts.extend(result.script.take());
         results.push(result);
     }
     if let Some(cache) = cache
@@ -368,18 +255,10 @@ pub(crate) fn analyse(
 
     let mut analysis = Analysis {
         reuse,
-        calls,
-        entrypoints: entered,
-        flows,
-        accesses,
-        datasets,
         ..Analysis::default()
     };
     let mut pending = Vec::new();
     for result in &mut results {
-        analysis.symbols.extend(result.symbols.iter().cloned());
-        analysis.imports.extend(result.imports.iter().cloned());
-        analysis.reexports.extend(result.reexports.iter().cloned());
         analysis.warnings.extend(result.warnings.iter().cloned());
         analysis
             .skipped_files
@@ -390,14 +269,6 @@ pub(crate) fn analyse(
         .iter()
         .flat_map(|result| &result.settings)
         .collect::<Vec<_>>();
-    analysis.external_calls =
-        external::finish(catalog, &analysis.symbols, &scripts, pending, &settings);
-
-    analysis.symbols.sort();
-    analysis.symbols.dedup();
-    analysis.imports.sort();
-    analysis.imports.dedup();
-    analysis.reexports.sort();
-    analysis.reexports.dedup();
+    analysis.external_calls = external::finish(catalog, &scripts, pending, &settings);
     analysis
 }

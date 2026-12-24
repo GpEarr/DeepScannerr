@@ -5,7 +5,6 @@ use super::engine::{
     Binding, Language, Literal, Returns, Scope, Shape, child_of_kind, children, field, line,
     string, text,
 };
-use super::flow::Controls;
 
 pub(super) struct Python;
 
@@ -14,28 +13,6 @@ const STRING_CONTENT: &[&str] = &["string_content"];
 impl Language for Python {
     fn grammar(&self) -> tree_sitter::Language {
         tree_sitter_python::LANGUAGE.into()
-    }
-
-    fn controls(&self) -> &'static Controls {
-        static CONTROLS: Controls = Controls {
-            branches: &["if_statement"],
-            switches: &["match_statement"],
-            arms: &["case_clause"],
-            switches_are_exhaustive: false,
-            break_ends_case: false,
-            loops: &["for_statement", "while_statement"],
-            tries: &["try_statement"],
-            catches: &["except_clause", "except_group_clause"],
-            finallies: &["finally_clause"],
-            returns: &["return_statement"],
-            throws: &["raise_statement"],
-            breaks: &["break_statement"],
-            continues: &["continue_statement"],
-            propagates: &[],
-            names: &["identifier", "attribute"],
-            assignments: &["assignment", "augmented_assignment"],
-        };
-        &CONTROLS
     }
 
     fn shape<'t>(&self, node: Node<'t>, source: &'t str) -> Shape<'t> {
@@ -270,33 +247,6 @@ impl Language for Python {
             _ => return None,
         };
         Some((kind, text(field(node, "name")?, source).to_string()))
-    }
-
-    fn bases<'t>(&self, node: Node<'t>) -> Vec<Node<'t>> {
-        if node.kind() != "class_definition" {
-            return Vec::new();
-        }
-        // class Store(Base, Mixin, Generic[T], metaclass=Meta): the
-        // keyword arguments are not bases.
-        field(node, "superclasses")
-            .map(children)
-            .unwrap_or_default()
-            .into_iter()
-            .filter_map(|base| match base.kind() {
-                "identifier" | "attribute" => Some(base),
-                "subscript" => field(base, "value"),
-                _ => None,
-            })
-            .collect()
-    }
-
-    fn starts(&self, node: Node, source: &str) -> bool {
-        // if __name__ == "__main__":
-        node.kind() == "if_statement"
-            && field(node, "condition").is_some_and(|condition| {
-                let condition = text(condition, source);
-                condition.contains("__name__") && condition.contains("__main__")
-            })
     }
 
     fn markers<'t>(&self, node: Node<'t>) -> Vec<Node<'t>> {

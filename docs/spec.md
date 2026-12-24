@@ -1,25 +1,28 @@
 # DeepScannerr — Specifiche di prodotto
 
-Stato: bozza 1, 2 dicembre 2026; riposizionata l'8 dicembre 2026 (vedi D10 e la V10). Nome di lavoro: vedi la domanda aperta D1.
+Stato: bozza 1, 2 dicembre 2026; riposizionata l'8 dicembre 2026 (vedi D10 e la V10) e il 24 dicembre 2026 (vedi D11 e la V11). Nome di lavoro: vedi la domanda aperta D1.
 
 ## 1. In breve
 
-DeepScannerr è uno strumento a riga di comando che analizza una codebase e ne costruisce un grafo interrogabile, senza mai aprire connessioni verso l'esterno. È pensato per ambienti enterprise isolati dalla rete (air-gapped), dove il codice non può uscire dalla macchina.
+DeepScannerr è uno strumento a riga di comando che trova ogni punto in cui una codebase chiama qualcosa fuori da sé, senza mai aprire connessioni verso l'esterno. È pensato per ambienti enterprise isolati dalla rete (air-gapped), dove il codice non può uscire dalla macchina.
 
 Il prodotto cresce per versioni:
 
 | Versione | Tema | Cosa aggiunge |
 |---|---|---|
 | **V1** | Audit e compliance | Inventario di dipendenze, licenze e chiamate verso l'esterno; grafo di base; server MCP; comando di diagnosi |
-| **V2** | Analisi dei programmi moderni | Grafo delle chiamate, entrypoint, diagrammi di flusso per entrypoint, analisi d'impatto |
-| **V3** | Modernizzazione legacy | COBOL, analisi precisa di .NET Framework, T-SQL e PowerShell tramite un helper .NET opzionale |
-| **V4** | Base di conoscenza per agenti | Piano di documentazione, verifica delle affermazioni di un agente, annotazioni separate dai fatti, uso dei dati e decisioni: vedi [spec-knowledge-base.md](spec-knowledge-base.md) |
+| **V2** | Analisi dei programmi moderni: **tolta (D11)** | Grafo delle chiamate, entrypoint, diagrammi di flusso per entrypoint, analisi d'impatto |
+| **V3** | Modernizzazione legacy: **tolta (D11)** | COBOL, analisi precisa di .NET Framework, T-SQL e PowerShell tramite un helper .NET opzionale |
+| **V4** | Base di conoscenza per agenti: **tolta (D11)** | Piano di documentazione, verifica delle affermazioni di un agente, annotazioni separate dai fatti, uso dei dati e decisioni: vedi [spec-knowledge-base.md](https://github.com/GpEarr/DeepScannerr/blob/ee09918/docs/spec-knowledge-base.md) |
 | **V5** | Pipeline di verifica | Verifica del codice di DeepScannerr legata all'hook `pre-push` e alla CI: lint, test, catena di fornitura, segreti, CodeQL, fuzzing, test del server HTTP. Vedi [spec-verification.md](spec-verification.md) |
 | **V6** | Documentazione del codice in inglese: **tolta (D10)** | Documentazione del codice analizzato, scritta in inglese, ricavata dal grafo e dal piano di documentazione della V4: da dettagliare |
 | **V7** | Interfaccia grafica: **rimandata (D10)** | Una GUI locale che porta le funzioni della riga di comando a chi non è tecnico: scegliere una cartella, avviare l'analisi, leggere report, licenze, chiamate esterne e flussi, rivedere le annotazioni: da dettagliare |
 | **V8** | Progetto open source di comunità | Farsi trovare, far contribuire e togliere l'ostacolo dell'installazione: file per chi contribuisce, release con binari, un sito della documentazione leggibile in quattro lingue, registri e lancio. Dopo le altre versioni |
 | **V9** | Skill e workflow per gli assistenti di programmazione | Skill e workflow per lo sviluppo e l'analisi del codice con DeepScannerr, compatibili con Claude, GitHub Copilot, Phi e Gemini. Le ricerche sui formati fanno parte della versione: da dettagliare. **Ridotta (D10)**: vedi la V9 |
 | **V10** | Concentrarsi sulle lacune degli altri strumenti | Togliere ciò che altri strumenti fanno meglio (server HTTP, `doctor`, dipendenze, licenze, SBOM dei componenti, grafo preciso); chiamate tra procedure SQL; chiamate esterne come servizi CycloneDX e SARIF; precisione delle chiamate esterne. Viene prima del resto di V8 e V9 |
+| **V11** | Solo chiamate esterne | Togliere il COBOL e tutto ciò che descrive il codice invece delle sue chiamate verso l'esterno: grafo, entrypoint, flussi, impatto, uso dei dati, base di conoscenza |
+
+**Dal 24 dicembre 2026 DeepScannerr fa una cosa sola: trovare le chiamate verso l'esterno, senza perderne** (D11). Il grafo del codice e la navigazione restano a strumenti come CodeGraph; il COBOL, il JCL e il CICS non sono più letti. Il paragrafo che segue è la decisione precedente, tenuta come storia.
 
 **Dall'8 dicembre 2026 DeepScannerr copre le lacune degli altri strumenti, non li sostituisce** (D10). Resta ciò che nessuno strumento open source fa: l'inventario delle chiamate verso l'esterno; il codice legacy (COBOL, JCL, CICS, SQL) nello stesso grafo del codice moderno; chi legge e chi scrive ogni tabella, file e dataset; entrypoint, flussi e impatto; la verifica di ciò che un agente scrive sul codice. Dipendenze, licenze, SBOM dei componenti e vulnerabilità restano a Syft, Trivy, cdxgen, ScanCode e OSV-Scanner, il grafo preciso ai compilatori. Il censimento da cui viene la decisione è in [census.md](census.md).
 
@@ -37,10 +40,10 @@ Il costo è un inventario fatto a mano: lento, incompleto e impossibile da rifar
 
 - **Nessuna connessione in uscita.** Durante l'analisi lo strumento non apre connessioni di rete. Fa eccezione solo l'installazione iniziale dello strumento e delle toolchain. Dalla V10 l'eseguibile non contiene codice di rete: il server MCP parla solo su standard input e output.
 - **Nucleo deterministico.** Stesso input e stessa versione dello strumento producono lo stesso output, byte per byte. Nessun modello linguistico nel nucleo.
-- **Origine dichiarata di ogni dato.** Ogni nodo e arco del grafo dice se è *estratto* (letto direttamente dal codice o da un file) o *inferito* (dedotto con una regola), e da quale file e riga proviene.
+- **Origine dichiarata di ogni dato.** Ogni chiamata esterna dice se è *estratto* (letto direttamente dal codice o da un file) o *inferito* (dedotto con una regola), e da quale file e riga proviene.
 - **Nucleo in Rust**, distribuito come singolo eseguibile. Il parsing sintattico usa tree-sitter, con le grammatiche incluse nell'eseguibile. Fa eccezione l'SQL, letto da uno scanner lessicale proprio: nessuna grammatica regge sui dialetti che un audit incontra (vedi D7).
 - **Nessun programma avviato** (dalla V10). Lo strumento non avvia alcun programma: né quelli del progetto analizzato né le toolchain installate sulla macchina. Il livello preciso del grafo (D9) e l'helper .NET della V3, che le avviavano, sono tolti dalla V10.
-- **Grafo in un solo file locale** (SQLite), dentro una cartella `.deepscannerr/` nella radice del progetto analizzato.
+- **Niente scritto nella cartella analizzata** (dalla V11), se non i report chiesti da chi lo usa. Fino alla V10 vi era scritto un grafo SQLite.
 
 ## 4. Obiettivi della V1
 
@@ -54,8 +57,8 @@ Il costo è un inventario fatto a mano: lento, incompleto e impossibile da rifar
 
 | Escluso | Motivo | Quando |
 |---|---|---|
-| Grafo delle chiamate e diagrammi di flusso | Richiedono l'analisi del flusso di controllo, non serve all'audit | V2 |
-| COBOL | La grammatica disponibile va validata su codice reale; è il cuore della V3 | V3 |
+| Grafo delle chiamate e diagrammi di flusso | Richiedono l'analisi del flusso di controllo, non serve all'audit | V2, poi tolti (V11.1) |
+| COBOL | La grammatica disponibile va validata su codice reale | V3, poi tolto (V11.1) |
 | Analisi precisa (con il compilatore) di qualsiasi linguaggio | La V1 è solo sintattica | V2 e V3 |
 | Test funzionali generati dai diagrammi | Rimandato per decisione | Da pianificare |
 | Analisi di documenti md e pdf | Rimandato per decisione | Da pianificare |
@@ -104,7 +107,7 @@ Il costo è un inventario fatto a mano: lento, incompleto e impossibile da rifar
 
 ### Indispensabili (P0)
 
-**R1. Scansione con un solo comando.** `deepscannerr scan <cartella>` individua i progetti presenti (anche più di uno nello stesso repository), analizza i formati della sezione 6 e scrive il grafo.
+**R1. Scansione con un solo comando.** `deepscannerr scan <cartella>` individua i progetti presenti (anche più di uno nello stesso repository), analizza i formati della sezione 6 e stampa ciò che trova. Dalla V11 non scrive nulla nella cartella.
 
 - [ ] Legge tutto ciò che è su disco: non applica `.gitignore`, perché un audit deve vedere anche i file esclusi dal controllo di versione.
 - [ ] Le uniche esclusioni sono quelle scritte dall'auditor in un file proprio, `.deepscannerrignore`.
@@ -166,7 +169,7 @@ Non sono indizio gli import nei file nominati da `not_in`: le migrazioni di EF e
 - il file `publiccode.yml`, che descrive il progetto a un catalogo.
 - [ ] Un URL web in un file di configurazione è una destinazione. Non lo è sotto una chiave di testo o di documentazione per le persone (`description`, `$id`, `avatarUrl`, `html_url`, `thumb_url`, `homepage`), né nelle cartelle di documentazione (`doc`, `docs`), nei modelli di issue e negli schemi JSON, né sotto una chiave che è uno schema (`$schema`, `schemaLocation`). Sotto una chiave che non nomina una destinazione (`url`, `endpoint`, `host`, `baseUrl`, `registry`, `mirror`, `apiUrl`…, anche nel nome dei genitori in YAML e JSON), fuori da un comando (`run`, `script`) e da un file `.env`, resta con una nota nel campo `detail`: può essere un link. Gli URL di altri schemi (`postgres://`, `redis://`, `amqp://`) restano destinazioni ovunque.
 
-**R5. Grafo di base.** Il grafo contiene progetti, file, simboli dichiarati (funzioni, classi, moduli), import, dipendenze, licenze e destinazioni esterne, con gli archi che li collegano.
+**R5. Grafo di base.** **Tolto (V11.1).** Il grafo contiene progetti, file, simboli dichiarati (funzioni, classi, moduli), import, dipendenze, licenze e destinazioni esterne, con gli archi che li collegano.
 
 - [ ] Ogni nodo e arco ha origine (*estratto* o *inferito*), file e riga.
 - [ ] Lo schema prevede già gli archi di chiamata della V2, anche se la V1 non li popola.
@@ -191,7 +194,7 @@ Non sono indizio gli import nei file nominati da `not_in`: le migrazioni di EF e
 
 **R8. Server MCP su stdio e su HTTP.** `deepscannerr serve` espone il grafo a un agente, con gli stessi strumenti su entrambi i trasporti.
 
-- [ ] Strumenti di lettura: `scan_status`, `list_dependencies`, `get_dependency`, `list_licenses`, `list_external_calls`, `search_symbols`, `get_file_summary`.
+- [ ] Strumenti di lettura: `scan_status`, `list_external_calls`, `list_binaries` (dalla V11; gli altri sono tolti).
 - [ ] Strumenti di scrittura: `reindex`, `generate_report`. Agiscono solo sulle cartelle indicate all'avvio del server.
 - [ ] HTTP in ascolto solo su `127.0.0.1` per impostazione predefinita, con token obbligatorio.
 - [ ] Ogni risposta ha un tetto di dimensione ed è paginata; i filtri (per licenza, categoria, progetto) sono applicati dal server. Una pagina si ferma a 6 KiB, circa 2.000 token.
@@ -241,11 +244,11 @@ Non sono indizio gli import nei file nominati da `not_in`: le migrazioni di EF e
 
 I valori nella colonna Graphify sono attese ricavate a memoria, non misure: vanno verificati alla prima esecuzione del benchmark. I target sono proposte.
 
-Le misure, con il modo di ripeterle, sono in [benchmark.md](benchmark.md). Coprono rete, determinismo, formati, chiamate inserite apposta, velocità e dimensione delle risposte MCP. Il 5 dicembre 2026 sono state misurate sui 33 repository a commit bloccato del confronto con Graphify ([comparison.md](comparison.md)) anche tre metriche:
+Le misure, con il modo di ripeterle, sono in [benchmark.md](benchmark.md). Coprono rete, determinismo, formati, chiamate inserite apposta, velocità e dimensione delle risposte MCP. Il 5 dicembre 2026 sono state misurate sui 33 repository a commit bloccato del confronto con Graphify ([comparison.md](https://github.com/GpEarr/DeepScannerr/blob/ee09918/docs/comparison.md)) anche tre metriche:
 - **Dipendenze rispetto a syft:** 100% (23.515 su 23.516), raggiunto. **Metrica tolta (V10.3).** Alla prima misura era il 37,9%, perché `yarn.lock` e `pnpm-lock.yaml` non erano letti (BUG2).
 - **Chiamate esterne segnalate a torto:** **obiettivo tolto (V10.9).** La priorità è il richiamo: una voce in più è accettata, una chiamata persa no. Prima di V10.9, nel campione manuale di 200 voci: 38,5% alla prima misura, 25,0% dopo BUG3, 18,0% dopo BUG4, 9,5% dopo BUG5 e 13,0% al quinto giro con il criterio dei primi giri; con il criterio stretto 34,5%, 24,0% e 29,5%. Con V10.9 i filtri euristici non tolgono più voci, e su 60 voci tornate 7 erano comunicazioni vere non riportate in nessun altro modo.
 - **Chiamate esterne trovate su codice reale (V10.10):** nessun target ancora; 202 punti che comunicano, annotati a mano in 132 file estratti a caso: 88 segnalati sulla riga alla prima misura (43,6%), 107 (53,0%) dopo la lettura dei comandi nei file YAML, 132 (65,3%) con ogni uso di un client, 160 (79,2%) con i comandi di rete avviati da PowerShell, i comandi eseguiti da un altro comando e le librerie che mancavano al catalogo, 199 (98,5%) con i comandi indiretti della shell, i processi avviati su un'altra riga e i programmi locali; su un secondo campione di 132 file mai visti, 85 su 126 (67,5%) prima delle correzioni e 126 su 126 dopo; il primo campione arriva a 202 su 202; su un terzo campione di 131 file mai visti, 109 su 136 (80,1%) prima delle correzioni e 135 su 136 dopo.
-- **Token per domanda di audit:** non raggiunto, 1,7 volte meno token nuovi e il 43% di costo in meno, su 30 domande sui lockfile. **Obiettivo tolto (D10):** il [benchmark MCP](mcp-benchmark.md) mostra che un agente con il solo grep risponde già al 99%; conta il costo per risposta corretta, e le domande sui lockfile escono con le dipendenze.
+- **Token per domanda di audit:** non raggiunto, 1,7 volte meno token nuovi e il 43% di costo in meno, su 30 domande sui lockfile. **Obiettivo tolto (D10):** il [benchmark MCP](https://github.com/GpEarr/DeepScannerr/blob/ee09918/docs/mcp-benchmark.md) mostra che un agente con il solo grep risponde già al 99%; conta il costo per risposta corretta, e le domande sui lockfile escono con le dipendenze.
 
 Il confronto delle licenze con ScanCode non si fa più: le licenze sono tolte con V10.3.
 
@@ -264,6 +267,8 @@ Il confronto delle licenze con ScanCode non si fa più: le licenze sono tolte co
 
 ### Metriche attive dalla V2 e dalla V3
 
+> Tolte con la V11: ciò che misuravano non c'è più. I valori restano come storia; gli script (`entrypoints.py`, `flows.py`, `compare.py`, `mcp_bench.py`) sono nel commit `ee09918`.
+
 | Metrica | Versione | Target |
 |---|---|---|
 | Precisione e recall degli archi di chiamata, rispetto al compilatore | V2 | Precisione ≥ 0,90, recall ≥ 0,80 |
@@ -274,14 +279,14 @@ Il confronto delle licenze con ScanCode non si fa più: le licenze sono tolte co
 | Programmi COBOL analizzati senza errori su codice reale | V3 | Da definire dopo la prova della grammatica |
 
 Misure delle metriche V2, del 5 dicembre 2026:
-- **Archi di chiamata:** vedi [comparison.md](comparison.md).
+- **Archi di chiamata:** vedi [comparison.md](https://github.com/GpEarr/DeepScannerr/blob/ee09918/docs/comparison.md).
 - **Entrypoint trovati:** 98,4% (5.413 su 5.501) con `benchmarks/entrypoints.py`, un conteggio per espressioni regolari indipendente dallo scanner, su dieci repository del confronto (FastAPI, Flask, Django, Express, NestJS, Gin, ollama, jellyfin, bitwarden, Spring Boot); ogni repository è almeno al 95,5%. Le mancate lette nei file sono:
   - handler che non sono funzioni del progetto (`vi.fn()` nei test di NestJS, `format('./users')` in Express);
   - funzioni assegnate a `exports.nome` (Express `route-separation`);
   - percorsi calcolati (`@app.get(app.swagger_ui_oauth2_redirect_url)`);
   - rotte registrate dentro una goroutine nei test di Gin.
 - **Rami dei flussi:** 99,5% (1.658 su 1.667) con `benchmarks/flows.py`, su un campione di 150 funzioni Python per repository (Flask, FastAPI, Django), contate dall'indentazione del sorgente e confrontate con `deepscannerr flow --depth 0`; le differenze sono `finally` che contengono solo assegnamenti, che il flusso non mostra, e un ciclo.
-- **Chiamate MCP e token per domanda:** misurati in [mcp-benchmark.md](mcp-benchmark.md).
+- **Chiamate MCP e token per domanda:** misurati in [mcp-benchmark.md](https://github.com/GpEarr/DeepScannerr/blob/ee09918/docs/mcp-benchmark.md).
   - Chiamate: 0,8 in media per domanda, quindi mediana ≤ 3.
   - Token rispetto a Graphify: con DeepScannerr i token letti per la prima volta sono il 34% in meno (3.986 contro 6.060), mentre il totale, contando il prompt riletto dalla cache, è il 31% in più (38.429 contro 29.411), per le definizioni dei suoi strumenti; il costo è il 25% in meno.
 
@@ -300,6 +305,8 @@ Tappe proposte, ognuna utilizzabile da sola:
 5. Benchmark contro Graphify e contro i riferimenti esterni (sezione 9).
 
 ### V2 — Analisi dei programmi moderni
+
+> **Tolta per intero con la V11 (D11).** Quanto segue resta come storia.
 
 > Dalla V10 il livello preciso è tolto, per ogni linguaggio, con la diagnosi delle sue toolchain (V2.12): resta il livello sintattico. I punti che lo descrivono restano come storia.
 
@@ -361,6 +368,8 @@ Tappe proposte, ognuna utilizzabile da sola:
 
 ### V3 — Modernizzazione legacy
 
+> **Tolta per intero con la V11 (D11).** Quanto segue resta come storia. L'SQL è ancora letto, ma solo per le istruzioni che escono dal database.
+
 > Dalla V10 l'helper .NET (V3.2: .NET Framework, T-SQL con ScriptDom, PowerShell con il suo parser) è tolto con il livello preciso. Le chiamate tra procedure SQL passano al livello sintattico (V10.5).
 
 - **V3.1** COBOL: programmi, copybook, `CALL`, `EXEC SQL`, `EXEC CICS`.
@@ -391,7 +400,9 @@ Tappe proposte, ognuna utilizzabile da sola:
 
 ### V4 — Base di conoscenza per agenti
 
-Requisiti in formato EARS in [spec-knowledge-base.md](spec-knowledge-base.md). Attività, ognuna utilizzabile da sola:
+> **Tolta per intero con la V11 (D11).** Quanto segue resta come storia.
+
+Requisiti in formato EARS in [spec-knowledge-base.md](https://github.com/GpEarr/DeepScannerr/blob/ee09918/docs/spec-knowledge-base.md). Attività, ognuna utilizzabile da sola:
 
 1. K1: estratti di codice con il loro riferimento (`get_source`).
 2. K2: verifica delle affermazioni di un agente (`check_claims`, `check_mentions`).
@@ -532,13 +543,20 @@ Decisa l'8 dicembre 2026 (D10), dopo il [censimento](census.md). Viene prima del
 10. **V10.10** Richiamo delle chiamate esterne su codice reale: annotare a mano, senza guardare l'output, ogni punto che comunica in un campione di file dei 33 repository, e correggere le cause più frequenti delle chiamate perse.
    - In corso. Primo campione (`benchmarks/external_recall.py`, seme `20261214`): 132 file, 2 per repository tra quelli con voci e 2 tra quelli senza, 18.725 righe; 202 punti annotati come certi (`benchmarks/external_recall.json`). Alla prima misura 88 sono segnalati sulla riga (43,6%), altri 6 su una riga vicina della stessa chiamata. Le cause dei 108 persi: comandi nei `run:` dei workflow (46), programmi avviati da PowerShell (21), query su una connessione aperta in un altro file (13), uso di un client creato nello stesso file (12), funzione di processo rinominata con `promisify` (7), comandi al demone Docker (4), librerie fuori catalogo (5). Fatto: i comandi dei file YAML letti come script e i comandi eseguiti da un altro comando in Bash; 107 su 202 segnalati sulla riga (53,0%). Fatto: ogni uso di un client delle librerie a catalogo, in Go, Python, JavaScript e TypeScript, Java, C# e Rust; 132 su 202 (65,3%). Fatto: i comandi di rete avviati da PowerShell, la shell dentro `docker run` e `ssh`, `python -m`, i gestori di versioni e il demone Docker, `promisify` e le funzioni rinominate, l'automazione del browser e le altre librerie fuori catalogo; 160 su 202 (79,2%). Dei 42 restanti, 18 sono programmi locali avviati da PowerShell, che per scelta non contano; gli altri sono la stessa chiamata su una riga vicina (4), comandi dentro una funzione della shell che ripete il comando (`retry apt-get install`), in un here-document o in un array, e letture e scritture su uno stream Java. Fatto: le funzioni della shell che eseguono `"$@"`, gli array, i gruppi `! { … }` e rediretti, gli here-document, i programmi avviati per percorso e i comandi che ricevono un URL; i programmi nativi avviati da PowerShell; i metodi che avviano un comando in Rust e Go; gli stream dei socket Java; 199 su 202 (98,5%). Restano due righe che la grammatica di PowerShell non legge e `http.DefaultClient` dato come valore. Secondo campione, 132 file mai visti (`--sample 2`, `benchmarks/external_recall-2.json`): 85 dei 126 punti certi segnalati sulla riga (67,5%).
 
+### V11 — Solo chiamate esterne
+
+Decisa il 24 dicembre 2026 (D11). Esce anch'essa nella 0.2.0. L'ultima versione con ciò che è tolto è il commit `ee09918`.
+
+1. **V11.1** Togliere il COBOL e ciò che descrive il codice invece delle sue chiamate verso l'esterno.
+   - Fatto. Tolti gli scanner COBOL, JCL e CICS CSD con le loro regole; il grafo delle chiamate, gli entrypoint, i flussi, l'impatto, l'uso dei dati, le decisioni, il piano di documentazione, le affermazioni e le annotazioni; il grafo SQLite; i comandi `flow`, `impact`, `docplan`, `annotations` e `literals`, le opzioni `--graph`, `--no-graph` e `--annotations`; gli strumenti MCP tranne `scan_status`, `list_external_calls`, `list_binaries`, `reindex` e `generate_report`. Il JSON passa alla versione 3 dello schema (`urn:deepscannerr:report:3`), senza `symbols`, `imports`, `calls`, `entrypoints` e `data_access`. Restano, perché servono a trovare le chiamate, le funzioni degli script Bash e PowerShell che ne avvolgono una (`external/wrappers.rs`) e il riconoscimento delle rotte HTTP, che non sono richieste (`external/routes.rs`). Le chiamate esterne trovate prima e dopo sono state confrontate: vedi [benchmark.md](benchmark.md).
+
 ### Senza versione assegnata
 
 - Test funzionali generati dai diagrammi di flusso. **Tolto (D10)**: lontano da ciò che DeepScannerr copre.
 - Analisi di documenti md e pdf. **Tolta (D10)**: la fa Graphify, e un audit del codice non ne ha bisogno.
 - Pacchetto di installazione offline. **Spostato in V8.8 (D10).**
 - Vulnerabilità note con database importato offline. **Tolte (D10)**: OSV-Scanner e Trivy lo fanno senza rete, e senza l'inventario delle dipendenze non ci sarebbe su cosa applicarle.
-- Comunità del grafo calcolate in modo deterministico, con un riassunto per comunità scritto dall'agente come annotazione (la parte utile di GraphRAG, senza LLM né embedding dentro DeepScannerr).
+- **Tolte (D11).** Comunità del grafo calcolate in modo deterministico, con un riassunto per comunità scritto dall'agente come annotazione (la parte utile di GraphRAG, senza LLM né embedding dentro DeepScannerr).
 
 ## 11. Domande aperte
 
@@ -553,4 +571,5 @@ Decisa l'8 dicembre 2026 (D10), dopo il [censimento](census.md). Viene prima del
 | D7 | **Risolta.** Le grammatiche tree-sitter per PowerShell e per i dialetti SQL sono abbastanza mature? Prova su codice reale: la grammatica PowerShell legge senza errori il 97,3% dei file e quella Bash il 97,9%, quindi si usano. La grammatica SQL legge senza errori il 18% di 6.996 file e nessuno dei cinque campioni di dialetto (T-SQL, PL/SQL, PostgreSQL, MySQL, DB2): l'SQL è letto da uno scanner lessicale proprio, che riconosce gli oggetti creati e le sequenze di parole chiave del catalogo di regole. | Sviluppo | No |
 | D9 | **Risolta.** Il livello preciso del grafo delle chiamate può eseguire la toolchain del linguaggio sul codice analizzato? Solo se richiesto: il livello preciso si attiva con un'opzione esplicita e non è mai attivo da solo, perché eseguire la toolchain significa far girare script di build e macro del repository. Quando è attivo, la toolchain è forzata a restare senza rete (`cargo --offline`, `GOPROXY=off` con `GOTOOLCHAIN=local`, `dotnet --no-restore`) e non deve modificare i file analizzati. Senza l'opzione l'analisi resta solo sintattica. Applicata per Go, per Java, per C#, per JavaScript e TypeScript e per Python nella V2 con l'opzione `--precise`: del codice analizzato nulla è compilato o eseguito, la toolchain gira senza rete e senza scrivere nella cartella analizzata (per Java: il compilatore di un JDK attraverso un helper, senza Maven né Gradle, con i processori di annotazioni spenti e senza generare file `.class`; per C#: il compilatore dell'SDK attraverso un helper Roslyn, senza MSBuild né restore; l'ipotesi iniziale `dotnet --no-restore` non è usata, perché ogni comando di build valuta i target del repository; per JavaScript e TypeScript: il compilatore di un pacchetto `typescript` installato fuori dal progetto, attraverso un helper avviato con `node` sotto il modello dei permessi, senza npm e senza `node_modules`; per Python: mypy 2 di un pacchetto installato fuori dal progetto, usato come libreria da un helper avviato con il `python` di un'installazione, isolato (`-I -S -B`) e con un audit hook che ferma il processo, senza pip, senza ambienti virtuali e senza la configurazione del progetto); Rust resta al solo livello sintattico. | Responsabile del progetto | No |
 | D10 | **Risolta.** DeepScannerr deve sostituire gli altri strumenti di audit o coprirne le lacune? Coprirle (8 dicembre 2026): le chiamate verso l'esterno, il legacy nello stesso grafo del moderno, l'uso dei dati, la verifica di ciò che scrive un agente. Ciò che altri fanno meglio è tolto con la V10; il [censimento](census.md) dà le ragioni voce per voce. | Responsabile del progetto | No |
-| D8 | **Risolta in parte.** La grammatica tree-sitter per COBOL regge su codice reale, o la V3 richiede un parser diverso? Scelto un parser diverso senza provare la grammatica: per l'SQL la grammatica aveva letto senza errori il 18% dei file (D7), il COBOL ha altrettanti dialetti e due formati di riga, e ciò che la V3 chiede (programmi, paragrafi, `COPY`, `CALL`, `EXEC`) si riconosce da parole chiave. Lo scanner è provato su esempi scritti apposta, in formato fisso e libero, e su tre repository pubblici scritti per GnuCOBOL (281 file, 32.123 righe: programmi, paragrafi, `COPY` e `CALL` coincidono con un conteggio indipendente, dopo sei correzioni; vedi `docs/benchmark.md`). Provato poi su COBOL da mainframe, con CardDemo di AWS (106 file COBOL in formato fisso, 61 tra job e procedure, 4 file di definizioni CICS): programmi, paragrafi, `EXEC SQL`, `EXEC CICS`, `EXEC DLI`, transazioni e step di job coincidono con un conteggio indipendente, dopo altre due correzioni. Resta un solo repository per questo genere di codice, ed è dimostrativo: una prova su codice di produzione può ancora dire altro. | Sviluppo | No |
+| D11 | **Risolta.** DeepScannerr deve anche descrivere il codice (grafo, flussi, uso dei dati), come CodeGraph? No (24 dicembre 2026): interessa solo trovare le chiamate verso l'esterno, tutte. Il resto è tolto con la V11, COBOL compreso. | Responsabile del progetto | No |
+| D8 | **Superata (D11): il COBOL è tolto.** La grammatica tree-sitter per COBOL regge su codice reale, o la V3 richiede un parser diverso? Scelto un parser diverso senza provare la grammatica: per l'SQL la grammatica aveva letto senza errori il 18% dei file (D7), il COBOL ha altrettanti dialetti e due formati di riga, e ciò che la V3 chiede (programmi, paragrafi, `COPY`, `CALL`, `EXEC`) si riconosce da parole chiave. Lo scanner è provato su esempi scritti apposta, in formato fisso e libero, e su tre repository pubblici scritti per GnuCOBOL (281 file, 32.123 righe: programmi, paragrafi, `COPY` e `CALL` coincidono con un conteggio indipendente, dopo sei correzioni; vedi `docs/benchmark.md`). Provato poi su COBOL da mainframe, con CardDemo di AWS (106 file COBOL in formato fisso, 61 tra job e procedure, 4 file di definizioni CICS): programmi, paragrafi, `EXEC SQL`, `EXEC CICS`, `EXEC DLI`, transazioni e step di job coincidono con un conteggio indipendente, dopo altre due correzioni. Resta un solo repository per questo genere di codice, ed è dimostrativo: una prova su codice di produzione può ancora dire altro. | Sviluppo | No |

@@ -31,9 +31,8 @@ use crate::tools::Level;
 pub const FILE: &str = "verify/traceability.toml";
 
 /// The specifications, with the letters of the identifiers each defines.
-pub const SPECIFICATIONS: [(&str, &[char]); 3] = [
+pub const SPECIFICATIONS: [(&str, &[char]); 2] = [
     ("docs/spec.md", &['R', 'V']),
-    ("docs/spec-knowledge-base.md", &['K']),
     ("docs/spec-verification.md", &['S']),
 ];
 
@@ -433,7 +432,7 @@ mod tests {
             let text = fs::read_to_string(format!("{workspace}/{specification}")).unwrap();
             defined.extend(identifiers(&text, letters));
         }
-        for id in ["R1", "V2.1", "K1.1", "S1.1", "S10.2"] {
+        for id in ["R1", "V2.1", "S1.1", "S10.2"] {
             assert!(defined.contains(id), "{id}");
         }
     }

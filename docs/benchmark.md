@@ -38,7 +38,7 @@ Lo script usa solo la libreria standard di Python e la build di release; lavora 
 
 ## Misure su repository reali
 
-Misurate il 5 dicembre 2026, con la build di release dopo il commit `a90145d`, sui 33 repository del confronto con Graphify e CodeGraph, ai commit elencati in [comparison.md](comparison.md) (`repos.tsv` nella cartella del benchmark). Ogni strumento gira dentro `sandbox-exec` con la rete negata.
+Misurate il 5 dicembre 2026, con la build di release dopo il commit `a90145d`, sui 33 repository del confronto con Graphify e CodeGraph, ai commit elencati in [comparison.md](https://github.com/GpEarr/DeepScannerr/blob/ee09918/docs/comparison.md) (`repos.tsv` nella cartella del benchmark). Ogni strumento gira dentro `sandbox-exec` con la rete negata.
 
 ### Dipendenze rispetto a syft
 
@@ -84,7 +84,7 @@ Servono Python 3.11 o successivo e il comando `claude`. Trenta domande fisse, tr
 - quale versione di un pacchetto blocca;
 - quali dipendenze dirette portano dentro un pacchetto. Per `go.mod`, che non registra il grafo, la terza domanda chiede invece quanti requisiti sono indiretti.
 
-Le risposte attese sono lette dai lockfile dallo script stesso, con parser propri e non con DeepScannerr. Coincidono con ciò che DeepScannerr riporta in tutti gli otto casi in cui si possono confrontare. Ogni domanda è posta una volta a `claude -p` con il modello claude-sonnet-5-5, con gli strumenti Read, Grep e Glob, una volta da solo e una volta con il server MCP di DeepScannerr, come in [mcp-benchmark.md](mcp-benchmark.md). Costo dell'intera misura: circa 2 USD.
+Le risposte attese sono lette dai lockfile dallo script stesso, con parser propri e non con DeepScannerr. Coincidono con ciò che DeepScannerr riporta in tutti gli otto casi in cui si possono confrontare. Ogni domanda è posta una volta a `claude -p` con il modello claude-sonnet-5-5, con gli strumenti Read, Grep e Glob, una volta da solo e una volta con il server MCP di DeepScannerr, come in [mcp-benchmark.md](https://github.com/GpEarr/DeepScannerr/blob/ee09918/docs/mcp-benchmark.md). Costo dell'intera misura: circa 2 USD.
 
 | Domande | Impostazione | Punteggio | Token in media | Non dalla cache | Costo medio (USD) | Turni | Chiamate MCP |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -463,109 +463,6 @@ Avvertenze su questa misura:
 
 **Risposte MCP.** Lo script avvia `serve` su questo repository e chiama ogni strumento di elenco con gli argomenti predefiniti, più `get_flow` a profondità 5 nelle due forme (5.566 byte in testo, 3.961 in Mermaid), `get_callers`, `get_callees` e `get_impact` (4.632 byte). La stima dei token usa 3 e 4 byte per token, perché nessun tokenizzatore è disponibile senza rete. Prima di questa misura una pagina poteva arrivare a 32 KiB (circa 8.000 token): il tetto è stato portato a 6 KiB.
 
-## COBOL su codice reale
-
-Lo scanner COBOL è stato confrontato con un conteggio indipendente (`benchmarks/cobol_corpus.py`: espressioni regolari sulle righe, nessun codice in comune con lo scanner) su tre repository pubblici, scaricati a mano e non inclusi qui:
-
-| Repository | Commit | File COBOL | Righe |
-|---|---|---|---|
-| `meyfa/CobolCraft` | `e8c420d` | 268 | 30.329 |
-| `azac/cobol-on-wheelchair` | `9eac2bc` | 6 | 637 |
-| `cloudflare/cobweb` (gli esempi e i test di GnuCOBOL che contiene) | `28aed91` | 7 | 1.157 |
-
-| Che cosa | Contato | Letto dallo scanner |
-|---|---|---|
-| Programmi (`PROGRAM-ID`) | 644 | 644 |
-| Paragrafi | 468 | 468 |
-| Copybook copiati (`COPY`) | 1.612 | 1.612 |
-| `CALL` di un letterale verso un programma del repository, per file e programma | 1.365 | 1.365 |
-
-Tempo sul più grande: 0,5 s. Nessun file rifiutato, nessun avviso. Si ripete, per ciascun repository scaricato in una cartella, con:
-
-```bash
-target/release/deepscannerr scan <cartella> --no-cache --format json > report.json
-```
-
-```bash
-python3 -I benchmarks/cobol_corpus.py <cartella> report.json
-```
-
-La prima scansione non era così: su `CobolCraft` erano collegate 1.340 chiamate su 1.359 e su `cobol-on-wheelchair` 2 paragrafi su 4. Le cause, tutte corrette e fissate da test su esempi scritti apposta:
-
-| Causa | Effetto |
-|---|---|
-| Le istruzioni tenute in un copybook (senza divisioni proprie, copiato dentro una `PROCEDURE DIVISION`) non erano lette | 19 chiamate non collegate |
-| In un file quasi tutto a colonne fisse, una riga che parte prima della colonna 8 era scartata | 2 paragrafi non dichiarati, e i `PERFORM` verso di loro |
-| `SET puntatore TO ENTRY "PROGRAMMA"` non era un riferimento al programma | 84 collegamenti mancanti |
-| Un programma chiamato solo da un altro programma dello stesso file restava un entrypoint | Con la causa precedente, 80 programmi elencati a torto come «non eseguiti da nulla»: erano 114, sono 34 |
-| Il punto dentro il testo di `COPY ... REPLACING ==...==` chiudeva la frase | Rami e cicli chiusi troppo presto nel flusso |
-| I nomi erano cercati distinguendo maiuscole e minuscole | `flow --function Nome-Programma` non trovava nulla |
-
-Che cosa questa prova non dice:
-
-- I tre repository sono scritti per GnuCOBOL, in formato libero o quasi. Non c'è COBOL da mainframe: per quello vedi la sezione che segue.
-- Lo scanner non segnala nessuna chiamata verso l'esterno in `CobolCraft`, che è un server di rete: i socket sono in una libreria C++ del progetto (`SocketListen`, `SocketRead`, ...) chiamata con `CALL`, e una `CALL` a un programma che non è nel progetto è elencata solo se il suo nome è a catalogo. Una regola dell'utente (`--rules`) può nominarli.
-- 34 `CALL` di un campo o di un puntatore (`CALL NOME-CAMPO`) non sono collegate a un programma; i 29 gestori di pacchetti registrati per nome (una stringa passata a `RegisterPacketHandler`) risultano entrypoint `program`, cioè programmi che nessuna istruzione letta esegue.
-- I flussi sono stati letti a campione, non confrontati con un conteggio.
-
-## COBOL da mainframe: CardDemo
-
-Lo stesso confronto su `aws-samples/aws-mainframe-modernization-carddemo` (commit `59cc6c2`), un'applicazione dimostrativa per mainframe: 106 file COBOL in formato fisso con numeri di sequenza (44 programmi e 62 copybook), 61 file di job e procedure, 4 file di definizioni CICS. Scansione in 0,7 s, nessun avviso.
-
-| Che cosa | Contato | Letto dallo scanner |
-|---|---|---|
-| Programmi | 44 | 44 |
-| Paragrafi | 870 | 891 |
-| Copybook copiati, con `EXEC SQL INCLUDE` | 353 | 357 |
-| `EXEC SQL` eseguibili (senza `INCLUDE` e `DECLARE`) | 20 | 20 |
-| `EXEC CICS` su file (`READ`, `WRITE`, `REWRITE`, `DELETE`, scorrimento) | 58 | 58, tutti con il nome del file |
-| `EXEC CICS WRITEQ` | 2 | 2 |
-| `EXEC DLI` | 26 | 26 |
-| `CALL` a IBM MQ e a IMS (`CBLTDLI`) | 31 | 31 |
-| Transazioni definite nel CSD | 25 | 25, 24 con il programma nel repository |
-| Step di job che eseguono un programma del repository (`EXEC PGM=`) | 12 | 12, più 5 attraverso TSO o IMS |
-| Trasferimenti tra programmi (`EXEC CICS XCTL` e `LINK`) | 33 | 30 collegati |
-
-Le differenze sono dello script di conteggio, verificate leggendo i file: i 21 paragrafi in più sono 20 dentro copybook di istruzioni e uno con il punto sulla riga dopo il nome; i 4 `COPY` in più sono `EXEC SQL INCLUDE` scritti su due righe. Lo stesso vale per i 2 paragrafi fuori colonna di `cobol-on-wheelchair`, che lo script non conta.
-
-Due correzioni vengono da qui:
-
-| Causa | Effetto |
-|---|---|
-| Le procedure (`.prc`, `.proc`) non erano lette | Uno step che esegue un programma non era un entrypoint |
-| Un campo valorizzato da un altro campo (`MOVE LIT-PROGRAMMA TO CAMPO`, poi `XCTL PROGRAM(CAMPO)`) non era seguito | 20 trasferimenti collegati su 33; ora 30 |
-
-Che cosa è emerso e resta così:
-
-- I 3 trasferimenti non collegati leggono il nome del programma da una tabella dichiarata in un copybook (`PROGRAM(TABELLA(INDICE))`): i valori dati in un altro file non sono seguiti.
-- Quando un campo riceve più nomi nello stesso programma, ogni `XCTL` che lo usa è collegato a tutti (`likely`), anche al programma stesso: è più di ciò che una singola istruzione esegue.
-- Lo step FTP del repository scrive utente e password sotto l'host: nel report compare solo l'host.
-- Le destinazioni di SQL, IMS e MQ restano non risolte: quale database o quale coda dipende dal piano Db2, dal PSB e dalla configurazione, che non sono nel COBOL.
-- Un solo programma risulta non eseguito da nulla (`CBTRN01C`), ed è vero: nessun job del repository lo esegue.
-- Le mappe BMS, i PSB e i DBD di IMS, le DDL e le schede di controllo non sono letti.
-
-## Uso dei dati (K5)
-
-Misura del 5 dicembre 2026 contro un conteggio indipendente: uno script scritto dal COBOL, senza leggere il codice del parser, conta ogni accesso ai dati dei sorgenti (`OPEN` operando per operando, `READ`, `WRITE` e `REWRITE` portati al file attraverso `FD`, `DELETE`, le `EXEC SQL` tabella per tabella, i `FETCH` con le tabelle del cursore, i comandi CICS su file) e lo confronta con `data_access` della scansione, per file, riga e operazione. I collegamenti ai dataset dei job (K5.3) non sono contati. Repository: CardDemo (`59cc6c2`), `openmainframeproject/cobol-programming-course` (`780b1c9`), `azac/cobol-on-wheelchair` (`9eac2bc`), `IonicaBizau/node-cobol` (`89a041b`).
-
-| Repository | Conteggio indipendente | Trovati dallo scanner | Recall |
-|---|---|---|---|
-| CardDemo | 276 | 275 | 99,6% |
-| cobol-programming-course | 179 | 179 | 100% |
-| cobol-on-wheelchair | 3 | 3 | 100% |
-| node-cobol | 3 | 3 | 100% |
-| **Totale** | **461** | **460** | **99,8%** (target ≥ 95%) |
-
-- L'unico mancante è `SELECT 1 INTO :X FROM SYSIBM.SYSDUMMY1` in un copybook di CardDemo: la tabella fittizia di Db2 è esclusa apposta, come `DUAL` di Oracle, perché non contiene dati.
-- Nessun accesso in più: ogni riga dello scanner ha un elemento nel conteggio.
-- Il nome della risorsa coincide in 460 casi su 460. In 52 comandi CICS il file è un campo (`FILE(LIT-ACCTFILENAME)`): lo scanner dà il valore del campo (`ACCTDAT`), con origine inferita, e lo script, dopo la stessa risoluzione, è d'accordo.
-- Sei `WRITE` restano senza risorsa, sia per lo scanner sia per lo script: cinque in `CBIMPORT.cbl`, dove il record di ogni `FD` è in un `COPY`, e una in un esercizio del corso che scrive un record che non esiste.
-- Una `EXEC SQL` o `EXEC CICS` su più righe è alla riga di `EXEC`.
-- CardDemo dà anche 176 collegamenti a dataset (K5.3), su 28 DSN; i due controllati a mano sono giusti. Il corso scrive i DSN con `&SYSUID..`, un nome simbolico, e non ne dà.
-- Scansione senza cache: 0,05 s per CardDemo, 0,04 s per gli altri.
-
-Lo script e i risultati non sono nel repository: la misura si ripete con `deepscannerr scan --format json` sulle stesse revisioni e un conteggio scritto di nuovo, che resta così indipendente.
-
 ## Chiamate non trovate
 
 Le 16 chiamate non localizzate, per causa:
@@ -587,4 +484,4 @@ Queste misure richiedono di scaricare strumenti o repository, quindi una decisio
 |---|---|
 | Accuratezza delle licenze rispetto a ScanCode; licenze sconosciute a torto | ScanCode Toolkit e le cache dei pacchetti popolate per i repository del confronto |
 
-Il confronto con Graphify e CodeGraph sul grafo del codice (velocità, memoria, determinismo, esecuzione senza rete, archi di chiamata rispetto al compilatore) è stato misurato sui tre repository con più stelle di ogni linguaggio: risultati e metodo in [comparison.md](comparison.md), in inglese. Le altre attese della colonna Graphify nella spec restano attese, non misure.
+Il confronto con Graphify e CodeGraph sul grafo del codice (velocità, memoria, determinismo, esecuzione senza rete, archi di chiamata rispetto al compilatore) è stato misurato sui tre repository con più stelle di ogni linguaggio: risultati e metodo in [comparison.md](https://github.com/GpEarr/DeepScannerr/blob/ee09918/docs/comparison.md), in inglese. Le altre attese della colonna Graphify nella spec restano attese, non misure.

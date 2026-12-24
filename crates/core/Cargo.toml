@@ -1,6 +1,6 @@
 [package]
 name = "deepscannerr-core"
-description = "Analysis core of DeepScannerr: discovery, extraction and graph"
+description = "Analysis core of DeepScannerr: discovery, external calls and reports"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

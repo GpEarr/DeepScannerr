@@ -1,10 +1,7 @@
-//! What the analyses of a scan share: the declarations, imports and files
-//! every one of them names, how sure a fact is, how a file's bytes become
-//! text, and the redaction of secrets.
+//! What the parts of a scan share: how sure a fact is, how a file's bytes
+//! become text, which files are tests, and the redaction of secrets.
 
 use serde::{Deserialize, Serialize};
-
-use crate::syntax::SymbolKind;
 
 pub mod redact;
 
@@ -23,47 +20,6 @@ impl Origin {
             Origin::Inferred => "inferred",
         }
     }
-}
-
-/// Something a source file declares.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub struct Symbol {
-    pub file: String,
-    pub line: u32,
-    pub kind: SymbolKind,
-    pub name: String,
-    /// The last line of the declaration; `line` when it is not known.
-    pub end_line: u32,
-    /// The type a function or a method belongs to.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub container: Option<String>,
-    /// The types a class is declared to extend, named as the file names
-    /// them through its imports.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub bases: Vec<String>,
-    /// Whether its module exports it as its default (JavaScript and
-    /// TypeScript).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub default: bool,
-}
-
-/// A module, package or file that a source file imports.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub struct Import {
-    pub file: String,
-    pub line: u32,
-    pub module: String,
-}
-
-/// Names a JavaScript or TypeScript file passes on from another module:
-/// `export * from './b'`, `export { a, b as c } from './b'`.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub(crate) struct Reexport {
-    pub file: String,
-    pub module: String,
-    /// Each name the file exports with the name it has in `module`; `None`
-    /// for every name but the default one.
-    pub names: Option<Vec<(String, String)>>,
 }
 
 /// A file found by discovery and left out of the analysis.
@@ -94,9 +50,36 @@ pub(crate) fn decode(bytes: &[u8]) -> String {
     }
 }
 
+/// True when a file is one of tests, told from its name and from the
+/// directories it is in. Tests written inside a file of the program, as
+/// Rust allows, are not told apart.
+pub(crate) fn is_test(path: &str) -> bool {
+    let (directory, name) = path.rsplit_once('/').unwrap_or(("", path));
+    if directory.split('/').any(|part| {
+        matches!(
+            part.to_ascii_lowercase().as_str(),
+            "test" | "tests" | "__tests__" | "spec" | "specs"
+        )
+    }) {
+        return true;
+    }
+    let (stem, extension) = name.rsplit_once('.').unwrap_or((name, ""));
+    let lower = stem.to_ascii_lowercase();
+    lower.starts_with("test_")
+        || lower.ends_with("_test")
+        || lower.ends_with("_tests")
+        || lower.ends_with(".test")
+        || lower.ends_with(".spec")
+        || lower == "conftest"
+        || (matches!(extension, "java" | "cs" | "kt")
+            && ["Test", "Tests", "TestCase", "IT"]
+                .iter()
+                .any(|end| stem.ends_with(end) && stem.len() > end.len()))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::decode;
+    use super::{decode, is_test};
 
     #[test]
     fn files_saved_as_utf16_or_with_a_byte_order_mark_are_read() {
@@ -104,5 +87,36 @@ mod tests {
         assert_eq!(decode(b"\xFF\xFEc\x00u\x00"), "cu");
         assert_eq!(decode(b"\xFE\xFF\x00c\x00u"), "cu");
         assert_eq!(decode(b"caf\xE9"), "caf\u{FFFD}");
+    }
+
+    #[test]
+    fn a_file_of_tests_is_told_from_its_name() {
+        for path in [
+            "tests/cli.rs",
+            "crates/core/tests/fixtures/a.py",
+            "src/__tests__/app.js",
+            "pkg/server_test.go",
+            "app/test_views.py",
+            "app/conftest.py",
+            "web/cart.test.tsx",
+            "web/cart.spec.ts",
+            "src/main/java/OrderServiceTest.java",
+            "src/OrderIT.java",
+            "Shop.Tests/OrderTests.cs",
+        ] {
+            assert!(is_test(path), "{path}");
+        }
+        for path in [
+            "src/main.rs",
+            "app/views.py",
+            "web/cart.tsx",
+            "pkg/server.go",
+            "src/main/java/Contest.java",
+            "src/latest.py",
+            "src/IT.java",
+            "src/attest/sign.go",
+        ] {
+            assert!(!is_test(path), "{path}");
+        }
     }
 }

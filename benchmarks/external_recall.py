@@ -76,7 +76,7 @@ def scan(bench, name):
     done = subprocess.run(
         external_sample.offline()
         + [str(external_sample.DEEPSCANNERR), "scan", str(bench / "repos" / name),
-           "--format", "json", "--no-cache", "--no-graph"],
+           "--format", "json", "--no-cache"],
         capture_output=True)
     if done.returncode not in (0, external_sample.EXIT_WARNINGS):
         print(f"{name}: scan failed", file=sys.stderr)

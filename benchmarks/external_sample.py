@@ -8,8 +8,8 @@ Usage:
     python3 -I benchmarks/external_sample.py <bench-dir> show <sample>
     python3 -I benchmarks/external_sample.py <bench-dir> table <sample>
 
-`draw` scans every clone of `repos.tsv` without network (inside the sandbox
-of compare.py on macOS, in a network namespace of its own with `unshare -rn`
+`draw` scans every clone of `repos.tsv` without network (inside
+`sandbox-exec` on macOS, in a network namespace of its own with `unshare -rn`
 on Linux), keeps every entry in `external/pool-<round>.json`, and
 picks N entries (200 by default) at random with the fixed seed of the round,
 from all the entries of all the repositories together, so that each entry has
@@ -81,7 +81,7 @@ def draw(bench, round_, size):
     for name in repositories(bench):
         done = subprocess.run(
             offline() + [str(DEEPSCANNERR), "scan", str(bench / "repos" / name),
-                         "--format", "json", "--no-cache", "--no-graph"],
+                         "--format", "json", "--no-cache"],
             capture_output=True)
         if done.returncode not in (0, EXIT_WARNINGS):
             print(f"{name}: scan failed", file=sys.stderr)

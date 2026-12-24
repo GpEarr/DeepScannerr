@@ -1,7 +1,6 @@
 # The traceability of requirements to tests (docs/spec-verification.md,
 # S10.1, S10.2). Each requirement with an identifier in docs/spec.md (R1-R14
-# and the roadmap items V2.1-V3.3), docs/spec-knowledge-base.md (K1.1-K7.4)
-# and docs/spec-verification.md (S1.1-S10.10) names the tests that verify it.
+# and the roadmap items V2.1-V3.3) and docs/spec-verification.md (S1.1-S10.10) names the tests that verify it.
 # A requirement with no test yet keeps an empty list, so that
 # `cargo xtask verify` reports it.
 #
@@ -37,23 +36,19 @@ removed = "V10.3"
 tests = [
     "crates/core/tests/external.rs::each_of_the_ten_formats_reports_its_external_calls",
     "crates/core/tests/external.rs::a_destination_computed_at_run_time_is_marked_and_never_guessed",
-    "crates/core/tests/external.rs::no_secret_reaches_the_scan_result_or_the_graph",
+    "crates/core/tests/external.rs::no_secret_reaches_the_scan_result",
     "crates/core/tests/external.rs::rules_of_the_user_are_applied_with_the_default_ones",
     "crates/core/tests/external.rs::rules_are_never_read_from_the_scanned_directory",
     "crates/core/tests/external.rs::a_library_imported_and_never_called_is_reported_once_as_an_import",
     "crates/core/tests/external.rs::bug3_a_web_address_in_configuration_is_reported_only_where_it_is_a_destination",
     "crates/core/tests/external.rs::bug3_b_building_a_request_or_an_address_is_a_weaker_evidence_than_sending_it",
     "crates/core/tests/planted.rs::planted_external_calls_are_found",
-    "crates/core/src/external/redact.rs::passwords_in_urls_are_hidden_and_the_rest_is_kept",
+    "crates/core/src/shared/redact.rs::passwords_in_urls_are_hidden_and_the_rest_is_kept",
     "crates/cli/tests/cli.rs::rules_prints_a_catalog_that_scan_accepts_back",
 ]
 
 [requirement.R5]
-tests = [
-    "crates/core/tests/store.rs::files_become_nodes_and_manifests_stay_files",
-    "crates/core/tests/store.rs::symbols_imports_and_external_calls_are_in_the_graph_with_their_lines",
-    "crates/core/tests/store.rs::calls_between_functions_are_edges_between_their_symbols",
-]
+removed = "V11.1"
 
 [requirement.R6]
 tests = [
@@ -88,7 +83,6 @@ tests = [
 tests = [
     "crates/core/tests/discovery.rs::two_runs_give_identical_results",
     "crates/core/tests/report.rs::the_report_of_the_same_content_is_byte_identical",
-    "crates/core/tests/store.rs::the_graph_of_the_same_scan_is_byte_identical",
     "crates/cli/tests/cli.rs::scan_output_is_byte_identical_across_runs",
     "crates/cli/tests/cli.rs::report_directory_holds_every_format_and_the_time_of_the_run_apart",
 ]
@@ -138,59 +132,23 @@ tests = [
 
 [requirement."V2.1"]
 text = "Grafo delle chiamate per Rust, Go, TypeScript, JavaScript, C#, Java e Python: livello sintattico sempre, livello preciso solo quando lo si chiede con un'opzione esplicita e la toolchain del linguaggio è installata (D9)."
-tests = [
-    "crates/core/tests/calls.rs::python_calls_follow_imports_types_and_self",
-    "crates/core/tests/calls.rs::typescript_calls_follow_relative_imports_and_never_a_package",
-    "crates/core/tests/calls.rs::go_calls_follow_the_module_the_package_and_the_receiver",
-    "crates/core/tests/calls.rs::java_and_csharp_calls_follow_declared_types",
-    "crates/core/tests/calls.rs::rust_calls_follow_paths_impls_and_self",
-    "crates/core/tests/calls.rs::a_method_on_an_object_of_unknown_type_is_linked_by_name_and_says_so",
-    "crates/core/tests/calls.rs::a_name_too_many_functions_share_gives_no_edge",
-    "crates/cli/tests/cli.rs::no_command_starts_a_program",
-    "crates/cli/tests/cli.rs::precise_is_no_longer_an_option",
-]
+removed = "V11.1"
 
 [requirement."V2.2"]
 text = "Catalogo degli entrypoint: `main`, comandi CLI, rotte HTTP, consumer di code, job schedulati, stored procedure, script."
-tests = [
-    "crates/core/tests/entrypoints.rs::python_decorators_and_registrations_are_entrypoints",
-    "crates/core/tests/entrypoints.rs::go_registrations_are_entrypoints",
-    "crates/core/tests/entrypoints.rs::java_annotations_give_routes_consumers_jobs_and_commands",
-    "crates/core/tests/entrypoints.rs::dotnet_attributes_and_minimal_apis_are_entrypoints",
-    "crates/core/tests/entrypoints.rs::rust_attributes_routers_and_clap_commands_are_entrypoints",
-    "crates/core/tests/entrypoints.rs::scripts_procedures_and_triggers_are_entrypoints",
-    "crates/core/tests/store.rs::entrypoints_are_nodes_that_lead_to_the_functions_they_run",
-]
+removed = "V11.1"
 
 [requirement."V2.3"]
 text = "Diagramma di flusso per ogni entrypoint, generato dal grafo e completo di rami, cicli ed eccezioni."
-tests = [
-    "crates/core/tests/flows.rs::an_entrypoint_is_followed_into_the_functions_it_calls",
-    "crates/core/tests/flows.rs::python_branches_loops_and_handlers_are_read",
-    "crates/core/tests/flows.rs::java_branches_loops_and_handlers_are_read",
-    "crates/core/tests/flows.rs::a_flow_is_drawn_as_a_mermaid_chart",
-    "crates/cli/tests/cli.rs::flow_prints_what_a_function_does_in_order",
-]
+removed = "V11.1"
 
 [requirement."V2.4"]
 text = "Analisi d'impatto: cosa è raggiunto da una modifica."
-tests = [
-    "crates/core/tests/impact.rs::a_change_reaches_its_callers_the_entrypoints_that_run_them_and_the_tests",
-    "crates/core/tests/impact.rs::the_lines_of_a_file_are_the_functions_they_touch",
-    "crates/core/tests/impact.rs::depth_is_how_many_calls_away_to_look",
-    "crates/core/tests/impact.rs::the_same_change_reaches_the_same_things_at_every_run",
-    "crates/cli/tests/cli.rs::impact_prints_what_a_change_reaches",
-]
+removed = "V11.1"
 
 [requirement."V2.5"]
 text = "Nuovi strumenti MCP: `list_entrypoints`, `get_flow`, `get_callers`, `get_impact`."
-tests = [
-    "crates/cli/tests/serve.rs::the_entrypoints_of_a_program_are_listed",
-    "crates/core/tests/query.rs::callers_and_callees_are_read_from_the_call_graph",
-    "crates/core/tests/query.rs::entrypoints_are_filtered_by_kind_place_and_name",
-    "crates/core/tests/flows.rs::an_answer_is_cut_to_the_size_of_a_page_and_says_so",
-    "crates/core/tests/impact.rs::the_answer_is_a_page_with_the_counts_of_everything",
-]
+removed = "V11.1"
 
 [requirement."V2.6"]
 text = "Il comando di diagnosi indica anche quali toolchain installare per il livello preciso."
@@ -198,14 +156,7 @@ removed = "V10.2"
 
 [requirement."V3.1"]
 text = "COBOL: programmi, copybook, `CALL`, `EXEC SQL`, `EXEC CICS`."
-tests = [
-    "crates/core/tests/cobol.rs::programs_sections_and_paragraphs_are_declared_in_both_layouts",
-    "crates/core/tests/cobol.rs::copybooks_are_what_a_program_imports",
-    "crates/core/tests/cobol.rs::perform_call_and_link_are_calls_between_what_the_project_declares",
-    "crates/core/tests/cobol.rs::what_leaves_the_program_is_an_external_call",
-    "crates/core/tests/data_access.rs::embedded_sql_is_read_from_the_text_of_its_block",
-    "crates/core/tests/data_access.rs::cics_file_commands_name_their_file_or_say_it_is_not_known",
-]
+removed = "V11.1"
 
 [requirement."V3.2"]
 text = "Helper .NET opzionale per l'analisi precisa di .NET Framework, T-SQL e PowerShell."
@@ -213,285 +164,7 @@ removed = "V10.4"
 
 [requirement."V3.3"]
 text = "Entrypoint legacy: programmi COBOL, transazioni CICS, job batch."
-tests = [
-    "crates/core/tests/cobol.rs::jobs_transactions_and_programs_nothing_runs_are_the_entrypoints",
-    "crates/core/tests/cobol.rs::a_program_another_one_of_its_file_runs_is_not_an_entrypoint",
-    "crates/core/tests/cobol.rs::a_step_of_a_job_is_followed_into_the_program_it_runs",
-    "crates/core/src/syntax/jcl.rs::the_steps_of_a_job_are_the_programs_it_runs",
-    "crates/core/src/syntax/jcl.rs::a_transaction_is_defined_with_its_program",
-]
-
-# docs/spec-knowledge-base.md, section 6.
-
-[requirement."K1.1"]
-tests = ["crates/cli/tests/serve.rs::k1_get_source_shows_a_symbol_or_lines_with_their_numbers_and_the_hash"]
-
-[requirement."K1.2"]
-tests = ["crates/cli/tests/serve.rs::k1_get_source_shows_a_symbol_or_lines_with_their_numbers_and_the_hash"]
-
-[requirement."K1.3"]
-tests = ["crates/cli/tests/serve.rs::k1_get_source_shows_a_symbol_or_lines_with_their_numbers_and_the_hash"]
-
-[requirement."K1.4"]
-tests = ["crates/cli/tests/serve.rs::k1_4_files_outside_the_scan_are_refused_with_the_reason"]
-
-[requirement."K1.5"]
-tests = ["crates/cli/tests/serve.rs::k1_get_source_shows_a_symbol_or_lines_with_their_numbers_and_the_hash"]
-
-[requirement."K1.6"]
-tests = ["crates/cli/tests/serve.rs::k1_6_a_long_text_comes_a_page_at_a_time"]
-
-[requirement."K1.7"]
-tests = ["crates/cli/tests/serve.rs::k1_get_source_shows_a_symbol_or_lines_with_their_numbers_and_the_hash"]
-
-[requirement."K2.1"]
-tests = ["crates/cli/tests/serve.rs::k2_claims_are_confirmed_only_on_what_the_graph_shows"]
-
-[requirement."K2.2"]
-tests = [
-    "crates/cli/tests/serve.rs::k2_claims_are_confirmed_only_on_what_the_graph_shows",
-    "crates/core/tests/data_access.rs::an_accesses_claim_is_confirmed_with_where_it_is_written",
-]
-
-[requirement."K2.3"]
-tests = ["crates/cli/tests/serve.rs::k2_claims_are_confirmed_only_on_what_the_graph_shows"]
-
-[requirement."K2.4"]
-tests = [
-    "crates/cli/tests/serve.rs::k2_claims_are_confirmed_only_on_what_the_graph_shows",
-    "crates/core/tests/data_access.rs::an_accesses_claim_is_confirmed_with_where_it_is_written",
-]
-
-[requirement."K2.5"]
-tests = [
-    "crates/cli/tests/serve.rs::k2_claims_are_confirmed_only_on_what_the_graph_shows",
-    "crates/cli/tests/serve.rs::k2_exists_is_contradicted_only_when_nothing_has_the_name",
-]
-
-[requirement."K2.6"]
-tests = [
-    "crates/cli/tests/serve.rs::k2_claims_are_confirmed_only_on_what_the_graph_shows",
-    "crates/core/tests/data_access.rs::an_accesses_claim_that_is_not_shown_says_what_the_function_does_instead",
-]
-
-[requirement."K2.7"]
-tests = [
-    "crates/cli/tests/serve.rs::k2_claims_are_confirmed_only_on_what_the_graph_shows",
-    "crates/core/tests/data_access.rs::an_accesses_claim_on_a_name_two_functions_have_is_ambiguous",
-]
-
-[requirement."K2.8"]
-tests = [
-    "crates/cli/tests/serve.rs::k2_claims_are_confirmed_only_on_what_the_graph_shows",
-    "crates/core/tests/data_access.rs::an_accesses_claim_with_a_mode_it_does_not_know_is_unsupported",
-]
-
-[requirement."K2.9"]
-tests = []
-
-[requirement."K2.10"]
-tests = ["crates/cli/tests/serve.rs::k2_names_nothing_matches_come_first"]
-
-[requirement."K2.11"]
-tests = [
-    "crates/core/src/claims.rs::names_of_code_are_told_from_prose",
-    "crates/core/src/claims.rs::an_apex_left_open_quotes_nothing",
-]
-
-[requirement."K2.12"]
-tests = [
-    "crates/cli/tests/serve.rs::k2_names_nothing_matches_come_first",
-    "crates/cli/tests/serve.rs::k2_names_a_destination_matches_only_whole_words",
-]
-
-[requirement."K2.13"]
-tests = ["crates/cli/tests/serve.rs::k2_names_nothing_matches_come_first"]
-
-[requirement."K3.1"]
-tests = [
-    "crates/cli/tests/cli.rs::k3_docplan_prints_what_to_document_from_the_bottom_up",
-    "crates/cli/tests/serve.rs::k3_10_the_doc_plan_is_read_a_page_at_a_time_in_its_order",
-]
-
-[requirement."K3.2"]
-tests = [
-    "crates/core/tests/docplan.rs::k3_2_types_come_after_every_function_and_after_the_types_they_call",
-    "crates/core/tests/docplan.rs::k3_2_files_come_after_the_types_and_after_the_files_they_call",
-    "crates/core/tests/docplan.rs::k3_2_python_folders_are_modules_after_the_folders_they_call",
-    "crates/core/tests/docplan.rs::k3_2_a_crate_a_package_and_a_project_are_one_module_each",
-    "crates/core/tests/docplan.rs::k3_2_a_paragraph_belongs_to_its_section_and_a_program_follows_its_sections",
-]
-
-[requirement."K3.3"]
-tests = [
-    "crates/core/tests/docplan.rs::k3_3_a_function_comes_after_the_functions_it_calls",
-    "crates/core/tests/docplan.rs::k3_property_outside_cycles_no_function_comes_before_one_it_calls",
-]
-
-[requirement."K3.4"]
-tests = ["crates/core/tests/docplan.rs::k3_4_functions_that_call_each_other_are_one_cycle"]
-
-[requirement."K3.5"]
-tests = ["crates/core/tests/docplan.rs::k3_2_python_folders_are_modules_after_the_folders_they_call"]
-
-[requirement."K3.6"]
-tests = [
-    "crates/core/tests/docplan.rs::k3_6_a_folder_or_a_file_limits_the_plan_to_what_it_holds",
-    "crates/core/tests/docplan.rs::k3_6_an_entrypoint_limits_the_plan_to_what_it_reaches",
-    "crates/core/tests/docplan.rs::k3_6_a_cobol_program_limits_the_plan_to_what_it_holds",
-]
-
-[requirement."K3.7"]
-tests = [
-    "crates/core/tests/docplan.rs::k3_7_each_entry_gives_its_lines_and_its_size",
-    "crates/core/tests/docplan.rs::k3_7_each_entry_names_the_earlier_entries_it_rests_on",
-    "crates/core/tests/docplan.rs::k3_7_each_entry_gives_its_external_calls_and_the_entrypoints_that_run_it",
-]
-
-[requirement."K3.8"]
-tests = ["crates/core/tests/docplan.rs::k3_8_k3_9_a_budget_groups_small_entries_and_splits_large_ones"]
-
-[requirement."K3.9"]
-tests = ["crates/core/tests/docplan.rs::k3_8_k3_9_a_budget_groups_small_entries_and_splits_large_ones"]
-
-[requirement."K3.10"]
-tests = ["crates/cli/tests/serve.rs::k3_10_the_doc_plan_is_read_a_page_at_a_time_in_its_order"]
-
-[requirement."K4.1"]
-tests = ["crates/cli/tests/serve.rs::k4_1_an_agent_annotates_and_reads_annotations_only_where_the_server_allows_it"]
-
-[requirement."K4.2"]
-tests = ["crates/core/tests/annotations.rs::k4_2_an_annotation_is_recorded_proposed_and_generated_with_its_evidence"]
-
-[requirement."K4.3"]
-tests = ["crates/core/tests/annotations.rs::k4_3_an_annotation_whose_subject_or_evidence_is_missing_is_refused_naming_it"]
-
-[requirement."K4.4"]
-tests = [
-    "crates/core/tests/annotations.rs::k4_2_an_annotation_is_recorded_proposed_and_generated_with_its_evidence",
-    "crates/core/tests/annotations.rs::k4_7_an_annotation_goes_stale_when_the_code_of_its_evidence_changes",
-]
-
-[requirement."K4.5"]
-tests = [
-    "crates/core/tests/annotations.rs::k4_2_an_annotation_is_recorded_proposed_and_generated_with_its_evidence",
-    "crates/cli/tests/serve.rs::k4_1_an_agent_annotates_and_reads_annotations_only_where_the_server_allows_it",
-]
-
-[requirement."K4.6"]
-tests = ["crates/core/tests/annotations.rs::k4_6_annotations_are_kept_in_a_stable_file_apart_from_the_graph"]
-
-[requirement."K4.7"]
-tests = [
-    "crates/core/tests/annotations.rs::k4_7_an_annotation_goes_stale_when_the_code_of_its_evidence_changes",
-    "crates/cli/tests/serve.rs::k4_1_an_agent_annotates_and_reads_annotations_only_where_the_server_allows_it",
-]
-
-[requirement."K4.8"]
-tests = ["crates/core/tests/annotations.rs::k4_8_a_symbol_that_only_moved_gets_its_new_lines_and_keeps_its_status"]
-
-[requirement."K4.9"]
-tests = ["crates/cli/tests/cli.rs::k4_9_only_a_person_confirms_or_rejects_an_annotation_from_the_command_line"]
-
-[requirement."K4.10"]
-tests = ["crates/cli/tests/serve.rs::k4_1_an_agent_annotates_and_reads_annotations_only_where_the_server_allows_it"]
-
-[requirement."K4.11"]
-tests = ["crates/cli/tests/serve.rs::k4_1_an_agent_annotates_and_reads_annotations_only_where_the_server_allows_it"]
-
-[requirement."K4.12"]
-tests = ["crates/cli/tests/cli.rs::k4_12_the_report_shows_generated_knowledge_only_when_asked"]
-
-[requirement."K4.13"]
-tests = ["crates/cli/tests/cli.rs::k4_12_the_report_shows_generated_knowledge_only_when_asked"]
-
-[requirement."K4.14"]
-tests = ["crates/cli/tests/cli.rs::k4_14_the_knowledge_base_is_exported_in_the_order_of_the_plan"]
-
-[requirement."K5.1"]
-tests = [
-    "crates/core/tests/data_access.rs::a_sql_file_gives_each_access_to_the_routine_view_or_trigger_it_is_written_in",
-    "crates/core/tests/data_access.rs::the_files_of_a_cobol_program_are_read_where_each_paragraph_uses_them",
-    "crates/core/tests/data_access.rs::sql_text_passed_to_a_database_call_is_read_in_a_method_and_in_a_function",
-]
-
-[requirement."K5.2"]
-tests = [
-    "crates/core/tests/data_access.rs::a_sql_file_gives_each_access_to_the_routine_view_or_trigger_it_is_written_in",
-    "crates/core/tests/data_access.rs::embedded_sql_is_read_from_the_text_of_its_block",
-    "crates/core/tests/data_access.rs::cics_file_commands_name_their_file_or_say_it_is_not_known",
-    "crates/core/tests/data_access.rs::sql_text_passed_to_a_database_call_is_read_in_a_method_and_in_a_function",
-    "crates/core/src/syntax/cobol.rs::open_gives_each_mode_its_operation",
-]
-
-[requirement."K5.3"]
-tests = [
-    "crates/core/tests/data_access.rs::a_cobol_file_is_also_the_dataset_the_job_gives_through_its_dd",
-    "crates/core/tests/store.rs::an_edge_to_a_dataset_is_inferred_and_one_to_a_file_is_not",
-]
-
-[requirement."K5.4"]
-tests = [
-    "crates/core/tests/data_access.rs::what_is_not_known_is_present_with_no_name_and_says_why",
-    "crates/core/src/data.rs::a_text_completed_at_run_time_keeps_only_the_complete_names",
-]
-
-[requirement."K5.5"]
-tests = [
-    "crates/core/tests/data_access.rs::the_json_report_has_the_accesses_and_follows_its_schema",
-    "crates/core/tests/data_access.rs::the_readable_report_has_a_crud_matrix_and_the_resources_named_at_run_time",
-    "crates/core/tests/store.rs::tables_files_and_datasets_are_resource_nodes",
-    "crates/cli/tests/serve.rs::k5_get_data_usage_answers_by_resource_by_function_and_for_the_unresolved",
-    "crates/cli/tests/serve.rs::k5_get_data_usage_without_arguments_lists_the_resources",
-]
-
-[requirement."K5.6"]
-tests = [
-    "crates/core/tests/impact.rs::a_table_changes_its_readers_and_its_writers_in_every_file",
-    "crates/cli/tests/cli.rs::impact_with_a_resource_prints_who_writes_and_who_reads_it",
-    "crates/cli/tests/cli.rs::impact_with_a_resource_gives_the_accesses_as_data",
-    "crates/cli/tests/serve.rs::k5_get_impact_with_a_resource_lists_its_accesses",
-]
-
-[requirement."K6.1"]
-tests = [
-    "crates/cli/tests/serve.rs::k6_get_decisions_gives_each_decision_with_what_its_branches_do",
-    "crates/core/src/syntax/decide.rs::python_gives_an_if_with_its_branches_reads_assigns_calls_and_exits",
-    "crates/core/src/syntax/decide.rs::cobol_gives_an_if_and_an_evaluate_with_what_each_branch_does",
-]
-
-[requirement."K6.2"]
-tests = [
-    "crates/cli/tests/serve.rs::k6_no_credential_leaves_in_clear",
-    "crates/cli/tests/serve.rs::k6_the_literals_the_user_hides_are_read_again_at_each_question",
-    "crates/core/src/decisions.rs::a_hidden_literal_is_shown_as_dots_keeps_its_id_and_says_so",
-    "crates/core/src/decisions.rs::a_connection_string_is_a_possible_secret_and_leaves_masked",
-    "crates/cli/tests/cli.rs::literals_hide_keeps_a_glob_as_written_and_a_value_only_as_its_hash",
-]
-
-[requirement."K6.3"]
-tests = [
-    "crates/cli/tests/serve.rs::k6_cobol_gives_the_accesses_of_each_branch_and_the_names_of_a_copybook",
-    "crates/core/src/syntax/decide.rs::a_name_the_file_does_not_declare_is_as_written_when_a_copy_replaces",
-]
-
-[requirement."K6.4"]
-tests = [
-    "crates/cli/tests/serve.rs::k6_the_decisions_come_in_the_order_of_get_flow",
-    "crates/core/src/syntax/decide.rs::python_gives_the_decisions_in_the_order_of_the_steps",
-]
-
-[requirement."K7.1"]
-tests = []
-
-[requirement."K7.2"]
-tests = []
-
-[requirement."K7.3"]
-tests = []
-
-[requirement."K7.4"]
-tests = []
+removed = "V11.1"
 
 # docs/spec-verification.md, section 7.
 
@@ -686,7 +359,6 @@ tests = []
 tests = [
     "crates/cli/tests/serve.rs::messages_that_are_not_requests_are_handled_as_json_rpc_says",
     "crates/cli/tests/serve.rs::several_directories_are_served_apart",
-    "crates/cli/tests/serve.rs::k1_4_files_outside_the_scan_are_refused_with_the_reason",
 ]
 
 [requirement."S8.2"]

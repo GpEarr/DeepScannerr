@@ -2,12 +2,11 @@
 //! tree-sitter. A language describes the shape of its nodes; this module
 //! turns shapes into names, calls and values.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use tree_sitter::{Node, Parser, Tree};
 
-use super::flow::{Controls, Flow, Reader, Rich};
-use super::{Argument, Call, Declared, Facts, Hook, Imported, Reexported, SymbolKind, Value};
+use super::{Argument, Call, Declared, Facts, Hook, Imported, SymbolKind, Value};
 
 /// Expressions nested deeper than this are not followed.
 const MAX_DEPTH: usize = 48;
@@ -116,34 +115,14 @@ pub(super) trait Language {
         None
     }
 
-    /// The kinds of node that are a branch, a loop or an error handler.
-    fn controls(&self) -> &'static Controls;
-
-    /// True for a statement that runs when the file is started as a
-    /// program and not when it is imported or compiled into a library.
-    fn starts(&self, _node: Node, _source: &str) -> bool {
-        false
-    }
-
     /// The decorators, annotations or attributes of a declaration.
     fn markers<'t>(&self, _node: Node<'t>) -> Vec<Node<'t>> {
-        Vec::new()
-    }
-
-    /// The types a class declaration extends, as written.
-    fn bases<'t>(&self, _node: Node<'t>) -> Vec<Node<'t>> {
         Vec::new()
     }
 
     /// The type a function belongs to, when it is not written inside it:
     /// the type of a Rust `impl`, the receiver of a Go method.
     fn container(&self, _node: Node, _source: &str) -> Option<String> {
-        None
-    }
-
-    /// The name a statement exports as the module's default: `export
-    /// default Store`, `module.exports = Store`.
-    fn default_export(&self, _node: Node, _source: &str) -> Option<String> {
         None
     }
 
@@ -178,7 +157,6 @@ pub(super) struct Scope {
     /// Names assigned a string once, or always the same one.
     constants: HashMap<String, Option<String>>,
     imports: Vec<Imported>,
-    reexports: Vec<Reexported>,
     wildcards: Vec<String>,
 }
 
@@ -217,15 +195,6 @@ impl Scope {
             line,
             module: module.to_string(),
             type_only: true,
-        });
-    }
-
-    /// Records that the file passes on `names` from `module`, all of them
-    /// but the default one when `None`.
-    pub(super) fn reexport(&mut self, module: &str, names: Option<Vec<(String, String)>>) {
-        self.reexports.push(Reexported {
-            module: module.to_string(),
-            names,
         });
     }
 
@@ -584,12 +553,8 @@ impl<L: Language> Analysis<'_, L> {
         Shape::Other
     }
 
-    /// A call, what it may hand to a framework, and the functions written
-    /// in place among its arguments.
-    fn call<'t>(&self, node: Node<'t>) -> Option<(Call, Option<Hook>, Vec<Node<'t>>)>
-    where
-        Self: 't,
-    {
+    /// A call, and what it may hand to a framework.
+    fn call(&self, node: Node) -> Option<(Call, Option<Hook>)> {
         let Shape::Call {
             function,
             arguments,
@@ -618,16 +583,13 @@ impl<L: Language> Analysis<'_, L> {
             call: line(node),
             name: named.text.clone(),
             texts: Vec::new(),
-            written: String::new(),
             passed: Vec::new(),
             inline: 0,
-            arguments: 0,
             span: arguments.map_or((0, 0), |arguments| {
                 (arguments.start_byte(), arguments.end_byte())
             }),
             marks: None,
         };
-        let mut written_in_place = Vec::new();
         let arguments: Vec<Argument> = arguments
             .map(|arguments| self.language.arguments(arguments, self.source))
             .unwrap_or_default()
@@ -641,7 +603,6 @@ impl<L: Language> Analysis<'_, L> {
                             hook.passed.push((name.clone(), passed));
                         } else if is_function(self.inner(node)) {
                             hook.inline += 1;
-                            written_in_place.push(self.inner(node));
                         }
                     }
                     _ => {}
@@ -653,7 +614,6 @@ impl<L: Language> Analysis<'_, L> {
                 }
             })
             .collect();
-        hook.arguments = arguments.len();
         let hands = !hook.texts.is_empty() || !hook.passed.is_empty() || hook.inline > 0;
         let call = Call {
             line: line(node),
@@ -662,7 +622,7 @@ impl<L: Language> Analysis<'_, L> {
             arguments,
             enclosed_by: Vec::new(),
         };
-        Some((call, hands.then_some(hook), written_in_place))
+        Some((call, hands.then_some(hook)))
     }
 
     /// The names of the calls whose arguments enclose a node, innermost
@@ -737,12 +697,6 @@ fn is_function(node: Node) -> bool {
 }
 
 pub(super) fn analyse<L: Language>(language: &L, source: &str) -> Facts {
-    analyse_with(language, source, false)
-}
-
-/// Reads the facts of a file; with `rich`, the decisions of each flow are
-/// gathered too (K6).
-pub(super) fn analyse_with<L: Language>(language: &L, source: &str, rich: bool) -> Facts {
     let Some(tree) = parse(&language.grammar(), source) else {
         return Facts {
             error_line: Some(1),
@@ -779,17 +733,15 @@ pub(super) fn analyse_with<L: Language>(language: &L, source: &str, rich: bool) 
         error_line: first_error(&tree),
         ..Facts::default()
     };
-    // What the flows are read from: the name of every call, the functions
-    // with a name, and the ones written where they are passed.
+    // The name of every call met so far, for the calls among its arguments.
     let mut named: HashMap<usize, String> = HashMap::new();
-    let mut functions: Vec<Node> = Vec::new();
-    let mut in_place: Vec<(u32, Node)> = Vec::new();
-    let mut defaults: Vec<String> = Vec::new();
     walk(&tree, |node| {
         analysis.within.at(node, scopes(node));
         if let Some((kind, name)) = language.symbol(node, source) {
-            if kind.is_callable() {
-                functions.push(node);
+            if kind.is_callable() || kind.is_type() {
+                for marker in language.markers(node) {
+                    facts.hooks.push(marker_hook(marker, source, line(node)));
+                }
             }
             facts.symbols.push(Declared {
                 line: line(node),
@@ -797,90 +749,17 @@ pub(super) fn analyse_with<L: Language>(language: &L, source: &str, rich: bool) 
                 kind,
                 name,
                 container: language.container(node, source),
-                bases: language
-                    .bases(node)
-                    .into_iter()
-                    .filter_map(|base| analysis.name(base, 0))
-                    .map(|base| base.text)
-                    .collect(),
-                default: false,
             });
         }
-        if let Some((kind, _)) = language.symbol(node, source)
-            && (kind.is_callable() || kind.is_type())
-        {
-            for marker in language.markers(node) {
-                facts.hooks.push(marker_hook(marker, source, line(node)));
-            }
-        }
-        defaults.extend(language.default_export(node, source));
-        if facts.starts.is_none() && language.starts(node, source) {
-            facts.starts = Some(line(node));
-        }
-        if let Some((mut call, hook, written_in_place)) = analysis.call(node) {
+        if let Some((mut call, hook)) = analysis.call(node) {
             call.enclosed_by = analysis.enclosing(node, &named);
             named.insert(node.id(), call.callee.clone());
-            if let Some(hook) = &hook {
-                in_place.extend(written_in_place.into_iter().map(|node| (hook.line, node)));
-            }
             facts.hooks.extend(hook);
             facts.calls.push(call);
         }
     });
-    let gathered = Rich::default();
-    let reader = Reader {
-        controls: language.controls(),
-        source,
-        named: &named,
-        functions: &functions
-            .iter()
-            .map(|node| node.id())
-            .collect::<HashSet<_>>(),
-        rich: rich.then_some(&gathered),
-    };
-    for function in &functions {
-        facts.flows.push(Flow {
-            line: line(*function),
-            end_line: end_line(*function),
-            anonymous: false,
-            top_level: false,
-            steps: reader.flow(*function),
-        });
-        if rich {
-            facts.decisions.push(gathered.found.take());
-        }
-    }
-    for (line, function) in in_place {
-        facts.flows.push(Flow {
-            line,
-            end_line: end_line(function),
-            anonymous: true,
-            top_level: false,
-            steps: reader.flow(function),
-        });
-        if rich {
-            facts.decisions.push(gathered.found.take());
-        }
-    }
-    // The code outside any function, when the file is run as a program.
-    if let Some(line) = facts.starts {
-        facts.flows.push(Flow {
-            line,
-            end_line: end_line(tree.root_node()),
-            anonymous: true,
-            top_level: true,
-            steps: reader.flow(tree.root_node()),
-        });
-        if rich {
-            facts.decisions.push(gathered.found.take());
-        }
-    }
     contain(&mut facts.symbols);
-    for symbol in &mut facts.symbols {
-        symbol.default = symbol.container.is_none() && defaults.contains(&symbol.name);
-    }
     facts.imports = analysis.scope.imports;
-    facts.reexports = analysis.scope.reexports;
     facts.wildcards = analysis.scope.wildcards;
     facts
 }
@@ -986,10 +865,8 @@ fn marker_hook(marker: Node, source: &str, marks: u32) -> Hook {
         call: line(marker),
         name: name.trim().to_string(),
         texts,
-        written: arguments.trim().to_string(),
         passed: Vec::new(),
         inline: 0,
-        arguments: 0,
         span: (0, 0),
         marks: Some(marks),
     }

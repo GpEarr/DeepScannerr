@@ -10,7 +10,6 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::Scan;
-use crate::annotations::Annotation;
 use crate::discovery::FileKind;
 use crate::external::{Category, DestinationState, Evidence, ExternalCall};
 
@@ -21,7 +20,7 @@ pub use exchange::{cyclonedx, sarif};
 
 /// Changes whenever a field of the JSON report is removed, renamed or
 /// changes meaning. Adding a field does not change it.
-pub const SCHEMA_VERSION: u32 = 2;
+pub const SCHEMA_VERSION: u32 = 3;
 
 /// The JSON Schema of the JSON report.
 pub const SCHEMA: &str = include_str!("report.schema.json");
@@ -49,14 +48,6 @@ pub struct Summary {
     pub files_not_analysed: usize,
     /// Compiled and packaged files found among the code.
     pub binaries: usize,
-    pub symbols: usize,
-    pub imports: usize,
-    /// Calls from one function of the project to another.
-    pub calls: usize,
-    /// Places where the program is entered from outside.
-    pub entrypoints: usize,
-    /// Reads and writes of tables, files and datasets (K5).
-    pub data_access: usize,
     pub external_calls: usize,
     /// Only the categories with at least one entry.
     pub external_calls_by_category: Vec<CategoryCounts>,
@@ -107,11 +98,6 @@ pub fn summary(scan: &Scan) -> Summary {
         manifests: files(|kind| matches!(kind, FileKind::Manifest { .. })),
         files_not_analysed: scan.skipped_files.len(),
         binaries: scan.binaries.len(),
-        symbols: scan.symbols.len(),
-        imports: scan.imports.len(),
-        calls: scan.calls.len(),
-        entrypoints: scan.entrypoints.len(),
-        data_access: scan.data_access.len(),
         external_calls: scan.external_calls.len(),
         external_calls_by_category: category_counts(&scan.external_calls),
         warnings: scan.warnings.len(),
@@ -144,33 +130,4 @@ pub fn markdown(scan: &Scan) -> String {
 /// sheet, no image and no font from anywhere.
 pub fn html(scan: &Scan) -> String {
     render::html(&render::document(scan))
-}
-
-/// The report as Markdown, ending with a section of generated knowledge
-/// that shows `knowledge` (K4.13).
-pub fn markdown_with(scan: &Scan, knowledge: &[Annotation]) -> String {
-    let mut document = render::document(scan);
-    render::add_knowledge(&mut document, knowledge);
-    render::markdown(&document)
-}
-
-/// The report as HTML, ending with a section of generated knowledge that
-/// shows `knowledge` (K4.13).
-pub fn html_with(scan: &Scan, knowledge: &[Annotation]) -> String {
-    let mut document = render::document(scan);
-    render::add_knowledge(&mut document, knowledge);
-    render::html(&document)
-}
-
-/// The knowledge base as Markdown: `annotations`, in their order (K4.14).
-pub fn knowledge_markdown(annotations: &[Annotation]) -> String {
-    render::markdown(&render::knowledge_document(annotations))
-}
-
-/// The scan as JSON, with `knowledge` as `generated_knowledge` (K4.13).
-pub fn json_with(scan: &Scan, knowledge: &[Annotation]) -> Value {
-    let mut document = json(scan);
-    document["generated_knowledge"] =
-        serde_json::to_value(knowledge).expect("annotations are plain data");
-    document
 }

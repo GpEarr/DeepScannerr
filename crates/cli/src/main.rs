@@ -3,17 +3,10 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand, ValueEnum};
-use deepscannerr_core::annotations::{self, Annotation, Annotations, Decision};
-use deepscannerr_core::calls::Certainty;
-use deepscannerr_core::decisions::{self, HiddenLiterals};
 use deepscannerr_core::diff::{self, Diff, Snapshot};
 use deepscannerr_core::discovery::{Ecosystem, FileKind, Format as SourceFormat};
-use deepscannerr_core::docplan;
-use deepscannerr_core::entrypoints::EntrypointKind;
 use deepscannerr_core::external::{Catalog, Category, DestinationState, Evidence};
-use deepscannerr_core::impact::Impact;
-use deepscannerr_core::shared::Origin;
-use deepscannerr_core::{Scan, query, report, store};
+use deepscannerr_core::{Scan, report};
 
 mod incremental;
 mod reports;
@@ -29,7 +22,7 @@ const EXIT_WARNINGS: u8 = 3;
 #[command(
     name = "deepscannerr",
     version,
-    about = "Offline code audit: external calls, legacy code, data use and flows"
+    about = "Finds where a codebase calls something outside itself, offline"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -38,19 +31,13 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Scan a directory, write its graph and print what was found
+    /// Scan a directory and print what was found
     Scan {
         /// Directory to scan
         path: PathBuf,
         /// What to print
         #[arg(long, value_enum, default_value_t = Format::Summary)]
         format: Format,
-        /// Where to write the graph [default: <PATH>/.deepscannerr/graph.db]
-        #[arg(long, value_name = "FILE", conflicts_with = "no_graph")]
-        graph: Option<PathBuf>,
-        /// Do not write the graph
-        #[arg(long)]
-        no_graph: bool,
         /// Add the rules of this file to the catalog of external calls; a
         /// rule with the id of a default one replaces it
         #[arg(long, value_name = "FILE")]
@@ -86,16 +73,6 @@ enum Command {
         /// Analyse every file again, even those unchanged since the last scan
         #[arg(long)]
         no_cache: bool,
-        /// End the report with what agents wrote about the code, in a
-        /// section of its own: those neither stale nor rejected
-        #[arg(long)]
-        annotations: bool,
-        /// With --annotations, also the stale and rejected ones
-        #[arg(long, requires = "annotations")]
-        all: bool,
-        /// Where the annotations are kept [default: <PATH>/.deepscannerr/annotations.json]
-        #[arg(long, value_name = "FILE", requires = "annotations")]
-        annotations_file: Option<PathBuf>,
     },
     /// Serve what a scan found to an agent over MCP, on standard input and
     /// output
@@ -112,15 +89,6 @@ enum Command {
         /// Analyse every file again at each scan, even those unchanged
         #[arg(long)]
         no_cache: bool,
-        /// Offer the tools annotate and list_annotations: an agent records
-        /// what it writes about the code in <PATH>/.deepscannerr/annotations.json,
-        /// which the scan leaves out, and reads it back
-        #[arg(long)]
-        annotations: bool,
-        /// Keep the annotations in this file instead, outside the directory
-        /// served; with one directory only
-        #[arg(long, value_name = "FILE", requires = "annotations")]
-        annotations_file: Option<PathBuf>,
     },
     /// Tell what changed between two scans: external calls and binary
     /// files
@@ -138,187 +106,6 @@ enum Command {
         #[arg(long)]
         no_cache: bool,
     },
-    /// Show what an entrypoint or a function does, in order: its calls
-    /// with the branches, loops and error handlers around them
-    Flow {
-        /// Directory to scan
-        path: PathBuf,
-        /// Part of the name of an entrypoint: its route, command, queue or
-        /// schedule
-        #[arg(long, value_name = "TEXT", conflicts_with = "function")]
-        entrypoint: Option<String>,
-        /// The name of a function, alone or with its type
-        #[arg(long, value_name = "NAME", required_unless_present = "entrypoint")]
-        function: Option<String>,
-        /// A file or a directory, to tell apart what has the same name
-        #[arg(long = "in", value_name = "FILE")]
-        within: Option<String>,
-        /// How many levels of calls to follow into other functions
-        #[arg(long, default_value_t = 1)]
-        depth: usize,
-        #[arg(long, value_enum, default_value_t = FlowFormat::Text)]
-        format: FlowFormat,
-        /// Add the rules of this file to the catalog of external calls
-        #[arg(long, value_name = "FILE")]
-        rules: Vec<PathBuf>,
-        /// Analyse every file again, even those unchanged
-        #[arg(long)]
-        no_cache: bool,
-    },
-    /// Show what a change reaches: the entrypoints that run what changes
-    /// and the functions that call it, directly or through others; with
-    /// --resource, who writes and who reads a table, a file or a dataset,
-    /// and the entrypoints that run them
-    Impact {
-        /// Directory to scan
-        path: PathBuf,
-        /// The function that changes, alone or with its type
-        #[arg(long, value_name = "NAME", conflicts_with_all = ["file", "lines", "resource"])]
-        function: Option<String>,
-        /// A file or a directory, to tell apart functions of the same name
-        #[arg(long = "in", value_name = "FILE", requires = "function")]
-        within: Option<String>,
-        /// A table, file or dataset: what changes is every function that reads
-        /// or writes it
-        #[arg(long, value_name = "NAME", conflicts_with_all = ["function", "file", "lines"])]
-        resource: Option<String>,
-        /// The file that changes, or a directory
-        #[arg(long, value_name = "FILE", required_unless_present_any = ["function", "resource"])]
-        file: Option<String>,
-        /// The lines of the file that change: 40, or 40-58
-        #[arg(long, value_name = "LINES", requires = "file")]
-        lines: Option<String>,
-        /// How many calls away from the change to look: to the end when
-        /// not given
-        #[arg(long, value_name = "N")]
-        depth: Option<u32>,
-        /// Follow also the links that rest on a name alone
-        #[arg(long)]
-        include_possible: bool,
-        #[arg(long, value_enum, default_value_t = PlainFormat::Text)]
-        format: PlainFormat,
-        /// Add the rules of this file to the catalog of external calls
-        #[arg(long, value_name = "FILE")]
-        rules: Vec<PathBuf>,
-        /// Analyse every file again, even those unchanged
-        #[arg(long)]
-        no_cache: bool,
-    },
-    /// Print the units of the code in the order to document them, from
-    /// the bottom up: functions, then types, then files, then folders and
-    /// modules, each after what it calls
-    Docplan {
-        /// Directory to scan
-        path: PathBuf,
-        /// Only what this holds: a folder, a file, a COBOL program, or an
-        /// entrypoint (then what it reaches)
-        #[arg(long, value_name = "SCOPE")]
-        scope: Option<String>,
-        /// Group consecutive entries of a file into parts of at most this
-        /// many lines, and split larger ones into what they hold
-        #[arg(long, value_name = "LINES")]
-        budget: Option<u32>,
-        #[arg(long, value_enum, default_value_t = PlainFormat::Text)]
-        format: PlainFormat,
-        /// Add the rules of this file to the catalog of external calls
-        #[arg(long, value_name = "FILE")]
-        rules: Vec<PathBuf>,
-        /// Analyse every file again, even those unchanged
-        #[arg(long)]
-        no_cache: bool,
-    },
-    /// Review what agents wrote about the code (with `serve --annotations`),
-    /// and export it
-    Annotations {
-        #[command(subcommand)]
-        action: AnnotationsAction,
-    },
-    /// Choose the strings of conditions that get_decisions hides: it shows them as "…"
-    Literals {
-        #[command(subcommand)]
-        action: LiteralsAction,
-    },
-}
-
-#[derive(Subcommand)]
-enum LiteralsAction {
-    /// Hide literals: a value, or a glob with * and ?
-    Hide {
-        /// The directory served
-        path: PathBuf,
-        /// Values, each kept as its SHA-256, or globs, kept as written
-        #[arg(required = true)]
-        values: Vec<String>,
-    },
-    /// Show again literals hidden before: the same value or glob
-    Show {
-        /// The directory served
-        path: PathBuf,
-        /// The values or globs given to `hide`
-        #[arg(required = true)]
-        values: Vec<String>,
-    },
-}
-
-#[derive(Subcommand)]
-enum AnnotationsAction {
-    /// Confirm annotations: you read them, checked them against the code
-    /// and agree
-    Confirm {
-        /// The directory the annotations are about
-        path: PathBuf,
-        /// The numbers of the annotations
-        #[arg(required = true)]
-        ids: Vec<u32>,
-        /// Where the annotations are kept [default: <PATH>/.deepscannerr/annotations.json]
-        #[arg(long, value_name = "FILE")]
-        annotations_file: Option<PathBuf>,
-    },
-    /// Reject annotations: no agent reads them again, and no report shows
-    /// them unless asked
-    Reject {
-        /// The directory the annotations are about
-        path: PathBuf,
-        /// The numbers of the annotations
-        #[arg(required = true)]
-        ids: Vec<u32>,
-        /// Why they are wrong
-        #[arg(long, required = true)]
-        reason: String,
-        /// Where the annotations are kept [default: <PATH>/.deepscannerr/annotations.json]
-        #[arg(long, value_name = "FILE")]
-        annotations_file: Option<PathBuf>,
-    },
-    /// Print the knowledge base: the annotations neither stale nor
-    /// rejected, in the order of `docplan`
-    Export {
-        /// The directory the annotations are about
-        path: PathBuf,
-        #[arg(long, value_enum, default_value_t = ExportFormat::Markdown)]
-        format: ExportFormat,
-        /// Also the stale and rejected ones
-        #[arg(long)]
-        all: bool,
-        /// Where the annotations are kept [default: <PATH>/.deepscannerr/annotations.json]
-        #[arg(long, value_name = "FILE")]
-        annotations_file: Option<PathBuf>,
-    },
-}
-
-#[derive(Clone, Copy, ValueEnum)]
-enum ExportFormat {
-    /// One section per annotation
-    Markdown,
-    /// The annotations as kept, as JSON
-    Json,
-}
-
-#[derive(Clone, Copy, ValueEnum)]
-enum FlowFormat {
-    /// One step per line, indented by what it is inside
-    Text,
-    /// A Mermaid flowchart
-    Mermaid,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -362,14 +149,9 @@ fn main() -> ExitCode {
         Command::Scan {
             path,
             format,
-            graph,
-            no_graph,
             rules,
             no_cache,
-        } => {
-            let graph = (!no_graph).then(|| graph.unwrap_or_else(|| store::default_path(&path)));
-            scan(&path, format, graph.as_deref(), &rules, no_cache)
-        }
+        } => scan(&path, format, &rules, no_cache),
         Command::Rules => {
             print!("{}", Catalog::builtin_text());
             ExitCode::SUCCESS
@@ -385,9 +167,6 @@ fn main() -> ExitCode {
             output_dir,
             rules,
             no_cache,
-            annotations,
-            all,
-            annotations_file,
             ..
         } => {
             let path = path.expect("clap requires the path unless --schema is given");
@@ -396,26 +175,18 @@ fn main() -> ExitCode {
                 (None, Some(file)) => ReportTarget::File(format, file),
                 (None, None) => ReportTarget::Print(format),
             };
-            let knowledge = annotations.then_some(Knowledge {
-                file: annotations_file,
-                all,
-            });
-            write_report(&path, target, &rules, no_cache, knowledge)
+            write_report(&path, target, &rules, no_cache)
         }
         Command::Serve {
             paths,
             output_dir,
             rules,
             no_cache,
-            annotations,
-            annotations_file,
         } => serve::run(&serve::Options {
             roots: paths,
             rules,
             output_dir,
             no_cache,
-            annotations,
-            annotations_file,
         }),
         Command::Diff {
             old,
@@ -424,460 +195,6 @@ fn main() -> ExitCode {
             rules,
             no_cache,
         } => compare(&old, &new, format, &rules, no_cache),
-        Command::Flow {
-            path,
-            entrypoint,
-            function,
-            within,
-            depth,
-            format,
-            rules,
-            no_cache,
-        } => {
-            let key = query::FlowKey {
-                entrypoint,
-                name: function,
-                path: within,
-                depth: Some(depth),
-                format: match format {
-                    FlowFormat::Text => query::FlowFormat::Outline,
-                    FlowFormat::Mermaid => query::FlowFormat::Mermaid,
-                },
-            };
-            flow(&path, &key, &rules, no_cache)
-        }
-        Command::Impact {
-            path,
-            function,
-            within,
-            resource,
-            file,
-            lines,
-            depth,
-            include_possible,
-            format,
-            rules,
-            no_cache,
-        } => {
-            let key = query::ImpactKey {
-                path: within.or(file),
-                name: function,
-                resource,
-                lines,
-                depth,
-                include_possible,
-                ..query::ImpactKey::default()
-            };
-            impact(&path, &key, format, &rules, no_cache)
-        }
-        Command::Docplan {
-            path,
-            scope,
-            budget,
-            format,
-            rules,
-            no_cache,
-        } => {
-            let options = docplan::PlanOptions { scope, budget };
-            plan_command(&path, &options, format, &rules, no_cache)
-        }
-        Command::Annotations { action } => match action {
-            AnnotationsAction::Confirm {
-                path,
-                ids,
-                annotations_file,
-            } => review(&path, annotations_file.as_deref(), &ids, &Decision::Confirm),
-            AnnotationsAction::Reject {
-                path,
-                ids,
-                reason,
-                annotations_file,
-            } => review(
-                &path,
-                annotations_file.as_deref(),
-                &ids,
-                &Decision::Reject(reason),
-            ),
-            AnnotationsAction::Export {
-                path,
-                format,
-                all,
-                annotations_file,
-            } => export(&path, annotations_file, all, format),
-        },
-        Command::Literals { action } => match action {
-            LiteralsAction::Hide { path, values } => literals(&path, &values, true),
-            LiteralsAction::Show { path, values } => literals(&path, &values, false),
-        },
-    }
-}
-
-/// The annotations of `path`, kept in `given` or in its default file, and
-/// that file.
-fn load_annotations(path: &Path, given: Option<&Path>) -> Result<(Annotations, PathBuf), String> {
-    let root = std::fs::canonicalize(path)
-        .ok()
-        .filter(|root| root.is_dir())
-        .ok_or_else(|| format!("{} is not a directory", path.display()))?;
-    let file = annotations::file(&root, given)?;
-    Ok((Annotations::load(&file)?, file))
-}
-
-/// Hides literals from get_decisions, or shows them again: no scan is run,
-/// and no value is ever printed.
-fn literals(path: &Path, values: &[String], hide: bool) -> ExitCode {
-    let changed = std::fs::canonicalize(path)
-        .ok()
-        .filter(|root| root.is_dir())
-        .ok_or_else(|| format!("{} is not a directory", path.display()))
-        .and_then(|root| {
-            let mut kept = HiddenLiterals::load(&root)?;
-            let changed = values
-                .iter()
-                .filter(|value| {
-                    if hide {
-                        kept.hide(value)
-                    } else {
-                        kept.show(value)
-                    }
-                })
-                .count();
-            if changed != 0 {
-                kept.save(&root)?;
-            }
-            Ok(format!(
-                "{changed} {}, {} kept in {}",
-                if hide { "hidden" } else { "shown again" },
-                kept.hidden.len(),
-                decisions::HIDDEN_LITERALS_FILE,
-            ))
-        });
-    match changed {
-        Ok(message) => {
-            println!("{message}");
-            ExitCode::SUCCESS
-        }
-        Err(error) => {
-            eprintln!("error: {error}");
-            ExitCode::from(EXIT_ERROR)
-        }
-    }
-}
-
-/// Confirms or rejects annotations of `path`, once they are brought up to
-/// date with a scan of it.
-fn review(path: &Path, given: Option<&Path>, ids: &[u32], decision: &Decision) -> ExitCode {
-    let reviewed = load_annotations(path, given).and_then(|(mut kept, file)| {
-        let scan = run_scan(path, &[], false)?;
-        kept.refresh(&scan, path);
-        kept.review(&scan, path, ids, decision)?;
-        kept.save(&file)
-    });
-    match reviewed {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            eprintln!("error: {error}");
-            ExitCode::from(EXIT_ERROR)
-        }
-    }
-}
-
-fn plan_command(
-    path: &Path,
-    options: &docplan::PlanOptions,
-    format: PlainFormat,
-    rules: &[PathBuf],
-    no_cache: bool,
-) -> ExitCode {
-    let result = match run_scan(path, rules, no_cache) {
-        Ok(result) => result,
-        Err(error) => {
-            eprintln!("error: {error}");
-            return ExitCode::from(EXIT_ERROR);
-        }
-    };
-    // What is already written about each entry, as kept: no scan has to
-    // bring it up to date for its numbers.
-    let planned = docplan::plan(&result, path, options)
-        .map_err(|error| error.0)
-        .and_then(|mut plan| {
-            let (kept, _) = load_annotations(path, None)?;
-            plan.attach(&kept);
-            Ok(plan)
-        });
-    let plan = match planned {
-        Ok(plan) => plan,
-        Err(error) => {
-            eprintln!("error: {error}");
-            return ExitCode::from(EXIT_ERROR);
-        }
-    };
-    if matches!(format, PlainFormat::Json) {
-        let text = serde_json::to_string_pretty(&plan).expect("a plan is plain data");
-        println!("{text}");
-    } else {
-        print!("{}", plan_text(&plan));
-    }
-    ExitCode::SUCCESS
-}
-
-/// The plan, a line for each entry under the heading of its level, with
-/// what it holds below it.
-fn plan_text(plan: &docplan::Plan) -> String {
-    use std::fmt::Write;
-
-    const LEVELS: [&str; 4] = [
-        "functions, methods and paragraphs",
-        "types, sections and programs",
-        "files",
-        "folders and modules",
-    ];
-    let mut text = String::new();
-    let mut level = 0;
-    for entry in &plan.entries {
-        if entry.level != level {
-            level = entry.level;
-            let _ = writeln!(text, "Level {level}: {}", LEVELS[usize::from(level) - 1]);
-        }
-        let mut line = format!("{}. {} {}", entry.id, entry.kind, entry.name);
-        match (&entry.lines, entry.name == entry.file) {
-            (Some(lines), true) => line.push_str(&format!("  {lines}")),
-            (Some(lines), false) => line.push_str(&format!("  {}:{lines}", entry.file)),
-            (None, _) => {}
-        }
-        line.push_str(&format!("  {} lines", entry.size));
-        if !entry.depends_on.is_empty() {
-            let after = entry
-                .depends_on
-                .iter()
-                .map(usize::to_string)
-                .collect::<Vec<_>>();
-            line.push_str(&format!("  after {}", after.join(", ")));
-        }
-        if entry.oversize {
-            line.push_str("  oversize");
-        }
-        let _ = writeln!(text, "{line}");
-        // A part of entries grouped is named after them already.
-        let members = entry.members.join(", ");
-        if !entry.members.is_empty() && entry.name != members {
-            let _ = writeln!(text, "     members {members}");
-        }
-        for entrypoint in &entry.entrypoints {
-            let _ = writeln!(text, "     entrypoint {entrypoint}");
-        }
-        for call in &entry.external_calls {
-            let _ = writeln!(text, "     external {call}");
-        }
-        if !entry.annotations.is_empty() {
-            let numbers = entry.annotations.iter().map(u32::to_string);
-            let numbers = numbers.collect::<Vec<_>>().join(", ");
-            let _ = writeln!(text, "     annotations {numbers}");
-        }
-    }
-    text
-}
-
-fn impact(
-    path: &Path,
-    key: &query::ImpactKey,
-    format: PlainFormat,
-    rules: &[PathBuf],
-    no_cache: bool,
-) -> ExitCode {
-    let result = match run_scan(path, rules, no_cache) {
-        Ok(result) => result,
-        Err(error) => {
-            eprintln!("error: {error}");
-            return ExitCode::from(EXIT_ERROR);
-        }
-    };
-    let impact = match query::impact_of(&result, key) {
-        Ok(impact) => impact,
-        Err(error) => {
-            eprintln!("error: {}", error.0);
-            return ExitCode::from(EXIT_ERROR);
-        }
-    };
-    if matches!(format, PlainFormat::Json) {
-        let text = serde_json::to_string_pretty(&impact).expect("an impact is plain data");
-        println!("{text}");
-        return ExitCode::SUCCESS;
-    }
-    print!("{}", impact_text(&impact));
-    ExitCode::SUCCESS
-}
-
-/// What a change reaches, a line for each thing.
-fn impact_text(impact: &Impact) -> String {
-    use std::fmt::Write;
-
-    let place = |file: &str, line: Option<u32>| match line {
-        Some(line) => format!("{file}:{line}"),
-        None => file.to_string(),
-    };
-    let sure = |certainty: Certainty| match certainty {
-        Certainty::Exact => String::new(),
-        other => format!("  [{}]", other.name()),
-    };
-    let mut text = String::new();
-    let access_line = |access: &deepscannerr_core::data::DataAccess| {
-        let function = access
-            .function
-            .as_deref()
-            .unwrap_or("the code outside any function");
-        let inferred = match access.origin {
-            Origin::Inferred => "  [inferred]",
-            _ => "",
-        };
-        let detail = match (access.kind.name(), &access.detail) {
-            ("dataset", Some(detail)) => format!("  {detail}"),
-            _ => String::new(),
-        };
-        format!(
-            "  {} {function} ({}:{})  {}{inferred}{detail}",
-            access.operation.name(),
-            access.file,
-            access.line,
-            access.via
-        )
-    };
-    if !impact.accesses.is_empty() {
-        let writes = impact
-            .accesses
-            .iter()
-            .filter(|access| access.operation.writes())
-            .collect::<Vec<_>>();
-        let reads = impact
-            .accesses
-            .iter()
-            .filter(|access| matches!(access.operation, deepscannerr_core::data::Operation::Read))
-            .collect::<Vec<_>>();
-        if !writes.is_empty() {
-            let _ = writeln!(text, "Writes: {}", writes.len());
-            for access in writes {
-                let _ = writeln!(text, "{}", access_line(access));
-            }
-        }
-        if !reads.is_empty() {
-            let _ = writeln!(text, "Reads: {}", reads.len());
-            for access in reads {
-                let _ = writeln!(text, "{}", access_line(access));
-            }
-        }
-    }
-    let _ = writeln!(text, "Changed: {}", impact.changed.len());
-    if impact.changed.is_empty() {
-        let _ = writeln!(text, "  {}", query::NOTHING_CHANGED);
-    }
-    for changed in &impact.changed {
-        let what = match (&changed.function, changed.line) {
-            (Some(function), _) => function.clone(),
-            (None, Some(_)) => "a function written where it is passed".to_string(),
-            (None, None) => "the code outside any function".to_string(),
-        };
-        let _ = writeln!(text, "  {what} ({})", place(&changed.file, changed.line));
-    }
-    let files = impact
-        .functions
-        .iter()
-        .map(|function| function.file.as_str())
-        .collect::<std::collections::BTreeSet<_>>();
-    let tests = impact
-        .functions
-        .iter()
-        .filter(|function| function.test)
-        .count();
-    let counted = |count: usize, what: &str| match count {
-        1 => format!("1 {what}"),
-        count => format!("{count} {what}s"),
-    };
-    let _ = writeln!(
-        text,
-        "Reached: {}, {} in {}, {} in tests",
-        counted(impact.entrypoints.len(), "entrypoint"),
-        counted(impact.functions.len(), "function"),
-        counted(files.len(), "file"),
-        tests
-    );
-    if !impact.entrypoints.is_empty() {
-        let _ = writeln!(text, "Entrypoints:");
-    }
-    for entrypoint in &impact.entrypoints {
-        let name = entrypoint.name.as_deref().unwrap_or("-");
-        let function = match &entrypoint.function {
-            Some(function) => format!(" -> {function}"),
-            None => String::new(),
-        };
-        let away = match entrypoint.distance {
-            0 => "runs what changes".to_string(),
-            1 => "1 call away".to_string(),
-            distance => format!("{distance} calls away"),
-        };
-        let _ = writeln!(
-            text,
-            "  {} {name} ({}:{}){function}  {away}{}",
-            entrypoint.kind.name(),
-            entrypoint.file,
-            entrypoint.line,
-            sure(entrypoint.certainty)
-        );
-    }
-    if !impact.functions.is_empty() {
-        let _ = writeln!(text, "Functions, by how many calls away:");
-    }
-    for function in &impact.functions {
-        let name = function
-            .function
-            .as_deref()
-            .unwrap_or("the code outside any function");
-        let _ = writeln!(
-            text,
-            "  {} {name} ({}){}  calls {} at line {}{}",
-            function.distance,
-            place(&function.file, function.line),
-            if function.test { "  test" } else { "" },
-            function.calls,
-            function.call_line,
-            sure(function.certainty)
-        );
-    }
-    if impact.by_name_alone > 0 {
-        let _ = writeln!(
-            text,
-            "Links that rest on a name alone reach {} more: --include-possible follows them",
-            impact.by_name_alone
-        );
-    }
-    text
-}
-
-/// The largest flow the command line writes: far more than a person reads,
-/// and still an end to what a mistake can print.
-const MAX_FLOW_BYTES: usize = 4 * 1024 * 1024;
-const MAX_FLOW_NODES: usize = 600;
-
-fn flow(path: &Path, key: &query::FlowKey, rules: &[PathBuf], no_cache: bool) -> ExitCode {
-    let result = match run_scan(path, rules, no_cache) {
-        Ok(result) => result,
-        Err(error) => {
-            eprintln!("error: {error}");
-            return ExitCode::from(EXIT_ERROR);
-        }
-    };
-    match query::flow_written(&result, key, MAX_FLOW_BYTES, MAX_FLOW_NODES) {
-        Ok((_, _, written)) => {
-            print!("{}", written.text);
-            if written.truncated {
-                eprintln!("warning: the flow was cut: ask for a smaller --depth");
-                return ExitCode::from(EXIT_WARNINGS);
-            }
-            ExitCode::SUCCESS
-        }
-        Err(error) => {
-            eprintln!("error: {}", error.0);
-            ExitCode::from(EXIT_ERROR)
-        }
     }
 }
 
@@ -918,100 +235,30 @@ enum ReportTarget {
     Directory(PathBuf),
 }
 
-/// Which annotations a report ends with.
-struct Knowledge {
-    /// Where they are kept, when not in the default file.
-    file: Option<PathBuf>,
-    /// Also the stale and rejected ones.
-    all: bool,
-}
-
-/// The annotations of `path` a report shows, brought up to date with
-/// `scan`, its scan; the file is written again when that changed them.
-fn knowledge_of(
-    path: &Path,
-    scan: &Scan,
-    knowledge: &Knowledge,
-) -> Result<Vec<Annotation>, String> {
-    let (mut kept, file) = load_annotations(path, knowledge.file.as_deref())?;
-    if kept.refresh(scan, path) {
-        kept.save(&file)?;
-    }
-    Ok(kept.shown(knowledge.all))
-}
-
-/// Prints the knowledge base of `path` in the order of its plan.
-fn export(path: &Path, file: Option<PathBuf>, all: bool, format: ExportFormat) -> ExitCode {
-    let exported = run_scan(path, &[], false).and_then(|scan| {
-        let mut shown = knowledge_of(path, &scan, &Knowledge { file, all })?;
-        let plan = docplan::plan(&scan, path, &docplan::PlanOptions::default())
-            .map_err(|error| error.0)?;
-        plan.order(&mut shown);
-        Ok(match format {
-            ExportFormat::Markdown => report::knowledge_markdown(&shown),
-            ExportFormat::Json => {
-                let document = serde_json::json!({
-                    "notice": annotations::NOTICE,
-                    "annotations": shown,
-                });
-                let mut text = serde_json::to_string_pretty(&document).expect("JSON serialises");
-                text.push('\n');
-                text
-            }
-        })
-    });
-    match exported {
-        Ok(text) => {
-            print!("{text}");
-            ExitCode::SUCCESS
-        }
-        Err(error) => {
-            eprintln!("error: {error}");
-            ExitCode::from(EXIT_ERROR)
-        }
-    }
-}
-
-fn write_report(
-    path: &Path,
-    target: ReportTarget,
-    rules: &[PathBuf],
-    no_cache: bool,
-    knowledge: Option<Knowledge>,
-) -> ExitCode {
-    let scanned = run_scan(path, rules, no_cache).and_then(|result| {
-        let shown = match &knowledge {
-            Some(knowledge) => Some(knowledge_of(path, &result, knowledge)?),
-            None => None,
-        };
-        Ok((result, shown))
-    });
-    let (result, shown) = match scanned {
-        Ok(scanned) => scanned,
+fn write_report(path: &Path, target: ReportTarget, rules: &[PathBuf], no_cache: bool) -> ExitCode {
+    let result = match run_scan(path, rules, no_cache) {
+        Ok(result) => result,
         Err(error) => {
             eprintln!("error: {error}");
             return ExitCode::from(EXIT_ERROR);
         }
     };
-    let shown = shown.as_deref();
     let written = match &target {
         ReportTarget::Print(format) => {
-            print!("{}", render(&result, *format, shown));
+            print!("{}", render(&result, *format));
             Ok(())
         }
         ReportTarget::File(format, file) => {
-            { deepscannerr_core::output::replace(file, render(&result, *format, shown).as_bytes()) }
+            { deepscannerr_core::output::replace(file, render(&result, *format).as_bytes()) }
                 .map_err(|error| format!("cannot write {}: {error}", file.display()))
         }
-        ReportTarget::Directory(directory) => {
-            reports::write_directory(&result, path, directory, shown)
-                .map(|written| {
-                    for file in written {
-                        println!("{}", file.display());
-                    }
-                })
-                .map_err(|error| format!("cannot write to {}: {error}", directory.display()))
-        }
+        ReportTarget::Directory(directory) => reports::write_directory(&result, path, directory)
+            .map(|written| {
+                for file in written {
+                    println!("{}", file.display());
+                }
+            })
+            .map_err(|error| format!("cannot write to {}: {error}", directory.display())),
     };
     if let Err(error) = written {
         eprintln!("error: {error}");
@@ -1025,13 +272,7 @@ fn write_report(
     }
 }
 
-fn scan(
-    path: &Path,
-    format: Format,
-    graph: Option<&Path>,
-    rules: &[PathBuf],
-    no_cache: bool,
-) -> ExitCode {
+fn scan(path: &Path, format: Format, rules: &[PathBuf], no_cache: bool) -> ExitCode {
     let result = match run_scan(path, rules, no_cache) {
         Ok(result) => result,
         Err(error) => {
@@ -1039,23 +280,8 @@ fn scan(
             return ExitCode::from(EXIT_ERROR);
         }
     };
-    if let Some(graph) = graph
-        && let Err(error) = store::write(&result, graph)
-    {
-        eprintln!(
-            "error: cannot write the graph to {}: {error}",
-            graph.display()
-        );
-        return ExitCode::from(EXIT_ERROR);
-    }
-
     match format {
-        Format::Summary => {
-            print_summary(&result);
-            if let Some(graph) = graph {
-                println!("Graph: {}", graph.display());
-            }
-        }
+        Format::Summary => print_summary(&result),
         Format::Json => print_json(&report::json(&result)),
         Format::Cyclonedx => print_json(&report::cyclonedx(&result)),
         Format::Sarif => print_json(&report::sarif(&result)),
@@ -1102,36 +328,8 @@ fn print_summary(result: &Scan) {
     }
     println!("Configuration files: {configuration}");
     println!("Binary files, not analysed: {}", result.binaries.len());
-    print_symbols(result);
     print_external_calls(result);
     println!("Warnings: {}", result.warnings.len());
-}
-
-fn print_symbols(result: &Scan) {
-    let mut kinds: BTreeMap<_, usize> = BTreeMap::new();
-    for symbol in &result.symbols {
-        *kinds.entry(symbol.kind).or_default() += 1;
-    }
-    println!(
-        "Symbols: {} (imports: {})",
-        result.symbols.len(),
-        result.imports.len()
-    );
-    for (kind, count) in kinds {
-        println!("  {:<13} {count}", kind.name());
-    }
-    println!("Calls between functions: {}", result.calls.len());
-    println!("Entrypoints: {}", result.entrypoints.len());
-    for kind in EntrypointKind::ALL {
-        let count = result
-            .entrypoints
-            .iter()
-            .filter(|entrypoint| entrypoint.kind == kind)
-            .count();
-        if count > 0 {
-            println!("  {:<30} {count}", kind.label());
-        }
-    }
 }
 
 fn print_external_calls(result: &Scan) {

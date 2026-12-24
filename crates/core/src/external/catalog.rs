@@ -21,8 +21,7 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 # Each [[rule]] describes one library:
 #
 #   id         unique name; a rule in your own file with the same id replaces this one
-#   languages  rust, go, typescript, javascript, csharp, java, python, sql, bash, powershell,
-#              cobol, jcl
+#   languages  rust, go, typescript, javascript, csharp, java, python, sql, bash, powershell
 #   category   http, database, queue, rpc, socket, file_transfer, process, mail, cloud
 #   library    the name shown in reports
 #   modules    what the library is imported as; a trailing * matches any ending
@@ -66,8 +65,7 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 #     in_process    true when the engine runs inside the program (SQLite, an
 #                   in-memory database): the entry is not reported, its import
 #                   is not reported in its place, and its names are not evidence
-#                   for an import; the SQL it is given is still read for data
-#                   access
+#                   for an import
 #     unless_local  true when the entry is not reported if the destination is
 #                   a path written on this machine: a drive (C:, TestDrive:,
 #                   HKLM:, Env:), a relative or rooted path, or a provider path
@@ -114,7 +112,7 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 # Use your own file with: deepscannerr scan <PATH> --rules my-rules.toml
 "#;
 
-const BUILTIN: [&str; 11] = [
+const BUILTIN: [&str; 9] = [
     include_str!("../../rules/python.toml"),
     include_str!("../../rules/javascript.toml"),
     include_str!("../../rules/go.toml"),
@@ -124,8 +122,6 @@ const BUILTIN: [&str; 11] = [
     include_str!("../../rules/shell.toml"),
     include_str!("../../rules/powershell.toml"),
     include_str!("../../rules/sql.toml"),
-    include_str!("../../rules/cobol.toml"),
-    include_str!("../../rules/jcl.toml"),
 ];
 
 /// How a program reaches outside itself.
@@ -156,7 +152,7 @@ impl Category {
         Category::Cloud,
     ];
 
-    /// The name used in data: the graph, JSON and rule files.
+    /// The name used in data: JSON and rule files.
     pub fn name(self) -> &'static str {
         match self {
             Category::Http => "http",
@@ -413,9 +409,7 @@ fn is_value(rule: &Rule, format: Format, import: &str) -> bool {
 /// Names are compared as written, except where the language ignores case.
 pub(crate) fn fold(format: Format, name: &str) -> String {
     match format {
-        Format::PowerShell | Format::Sql | Format::Cobol | Format::Jcl | Format::Csd => {
-            name.to_lowercase()
-        }
+        Format::PowerShell | Format::Sql => name.to_lowercase(),
         _ => name.to_string(),
     }
 }

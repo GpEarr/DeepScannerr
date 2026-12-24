@@ -1,4 +1,4 @@
-//! Writing the tool's own files: reports and the graph.
+//! Writing the tool's own files: the reports.
 //!
 //! They are often written inside the scanned directory, whose content is
 //! the code under audit: a symbolic link planted there must not send them

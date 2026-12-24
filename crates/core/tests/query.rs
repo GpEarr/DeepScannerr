@@ -88,60 +88,6 @@ fn external_calls_are_filtered_and_never_show_a_secret() {
 }
 
 #[test]
-fn symbols_are_found_by_part_of_the_name_with_the_closest_first() {
-    let scan = sample();
-    let list = |arguments: Value| ask(query::symbols, &scan, arguments).unwrap();
-
-    assert_eq!(
-        names(&list(json!({"query": "LOAD"})), "name"),
-        ["load", "Loader", "loader", "LOAD_LOG", "preload"]
-    );
-    assert_eq!(
-        names(&list(json!({"query": "load", "kind": "table"})), "name"),
-        ["LOAD_LOG"]
-    );
-    assert_eq!(
-        names(&list(json!({"query": "load", "path": "src/db"})), "name"),
-        ["LOAD_LOG"]
-    );
-    assert_eq!(list(json!({}))["total"], 5);
-    assert_eq!(list(json!({"query": "nothing"}))["total"], 0);
-}
-
-#[test]
-fn a_file_is_summarised() {
-    let scan = sample();
-    let file = |path: &str| ask(query::file_summary, &scan, json!({"path": path}));
-
-    let source = file("src/app.py").unwrap();
-    assert_eq!(source["kind"], "source");
-    assert_eq!(source["format"], "python");
-    assert_eq!(source["analysed"], true);
-    assert_eq!(source["symbols"]["total"], 4);
-    assert_eq!(
-        source["symbols"]["items"][0],
-        json!({"line": 4, "kind": "class", "name": "Loader"})
-    );
-    assert_eq!(
-        source["imports"]["items"],
-        json!([{"line": 1, "module": "requests"}, {"line": 2, "module": "smtplib"}])
-    );
-    assert_eq!(source["external_calls"]["total"], 3);
-
-    let lockfile = file("./web/package-lock.json").unwrap();
-    assert_eq!(lockfile["kind"], "manifest");
-    assert_eq!(lockfile["external_calls"]["total"], 0);
-    let broken = file("broken/bad.py").unwrap();
-    assert_eq!(broken["warnings"].as_array().unwrap().len(), 1);
-    assert_eq!(file(".env").unwrap()["external_calls"]["total"], 1);
-    assert!(
-        file("src/missing.py")
-            .unwrap_err()
-            .contains("relative to the scanned directory")
-    );
-}
-
-#[test]
 fn status_gives_the_numbers_and_the_warnings() {
     let scan = sample();
 
@@ -161,22 +107,20 @@ fn status_gives_the_numbers_and_the_warnings() {
 #[test]
 fn a_list_comes_a_page_at_a_time() {
     let scan = sample();
-    let list = |arguments: Value| ask(query::symbols, &scan, arguments);
+    let list = |arguments: Value| ask(query::external_calls, &scan, arguments);
 
     let first = list(json!({"limit": 2})).unwrap();
-    assert_eq!(first["total"], 5);
+    assert_eq!(first["total"], 4);
     assert_eq!(first["items"].as_array().unwrap().len(), 2);
     assert_eq!(first["next_cursor"], "2");
     let second = list(json!({"limit": 2, "cursor": first["next_cursor"]})).unwrap();
-    assert_eq!(second["next_cursor"], "4");
-    let last = list(json!({"limit": 2, "cursor": "4"})).unwrap();
-    assert_eq!(last["items"].as_array().unwrap().len(), 1);
-    assert!(last.get("next_cursor").is_none());
+    assert_eq!(second["items"].as_array().unwrap().len(), 2);
+    assert!(second.get("next_cursor").is_none());
     let mut seen = Vec::new();
-    for page in [&first, &second, &last] {
-        seen.extend(names(page, "name"));
+    for page in [&first, &second] {
+        seen.extend(names(page, "destination"));
     }
-    assert_eq!(seen, names(&list(json!({})).unwrap(), "name"));
+    assert_eq!(seen, names(&list(json!({})).unwrap(), "destination"));
 
     assert_eq!(list(json!({"cursor": "99"})).unwrap()["items"], json!([]));
     assert!(
@@ -195,25 +139,26 @@ fn a_list_comes_a_page_at_a_time() {
 #[test]
 fn a_page_is_bounded_in_entries_and_in_bytes() {
     let dir = tempfile::tempdir().unwrap();
-    let mut short = String::new();
-    let mut long = String::new();
+    let mut long = "import requests\n".to_string();
     for index in 0..300 {
-        short.push_str(&format!("def f{index}():\n    pass\n"));
-        long.push_str(&format!("def f{index}_{}():\n    pass\n", "x".repeat(400)));
+        write(dir.path(), &format!("lib/{index:03}.o"), "");
+        long.push_str(&format!(
+            "requests.get(\"https://a.example.com/{index}/{}\")\n",
+            "x".repeat(400)
+        ));
     }
-    write(dir.path(), "short.py", &short);
     write(dir.path(), "long.py", &long);
     let scan = scan(dir.path()).unwrap();
-    let list = |arguments: Value| ask(query::symbols, &scan, arguments).unwrap();
 
-    let many = list(json!({"path": "short.py", "limit": 100_000}));
+    // Light entries: a page is full before it is heavy.
+    let many = ask(query::binaries, &scan, json!({"limit": 100_000})).unwrap();
     assert_eq!(many["total"], 300);
     // More than the default, and no more than either bound allows.
     let entries = many["items"].as_array().unwrap().len();
     assert!(entries > 50 && entries <= MAX_LIMIT, "{entries}");
     assert!(many["items"].to_string().len() <= MAX_PAGE_BYTES + 1024);
 
-    let heavy = list(json!({"path": "long.py", "limit": 200}));
+    let heavy = ask(query::external_calls, &scan, json!({"limit": 200})).unwrap();
     let entries = heavy["items"].as_array().unwrap().len();
     assert!(entries > 0 && entries < 100, "{entries}");
     assert!(heavy["items"].to_string().len() <= MAX_PAGE_BYTES + 1024);
@@ -249,155 +194,4 @@ fn binary_files_are_listed_by_kind_and_place() {
         ask(query::status, &scan, json!({})).unwrap()["summary"]["binaries"],
         3
     );
-}
-
-fn calling() -> Scan {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "lib/repo.py",
-        "class Repo:\n    def save(self, item):\n        self.check(item)\n\n    \
-         def check(self, item):\n        pass\n\n    def close(self):\n        pass\n",
-    );
-    write(
-        dir.path(),
-        "app.py",
-        "from lib.repo import Repo\n\n\
-         def store(item, handle):\n    Repo().save(item)\n    handle.close()\n\n\
-         def main():\n    store(1, None)\n",
-    );
-    scan(dir.path()).unwrap()
-}
-
-#[test]
-fn callers_and_callees_are_read_from_the_call_graph() {
-    let scan = calling();
-    let names = |answer: Value, field: &str| {
-        answer["items"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|edge| edge[field].as_str().unwrap().to_string())
-            .collect::<Vec<_>>()
-    };
-
-    let callers = ask(query::callers, &scan, json!({"name": "Repo.save"})).unwrap();
-    assert_eq!(callers["total"], 1);
-    assert_eq!(
-        callers["items"][0],
-        json!({
-            "file": "app.py",
-            "line": 4,
-            "caller": "store",
-            "caller_line": 3,
-            "callee": "Repo.save",
-            "callee_file": "lib/repo.py",
-            "callee_line": 2,
-            "certainty": "exact",
-        })
-    );
-    // The name alone is enough, and the type may be left out.
-    let by_name = ask(query::callers, &scan, json!({"name": "save"})).unwrap();
-    assert_eq!(by_name, callers);
-
-    let callees = ask(query::callees, &scan, json!({"name": "store"})).unwrap();
-    assert_eq!(names(callees, "callee"), ["Repo.save"]);
-    // What rests on the name alone is given only when asked for.
-    let all = ask(
-        query::callees,
-        &scan,
-        json!({"name": "store", "include_possible": true}),
-    )
-    .unwrap();
-    assert_eq!(names(all, "callee"), ["Repo.save", "Repo.close"]);
-
-    let nothing = ask(query::callers, &scan, json!({"name": "main"})).unwrap();
-    assert_eq!(nothing, json!({"total": 0, "items": []}));
-}
-
-#[test]
-fn entrypoints_are_filtered_by_kind_place_and_name() {
-    let dir = tempfile::tempdir().unwrap();
-    write(
-        dir.path(),
-        "api/app.py",
-        "from flask import Flask\n\napp = Flask(__name__)\n\n\n@app.route(\"/orders\")\n\
-         def list_orders():\n    return []\n\n\n@app.route(\"/invoices\", methods=[\"POST\"])\n\
-         def create_invoice():\n    return {}\n",
-    );
-    write(dir.path(), "jobs/backup.sh", "tar czf /backup.tgz /data\n");
-    let scan = scan(dir.path()).unwrap();
-
-    let all = ask(query::entrypoints, &scan, json!({})).unwrap();
-    assert_eq!(all["total"], 3);
-    assert_eq!(
-        all["items"][0],
-        json!({
-            "file": "api/app.py",
-            "line": 6,
-            "kind": "http_route",
-            "name": "/orders",
-            "marker": "@flask.Flask.route",
-            "function": "list_orders",
-            "function_file": "api/app.py",
-            "function_line": 7,
-        })
-    );
-
-    let named = |arguments: Value| {
-        ask(query::entrypoints, &scan, arguments).unwrap()["items"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|entrypoint| {
-                entrypoint["name"]
-                    .as_str()
-                    .unwrap_or(entrypoint["marker"].as_str().unwrap())
-                    .to_string()
-            })
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(
-        named(json!({"kind": "http_route"})),
-        ["/orders", "POST /invoices"]
-    );
-    assert_eq!(named(json!({"path": "jobs"})), ["script"]);
-    // By part of the route, or of the name of the function that runs.
-    assert_eq!(named(json!({"query": "INVOICE"})), ["POST /invoices"]);
-    assert_eq!(named(json!({"query": "list_"})), ["/orders"]);
-
-    let unknown = ask(query::entrypoints, &scan, json!({"kind": "servlet"})).unwrap_err();
-    assert!(unknown.contains("unknown variant"), "{unknown}");
-
-    // The summary of a file names its entrypoints.
-    let file = ask(
-        query::file_summary,
-        &scan,
-        json!({"path": "jobs/backup.sh"}),
-    )
-    .unwrap();
-    assert_eq!(
-        file["entrypoints"]["items"],
-        json!([{"line": 1, "kind": "script", "name": null, "function": null}])
-    );
-}
-
-#[test]
-fn a_function_the_scan_does_not_know_is_refused_rather_than_found_uncalled() {
-    let scan = calling();
-
-    let unknown = ask(query::callers, &scan, json!({"name": "missing"})).unwrap_err();
-    assert!(
-        unknown.contains("no function named \"missing\""),
-        "{unknown}"
-    );
-    assert!(unknown.contains("search_symbols"));
-
-    let elsewhere = ask(
-        query::callees,
-        &scan,
-        json!({"name": "save", "path": "app.py"}),
-    )
-    .unwrap_err();
-    assert!(elsewhere.contains("under \"app.py\""), "{elsewhere}");
 }

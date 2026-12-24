@@ -116,8 +116,6 @@ fn analysed(source: &str) -> Facts {
                     kind: symbol,
                     name: text(name, source).to_string(),
                     container: None,
-                    bases: Vec::new(),
-                    default: false,
                 })
         };
         match node.kind() {

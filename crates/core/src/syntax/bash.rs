@@ -131,8 +131,6 @@ fn analysed(source: &str) -> Facts {
                     kind: SymbolKind::Function,
                     name: text(name, source).to_string(),
                     container: None,
-                    bases: Vec::new(),
-                    default: false,
                 });
             }
         }

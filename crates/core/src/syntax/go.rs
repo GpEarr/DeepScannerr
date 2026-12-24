@@ -4,7 +4,6 @@ use super::SymbolKind;
 use super::engine::{
     Binding, Language, Literal, Returns, Scope, Shape, children, field, line, text,
 };
-use super::flow::Controls;
 use super::python::before;
 
 pub(super) struct Go;
@@ -64,37 +63,6 @@ fn receiver<'t>(node: Node, source: &'t str) -> Option<&'t str> {
 impl Language for Go {
     fn grammar(&self) -> tree_sitter::Language {
         tree_sitter_go::LANGUAGE.into()
-    }
-
-    fn controls(&self) -> &'static Controls {
-        static CONTROLS: Controls = Controls {
-            branches: &["if_statement"],
-            switches: &[
-                "expression_switch_statement",
-                "type_switch_statement",
-                "select_statement",
-            ],
-            arms: &[
-                "expression_case",
-                "type_case",
-                "communication_case",
-                "default_case",
-            ],
-            switches_are_exhaustive: false,
-            break_ends_case: true,
-            loops: &["for_statement"],
-            tries: &[],
-            catches: &[],
-            finallies: &[],
-            returns: &["return_statement"],
-            throws: &[],
-            breaks: &["break_statement"],
-            continues: &["continue_statement"],
-            propagates: &[],
-            names: &["identifier", "selector_expression"],
-            assignments: &["assignment_statement"],
-        };
-        &CONTROLS
     }
 
     fn shape<'t>(&self, node: Node<'t>, source: &'t str) -> Shape<'t> {

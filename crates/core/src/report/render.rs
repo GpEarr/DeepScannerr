@@ -1,25 +1,17 @@
 //! The readable report: its content, laid out once, and its two renderings.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt::Write;
 
 use super::summary;
 use crate::Scan;
-use crate::annotations::Annotation;
-use crate::data::{Operation, ResourceKind};
 use crate::discovery::BinaryKind;
-use crate::entrypoints::EntrypointKind;
 use crate::external::{Category, DestinationState, Evidence, ExternalCall};
 use crate::shared::Origin;
 
 /// Binary files listed one by one in the readable forms of the report;
 /// the JSON report lists them all.
 const MAX_BINARIES_LISTED: usize = 200;
-
-/// Resources listed in the readable forms of the report; the JSON report lists them all.
-const MAX_RESOURCES_LISTED: usize = 200;
-
-const MAX_FUNCTIONS_IN_CELL: usize = 5;
 
 pub(super) enum Cell {
     Text(String),
@@ -72,22 +64,15 @@ fn summary_blocks(scan: &Scan, blocks: &mut Vec<Block>) {
     let summary = summary(scan);
     let row = |name: &str, value: usize| vec![text(name), Cell::Number(value)];
     blocks.push(Block::Heading(2, "Summary".to_string()));
-    let mut rows = vec![
+    let rows = vec![
         row("Source files", summary.source_files),
         row("Configuration files", summary.configuration_files),
         row("Manifests and lockfiles", summary.manifests),
         row("Files not analysed", summary.files_not_analysed),
         row("Binary files, not analysed", summary.binaries),
         row("External calls", summary.external_calls),
-        row("Symbols declared", summary.symbols),
-        row("Calls between functions of the project", summary.calls),
+        row("Warnings", summary.warnings),
     ];
-    rows.push(row("Entrypoints", summary.entrypoints));
-    rows.push(row(
-        "Data accesses (tables, files, datasets)",
-        summary.data_access,
-    ));
-    rows.push(row("Warnings", summary.warnings));
     blocks.push(Block::Table {
         headers: vec!["What", "Count"],
         rows,
@@ -147,155 +132,6 @@ fn call_row(call: &ExternalCall) -> Vec<Cell> {
         text(evidence),
         text(note.join("; ")),
     ]
-}
-
-fn entrypoint_blocks(scan: &Scan, blocks: &mut Vec<Block>) {
-    blocks.push(Block::Heading(2, "Entrypoints".to_string()));
-    if scan.entrypoints.is_empty() {
-        blocks.push(Block::Paragraph(
-            "No entrypoint was recognised: no main function, script, route, command, \
-             consumer, scheduled job or stored procedure of the frameworks known."
-                .to_string(),
-        ));
-    }
-    for kind in EntrypointKind::ALL {
-        let rows = scan
-            .entrypoints
-            .iter()
-            .filter(|entrypoint| entrypoint.kind == kind)
-            .map(|entrypoint| {
-                let function = match (&entrypoint.function, &entrypoint.function_file) {
-                    (Some(function), Some(file)) if *file != entrypoint.file => {
-                        code(format!("{function} ({file})"))
-                    }
-                    (Some(function), _) => code(function),
-                    _ => text(""),
-                };
-                vec![
-                    code(format!("{}:{}", entrypoint.file, entrypoint.line)),
-                    code(entrypoint.name.as_deref().unwrap_or_default()),
-                    code(&entrypoint.marker),
-                    function,
-                ]
-            })
-            .collect::<Vec<_>>();
-        if rows.is_empty() {
-            continue;
-        }
-        blocks.push(Block::Heading(3, capitalised(kind.label())));
-        blocks.push(Block::Table {
-            headers: vec!["File and line", "Name", "Shown by", "Function"],
-            rows,
-        });
-    }
-}
-
-/// The functions a cell of the data matrix names: the first ones, then how many more.
-fn functions_cell(names: &BTreeSet<String>) -> Cell {
-    let shown = names
-        .iter()
-        .take(MAX_FUNCTIONS_IN_CELL)
-        .map(String::as_str)
-        .collect::<Vec<_>>()
-        .join(", ");
-    let more = names.len().saturating_sub(MAX_FUNCTIONS_IN_CELL);
-    if more == 0 {
-        text(shown)
-    } else {
-        text(format!("{shown} and {more} more"))
-    }
-}
-
-fn data_blocks(scan: &Scan, blocks: &mut Vec<Block>) {
-    blocks.push(Block::Heading(2, "Data use".to_string()));
-    if scan.data_access.is_empty() {
-        blocks.push(Block::Paragraph(
-            "No access to a table, a file or a dataset was found. Reads are embedded SQL, \
-             the file statements of COBOL, the file commands of CICS, SQL files, and SQL \
-             text passed to the database calls the rule catalog knows."
-                .to_string(),
-        ));
-        return;
-    }
-    blocks.push(Block::Paragraph(
-        "Who creates, reads, updates and deletes each table, file and dataset. A dataset is \
-         linked to a COBOL file through the DD of the job step that runs the program: that \
-         link is inferred."
-            .to_string(),
-    ));
-
-    // Create, read, update and delete, in this order, by resource.
-    let mut matrix: BTreeMap<(&str, ResourceKind), [BTreeSet<String>; 4]> = BTreeMap::new();
-    for access in &scan.data_access {
-        let Some(resource) = &access.resource else {
-            continue;
-        };
-        let column = match access.operation {
-            Operation::Create => 0,
-            Operation::Read => 1,
-            Operation::Update => 2,
-            Operation::Delete => 3,
-            Operation::Unknown => continue,
-        };
-        matrix.entry((resource.as_str(), access.kind)).or_default()[column].insert(
-            access
-                .function
-                .clone()
-                .unwrap_or_else(|| access.file.clone()),
-        );
-    }
-    let rows = matrix
-        .iter()
-        .take(MAX_RESOURCES_LISTED)
-        .map(|((resource, kind), columns)| {
-            let mut row = vec![code(*resource), text(kind.name())];
-            row.extend(columns.iter().map(functions_cell));
-            row
-        })
-        .collect::<Vec<_>>();
-    blocks.push(table(
-        vec!["Resource", "Kind", "Create", "Read", "Update", "Delete"],
-        rows,
-        "No table, file or dataset has a known operation.",
-    ));
-    if matrix.len() > MAX_RESOURCES_LISTED {
-        blocks.push(Block::Paragraph(format!(
-            "{} more resources are listed in the JSON report.",
-            matrix.len() - MAX_RESOURCES_LISTED
-        )));
-    }
-
-    let unnamed = scan
-        .data_access
-        .iter()
-        .filter(|access| access.resource.is_none())
-        .collect::<Vec<_>>();
-    if !unnamed.is_empty() {
-        blocks.push(Block::Heading(3, "Resources named at run time".to_string()));
-        let rows = unnamed
-            .iter()
-            .take(MAX_RESOURCES_LISTED)
-            .map(|access| {
-                vec![
-                    code(format!("{}:{}", access.file, access.line)),
-                    code(access.function.as_deref().unwrap_or_default()),
-                    text(access.operation.name()),
-                    code(&access.via),
-                    text(access.detail.as_deref().unwrap_or_default()),
-                ]
-            })
-            .collect();
-        blocks.push(Block::Table {
-            headers: vec!["File and line", "Function", "Operation", "Shown by", "Note"],
-            rows,
-        });
-        if unnamed.len() > MAX_RESOURCES_LISTED {
-            blocks.push(Block::Paragraph(format!(
-                "{} more resources are listed in the JSON report.",
-                unnamed.len() - MAX_RESOURCES_LISTED
-            )));
-        }
-    }
 }
 
 fn external_blocks(scan: &Scan, blocks: &mut Vec<Block>) {
@@ -470,90 +306,11 @@ pub(super) fn document(scan: &Scan) -> Document {
         env!("CARGO_PKG_VERSION")
     ))];
     summary_blocks(scan, &mut blocks);
-    entrypoint_blocks(scan, &mut blocks);
-    data_blocks(scan, &mut blocks);
     external_blocks(scan, &mut blocks);
     problem_blocks(scan, &mut blocks);
     Document {
         title: "Audit report".to_string(),
         blocks,
-    }
-}
-
-/// Adds to `document` the section of generated knowledge: `annotations`,
-/// kept apart from the facts (K4.13).
-pub(super) fn add_knowledge(document: &mut Document, annotations: &[Annotation]) {
-    let blocks = &mut document.blocks;
-    blocks.push(Block::Heading(2, "Generated knowledge".to_string()));
-    blocks.push(Block::Paragraph(
-        "Written by agents about the code and kept apart from the facts above: generated \
-         text, not part of the audit. Confirmed: a person checked it against the code. \
-         Proposed: nobody has yet. Stale: the code it rests on changed since."
-            .to_string(),
-    ));
-    if annotations.is_empty() {
-        blocks.push(Block::Paragraph(
-            "No annotation to show: --all shows the stale and rejected ones.".to_string(),
-        ));
-    }
-    for annotation in annotations {
-        annotation_blocks(annotation, 3, blocks);
-    }
-}
-
-/// The knowledge base: `annotations`, in their order, as a document of
-/// their own (K4.14).
-pub(super) fn knowledge_document(annotations: &[Annotation]) -> Document {
-    let mut blocks = vec![Block::Paragraph(
-        "What agents wrote about the code, in the order to read it: from the bottom up. \
-         Generated text, kept apart from the facts. Confirmed: a person checked it against \
-         the code. Proposed: nobody has yet. Stale: the code it rests on changed since."
-            .to_string(),
-    )];
-    if annotations.is_empty() {
-        blocks.push(Block::Paragraph("No annotation to show.".to_string()));
-    }
-    for annotation in annotations {
-        annotation_blocks(annotation, 2, &mut blocks);
-    }
-    Document {
-        title: "Knowledge base".to_string(),
-        blocks,
-    }
-}
-
-/// One annotation, under a heading of `level`.
-fn annotation_blocks(annotation: &Annotation, level: u8, blocks: &mut Vec<Block>) {
-    blocks.push(Block::Heading(
-        level,
-        format!(
-            "{}. {}: {}",
-            annotation.id,
-            annotation.kind.label(),
-            annotation.subject.label()
-        ),
-    ));
-    let reason = annotation
-        .reason
-        .as_ref()
-        .map(|reason| format!(" ({reason})"))
-        .unwrap_or_default();
-    blocks.push(Block::Paragraph(format!(
-        "Status: {}{reason}. Author: {}.",
-        annotation.status.name(),
-        annotation.author
-    )));
-    blocks.push(Block::Paragraph(annotation.text.clone()));
-    let evidence = annotation.evidence.iter().map(|evidence| evidence.label());
-    blocks.push(Block::Paragraph(format!(
-        "Evidence: {}.",
-        evidence.collect::<Vec<_>>().join(", ")
-    )));
-    if !annotation.unmatched.is_empty() {
-        blocks.push(Block::Paragraph(format!(
-            "Names the project does not have: {}.",
-            annotation.unmatched.join(", ")
-        )));
     }
 }
 

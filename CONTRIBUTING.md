@@ -11,7 +11,7 @@ Thank you for helping. DeepScannerr audits code that must not leave the machine,
 
 ## How the work is organised
 
-The specifications in [`docs/`](docs/) are the source of truth: [`spec.md`](docs/spec.md) for the product, [`spec-knowledge-base.md`](docs/spec-knowledge-base.md) for the tools for agents, [`spec-verification.md`](docs/spec-verification.md) for how the code is checked. They are written in Italian; issues, code, comments and the user documentation are in English.
+The specifications in [`docs/`](docs/) are the source of truth: [`spec.md`](docs/spec.md) for the product and [`spec-verification.md`](docs/spec-verification.md) for how the code is checked. They are written in Italian; issues, code, comments and the user documentation are in English.
 
 The [board](https://github.com/orgs/GpEarr/projects/1) follows the specs as a tree: an **epic** per version (V1, V2…), a **feature** per requirement (R4, S10…), a **PBI** per numbered point of a requirement (S10.5). Its *Hierarchy* view shows the tree, its *Board* view what is in progress.
 

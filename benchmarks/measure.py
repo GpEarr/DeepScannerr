@@ -84,7 +84,7 @@ def speed(work, environment):
 def determinism(work, environment):
     outputs = []
     for attempt in range(2):
-        scan = run(["scan", PLANTED, "--format", "json", "--no-graph", "--no-cache"], environment)
+        scan = run(["scan", PLANTED, "--format", "json", "--no-cache"], environment)
         directory = work / f"report{attempt}"
         run(["report", PLANTED, "--output-dir", directory, "--no-cache"], environment)
         files = {
@@ -121,7 +121,7 @@ def offline(work, environment):
     if not network_is_denied():
         print("offline: not measured (the sandbox does not deny the network here)")
         return
-    arguments = ["scan", PLANTED, "--format", "json", "--no-graph", "--no-cache"]
+    arguments = ["scan", PLANTED, "--format", "json", "--no-cache"]
     free = run(arguments, environment)
     denied = run(arguments, environment, sandboxed=True)
     report = run(["report", PLANTED, "--output-dir", work / "denied"], environment, sandboxed=True)
@@ -131,7 +131,7 @@ def offline(work, environment):
 
 
 def formats(environment):
-    scan = run(["scan", PLANTED, "--format", "json", "--no-graph", "--no-cache"], environment)
+    scan = run(["scan", PLANTED, "--format", "json", "--no-cache"], environment)
     result = json.loads(scan.stdout)
     found = sorted({file["format"] for file in result["files"] if file["kind"] == "source"})
     print(f"formats: {len(found)} analysed ({', '.join(found)}); "

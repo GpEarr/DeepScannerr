@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:deepscannerr:report:2",
+  "$id": "urn:deepscannerr:report:3",
   "title": "DeepScannerr report",
   "description": "Everything a scan found. The same scan with the same version of the tool always gives the same document: it carries no date. Fields may be added without a change of schema_version; a field is never removed, renamed or given another meaning without one.",
   "type": "object",
@@ -11,16 +11,11 @@
     "files",
     "skipped_files",
     "binaries",
-    "symbols",
-    "imports",
-    "calls",
-    "entrypoints",
-    "data_access",
     "external_calls",
     "warnings"
   ],
   "properties": {
-    "schema_version": { "const": 2 },
+    "schema_version": { "const": 3 },
     "tool_version": { "type": "string", "description": "Version of DeepScannerr that produced the document." },
     "summary": { "$ref": "#/$defs/summary" },
     "files": {
@@ -64,141 +59,6 @@
         }
       }
     },
-    "symbols": {
-      "description": "What the source files declare, sorted by file and line.",
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["file", "line", "kind", "name", "end_line"],
-        "properties": {
-          "file": { "type": "string" },
-          "line": { "$ref": "#/$defs/line" },
-          "kind": {
-            "enum": ["function", "method", "class", "struct", "interface", "enum", "trait", "module", "table", "view", "procedure", "trigger", "program", "section", "paragraph"]
-          },
-          "name": { "type": "string" },
-          "end_line": {
-            "description": "The last line of the declaration; equal to `line` when it is not known.",
-            "$ref": "#/$defs/line"
-          },
-          "container": {
-            "description": "The type a function or a method belongs to.",
-            "type": "string"
-          },
-          "bases": {
-            "description": "The types a class is declared to extend, named as the file names them through its imports. Present for Python, JavaScript and TypeScript classes that extend something.",
-            "type": "array",
-            "items": { "type": "string" }
-          },
-          "default": {
-            "description": "Present and true when the module exports the symbol as its default: `export default`, `module.exports =`, `export =` (JavaScript and TypeScript).",
-            "type": "boolean"
-          }
-        }
-      }
-    },
-    "calls": {
-      "description": "The calls from one function of the project to another, sorted by file and line. A function that calls another several times gives one entry, at the first call. They are linked from the syntax of each file: no compiler is run.",
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["file", "line", "caller", "caller_line", "callee", "callee_file", "callee_line", "certainty"],
-        "properties": {
-          "file": { "description": "The file the call is written in.", "type": "string" },
-          "line": { "$ref": "#/$defs/line" },
-          "caller": {
-            "description": "The function the call is written in, with its type when it has one; null for code outside any function.",
-            "type": ["string", "null"]
-          },
-          "caller_line": {
-            "description": "The line the caller is declared at.",
-            "type": ["integer", "null"]
-          },
-          "callee": { "type": "string" },
-          "callee_file": { "type": "string" },
-          "callee_line": { "$ref": "#/$defs/line" },
-          "certainty": {
-            "description": "exact: the function is in the same file or type, or the call names the type or the module that declares it. likely: the type was followed through a variable, or the name of the object recalls the type. possible: the name alone.",
-            "enum": ["exact", "likely", "possible"]
-          }
-        }
-      }
-    },
-    "entrypoints": {
-      "description": "Where the program is entered from outside, sorted by file and line: read from the syntax of each file, for the frameworks the tool knows.",
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["file", "line", "kind", "name", "marker", "function", "function_file", "function_line"],
-        "properties": {
-          "file": { "type": "string" },
-          "line": { "$ref": "#/$defs/line" },
-          "kind": {
-            "enum": [
-              "main",
-              "script",
-              "http_route",
-              "cli_command",
-              "queue_consumer",
-              "scheduled_job",
-              "stored_procedure",
-              "trigger",
-              "program",
-              "transaction",
-              "batch_job"
-            ]
-          },
-          "name": {
-            "description": "The route, the command, the queue, the schedule or the procedure; null when the file does not write it. A route is written with its verb when the file says it: GET /orders/{id}.",
-            "type": ["string", "null"]
-          },
-          "marker": {
-            "description": "What shows the entrypoint, as the file writes it: a decorator, an annotation, an attribute, the call that registers a function, fn main.",
-            "type": "string"
-          },
-          "function": {
-            "description": "The function of the project that runs, with its type when it has one; null when it is written in place or is not found.",
-            "type": ["string", "null"]
-          },
-          "function_file": { "type": ["string", "null"] },
-          "function_line": { "type": ["integer", "null"] }
-        }
-      }
-    },
-    "data_access": {
-      "description": "The tables, files and datasets each function reads or writes, sorted by file and line: read from embedded SQL, the file statements of COBOL, the file commands of CICS, SQL files and SQL text passed to the database calls of the rule catalog.",
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["file", "line", "resource", "kind", "operation", "function", "function_line", "via", "origin"],
-        "properties": {
-          "file": { "type": "string" },
-          "line": { "$ref": "#/$defs/line" },
-          "resource": { "description": "The table, file or dataset; null when it is built or named at run time.", "type": ["string", "null"] },
-          "kind": { "enum": ["table", "file", "dataset"] },
-          "operation": { "description": "unknown for SQL built at run time, whose verb is not written.", "enum": ["create", "read", "update", "delete", "unknown"] },
-          "function": { "description": "The function, paragraph, section, program, procedure or view it is written in; null outside any.", "type": ["string", "null"] },
-          "function_line": { "type": ["integer", "null"] },
-          "via": { "description": "What shows it, as the file writes it: EXEC SQL SELECT, READ, OPEN OUTPUT, EXEC CICS REWRITE, INSERT, the call of a database library.", "type": "string" },
-          "origin": { "description": "inferred when a cursor, a data item or the DD of a job was followed to get here.", "enum": ["extracted", "inferred"] },
-          "assigned": { "description": "For a COBOL file, what it is assigned to: a DD name, or a path.", "type": "string" },
-          "detail": { "description": "Why the resource is not known, or what was followed to know it.", "type": "string" }
-        }
-      }
-    },
-    "imports": {
-      "description": "What the source files import, sorted by file and line.",
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["file", "line", "module"],
-        "properties": {
-          "file": { "type": "string" },
-          "line": { "$ref": "#/$defs/line" },
-          "module": { "type": "string", "description": "The module, package, namespace or file imported, by its full name." }
-        }
-      }
-    },
     "external_calls": {
       "description": "Where the program communicates with something outside itself, sorted by file and line.",
       "type": "array",
@@ -228,7 +88,7 @@
         "kind": { "enum": ["source", "manifest", "configuration"] },
         "format": {
           "description": "For a source file.",
-          "enum": ["rust", "go", "typescript", "javascript", "csharp", "java", "python", "sql", "bash", "powershell", "cobol", "jcl", "csd"]
+          "enum": ["rust", "go", "typescript", "javascript", "csharp", "java", "python", "sql", "bash", "powershell"]
         },
         "ecosystem": { "description": "For a manifest.", "$ref": "#/$defs/ecosystem" },
         "lockfile": { "description": "For a manifest: true when it records resolved versions.", "type": "boolean" }
@@ -271,11 +131,6 @@
         "manifests",
         "files_not_analysed",
         "binaries",
-        "symbols",
-        "imports",
-        "calls",
-        "entrypoints",
-        "data_access",
         "external_calls",
         "external_calls_by_category",
         "warnings"
@@ -286,11 +141,6 @@
         "manifests": { "type": "integer" },
         "files_not_analysed": { "type": "integer" },
         "binaries": { "description": "Compiled and packaged files found among the code.", "type": "integer" },
-        "symbols": { "type": "integer" },
-        "imports": { "type": "integer" },
-        "calls": { "description": "Calls from one function of the project to another.", "type": "integer" },
-        "entrypoints": { "description": "Places where the program is entered from outside.", "type": "integer" },
-        "data_access": { "description": "Reads and writes of tables, files and datasets.", "type": "integer" },
         "external_calls": { "type": "integer" },
         "external_calls_by_category": {
           "description": "Only the categories with at least one entry.",

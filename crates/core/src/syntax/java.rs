@@ -5,7 +5,6 @@ use super::engine::{
     Binding, Language, Literal, Returns, Scope, Shape, child_of_kind, children, field, line,
     string, text,
 };
-use super::flow::Controls;
 use super::python::before;
 
 pub(super) struct Java;
@@ -26,33 +25,6 @@ impl Language for Java {
 
     fn calls_variables(&self) -> bool {
         false
-    }
-
-    fn controls(&self) -> &'static Controls {
-        static CONTROLS: Controls = Controls {
-            branches: &["if_statement"],
-            switches: &["switch_expression"],
-            arms: &["switch_block_statement_group", "switch_rule"],
-            switches_are_exhaustive: false,
-            break_ends_case: true,
-            loops: &[
-                "for_statement",
-                "enhanced_for_statement",
-                "while_statement",
-                "do_statement",
-            ],
-            tries: &["try_statement", "try_with_resources_statement"],
-            catches: &["catch_clause"],
-            finallies: &["finally_clause"],
-            returns: &["return_statement"],
-            throws: &["throw_statement"],
-            breaks: &["break_statement"],
-            continues: &["continue_statement"],
-            propagates: &[],
-            names: &["identifier", "field_access"],
-            assignments: &["assignment_expression"],
-        };
-        &CONTROLS
     }
 
     fn shape<'t>(&self, node: Node<'t>, source: &'t str) -> Shape<'t> {

@@ -66,11 +66,6 @@ fn summary_counts_what_the_scan_holds() {
             "manifests": 4,
             "files_not_analysed": 1,
             "binaries": 2,
-            "symbols": 1,
-            "imports": 3,
-            "calls": 0,
-            "entrypoints": 0,
-            "data_access": 0,
             "external_calls": 5,
             "external_calls_by_category": [
                 {
@@ -447,16 +442,6 @@ fn many_binary_files_are_summed_up_and_listed_in_full_only_in_json() {
         report::json(&scan)["binaries"].as_array().unwrap().len(),
         251
     );
-}
-
-#[test]
-fn the_report_of_a_syntactic_scan_does_not_mention_the_type_checker() {
-    let scan = sample_scan();
-
-    assert!(!report::markdown(&scan).contains("type checker"));
-    assert!(!report::html(&scan).contains("type checker"));
-    assert!(!report::markdown(&scan).contains("Java compiler"));
-    assert!(!report::html(&scan).contains("Java compiler"));
 }
 
 #[test]

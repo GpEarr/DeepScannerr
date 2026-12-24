@@ -6,7 +6,6 @@ use super::SymbolKind;
 use super::engine::{
     Binding, Language, Literal, Returns, Scope, Shape, children, field, line, string, text,
 };
-use super::flow::Controls;
 
 pub(super) struct JavaScript {
     grammar: Grammar,
@@ -336,33 +335,6 @@ impl Language for JavaScript {
         }
     }
 
-    fn controls(&self) -> &'static Controls {
-        static CONTROLS: Controls = Controls {
-            branches: &["if_statement"],
-            switches: &["switch_statement"],
-            arms: &["switch_case", "switch_default"],
-            switches_are_exhaustive: false,
-            break_ends_case: true,
-            loops: &[
-                "for_statement",
-                "for_in_statement",
-                "while_statement",
-                "do_statement",
-            ],
-            tries: &["try_statement"],
-            catches: &["catch_clause"],
-            finallies: &["finally_clause"],
-            returns: &["return_statement"],
-            throws: &["throw_statement"],
-            breaks: &["break_statement"],
-            continues: &["continue_statement"],
-            propagates: &[],
-            names: &["identifier", "member_expression"],
-            assignments: &["assignment_expression", "augmented_assignment_expression"],
-        };
-        &CONTROLS
-    }
-
     fn shape<'t>(&self, node: Node<'t>, source: &'t str) -> Shape<'t> {
         // A comment inside the parentheses is no part of the value.
         let first = || match children(node)
@@ -513,8 +485,7 @@ impl Language for JavaScript {
                 }
             }
             // export * from 'module', export * as name from 'module',
-            // export { a, b as c } from 'module': the file imports the module
-            // and passes on its names.
+            // export { a, b as c } from 'module': the file imports the module.
             "export_statement" => {
                 let Some(specifier) = field(node, "source") else {
                     return;
@@ -524,28 +495,6 @@ impl Language for JavaScript {
                 };
                 let module = module_name(&specifier);
                 scope.module(&module, line(node));
-                let written = |name: Node| text(name, source).trim_matches(['"', '\'']).to_string();
-                let mut names = None;
-                for part in children(node) {
-                    match part.kind() {
-                        // The whole module under one name: what is called
-                        // through it is not followed.
-                        "namespace_export" => names = Some(Vec::new()),
-                        "export_clause" => {
-                            let found = children(part)
-                                .into_iter()
-                                .filter_map(|specifier| {
-                                    let name = field(specifier, "name")?;
-                                    let alias = field(specifier, "alias").unwrap_or(name);
-                                    Some((written(alias), written(name)))
-                                })
-                                .collect();
-                            names = Some(found);
-                        }
-                        _ => {}
-                    }
-                }
-                scope.reexport(&module, names);
             }
             // const name = require('module'), const { a, b: c } = require('module')
             "variable_declarator" => {
@@ -704,83 +653,6 @@ impl Language for JavaScript {
             }],
             None => Vec::new(),
         }
-    }
-
-    fn default_export(&self, node: Node, source: &str) -> Option<String> {
-        // Only what the module itself does, at its top.
-        let at_top = |statement: Node| {
-            statement
-                .parent()
-                .is_some_and(|parent| parent.kind() == "program")
-        };
-        let named = |value: Node| match value.kind() {
-            "identifier" => Some(text(value, source).to_string()),
-            "class" | "function_expression" | "function" | "generator_function" => {
-                field(value, "name").map(|name| text(name, source).to_string())
-            }
-            _ => None,
-        };
-        match node.kind() {
-            // export default Store; export default class Store {}; export = Store;
-            "export_statement" if at_top(node) => {
-                let written = text(node, source);
-                let rest = written.strip_prefix("export")?.trim_start();
-                if !rest.starts_with("default") && !rest.starts_with('=') {
-                    return None;
-                }
-                if let Some(declaration) = field(node, "declaration") {
-                    return field(declaration, "name").map(|name| text(name, source).to_string());
-                }
-                field(node, "value")
-                    .or_else(|| {
-                        children(node)
-                            .into_iter()
-                            .find(|child| child.kind() == "identifier")
-                    })
-                    .and_then(named)
-            }
-            // module.exports = Store;
-            "assignment_expression" => {
-                let statement = node.parent()?;
-                if statement.kind() != "expression_statement" || !at_top(statement) {
-                    return None;
-                }
-                let left = field(node, "left")?;
-                (text(left, source) == "module.exports").then_some(())?;
-                named(field(node, "right")?)
-            }
-            _ => None,
-        }
-    }
-
-    fn bases<'t>(&self, node: Node<'t>) -> Vec<Node<'t>> {
-        if !matches!(
-            node.kind(),
-            "class_declaration" | "abstract_class_declaration" | "class"
-        ) {
-            return Vec::new();
-        }
-        // `class A extends B`; in TypeScript `extends B<T> implements C`,
-        // whose interfaces declare no code.
-        let Some(heritage) = children(node)
-            .into_iter()
-            .find(|child| child.kind() == "class_heritage")
-        else {
-            return Vec::new();
-        };
-        let mut bases = Vec::new();
-        for part in children(heritage) {
-            match part.kind() {
-                "extends_clause" => bases.extend(
-                    children(part)
-                        .into_iter()
-                        .filter(|base| matches!(base.kind(), "identifier" | "member_expression")),
-                ),
-                "identifier" | "member_expression" => bases.push(part),
-                _ => {}
-            }
-        }
-        bases
     }
 
     fn symbol(&self, node: Node, source: &str) -> Option<(SymbolKind, String)> {

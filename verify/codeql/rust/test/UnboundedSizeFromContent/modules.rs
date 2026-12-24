@@ -1,2 +1,2 @@
-#[path = "crates/core/src/syntax/cobol.rs"]
-mod cobol;
+#[path = "crates/core/src/syntax/bash.rs"]
+mod bash;

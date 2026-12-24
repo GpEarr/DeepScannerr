@@ -4,7 +4,6 @@ use super::SymbolKind;
 use super::engine::{
     Binding, Language, Literal, Returns, Scope, Shape, children, field, line, string, text,
 };
-use super::flow::Controls;
 use super::python::before;
 
 pub(super) struct CSharp;
@@ -43,33 +42,6 @@ fn value_of<'t>(node: Node<'t>) -> Option<Node<'t>> {
 impl Language for CSharp {
     fn grammar(&self) -> tree_sitter::Language {
         tree_sitter_c_sharp::LANGUAGE.into()
-    }
-
-    fn controls(&self) -> &'static Controls {
-        static CONTROLS: Controls = Controls {
-            branches: &["if_statement"],
-            switches: &["switch_statement", "switch_expression"],
-            arms: &["switch_section", "switch_expression_arm"],
-            switches_are_exhaustive: false,
-            break_ends_case: true,
-            loops: &[
-                "for_statement",
-                "foreach_statement",
-                "while_statement",
-                "do_statement",
-            ],
-            tries: &["try_statement"],
-            catches: &["catch_clause"],
-            finallies: &["finally_clause"],
-            returns: &["return_statement"],
-            throws: &["throw_statement", "throw_expression"],
-            breaks: &["break_statement"],
-            continues: &["continue_statement"],
-            propagates: &[],
-            names: &["identifier", "member_access_expression"],
-            assignments: &["assignment_expression"],
-        };
-        &CONTROLS
     }
 
     fn shape<'t>(&self, node: Node<'t>, source: &'t str) -> Shape<'t> {
@@ -238,11 +210,6 @@ impl Language for CSharp {
             _ => return None,
         };
         Some((kind, text(field(node, "name")?, source).to_string()))
-    }
-
-    fn starts(&self, node: Node, _source: &str) -> bool {
-        // Statements outside any type are the program itself.
-        node.kind() == "global_statement"
     }
 
     fn markers<'t>(&self, node: Node<'t>) -> Vec<Node<'t>> {

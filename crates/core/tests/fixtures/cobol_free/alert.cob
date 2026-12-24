@@ -1,8 +1,0 @@
-IDENTIFICATION DIVISION.
-PROGRAM-ID. Shop-Alert.
-
-PROCEDURE DIVISION.
-    CALL "SYSTEM" USING "logger shop-alert"
-    GOBACK.
-
-END PROGRAM Shop-Alert.

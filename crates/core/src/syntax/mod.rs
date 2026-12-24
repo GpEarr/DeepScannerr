@@ -9,32 +9,25 @@
 //! so `rq.get(…)` after `import requests as rq` is `requests.get`. The names
 //! are matched against the rule catalog elsewhere.
 
-use serde::{Deserialize, Serialize};
-
 use crate::discovery::Format;
 
 mod bash;
-mod cobol;
-mod cobol_flow;
 mod csharp;
-pub(crate) mod decide;
 mod engine;
-pub(crate) mod flow;
 mod go;
 mod java;
 mod javascript;
-pub(crate) mod jcl;
 mod powershell;
 mod python;
 mod rust;
-pub(crate) mod sql;
+mod sql;
 
 /// Source files larger than this are not parsed.
 pub(crate) const MAX_SOURCE_BYTES: u64 = 5 * 1024 * 1024;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SymbolKind {
+/// What a declaration declares.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum SymbolKind {
     Function,
     Method,
     Class,
@@ -44,20 +37,11 @@ pub enum SymbolKind {
     Trait,
     /// A module, namespace or package.
     Module,
-    Table,
-    View,
-    Procedure,
-    Trigger,
-    /// A COBOL program.
-    Program,
-    /// A section of the procedure division of a COBOL program.
-    Section,
-    /// A paragraph of a COBOL program.
-    Paragraph,
 }
 
 impl SymbolKind {
-    pub fn name(self) -> &'static str {
+    #[cfg(test)]
+    fn name(self) -> &'static str {
         match self {
             SymbolKind::Function => "function",
             SymbolKind::Method => "method",
@@ -67,13 +51,6 @@ impl SymbolKind {
             SymbolKind::Enum => "enum",
             SymbolKind::Trait => "trait",
             SymbolKind::Module => "module",
-            SymbolKind::Table => "table",
-            SymbolKind::View => "view",
-            SymbolKind::Procedure => "procedure",
-            SymbolKind::Trigger => "trigger",
-            SymbolKind::Program => "program",
-            SymbolKind::Section => "section",
-            SymbolKind::Paragraph => "paragraph",
         }
     }
 }
@@ -88,12 +65,6 @@ pub(crate) struct Declared {
     pub name: String,
     /// The type a function or a method belongs to.
     pub container: Option<String>,
-    /// The types a class is declared to extend, named as the file names
-    /// them.
-    pub bases: Vec<String>,
-    /// Whether the module exports it as its default: `export default`,
-    /// `module.exports =`.
-    pub default: bool,
 }
 
 impl SymbolKind {
@@ -111,16 +82,7 @@ impl SymbolKind {
 
     /// Something that can be called.
     pub(crate) fn is_callable(self) -> bool {
-        matches!(
-            self,
-            SymbolKind::Function
-                | SymbolKind::Method
-                | SymbolKind::Procedure
-                | SymbolKind::Trigger
-                | SymbolKind::Program
-                | SymbolKind::Section
-                | SymbolKind::Paragraph
-        )
+        matches!(self, SymbolKind::Function | SymbolKind::Method)
     }
 }
 
@@ -132,16 +94,6 @@ pub(crate) struct Imported {
     /// The import brings in types only (`import type { A } from 'm'`), so
     /// no code of the module is reached.
     pub type_only: bool,
-}
-
-/// Names a JavaScript or TypeScript module passes on from another module:
-/// `export * from './b'`, `export { a, b as c } from './b'`.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct Reexported {
-    pub module: String,
-    /// Each name the module exports with the name it has in `module`;
-    /// `None` for every name but the default one.
-    pub names: Option<Vec<(String, String)>>,
 }
 
 /// The value of an argument, as far as the file itself tells.
@@ -194,15 +146,11 @@ pub(crate) struct Hook {
     /// The strings written among its arguments, in order, each with the
     /// name of its argument when it has one.
     pub texts: Vec<(Option<String>, String)>,
-    /// For a decorator, annotation or attribute: its arguments as written.
-    pub written: String,
     /// For a call: the names passed as arguments, in order, each with the
     /// name of its argument when it has one.
     pub passed: Vec<(Option<String>, String)>,
     /// For a call: how many of its arguments are functions written in place.
     pub inline: usize,
-    /// For a call: how many arguments it has.
-    pub arguments: usize,
     /// For a call: where its arguments start and end in the file, in bytes.
     pub span: (usize, usize),
     /// For a decorator, annotation or attribute: the line of what it marks.
@@ -213,25 +161,12 @@ pub(crate) struct Hook {
 pub(crate) struct Facts {
     pub symbols: Vec<Declared>,
     pub imports: Vec<Imported>,
-    pub reexports: Vec<Reexported>,
     pub calls: Vec<Call>,
     pub hooks: Vec<Hook>,
-    /// The line of the first statement that runs when the file is started
-    /// as a program, in the languages where the syntax tells.
-    pub starts: Option<u32>,
-    /// The steps of each function, in the languages parsed with
-    /// tree-sitter.
-    pub flows: Vec<flow::Flow>,
-    /// In the richer mode only (K6): the decisions of each flow, in the order of `flows`.
-    pub decisions: Vec<Vec<decide::RawDecision>>,
     /// Namespaces whose members are usable without a prefix.
     pub wildcards: Vec<String>,
     /// Line of the first syntax error, when the file has any.
     pub error_line: Option<u32>,
-    /// The tables and files each statement reads or writes (K5).
-    pub accesses: Vec<crate::data::Seen>,
-    /// The datasets the steps of a job give their programs by DD name.
-    pub datasets: Vec<crate::data::Dataset>,
     /// Code of another language written in the file and run by it:
     /// `node <<EOF`, `python -c "…"`.
     pub embedded: Vec<Embedded>,
@@ -296,50 +231,17 @@ pub(crate) fn analyse(format: Format, path: &str, source: &str, sql_patterns: &[
         Format::Bash => bash::analyse(source),
         Format::PowerShell => powershell::analyse(source),
         Format::Sql => sql::analyse(source, sql_patterns),
-        Format::Cobol => cobol::analyse(source),
-        Format::Jcl => jcl::analyse(source),
-        Format::Csd => jcl::analyse_definitions(source),
     };
     facts.symbols.sort();
     facts.symbols.dedup();
     facts.imports.sort();
     facts.imports.dedup();
-    facts.reexports.sort();
-    facts.reexports.dedup();
     facts.wildcards.sort();
     facts.wildcards.dedup();
     facts
         .calls
         .sort_by(|left, right| (left.line, &left.callee).cmp(&(right.line, &right.callee)));
     facts
-}
-
-/// The flows of one source file with the decisions of each, read in the
-/// richer mode of the flow readers (K6). Nothing for a format whose flow
-/// is not read.
-pub(crate) fn decisions(
-    format: Format,
-    path: &str,
-    source: &str,
-) -> Vec<(flow::Flow, Vec<decide::RawDecision>)> {
-    let facts = match format {
-        Format::Python => engine::analyse_with(&python::Python, source, true),
-        Format::JavaScript => {
-            engine::analyse_with(&javascript::JavaScript::for_path(path, false), source, true)
-        }
-        Format::TypeScript => {
-            engine::analyse_with(&javascript::JavaScript::for_path(path, true), source, true)
-        }
-        Format::Go => engine::analyse_with(&go::Go, source, true),
-        Format::Java => engine::analyse_with(&java::Java, source, true),
-        Format::CSharp => engine::analyse_with(&csharp::CSharp, source, true),
-        Format::Rust => engine::analyse_with(&rust::Rust, source, true),
-        Format::Cobol => cobol::analyse_with(source, true),
-        Format::Bash | Format::PowerShell | Format::Sql | Format::Jcl | Format::Csd => {
-            return Vec::new();
-        }
-    };
-    facts.flows.into_iter().zip(facts.decisions).collect()
 }
 
 /// One line per fact, for compact assertions in tests.
@@ -462,21 +364,6 @@ mod tests {
     #[test]
     fn sql() {
         check("sample.sql", Format::Sql);
-    }
-
-    #[test]
-    fn cobol() {
-        check("sample.cbl", Format::Cobol);
-    }
-
-    #[test]
-    fn jcl() {
-        check("sample.jcl", Format::Jcl);
-    }
-
-    #[test]
-    fn cics_definitions() {
-        check("sample.csd", Format::Csd);
     }
 
     /// The imports of a TypeScript source, as the render prints them.

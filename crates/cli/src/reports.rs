@@ -3,7 +3,6 @@
 use std::path::{Path, PathBuf};
 
 use clap::ValueEnum;
-use deepscannerr_core::annotations::Annotation;
 use deepscannerr_core::{Scan, output, report};
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -32,24 +31,19 @@ impl ReportFormat {
     ];
 }
 
-/// The report of `result` in `format`; with `knowledge`, it ends with those
-/// annotations.
-pub fn render(result: &Scan, format: ReportFormat, knowledge: Option<&[Annotation]>) -> String {
+/// The report of `result` in `format`.
+pub fn render(result: &Scan, format: ReportFormat) -> String {
     let pretty = |value: &serde_json::Value| {
         let mut text = serde_json::to_string_pretty(value).expect("a JSON value serialises");
         text.push('\n');
         text
     };
-    match (format, knowledge) {
-        (ReportFormat::Markdown, Some(knowledge)) => report::markdown_with(result, knowledge),
-        (ReportFormat::Html, Some(knowledge)) => report::html_with(result, knowledge),
-        (ReportFormat::Json, Some(knowledge)) => pretty(&report::json_with(result, knowledge)),
-        (ReportFormat::Markdown, None) => report::markdown(result),
-        (ReportFormat::Html, None) => report::html(result),
-        (ReportFormat::Json, None) => pretty(&report::json(result)),
-        // Annotations are knowledge for people and agents, not findings.
-        (ReportFormat::Cyclonedx, _) => pretty(&report::cyclonedx(result)),
-        (ReportFormat::Sarif, _) => pretty(&report::sarif(result)),
+    match format {
+        ReportFormat::Markdown => report::markdown(result),
+        ReportFormat::Html => report::html(result),
+        ReportFormat::Json => pretty(&report::json(result)),
+        ReportFormat::Cyclonedx => pretty(&report::cyclonedx(result)),
+        ReportFormat::Sarif => pretty(&report::sarif(result)),
     }
 }
 
@@ -82,17 +76,13 @@ pub fn write_directory(
     result: &Scan,
     scanned: &Path,
     directory: &Path,
-    knowledge: Option<&[Annotation]>,
 ) -> std::io::Result<Vec<PathBuf>> {
     // The default directory is inside the scanned one: a link planted there
     // must not send the reports elsewhere or overwrite a file through them.
     output::directory(directory)?;
     let mut written = Vec::new();
     for (name, format) in ReportFormat::FILES {
-        output::replace(
-            &directory.join(name),
-            render(result, format, knowledge).as_bytes(),
-        )?;
+        output::replace(&directory.join(name), render(result, format).as_bytes())?;
         written.push(directory.join(name));
     }
     let now = std::time::SystemTime::now()

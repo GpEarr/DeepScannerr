@@ -55,7 +55,7 @@ fn scan_json_lists_files_and_what_was_found() {
     assert_eq!(
         json,
         serde_json::json!({
-            "schema_version": 2,
+            "schema_version": 3,
             "tool_version": env!("CARGO_PKG_VERSION"),
             "summary": {
                 "source_files": 1,
@@ -63,11 +63,6 @@ fn scan_json_lists_files_and_what_was_found() {
                 "manifests": 2,
                 "files_not_analysed": 0,
                 "binaries": 0,
-                "symbols": 0,
-                "imports": 0,
-                "calls": 0,
-                "entrypoints": 0,
-                "data_access": 0,
                 "external_calls": 0,
                 "external_calls_by_category": [],
                 "warnings": 0,
@@ -79,11 +74,6 @@ fn scan_json_lists_files_and_what_was_found() {
             ],
             "skipped_files": [],
             "binaries": [],
-            "symbols": [],
-            "imports": [],
-            "calls": [],
-            "entrypoints": [],
-            "data_access": [],
             "external_calls": [],
             "warnings": [],
         })
@@ -117,64 +107,19 @@ fn scan_summary_counts_files_and_manifests() {
 
     let output = run(&["scan", dir.path().to_str().unwrap()]);
 
-    let graph = dir.path().join(".deepscannerr").join("graph.db");
     assert_eq!(output.status.code(), Some(0));
-    assert!(graph.is_file());
     assert_eq!(
         stdout(&output),
-        format!(
-            "Source files: 1\n\
+        "Source files: 1\n\
          \x20 Python        1\n\
          Manifests: 3\n\
          \x20 npm           2 (1 lockfile)\n\
          \x20 PyPI          1 (0 lockfile)\n\
          Configuration files: 0\n\
          Binary files, not analysed: 0\n\
-         Symbols: 0 (imports: 0)\n\
-         Calls between functions: 0\n\
-         Entrypoints: 0\n\
          External calls: 0 (0 calls with a destination not fully resolved)\n\
-         Warnings: 0\n\
-         Graph: {}\n",
-            graph.display()
-        )
+         Warnings: 0\n"
     );
-}
-
-#[test]
-fn scan_writes_the_graph_where_asked_or_not_at_all() {
-    let dir = tempfile::tempdir().unwrap();
-    let output_dir = tempfile::tempdir().unwrap();
-    write_npm_project(dir.path());
-    let path = dir.path().to_str().unwrap();
-    let elsewhere = output_dir.path().join("audit/graph.db");
-
-    let custom = run(&["scan", path, "--graph", elsewhere.to_str().unwrap()]);
-    let none = run(&["scan", path, "--no-graph"]);
-
-    assert_eq!(custom.status.code(), Some(0));
-    assert!(elsewhere.is_file());
-    assert_eq!(none.status.code(), Some(0));
-    assert!(!stdout(&none).contains("Graph:"));
-    assert!(!dir.path().join(".deepscannerr").exists());
-}
-
-#[test]
-fn scan_fails_when_the_graph_cannot_be_written() {
-    let dir = tempfile::tempdir().unwrap();
-    let blocker = dir.path().join("blocker");
-    fs::write(&blocker, "").unwrap();
-    let graph = blocker.join("graph.db");
-
-    let output = run(&[
-        "scan",
-        dir.path().to_str().unwrap(),
-        "--graph",
-        graph.to_str().unwrap(),
-    ]);
-
-    assert_eq!(output.status.code(), Some(1));
-    assert!(stderr(&output).starts_with("error: cannot write the graph to "));
 }
 
 #[test]
@@ -184,7 +129,7 @@ fn scan_prints_external_calls_for_other_tools_and_no_bill_of_components() {
     fs::write(dir.path().join("app.py"), REPORT_SOURCE).unwrap();
     let path = dir.path().to_str().unwrap();
 
-    let cyclonedx = run(&["scan", path, "--format", "cyclonedx", "--no-graph"]);
+    let cyclonedx = run(&["scan", path, "--format", "cyclonedx"]);
     assert_eq!(cyclonedx.status.code(), Some(0));
     let json: serde_json::Value = serde_json::from_str(&stdout(&cyclonedx)).unwrap();
     assert_eq!(json["bomFormat"], "CycloneDX");
@@ -194,7 +139,7 @@ fn scan_prints_external_calls_for_other_tools_and_no_bill_of_components() {
         "https://api.example.com/users"
     );
 
-    let sarif = run(&["scan", path, "--format", "sarif", "--no-graph"]);
+    let sarif = run(&["scan", path, "--format", "sarif"]);
     assert_eq!(sarif.status.code(), Some(0));
     let json: serde_json::Value = serde_json::from_str(&stdout(&sarif)).unwrap();
     assert_eq!(json["version"], "2.1.0");
@@ -228,99 +173,54 @@ fn scan_of_a_missing_directory_fails() {
     assert!(stderr(&output).contains("is not a directory"));
 }
 
+/// What other tools do (V10.3, V11.1): the commands are refused, not
+/// ignored.
 #[test]
-fn check_is_no_longer_a_command() {
+fn what_was_removed_is_no_longer_a_command_or_an_option() {
     let dir = tempfile::tempdir().unwrap();
-    let output = run(&["check", dir.path().to_str().unwrap()]);
-    assert_eq!(output.status.code(), Some(2));
-    assert!(String::from_utf8_lossy(&output.stderr).contains("unrecognized subcommand"));
-}
-
-#[test]
-fn doctor_is_no_longer_a_command() {
-    let dir = tempfile::tempdir().unwrap();
-    let output = run(&["doctor", dir.path().to_str().unwrap()]);
-    assert_eq!(output.status.code(), Some(2));
-    assert!(String::from_utf8_lossy(&output.stderr).contains("unrecognized subcommand"));
-}
-
-#[test]
-fn flow_prints_what_a_function_does_in_order() {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(
-        dir.path().join("app.py"),
-        "import requests\n\n\ndef load(url):\n    if not url:\n        return None\n    \
-         return parse(requests.get(\"https://api.example.com/users\"))\n\n\n\
-         def parse(response):\n    return response.json()\n",
-    )
-    .unwrap();
     let path = dir.path().to_str().unwrap();
-
-    let output = run(&["flow", path, "--function", "load", "--no-cache"]);
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        "load (app.py:4)\n\
-         \x20 if not url:\n\
-         \x20   return\n\
-         \x20 call requests.get  [leaves the program: http https://api.example.com/users]\n\
-         \x20 call parse  -> parse (app.py:10)\n\
-         \x20   call response.json\n\
-         \x20   return\n\
-         \x20 return\n"
-    );
-
-    let chart = run(&[
+    for command in [
+        "check",
+        "doctor",
         "flow",
-        path,
-        "--function",
-        "load",
-        "--format",
-        "mermaid",
-        "--depth",
-        "0",
-        "--no-cache",
-    ]);
-    assert_eq!(chart.status.code(), Some(0));
-    assert!(stdout(&chart).starts_with("flowchart TD\n  subgraph g1[\"load (app.py:4)\"]\n"));
-
-    let unknown = run(&["flow", path, "--function", "missing", "--no-cache"]);
-    assert_eq!(unknown.status.code(), Some(1));
-    assert!(stderr(&unknown).contains("no function named \"missing\""));
-    // What to show must be said, and in one way only.
-    assert_eq!(run(&["flow", path]).status.code(), Some(2));
-    let both = run(&["flow", path, "--function", "load", "--entrypoint", "x"]);
-    assert_eq!(both.status.code(), Some(2));
+        "impact",
+        "docplan",
+        "annotations",
+        "literals",
+    ] {
+        let output = run(&[command, path]);
+        assert_eq!(output.status.code(), Some(2), "{command}");
+        assert!(
+            stderr(&output).contains("unrecognized subcommand"),
+            "{command}"
+        );
+    }
+    for args in [
+        ["scan", path, "--no-graph"],
+        ["report", path, "--annotations"],
+        ["serve", path, "--annotations"],
+    ] {
+        let output = run(&args);
+        assert_eq!(output.status.code(), Some(2), "{args:?}");
+        assert!(stderr(&output).contains("unexpected argument"), "{args:?}");
+    }
 }
 
+/// A scan leaves nothing in the scanned directory.
 #[test]
-fn scan_summary_counts_entrypoints_by_kind() {
+fn a_scan_writes_nothing_in_the_scanned_directory() {
     let dir = tempfile::tempdir().unwrap();
-    fs::write(
-        dir.path().join("app.py"),
-        "from flask import Flask\n\napp = Flask(__name__)\n\n\n@app.route(\"/orders\")\n\
-         def orders():\n    return []\n\n\nif __name__ == \"__main__\":\n    app.run()\n",
-    )
-    .unwrap();
-    fs::write(dir.path().join("backup.sh"), "tar czf /backup.tgz /data\n").unwrap();
+    write_npm_project(dir.path());
+    let before = fs::read_dir(dir.path()).unwrap().count();
 
-    let output = run(&["scan", dir.path().to_str().unwrap(), "--no-graph"]);
+    let output = run(&["scan", dir.path().to_str().unwrap()]);
 
     assert_eq!(output.status.code(), Some(0));
-    let printed = stdout(&output);
-    assert!(
-        printed.contains(
-            "Entrypoints: 3\n\
-             \x20 main functions                 1\n\
-             \x20 scripts                        1\n\
-             \x20 HTTP routes                    1\n"
-        ),
-        "{printed}"
-    );
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), before);
 }
 
 #[test]
-fn scan_summary_counts_symbols_and_external_calls_by_category() {
+fn scan_summary_counts_external_calls_by_category() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(
         dir.path().join("app.py"),
@@ -329,7 +229,7 @@ fn scan_summary_counts_symbols_and_external_calls_by_category() {
     .unwrap();
     fs::write(dir.path().join(".env"), "DB=postgres://db.internal/app\n").unwrap();
 
-    let output = run(&["scan", dir.path().to_str().unwrap(), "--no-graph"]);
+    let output = run(&["scan", dir.path().to_str().unwrap()]);
 
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(
@@ -339,11 +239,6 @@ fn scan_summary_counts_symbols_and_external_calls_by_category() {
          Manifests: 0\n\
          Configuration files: 1\n\
          Binary files, not analysed: 0\n\
-         Symbols: 2 (imports: 2)\n\
-         \x20 method        1\n\
-         \x20 class         1\n\
-         Calls between functions: 0\n\
-         Entrypoints: 0\n\
          External calls: 4 (1 calls with a destination not fully resolved)\n\
          \x20 HTTP                           2 (2 calls, 0 constructions, 0 imports, 0 in configuration)\n\
          \x20 database                       1 (0 calls, 0 constructions, 0 imports, 1 in configuration)\n\
@@ -366,7 +261,6 @@ fn rules_prints_a_catalog_that_scan_accepts_back() {
     let output = run(&[
         "scan",
         project.path().to_str().unwrap(),
-        "--no-graph",
         "--rules",
         rules.to_str().unwrap(),
     ]);
@@ -393,7 +287,6 @@ fn scan_applies_the_rules_of_the_user() {
     let output = run(&[
         "scan",
         project.to_str().unwrap(),
-        "--no-graph",
         "--format",
         "json",
         "--rules",
@@ -426,13 +319,7 @@ fn scan_refuses_a_rule_file_it_cannot_use_and_says_why() {
     fs::write(&rules, "[[rule]]\nid = \"x\"\nlanguages = [\"fortran\"]\n").unwrap();
     let path = dir.path().to_str().unwrap();
 
-    let invalid = run(&[
-        "scan",
-        path,
-        "--no-graph",
-        "--rules",
-        rules.to_str().unwrap(),
-    ]);
+    let invalid = run(&["scan", path, "--rules", rules.to_str().unwrap()]);
     assert_eq!(invalid.status.code(), Some(1));
     assert_eq!(stdout(&invalid), "");
     assert!(
@@ -446,13 +333,7 @@ fn scan_refuses_a_rule_file_it_cannot_use_and_says_why() {
         stderr(&invalid)
     );
 
-    let missing = run(&[
-        "scan",
-        path,
-        "--no-graph",
-        "--rules",
-        "/nonexistent/rules.toml",
-    ]);
+    let missing = run(&["scan", path, "--rules", "/nonexistent/rules.toml"]);
     assert_eq!(missing.status.code(), Some(1));
     assert!(
         stderr(&missing).starts_with("error: cannot read the rules in /nonexistent/rules.toml")
@@ -492,7 +373,7 @@ fn report_prints_each_format() {
 
     let json = run(&["report", path, "--format", "json"]);
     let value: serde_json::Value = serde_json::from_str(&stdout(&json)).unwrap();
-    assert_eq!(value["schema_version"], 2);
+    assert_eq!(value["schema_version"], 3);
     assert_eq!(value["summary"]["external_calls"], 1);
     let scan = run(&["scan", path, "--format", "json"]);
     assert_eq!(scan.stdout, json.stdout);
@@ -500,7 +381,7 @@ fn report_prints_each_format() {
     for (format, scanned) in [("cyclonedx", "cyclonedx"), ("sarif", "sarif")] {
         let output = run(&["report", path, "--format", format]);
         assert_eq!(output.status.code(), Some(0), "{format}");
-        let scan = run(&["scan", path, "--format", scanned, "--no-graph"]);
+        let scan = run(&["scan", path, "--format", scanned]);
         assert_eq!(output.stdout, scan.stdout, "{format}");
     }
     let gone = run(&["report", path, "--format", "spdx"]);
@@ -566,7 +447,7 @@ fn report_directory_holds_every_format_and_the_time_of_the_run_apart() {
         "{generated}"
     );
     assert_eq!(run["tool_version"], env!("CARGO_PKG_VERSION"));
-    assert_eq!(run["report_schema_version"], 2);
+    assert_eq!(run["report_schema_version"], 3);
     assert_eq!(
         run["scanned"],
         fs::canonicalize(dir.path()).unwrap().to_str().unwrap()
@@ -596,7 +477,7 @@ fn report_schema_is_printed_without_a_path() {
 
     assert_eq!(output.status.code(), Some(0));
     let schema: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(schema["$id"], "urn:deepscannerr:report:2");
+    assert_eq!(schema["$id"], "urn:deepscannerr:report:3");
 }
 
 #[test]
@@ -642,7 +523,7 @@ fn a_second_scan_analyses_only_what_changed_and_prints_the_same() {
     fs::write(dir.path().join("util.py"), "def helper():\n    pass\n").unwrap();
     let home = tempfile::tempdir().unwrap();
     let path = dir.path().to_str().unwrap();
-    let arguments = ["scan", path, "--format", "json", "--no-graph"];
+    let arguments = ["scan", path, "--format", "json"];
 
     let first = run_with_home(&arguments, home.path());
     let second = run_with_home(&arguments, home.path());
@@ -700,7 +581,7 @@ fn a_cache_that_would_lie_in_the_scanned_directory_is_not_used() {
     // The directory scanned is the one that holds the cache directory.
     write_report_project(home.path());
     let path = home.path().to_str().unwrap();
-    let arguments = ["scan", path, "--format", "json", "--no-graph"];
+    let arguments = ["scan", path, "--format", "json"];
 
     let first = run_with_home(&arguments, home.path());
     let second = run_with_home(&arguments, home.path());
@@ -793,94 +674,6 @@ fn diff_refuses_what_is_neither_a_directory_nor_a_report() {
     let not_a_report = run(&["diff", other.to_str().unwrap(), root]);
     assert_eq!(not_a_report.status.code(), Some(1));
     assert!(stderr(&not_a_report).contains("no `schema_version`"));
-}
-
-#[test]
-fn impact_prints_what_a_change_reaches() {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(
-        dir.path().join("app.py"),
-        "from flask import Flask\nfrom store import load\n\napp = Flask(__name__)\n\n\n\
-         @app.route(\"/orders\")\ndef orders():\n    return load(\"orders\")\n",
-    )
-    .unwrap();
-    fs::write(
-        dir.path().join("store.py"),
-        "def read(path):\n    return open(path).read()\n\n\n\
-         def load(name):\n    return read(name)\n",
-    )
-    .unwrap();
-    fs::write(
-        dir.path().join("test_store.py"),
-        "from store import load\n\n\ndef test_load():\n    assert load(\"x\")\n",
-    )
-    .unwrap();
-    let path = dir.path().to_str().unwrap();
-
-    let output = run(&["impact", path, "--function", "read", "--no-cache"]);
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        "Changed: 1\n\
-         \x20 read (store.py:1)\n\
-         Reached: 1 entrypoint, 3 functions in 3 files, 1 in tests\n\
-         Entrypoints:\n\
-         \x20 http_route /orders (app.py:7) -> orders  2 calls away\n\
-         Functions, by how many calls away:\n\
-         \x20 1 load (store.py:5)  calls read at line 6\n\
-         \x20 2 orders (app.py:8)  calls load at line 9\n\
-         \x20 2 test_load (test_store.py:4)  test  calls load at line 5\n"
-    );
-
-    // The lines of a file, and the answer as data.
-    let lines = run(&[
-        "impact",
-        path,
-        "--file",
-        "store.py",
-        "--lines",
-        "5-6",
-        "--depth",
-        "1",
-        "--format",
-        "json",
-        "--no-cache",
-    ]);
-    assert_eq!(lines.status.code(), Some(0), "{}", stderr(&lines));
-    let impact: serde_json::Value = serde_json::from_str(&stdout(&lines)).unwrap();
-    assert_eq!(
-        impact["changed"],
-        serde_json::json!([{"file": "store.py", "line": 5, "function": "load"}])
-    );
-    assert_eq!(impact["functions"].as_array().unwrap().len(), 2);
-    assert_eq!(impact["entrypoints"][0]["name"], "/orders");
-    assert_eq!(impact["entrypoints"][0]["distance"], 1);
-
-    let unknown = run(&["impact", path, "--function", "missing", "--no-cache"]);
-    assert_eq!(unknown.status.code(), Some(1));
-    assert!(stderr(&unknown).contains("no function named \"missing\""));
-
-    // A function or a file: one of the two is needed, and not both.
-    assert_eq!(run(&["impact", path]).status.code(), Some(2));
-    assert_eq!(
-        run(&["impact", path, "--function", "read", "--file", "store.py"])
-            .status
-            .code(),
-        Some(2)
-    );
-}
-
-fn copy_tree(from: &Path, to: &Path) {
-    fs::create_dir_all(to).unwrap();
-    for entry in fs::read_dir(from).unwrap() {
-        let entry = entry.unwrap();
-        let target = to.join(entry.file_name());
-        if entry.file_type().unwrap().is_dir() {
-            copy_tree(&entry.path(), &target);
-        } else {
-            fs::copy(entry.path(), target).unwrap();
-        }
-    }
 }
 
 /// A directory with a script for each of `names` that leaves a mark when
@@ -994,12 +787,9 @@ fn no_command_starts_a_program() {
     let out = out.to_str().unwrap();
 
     for args in [
-        vec!["scan", path, "--no-graph"],
+        vec!["scan", path],
         vec!["scan", path, "--format", "json"],
         vec!["report", path, "--output-dir", out],
-        vec!["flow", path, "--function", "keep"],
-        vec!["impact", path, "--function", "keep"],
-        vec!["docplan", path],
         vec!["diff", path, path],
     ] {
         let output = run_with_path(&args, &search);
@@ -1089,21 +879,6 @@ fn reports_are_not_written_through_links_planted_in_the_scanned_directory() {
     );
 }
 
-#[cfg(unix)]
-#[test]
-fn the_graph_is_not_written_through_a_planted_link() {
-    use std::os::unix::fs::symlink;
-    let dir = tempfile::tempdir().unwrap();
-    let outside = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join("app.py"), "").unwrap();
-    symlink(outside.path(), dir.path().join(".deepscannerr")).unwrap();
-
-    let output = run(&["scan", dir.path().to_str().unwrap()]);
-
-    assert_ne!(output.status.code(), Some(0));
-    assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
-}
-
 #[test]
 fn no_planted_secret_reaches_any_output() {
     let dir = tempfile::tempdir().unwrap();
@@ -1146,8 +921,6 @@ requests.post("https://hooks.slack.com/services/T0/B0/PLANTEDPW5")
             fs::read(entry.path()).unwrap(),
         ));
     }
-    let graph = dir.path().join(".deepscannerr/graph.db");
-    outputs.push(("graph".to_string(), fs::read(graph).unwrap()));
     for (name, bytes) in outputs {
         let text = String::from_utf8_lossy(&bytes);
         assert!(!text.contains("PLANTEDPW"), "a secret reached {name}");
@@ -1155,645 +928,4 @@ requests.post("https://hooks.slack.com/services/T0/B0/PLANTEDPW5")
     // The calls are still reported, with their destinations masked.
     let json = String::from_utf8(run(&["scan", path, "--format", "json"]).stdout).unwrap();
     assert!(json.contains("hooks.slack.com/services/***"), "{json}");
-}
-
-/// The project of the tests of `docplan`: a route that loads what a
-/// function reads.
-fn docplan_project() -> tempfile::TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    fs::write(
-        dir.path().join("app.py"),
-        "from flask import Flask\nfrom store import load\n\napp = Flask(__name__)\n\n\n\
-         @app.route(\"/orders\")\ndef orders():\n    return load(\"orders\")\n",
-    )
-    .unwrap();
-    fs::write(
-        dir.path().join("store.py"),
-        "def read(path):\n    return open(path).read()\n\n\n\
-         def load(name):\n    return read(name)\n",
-    )
-    .unwrap();
-    dir
-}
-
-#[test]
-fn k3_docplan_prints_what_to_document_from_the_bottom_up() {
-    let dir = docplan_project();
-    let path = dir.path().to_str().unwrap();
-
-    let output = run(&["docplan", path, "--no-cache"]);
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert_eq!(
-        stdout(&output),
-        "Level 1: functions, methods and paragraphs\n\
-         1. function read  store.py:1-2  2 lines\n\
-         2. function load  store.py:5-6  2 lines  after 1\n\
-         3. function orders  app.py:8-9  2 lines  after 2\n\
-         \x20    entrypoint http_route /orders (app.py:7)\n\
-         Level 3: files\n\
-         4. file store.py  1-6  6 lines  after 1, 2\n\
-         5. file app.py  1-9  9 lines  after 3, 4\n\
-         \x20    entrypoint http_route /orders (app.py:7)\n\
-         Level 4: folders and modules\n\
-         6. module .  15 lines  after 4, 5\n\
-         \x20    entrypoint http_route /orders (app.py:7)\n"
-    );
-
-    // The same plan as data, within a scope and a budget.
-    let json = run(&[
-        "docplan",
-        path,
-        "--scope",
-        "store.py",
-        "--budget",
-        "4",
-        "--format",
-        "json",
-        "--no-cache",
-    ]);
-    assert_eq!(json.status.code(), Some(0), "{}", stderr(&json));
-    let plan: serde_json::Value = serde_json::from_str(&stdout(&json)).unwrap();
-    let entries = plan["entries"].as_array().unwrap();
-    let names = entries
-        .iter()
-        .map(|entry| entry["name"].as_str().unwrap())
-        .collect::<Vec<_>>();
-    assert_eq!(names, ["read, load", "store.py part 1"]);
-    assert_eq!(entries[0]["kind"], "part");
-    assert_eq!(entries[0]["size"], 4);
-
-    let unknown = run(&["docplan", path, "--scope", "missing", "--no-cache"]);
-    assert_eq!(unknown.status.code(), Some(1));
-    assert!(
-        stderr(&unknown).contains("\"missing\""),
-        "{}",
-        stderr(&unknown)
-    );
-}
-
-const RATES: &str = "def vat(amount):\n    return amount * 0.22\n\n\n\
-                     def total(amount):\n    return amount + vat(amount)\n";
-
-/// A project with two annotations an agent wrote: a business rule resting
-/// on `vat` and a summary resting on `total`.
-fn annotated_project() -> tempfile::TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    fs::create_dir_all(dir.path().join("billing")).unwrap();
-    fs::write(dir.path().join("billing/rates.py"), RATES).unwrap();
-    fs::create_dir_all(dir.path().join(".deepscannerr")).unwrap();
-    let annotations = serde_json::json!({"annotations": [
-        {
-            "id": 1,
-            "kind": "business_rule",
-            "subject": {"symbol": "total", "file": "billing/rates.py", "line": 5},
-            "text": "VAT is 22%, added once by `total`.",
-            "author": "test-agent",
-            "origin": "generated",
-            "status": "proposed",
-            "unmatched": [],
-            "evidence": [{
-                "symbol": "vat",
-                "file": "billing/rates.py",
-                "lines": "1-2",
-                "sha256": "7951ea4c7d901f1d96c2663a700df3d7ce1386afc2580210490299f4be57fd8a",
-            }],
-        },
-        {
-            "id": 2,
-            "kind": "summary",
-            "subject": {"file": "billing/rates.py"},
-            "text": "Prices with taxes, through `round_cents`.",
-            "author": "test-agent",
-            "origin": "generated",
-            "status": "proposed",
-            "unmatched": ["round_cents"],
-            "evidence": [{
-                "symbol": "total",
-                "file": "billing/rates.py",
-                "lines": "5-6",
-                "sha256": "e12fab6a3da5cc4a39022eb765c4a88c98cb03ea0a45ef305615bd9b9a8b4a73",
-            }],
-        },
-    ]});
-    fs::write(
-        dir.path().join(".deepscannerr/annotations.json"),
-        serde_json::to_string_pretty(&annotations).unwrap(),
-    )
-    .unwrap();
-    dir
-}
-
-fn annotation_states(dir: &Path) -> Vec<String> {
-    let text = fs::read_to_string(dir.join(".deepscannerr/annotations.json")).unwrap();
-    let kept: serde_json::Value = serde_json::from_str(&text).unwrap();
-    kept["annotations"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|annotation| {
-            let mut state = format!(
-                "{} {}",
-                annotation["id"],
-                annotation["status"].as_str().unwrap()
-            );
-            if let Some(reason) = annotation["reason"].as_str() {
-                state.push_str(&format!(" ({reason})"));
-            }
-            state
-        })
-        .collect()
-}
-
-#[test]
-fn k4_9_only_a_person_confirms_or_rejects_an_annotation_from_the_command_line() {
-    let dir = annotated_project();
-    let path = dir.path().to_str().unwrap();
-
-    // A rejection needs its reason.
-    let output = run(&["annotations", "reject", path, "2"]);
-    assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
-    let output = run(&[
-        "annotations",
-        "reject",
-        path,
-        "2",
-        "--reason",
-        "it does not round",
-    ]);
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert_eq!(
-        annotation_states(dir.path()),
-        ["1 proposed", "2 rejected (it does not round)"]
-    );
-
-    // A number that is not there changes nothing.
-    let output = run(&["annotations", "confirm", path, "1", "3"]);
-    assert_eq!(output.status.code(), Some(1));
-    assert!(
-        stderr(&output).contains("no annotation 3"),
-        "{}",
-        stderr(&output)
-    );
-    assert_eq!(
-        annotation_states(dir.path()),
-        ["1 proposed", "2 rejected (it does not round)"]
-    );
-
-    // Confirmed after the code changed: it rests on the code as it is now.
-    fs::write(
-        dir.path().join("billing/rates.py"),
-        RATES.replace("0.22", "0.21"),
-    )
-    .unwrap();
-    let output = run(&["annotations", "confirm", path, "1"]);
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert_eq!(
-        annotation_states(dir.path()),
-        ["1 confirmed", "2 rejected (it does not round)"]
-    );
-    let text = fs::read_to_string(dir.path().join(".deepscannerr/annotations.json")).unwrap();
-    assert!(
-        text.contains("520088a6d36a5897de59822bdd0737b5bc696012f7b62df931ebca09a3d8c239"),
-        "{text}"
-    );
-}
-
-#[test]
-fn k4_12_the_report_shows_generated_knowledge_only_when_asked() {
-    let dir = annotated_project();
-    let path = dir.path().to_str().unwrap();
-    let file = dir.path().join(".deepscannerr/annotations.json");
-    assert_eq!(
-        run(&["annotations", "confirm", path, "1"]).status.code(),
-        Some(0)
-    );
-    let reject = [
-        "annotations",
-        "reject",
-        path,
-        "2",
-        "--reason",
-        "it does not round",
-    ];
-    assert_eq!(run(&reject).status.code(), Some(0));
-
-    // Without the option, byte for byte the report of the code alone.
-    let with_annotations = stdout(&run(&["report", path]));
-    let aside = tempfile::tempdir().unwrap();
-    fs::rename(&file, aside.path().join("annotations.json")).unwrap();
-    assert_eq!(stdout(&run(&["report", path])), with_annotations);
-    fs::rename(aside.path().join("annotations.json"), &file).unwrap();
-
-    let output = run(&["report", path, "--annotations"]);
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let section = "\n## Generated knowledge\n\n\
-        Written by agents about the code and kept apart from the facts above: generated \
-        text, not part of the audit. Confirmed: a person checked it against the code. \
-        Proposed: nobody has yet. Stale: the code it rests on changed since.\n\n\
-        ### 1. Business rule: total (billing/rates.py:5)\n\n\
-        Status: confirmed. Author: test-agent.\n\n\
-        VAT is 22%, added once by \\`total\\`.\n\n\
-        Evidence: vat (billing/rates.py:1-2).\n";
-    assert_eq!(stdout(&output), format!("{with_annotations}{section}"));
-
-    // All of them, the rejected one with its reason.
-    let all = stdout(&run(&["report", path, "--annotations", "--all"]));
-    assert!(
-        all.ends_with(
-            "### 2. Summary: billing/rates.py\n\n\
-             Status: rejected (it does not round). Author: test-agent.\n\n\
-             Prices with taxes, through \\`round\\_cents\\`.\n\n\
-             Evidence: total (billing/rates.py:5-6).\n\n\
-             Names the project does not have: round\\_cents.\n"
-        ),
-        "{all}"
-    );
-
-    // The same in HTML and JSON.
-    let html = stdout(&run(&["report", path, "--annotations", "--format", "html"]));
-    assert!(html.contains("<h2 id=\"generated-knowledge\">Generated knowledge</h2>"));
-    assert!(html.contains("<p>VAT is 22%, added once by `total`.</p>"));
-    let json = stdout(&run(&["report", path, "--annotations", "--format", "json"]));
-    let json: serde_json::Value = serde_json::from_str(&json).unwrap();
-    assert_eq!(json["generated_knowledge"][0]["id"], 1);
-    assert_eq!(json["generated_knowledge"].as_array().unwrap().len(), 1);
-
-    // The code changes: the rule is stale, and left out.
-    fs::write(
-        dir.path().join("billing/rates.py"),
-        RATES.replace("0.22", "0.21"),
-    )
-    .unwrap();
-    let stale = stdout(&run(&["report", path, "--annotations"]));
-    assert!(
-        stale.ends_with(
-            "## Generated knowledge\n\n\
-             Written by agents about the code and kept apart from the facts above: generated \
-             text, not part of the audit. Confirmed: a person checked it against the code. \
-             Proposed: nobody has yet. Stale: the code it rests on changed since.\n\n\
-             No annotation to show: --all shows the stale and rejected ones.\n"
-        ),
-        "{stale}"
-    );
-    assert_eq!(
-        annotation_states(dir.path()),
-        ["1 stale", "2 rejected (it does not round)"]
-    );
-}
-
-/// Adds to the annotations of `dir` a note on the folder and a glossary
-/// entry on `vat`.
-fn annotate_more(dir: &Path) {
-    let file = dir.join(".deepscannerr/annotations.json");
-    let mut kept: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
-    let mut folder = kept["annotations"][1].clone();
-    folder["id"] = serde_json::json!(3);
-    folder["kind"] = serde_json::json!("note");
-    folder["subject"] = serde_json::json!({"folder": "billing"});
-    folder["text"] = serde_json::json!("Everything about prices.");
-    folder["unmatched"] = serde_json::json!([]);
-    let mut vat = kept["annotations"][0].clone();
-    vat["id"] = serde_json::json!(4);
-    vat["kind"] = serde_json::json!("glossary");
-    vat["subject"] = serde_json::json!({"symbol": "vat", "file": "billing/rates.py", "line": 1});
-    vat["text"] = serde_json::json!("VAT: value added tax.");
-    let list = kept["annotations"].as_array_mut().unwrap();
-    list.push(folder);
-    list.push(vat);
-    fs::write(&file, serde_json::to_string_pretty(&kept).unwrap()).unwrap();
-}
-
-#[test]
-fn k4_14_the_knowledge_base_is_exported_in_the_order_of_the_plan() {
-    let dir = annotated_project();
-    annotate_more(dir.path());
-    let path = dir.path().to_str().unwrap();
-
-    let output = run(&["annotations", "export", path]);
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let markdown = stdout(&output);
-    assert!(markdown.starts_with("# Knowledge base\n\n"), "{markdown}");
-    let headings = markdown
-        .lines()
-        .filter_map(|line| line.strip_prefix("## "))
-        .collect::<Vec<_>>();
-    assert_eq!(
-        headings,
-        [
-            "4. Glossary: vat (billing/rates.py:1)",
-            "1. Business rule: total (billing/rates.py:5)",
-            "2. Summary: billing/rates.py",
-            "3. Note: folder billing",
-        ]
-    );
-
-    let output = run(&["annotations", "export", path, "--format", "json"]);
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    let ids = json["annotations"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|annotation| annotation["id"].as_u64().unwrap())
-        .collect::<Vec<_>>();
-    assert_eq!(ids, [4, 1, 2, 3]);
-
-    // The plan names what is already written about each entry.
-    let output = run(&["docplan", path, "--format", "json"]);
-    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    let written = plan["entries"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|entry| {
-            format!(
-                "{} {}",
-                entry["name"].as_str().unwrap(),
-                entry["annotations"]
-            )
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(
-        written,
-        [
-            "vat [4]",
-            "total [1]",
-            "billing/rates.py [2]",
-            "billing [3]"
-        ]
-    );
-}
-
-/// A copy of the fixture of K5 in a temporary directory: a scan leaves a
-/// `.deepscannerr` in the directory, never in the fixture.
-fn data_access_copy() -> tempfile::TempDir {
-    let dir = tempfile::tempdir().unwrap();
-    copy_tree(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/tests/fixtures/data_access"),
-        dir.path(),
-    );
-    dir
-}
-
-#[test]
-fn impact_with_a_resource_prints_who_writes_and_who_reads_it() {
-    let dir = data_access_copy();
-    let path = dir.path().to_str().unwrap();
-
-    let output = run(&[
-        "impact",
-        path,
-        "--resource",
-        "PROD.CUSTOMER.MASTER",
-        "--no-cache",
-    ]);
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let detail =
-        "file CUST-FILE is assigned to DD CUSTDD of step CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:3)";
-    assert_eq!(
-        stdout(&output),
-        format!(
-            "Writes: 3\n\
-             \x20 update CUSTUPD.1000-OPEN (batch/CUSTUPD.cbl:24)  OPEN I-O  [inferred]  {detail}\n\
-             \x20 update CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:28)  REWRITE  [inferred]  {detail}\n\
-             \x20 delete CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:29)  DELETE  [inferred]  {detail}\n\
-             Reads: 2\n\
-             \x20 read CUSTUPD.1000-OPEN (batch/CUSTUPD.cbl:23)  OPEN INPUT  [inferred]  {detail}\n\
-             \x20 read CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:26)  READ  [inferred]  {detail}\n\
-             Changed: 2\n\
-             \x20 CUSTUPD.1000-OPEN (batch/CUSTUPD.cbl:22)\n\
-             \x20 CUSTUPD.2000-PROCESS (batch/CUSTUPD.cbl:25)\n\
-             Reached: 1 entrypoint, 2 functions in 2 files, 0 in tests\n\
-             Entrypoints:\n\
-             \x20 batch_job CUSTJOB.STEP010 (jobs/CUSTJOB.jcl:2) -> CUSTUPD  1 call away\n\
-             Functions, by how many calls away:\n\
-             \x20 1 CUSTUPD (batch/CUSTUPD.cbl:2)  calls CUSTUPD.1000-OPEN at line 22\n\
-             \x20 2 the code outside any function (jobs/CUSTJOB.jcl)  calls CUSTUPD at line 2\n"
-        )
-    );
-
-    // A table has no DD: nothing is inferred.
-    let table = run(&["impact", path, "--resource", "orders", "--no-cache"]);
-    let text = stdout(&table);
-    assert!(text.starts_with("Writes: 1\n"), "{text}");
-    assert!(
-        text.contains("  create SAVE_ORDER (sql/orders.sql:3)  INSERT\n"),
-        "{text}"
-    );
-    assert!(!text.contains("[inferred]"), "{text}");
-    assert!(text.contains("Reads: 2\n"), "{text}");
-}
-
-#[test]
-fn impact_with_a_resource_gives_the_accesses_as_data() {
-    let dir = data_access_copy();
-    let path = dir.path().to_str().unwrap();
-
-    let output = run(&[
-        "impact",
-        path,
-        "--resource",
-        "orders",
-        "--format",
-        "json",
-        "--no-cache",
-    ]);
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let impact: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(impact["accesses"].as_array().unwrap().len(), 3);
-    assert_eq!(impact["accesses"][1]["function"], "SAVE_ORDER");
-    assert_eq!(impact["accesses"][1]["operation"], "create");
-    assert_eq!(impact["entrypoints"][0]["kind"], "stored_procedure");
-    assert!(!stdout(&output).contains("Fixture-Secret-1"));
-}
-
-#[test]
-fn impact_with_a_resource_refuses_what_does_not_fit_it() {
-    let dir = data_access_copy();
-    let path = dir.path().to_str().unwrap();
-
-    for other in [["--function", "y"], ["--file", "y"], ["--lines", "1-2"]] {
-        let mut args = vec!["impact", path, "--resource", "x"];
-        args.extend(other);
-        assert_eq!(run(&args).status.code(), Some(2), "{other:?}");
-    }
-    let unknown = run(&["impact", path, "--resource", "NOPE", "--no-cache"]);
-    assert_eq!(unknown.status.code(), Some(1));
-    let message = stderr(&unknown);
-    assert!(
-        message.contains("no access to a resource named \"NOPE\""),
-        "{message}"
-    );
-    assert!(message.contains("get_data_usage"), "{message}");
-    // A resource, a function or a file: one of them is needed.
-    assert_eq!(run(&["impact", path]).status.code(), Some(2));
-}
-
-#[test]
-fn the_readable_report_has_the_data_use_section() {
-    let dir = data_access_copy();
-    let path = dir.path().to_str().unwrap();
-
-    let output = run(&["report", path, "--format", "markdown", "--no-cache"]);
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    let text = stdout(&output);
-    assert!(text.contains("\n## Data use\n"), "{text}");
-    assert!(
-        text.contains(
-            "| `ORDERS` | table | SAVE\\_ORDER | CUSTUPD.3000-SQL, OPEN\\_ORDERS |  |  |"
-        )
-    );
-    assert!(text.contains("### Resources named at run time"));
-    assert!(!text.contains("Fixture-Secret-1"));
-
-    let json = run(&["scan", path, "--format", "json", "--no-cache"]);
-    let json: serde_json::Value = serde_json::from_str(&stdout(&json)).unwrap();
-    assert_eq!(json["summary"]["data_access"], 38);
-    assert_eq!(json["data_access"].as_array().unwrap().len(), 38);
-}
-
-// K6: the literals get_decisions hides.
-
-const HIDDEN_FILE: &str = ".deepscannerr/hidden-literals.json";
-
-#[test]
-fn literals_hide_keeps_a_glob_as_written_and_a_value_only_as_its_hash() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().to_str().unwrap();
-
-    let output = run(&["literals", "hide", path, "SECRETVALUE", "EU*"]);
-
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert!(!stdout(&output).contains("SECRETVALUE"));
-    assert!(!stderr(&output).contains("SECRETVALUE"));
-    assert!(
-        stdout(&output).starts_with("2 hidden"),
-        "{}",
-        stdout(&output)
-    );
-    let text = fs::read_to_string(dir.path().join(HIDDEN_FILE)).unwrap();
-    assert!(!text.contains("SECRETVALUE"));
-    let kept: serde_json::Value = serde_json::from_str(&text).unwrap();
-    // Globs come first, then hashes.
-    let hidden = kept["hidden"].as_array().unwrap();
-    assert_eq!(hidden.len(), 2);
-    assert_eq!(hidden[0], serde_json::json!({"glob": "EU*"}));
-    assert_eq!(hidden[1]["sha256"].as_str().unwrap().len(), 64);
-    assert!(text.ends_with('\n'));
-}
-
-#[test]
-fn literals_hide_run_twice_changes_nothing_and_says_so() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().to_str().unwrap();
-    run(&["literals", "hide", path, "SECRETVALUE", "EU*"]);
-    let file = dir.path().join(HIDDEN_FILE);
-    let first = fs::read(&file).unwrap();
-
-    let again = run(&["literals", "hide", path, "SECRETVALUE", "EU*"]);
-
-    assert_eq!(again.status.code(), Some(0));
-    assert!(stdout(&again).starts_with("0 hidden"), "{}", stdout(&again));
-    assert_eq!(fs::read(&file).unwrap(), first);
-}
-
-#[test]
-fn literals_show_takes_back_what_was_hidden_with_the_same_values() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().to_str().unwrap();
-    run(&["literals", "hide", path, "SECRETVALUE", "EU*", "OTHER"]);
-
-    let output = run(&["literals", "show", path, "SECRETVALUE", "EU*"]);
-
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert!(
-        stdout(&output).starts_with("2 shown again"),
-        "{}",
-        stdout(&output)
-    );
-    assert!(!stdout(&output).contains("SECRETVALUE"));
-    let kept: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(dir.path().join(HIDDEN_FILE)).unwrap()).unwrap();
-    assert_eq!(kept["hidden"].as_array().unwrap().len(), 1);
-    // A value that was never hidden changes nothing.
-    let none = run(&["literals", "show", path, "NEVER-HIDDEN"]);
-    assert!(
-        stdout(&none).starts_with("0 shown again"),
-        "{}",
-        stdout(&none)
-    );
-}
-
-#[test]
-fn literals_show_on_a_directory_without_the_file_creates_nothing() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().to_str().unwrap();
-
-    let output = run(&["literals", "show", path, "SECRETVALUE"]);
-
-    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    assert!(stdout(&output).starts_with("0 shown again"));
-    assert!(!dir.path().join(".deepscannerr").exists());
-}
-
-#[test]
-fn literals_refuse_what_is_not_a_directory_without_repeating_the_values() {
-    let dir = tempfile::tempdir().unwrap();
-    let file = dir.path().join("a.txt");
-    fs::write(&file, "x").unwrap();
-
-    let output = run(&["literals", "hide", file.to_str().unwrap(), "SECRETVALUE"]);
-
-    assert_eq!(output.status.code(), Some(1));
-    assert!(
-        stderr(&output).contains("not a directory"),
-        "{}",
-        stderr(&output)
-    );
-    assert!(!stderr(&output).contains("SECRETVALUE"));
-    let missing = run(&["literals", "hide", "/no/such/directory/here", "SECRETVALUE"]);
-    assert_eq!(missing.status.code(), Some(1));
-}
-
-#[test]
-fn literals_refuse_a_file_that_is_not_one_of_hidden_literals_and_do_not_repeat_it() {
-    let dir = tempfile::tempdir().unwrap();
-    fs::create_dir(dir.path().join(".deepscannerr")).unwrap();
-    fs::write(
-        dir.path().join(HIDDEN_FILE),
-        "{\"hidden\": [{\"glob\": \"SECRETSTRING\"}, oops]}",
-    )
-    .unwrap();
-
-    let output = run(&["literals", "hide", dir.path().to_str().unwrap(), "x"]);
-
-    assert_eq!(output.status.code(), Some(1));
-    assert!(
-        !stderr(&output).contains("SECRETSTRING"),
-        "{}",
-        stderr(&output)
-    );
-    assert!(!stdout(&output).contains("SECRETSTRING"));
-}
-
-#[test]
-fn the_report_does_not_change_when_literals_are_hidden() {
-    let dir = tempfile::tempdir().unwrap();
-    write_npm_project(dir.path());
-    fs::write(
-        dir.path().join("app.py"),
-        "def f(code):\n    if code == \"EUR\":\n        return 1\n",
-    )
-    .unwrap();
-    let path = dir.path().to_str().unwrap();
-    let without = run(&["report", path, "--format", "json"]);
-    assert_eq!(without.status.code(), Some(0), "{}", stderr(&without));
-
-    run(&["literals", "hide", path, "EUR", "E*"]);
-    assert!(dir.path().join(HIDDEN_FILE).exists());
-    let with = run(&["report", path, "--format", "json"]);
-
-    assert_eq!(with.status.code(), Some(0), "{}", stderr(&with));
-    assert_eq!(stdout(&with), stdout(&without));
 }

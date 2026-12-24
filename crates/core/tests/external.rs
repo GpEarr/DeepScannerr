@@ -2,7 +2,7 @@ use std::fs;
 use std::path::Path;
 
 use deepscannerr_core::external::{Catalog, ExternalCall};
-use deepscannerr_core::{Scan, report, scan, scan_using, store};
+use deepscannerr_core::{Scan, report, scan, scan_using};
 
 fn write(root: &Path, relative: &str, content: &str) {
     let path = root.join(relative);
@@ -207,9 +207,8 @@ fn dotnet_code_finds_its_connection_string_in_the_settings() {
 }
 
 #[test]
-fn no_secret_reaches_the_scan_result_or_the_graph() {
+fn no_secret_reaches_the_scan_result() {
     let dir = tempfile::tempdir().unwrap();
-    let output = tempfile::tempdir().unwrap();
     write(
         dir.path(),
         "db.py",
@@ -233,8 +232,6 @@ broker=amqp://guest:hunter2@mq.internal/
     );
 
     let scan = scan(dir.path()).unwrap();
-    let graph = output.path().join("graph.db");
-    store::write(&scan, &graph).unwrap();
 
     assert_eq!(
         lines(&scan.external_calls),
@@ -248,8 +245,6 @@ broker=amqp://guest:hunter2@mq.internal/
     );
     let json = serde_json::to_string(&scan).unwrap();
     assert!(!json.contains("hunter2"), "{json}");
-    let stored = fs::read(&graph).unwrap();
-    assert!(!String::from_utf8_lossy(&stored).contains("hunter2"));
 }
 
 #[test]
@@ -399,61 +394,6 @@ id = \"python-requests\"
 }
 
 #[test]
-fn symbols_and_imports_are_listed_with_their_lines() {
-    let scan = scanned(&[
-        (
-            "shop/cart.py",
-            "import os
-from decimal import Decimal
-
-class Cart:
-    def total(self):
-        return 0
-
-def empty():
-    return Cart()
-",
-        ),
-        (
-            "db/schema.sql",
-            "CREATE TABLE cart (id int);
-CREATE VIEW open_carts AS SELECT 1;
-",
-        ),
-    ]);
-
-    let symbols = scan
-        .symbols
-        .iter()
-        .map(|symbol| {
-            format!(
-                "{}:{} {} {}",
-                symbol.file,
-                symbol.line,
-                symbol.kind.name(),
-                symbol.name
-            )
-        })
-        .collect::<Vec<_>>();
-    assert_eq!(
-        symbols,
-        [
-            "db/schema.sql:1 table CART",
-            "db/schema.sql:2 view OPEN_CARTS",
-            "shop/cart.py:4 class Cart",
-            "shop/cart.py:5 method total",
-            "shop/cart.py:8 function empty",
-        ]
-    );
-    let imports = scan
-        .imports
-        .iter()
-        .map(|import| format!("{}:{} {}", import.file, import.line, import.module))
-        .collect::<Vec<_>>();
-    assert_eq!(imports, ["shop/cart.py:1 os", "shop/cart.py:2 decimal"]);
-}
-
-#[test]
 fn a_file_that_cannot_be_fully_read_is_a_warning_not_a_silence() {
     let dir = tempfile::tempdir().unwrap();
     write(
@@ -477,7 +417,7 @@ requests.get(\"https://a.example.com/\")
     assert_eq!(
         warnings,
         [
-            "broken.py: syntax not understood at line 2; what the file declares and calls may be incomplete",
+            "broken.py: syntax not understood at line 2; the external calls found in it may be incomplete",
             "huge.js: not analysed, larger than 5 MiB",
         ]
     );

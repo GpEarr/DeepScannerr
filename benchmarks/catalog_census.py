@@ -20,18 +20,17 @@ modules, names = set(), set()
 for f in glob.glob(f"{RULES}/*.toml"):
     for r in tomllib.load(open(f,"rb")).get("rule", []):
         if set(r.get("languages", [])) & set(CATLANG):
-            modules.update(m.lower() if lang in ("powershell","cobol","csharp") else m for m in r.get("modules", []))
+            modules.update(m.lower() if lang in ("powershell","csharp") else m for m in r.get("modules", []))
             for c in r.get("call", []):
                 for n in c.get("names", []): names.add(n.lower())
 def known(m):
-    k = m.lower() if lang in ("powershell","cobol","csharp") else m
+    k = m.lower() if lang in ("powershell","csharp") else m
     for mod in modules:
         if mod.endswith("*") and k.startswith(mod[:-1]): return True
         if k == mod or k.startswith(mod + SEP) or mod.startswith(k + SEP): return True
     return False
 EXT = {"python":(".py",),"javascript":(".js",".mjs",".cjs",".jsx",".ts",".tsx",".mts",".cts"),"typescript":(".js",".mjs",".cjs",".jsx",".ts",".tsx",".mts",".cts"),
-       "go":(".go",),"java":(".java",".kt"),"csharp":(".cs",),"rust":(".rs",),"shell":(".sh",".bash",".zsh",""),"powershell":(".ps1",".psm1"),
-       "cobol":(".cbl",".cob",".cpy",".jcl",".CBL",".COB",".CPY",".JCL",".pco",".sqb")}[lang]
+       "go":(".go",),"java":(".java",".kt"),"csharp":(".cs",),"rust":(".rs",),"shell":(".sh",".bash",".zsh",""),"powershell":(".ps1",".psm1")}[lang]
 PY_STD = set(sys.stdlib_module_names)
 NODE_STD = {"fs","path","os","util","events","stream","url","crypto","buffer","assert","child_process","http","https","net","tls","dns","zlib","readline","process","vm","worker_threads","module","querystring","string_decoder","timers","tty","dgram","cluster","perf_hooks","async_hooks","v8","inspector","http2","constants","punycode"}
 SH_BUILTIN = set("if then else elif fi for while until do done case esac in function return local export echo printf read cd pwd set unset shift exit test true false source . eval exec trap wait declare typeset readonly let break continue alias type command builtin getopts hash ulimit umask [ [[ ]] { } ! time select : shopt pushd popd dirs jobs fg bg kill disown enable mapfile readarray complete compgen compopt bind history fc help logout".split())
@@ -127,12 +126,8 @@ for repo in sorted(os.listdir(root)):
                 w = m.group(1) or m.group(2) or m.group(3)
                 if w.lower() in names or known(w): continue
                 seen.add(w)
-        elif lang == "cobol":
-            for m in re.finditer(r"\bCALL\s+['\"]([\w-]+)['\"]|\bEXEC\s+(\w+)\s+(\w+)|\bPGM=(\w+)", t, re.I):
-                w = (f"CALL {m.group(1)}" if m.group(1) else f"EXEC {m.group(2)} {m.group(3)}" if m.group(2) else f"PGM={m.group(4)}").upper()
-                seen.add(w)
         for s in seen: add(s, repo, rel)
-rows = sorted(((m, len(v[0]), v[1], known(m) if lang not in ("shell","powershell","cobol") else False, v[2]) for m, v in count.items()), key=lambda r: (-r[1], -r[2]))
+rows = sorted(((m, len(v[0]), v[1], known(m) if lang not in ("shell","powershell") else False, v[2]) for m, v in count.items()), key=lambda r: (-r[1], -r[2]))
 os.makedirs(f"{TOP}/census", exist_ok=True)
 with open(f"{TOP}/census/{lang}.tsv", "w") as o:
     o.write("module\trepos\tfiles\tknown\texample\n")

@@ -8,35 +8,21 @@ use std::path::Path;
 
 use serde::Serialize;
 
-pub mod annotations;
 pub mod cache;
-pub mod calls;
-pub mod claims;
-pub mod data;
-pub mod decisions;
 pub mod diff;
 pub mod discovery;
-pub mod docplan;
-pub mod entrypoints;
 pub mod external;
-pub mod flows;
-pub mod impact;
 pub mod output;
 pub mod query;
 pub mod report;
 mod scan;
 pub mod shared;
-pub mod store;
-pub mod syntax;
+mod syntax;
 
 use cache::{Cache, CacheUse};
-use calls::CallEdge;
-use data::DataAccess;
 use discovery::{BinaryFile, DiscoveredFile, DiscoveryError, Warning};
-use entrypoints::Entrypoint;
 use external::{Catalog, ExternalCall};
-use flows::FunctionFlow;
-use shared::{Import, SkippedFile, Symbol};
+use shared::SkippedFile;
 
 /// The result of scanning a directory.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -48,24 +34,9 @@ pub struct Scan {
     /// Compiled and packaged files found among the code, sorted by path:
     /// components that are there and whose content is not analysed.
     pub binaries: Vec<BinaryFile>,
-    /// What the source files declare, sorted by file and line.
-    pub symbols: Vec<Symbol>,
-    /// What the source files import, sorted by file and line.
-    pub imports: Vec<Import>,
     /// Where the program communicates with something outside itself, sorted
     /// by file and line.
     pub external_calls: Vec<ExternalCall>,
-    /// The calls from one function of the project to another, sorted by
-    /// file and line.
-    pub calls: Vec<CallEdge>,
-    /// Where the program is entered from outside, sorted by file and line.
-    pub entrypoints: Vec<Entrypoint>,
-    /// The tables, files and datasets each function reads or writes, sorted by file and line (K5).
-    pub data_access: Vec<DataAccess>,
-    /// The steps of each function, sorted by file and line: what a flow is
-    /// drawn from. They are not part of the report.
-    #[serde(skip)]
-    pub flows: Vec<FunctionFlow>,
     /// Everything that could not be read or determined, sorted.
     pub warnings: Vec<Warning>,
 }
@@ -95,20 +66,6 @@ pub fn scan_cached(
     let discovery = discovery::discover(root)?;
     let analysis = scan::analyse(root, &discovery.files, catalog, cache);
 
-    // What a call reaches depends on every file: it is worked out again at
-    // each scan, from what each file gave.
-    let resolver = calls::Resolver::new(
-        root,
-        &discovery.files,
-        &analysis.symbols,
-        &analysis.imports,
-        &analysis.reexports,
-    );
-    let calls = resolver.edges(&analysis.calls);
-    let flows = flows::resolve(&analysis.flows, &resolver);
-    let mut entrypoints = entrypoints::resolve(&analysis.entrypoints, &resolver);
-    entrypoints::settle(&mut entrypoints, &calls);
-
     let mut skipped_files = analysis.skipped_files;
     skipped_files.extend(discovery.excluded);
     skipped_files.sort();
@@ -117,19 +74,12 @@ pub fn scan_cached(
     warnings.extend(analysis.warnings);
     warnings.sort();
 
-    let mut scan = Scan {
+    let scan = Scan {
         files: discovery.files,
         skipped_files,
         binaries: discovery.binaries,
-        symbols: analysis.symbols,
-        imports: analysis.imports,
         external_calls: analysis.external_calls,
-        calls,
-        entrypoints,
-        data_access: Vec::new(),
-        flows,
         warnings,
     };
-    scan.data_access = data::settle(&scan, &analysis.accesses, &analysis.datasets);
     Ok((scan, analysis.reuse))
 }

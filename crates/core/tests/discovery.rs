@@ -184,7 +184,7 @@ fn never_walks_vcs_and_package_directories() {
             ),
             (
                 "node_modules".to_string(),
-                "not walked: installed packages, read only for their licences".to_string()
+                "not walked: installed packages".to_string()
             ),
         ]
     );
@@ -192,8 +192,8 @@ fn never_walks_vcs_and_package_directories() {
 
 #[test]
 fn code_in_the_tool_directory_is_not_hidden() {
-    // `.deepscannerr` holds the graph, which is no source file; code put
-    // there by the repository is scanned like any other.
+    // Version 0.1 kept a graph in `.deepscannerr`: code put there by the
+    // repository is scanned like any other.
     let dir = tempfile::tempdir().unwrap();
     write(dir.path(), ".deepscannerr/graph.db", "");
     write(dir.path(), ".deepscannerr/hidden.py", "");
