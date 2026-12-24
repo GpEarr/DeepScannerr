@@ -90,7 +90,7 @@ Indique ce qui a changé entre deux états — appels externes et fichiers binai
 
 Affiche le catalogue intégré des règles d'appels externes (767 règles, une par bibliothèque et par langage). Il sert de point de départ à son propre fichier pour `--rules`. Chaque règle indique les langages, la catégorie (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), les modules sous lesquels la bibliothèque est importée et les appels à signaler, avec l'argument qui contient la destination :
 
-Avec `--libraries`, elle affiche à la place le registre des bibliothèques dont le paquet publié a été lu, pour Python et npm : langage, paquet, version, catégorie, et si chaque fonction en est signalée ou combien de noms. Une de vos règles qui remplace une règle intégrée remplace aussi ce que le registre dit des mêmes modules.
+Avec `--libraries`, elle affiche à la place le registre des bibliothèques dont le paquet publié a été lu, pour Python, npm, Go, Java, C# et Rust : langage, paquet, version, catégorie, et si chaque fonction en est signalée ou combien de noms. Une de vos règles qui remplace une règle intégrée remplace aussi ce que le registre dit des mêmes modules.
 
 ```toml
 [[rule]]

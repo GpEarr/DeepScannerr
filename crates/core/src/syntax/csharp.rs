@@ -98,6 +98,10 @@ impl Language for CSharp {
         }
     }
 
+    fn extends_text(&self) -> bool {
+        true
+    }
+
     fn literal<'t>(&self, node: Node<'t>, source: &'t str) -> Literal<'t> {
         if let Some(text) = string_text(node, source) {
             return Literal::Text(text);

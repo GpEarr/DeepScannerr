@@ -3,7 +3,7 @@ import json,sys,os,re,subprocess,shutil,collections,concurrent.futures as cf
 ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 lang,work,out=sys.argv[1:4]; S=work+"/"; BIN=sys.argv[4] if len(sys.argv)>4 else ROOT+"/target/release/deepscannerr"
 REG=[l.rstrip("\n").split("\t") for l in open(f"{ROOT}/crates/core/rules/libraries/{'python' if lang=='py' else 'javascript'}.txt")]
-src=open(ROOT+"/crates/core/src/external/libraries.rs").read(); COMMON=set(re.findall(r'"(\w+)"',src[src.index("const COMMON"):src.index("pub(crate) struct Libraries")]))
+src=open(ROOT+"/crates/core/src/external/libraries.rs").read(); COMMON=set(re.findall(r'"(\w+)"',src[src.index("const COMMON"):src.index("const COMMON_OF_TYPED")]))
 API=json.load(open(S+("py-api.json" if lang=="py" else "dts.json"))); T=json.load(open(S+f"{lang}-truth.json"))
 ID=re.compile(r"[A-Za-z_$][\w$]*$"); FAIL=re.compile(r"(Error|Exception|Warning)$"); KW=set("await async in is new delete class function return import export default from as if for while with try except raise pass not and or None True False lambda yield global nonlocal assert del elif else finally break continue def print exec var let const this super switch case do enum typeof void null true false throw catch instanceof static package interface private protected public implements extends".split())
 W=S+f"work-{lang}-{os.getpid()}"; os.makedirs(W); cases={}

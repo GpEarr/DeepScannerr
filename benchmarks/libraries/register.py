@@ -23,7 +23,7 @@ if lang=="py": like("psycopg2","psycopg2cffi"); like("psycopg2-binary","psycopg2
 else:
     for x in "@playwright/test playwright playwright-chromium playwright-firefox playwright-webkit @playwright/mcp".split(): like(x,"playwright-core")
     like("octokit","@octokit/plugin-rest-endpoint-methods"); like("mongodb-memory-server","mongodb-memory-server-core"); like("mongodb-memory-server-global","mongodb-memory-server-core"); like("@node-ipc/compat","node-ipc"); like("@achrinza/node-ipc","node-ipc"); like("puppeteer","puppeteer-core"); like("puppeteer-extra","puppeteer-core"); like("@lydell/node-pty","node-pty")
-SRC=open(ROOT+"/crates/core/src/external/libraries.rs").read(); COMMON=set(re.findall(r'"(\w+)"',SRC[SRC.index("const COMMON"):SRC.index("pub(crate) struct Libraries")]))
+SRC=open(ROOT+"/crates/core/src/external/libraries.rs").read(); COMMON=set(re.findall(r'"(\w+)"',SRC[SRC.index("const COMMON"):SRC.index("const COMMON_OF_TYPED")]))
 done=set(); L=[]; cnt=collections.Counter()
 for p,o in sorted(T.items(),key=lambda x:x[0].lower()):
     if p in NODE: continue

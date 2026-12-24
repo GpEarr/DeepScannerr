@@ -292,6 +292,7 @@ impl CallRule {
 fn library_rule(library: &Library) -> Rule {
     let language = match library.languages[0] {
         Format::JavaScript => "npm",
+        Format::CSharp => "csharp",
         language => language.label(),
     }
     .to_lowercase();
@@ -869,6 +870,7 @@ impl Catalog {
                     .into_iter()
                     .flatten()
                     .any(|&(rule, _)| !self.rules[rule].modules.is_empty())
+                    || self.libraries.of_call(format, &call.callee, &[]).is_some()
             })
             .filter_map(|call| {
                 Some(Imported {
@@ -1212,15 +1214,16 @@ mod tests {
             )
             .is_empty()
         );
-        assert!(
+        // What the rules do not name, the register of the libraries does.
+        assert_eq!(
             ids(
                 &catalog,
                 Format::Rust,
                 "reqwest::Client::get()::send",
                 &[],
                 &[]
-            )
-            .is_empty()
+            ),
+            ["library-rust-reqwest"]
         );
         // A rule of another language.
         assert!(ids(&catalog, Format::Go, "requests.get", &[], &["requests"]).is_empty());
@@ -1278,7 +1281,7 @@ mod tests {
             ids(
                 &catalog,
                 Format::Go,
-                "github.com/jackc/pgx/v5.Connect().Close",
+                "github.com/jackc/pgx/v5.Connect().IsClosed",
                 &[],
                 &["github.com/jackc/pgx/v5"]
             )

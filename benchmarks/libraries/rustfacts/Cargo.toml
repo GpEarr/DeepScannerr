@@ -1,0 +1,18 @@
+[package]
+name = "rustfacts"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "rustfacts"
+path = "main.rs"
+
+[dependencies]
+syn = { version = "2", features = ["full", "visit"] }
+quote = "1"
+flate2 = "1"
+tar = "0.4"
+
+# Not part of the workspace: DeepScannerr does not depend on it.
+[workspace]

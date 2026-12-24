@@ -4,7 +4,7 @@
 
 - `every`: the library exists to communicate. All its public functions and methods are reported, and the classes that communicate; the other classes are values and errors.
 - `named`: the library also works inside the process (`mixed.py` lists these). Only the names that communicate are reported.
-- `unread.txt`: the modules of the rules whose package was not read. A test fails when a module of the Python or JavaScript rules is neither here nor in the register.
+- `unread.txt`: the modules of the rules whose package was not read. A test fails when a module of the rules is neither here nor in the register.
 
 The packages are downloaded and read, never installed or run. `<work>` is a directory outside the repository, `NODE_TOOLS` one with the npm packages `acorn`, `acorn-walk` and `typescript`.
 
@@ -18,5 +18,16 @@ The packages are downloaded and read, never installed or run. `<work>` is a dire
 | Write the register | `register.py py <work> <register>/python.txt` | `register.py js <work> <register>/javascript.txt` |
 | List what was not read | `unread.py` | |
 | Check | `check.py py <work> out.json` | `check.py js <work> out.json` |
+
+For Go, Java, C# and Rust, whose types tell what a method belongs to, every library is `named`:
+
+| Step | Go | Rust | Java | C# |
+|---|---|---|---|---|
+| Download | `fetch_go.py <dir> <map>` | `fetch_rust.py <dir> <map>` | `fetch_java.py <dir> <map>` | `fetch_cs.py <dir> <map>` |
+| What each function reaches | `gofacts` (Go) | `rustfacts` (Rust) | `JavaFacts.java` (needs `asm.jar`) | `cs_facts.py` (needs `dnfile`, its directory in `DNFILE`) |
+| Write the register | `typed.py go <facts> <map> <out>` | `typed.py rust <facts> <map> <out> <crates>` | `typed.py java <facts> <map> <out>` | `typed.py csharp <facts> <map> <out>` |
+| Check | `check_typed.py go <facts> <work> <out.json>` | the same | the same | the same |
+
+The readers of Go, Rust and C# take a third argument, a file with the modules of the rules, one per line: a call to one of these counts as reaching a connection. `typed.py` reads `mixed.py` for the libraries that also work inside the process. `known.py` prints the calls of `known_calls.{go,rs,java,cs}`, written from memory, that are not reported.
 
 `check.py` writes a program that uses every public name of every library, scans it with the built executable and lists what is not reported. `known_calls.py` and `known_calls.ts` hold calls written from memory of the `named` libraries, where a list could lack something.

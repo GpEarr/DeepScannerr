@@ -521,6 +521,31 @@ Sul settimo campione i punti trovati passano da 92 a **103 su 121 (85,1%)**. Non
 
 Il costo sono le voci in più. Su 17 repository Python, JavaScript e TypeScript del campione le righe riportate passano da 22.214 a circa 57.700. Sei su dieci delle nuove vengono da due repository che sono le librerie stesse, `fastmcp` e `python-telegram-bot`. La precisione non è stata misurata. Il tempo di scansione di `fastmcp` passa da 3,7 a 4,0 secondi.
 
+**Lo stesso registro per Go, Java, C# e Rust.** Letti, senza eseguirli, i pacchetti di 841 moduli Go, 735 librerie Java, 665 pacchetti NuGet e 454 crate Rust. Qui i nomi sono sempre elencati, circa 387.000, scelti seguendo le chiamate nel codice (sorgenti in Go e Rust, bytecode in Java, IL in C#) all'indietro da ciò che apre una connessione o avvia un processo, e dalle firme. Restano fuori 74 moduli delle regole (4 Go, 4 Rust, 26 Java, 40 C#), con il motivo in `unread.txt`.
+
+`benchmarks/libraries/check_typed.py` scrive un programma che usa ogni funzione pubblica da cui il codice della libreria arriva a una connessione o a un processo. Parte dai fatti letti, non dal registro:
+
+| | Funzioni e costruttori, prima | ora | Metodi su un oggetto di tipo noto, prima | ora | Metodi su un oggetto di origine ignota, prima | ora |
+|---|---|---|---|---|---|---|
+| Go | 872 | 26.667 su 26.668 | 55.644 | 521.240 su 521.240 | 8.672 | 498.523 su 498.523 |
+| Java | 496 | 5.925 su 5.925 | 25.197 | 102.079 su 102.079 | 3.652 | 94.546 su 94.546 |
+| C# | 2.452 | 25.140 su 25.142 | 7.764 | 32.657 su 32.661 | 1.266 | 30.758 su 30.758 |
+| Rust | 6.870 | 29.612 su 29.612 | 207 | 3.572 su 3.572 | 28 | 3.504 su 3.504 |
+
+I sette non riportati non comunicano (`Dispose`, `Equals`, `Clone`, la traduzione dei testi di `kubectl`).
+
+Questo 100% è più debole di quello di Python e npm:
+
+- I nomi e la prova vengono dalla stessa lettura del codice. Una chiamata che la lettura non segue (riflessione, codice generato al momento, codice nativo) manca da entrambi.
+- Sono esclusi, e contati a parte dallo script, i nomi che leggono, copiano o scrivono un valore (`serialize`, `build`, `parse`…), gli elementi interni e, nelle librerie che lavorano anche nel processo, le catene di più di 8 passi e i metodi `get…`. Per le librerie in cui quasi tutto arriva a una connessione (Entity Framework, NLog, Serilog, `spring-test` e poche altre) contano solo le firme e due passi: il modello delle tabelle di Entity Framework, da solo, portava un repository da 140 a 5.072 voci.
+- Per `golang.org/x/sys`, `viper` e `System.Management.Automation` l'elenco è scritto a mano.
+
+Il controllo indipendente sono 306 chiamate di 89 librerie scritte a memoria prima di guardare gli elenchi (`known_calls.go`, `.rs`, `.java`, `.cs`): prima ne erano riportate 211, con il primo registro 297, ora 306, dopo aver corretto le cause delle nove mancanti. Le cause erano pacchetti omonimi su NuGet (`Stripe` non è `Stripe.net`), un crate che ripubblica altri crate (`kube`), un elenco troppo stretto (Spring Data Redis), un metodo dal nome generico su un tipo non elencato (`Flush` di Kafka in C#) e le chiamate scritte su un testo in C#.
+
+I campioni 5 e 6, già corretti in passato, restano al 99,6% e 99,5%; il settimo resta a 103 su 121. Non c'è ancora una misura su codice mai visto di questi quattro linguaggi.
+
+Il costo: su 27 repository le voci passano da 11.414 a 14.307 (+25%); quasi metà delle nuove viene da tre repository che sono le librerie stesse (`Java-WebSocket`, `NLog`, `golang-migrate`). Nessuna riga riportata prima è andata persa. La precisione non è stata misurata. I tempi di scansione non cambiano in modo misurabile, l'eseguibile passa da 29 a 39 MB.
+
 ## Come è stata fatta ogni misura
 
 **Connessioni in uscita.** Su macOS lo script esegue `scan` e `report` dentro `sandbox-exec` con la regola `deny network*` e confronta il risultato con quello ottenuto senza restrizioni. Prima verifica che la restrizione funzioni davvero: una connessione a un socket locale riesce fuori dalla sandbox e fallisce dentro. A questo si aggiunge un fatto di costruzione: tra le librerie da cui lo strumento è compilato non c'è alcun client di rete (`cargo tree -p deepscannerr-cli`); l'unico codice di rete è il server HTTP di `serve`, che ascolta e non apre connessioni. Limite: la misura dimostra che l'analisi non ha bisogno della rete, non registra i singoli tentativi.

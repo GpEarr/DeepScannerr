@@ -613,6 +613,7 @@ modules = ["Microsoft.Extensions.Http", "Microsoft.Extensions.DependencyInjectio
 call = [
   { names = ["AddHttpClient", "AddTypedClient", "ConfigureHttpClient", "ConfigurePrimaryHttpMessageHandler", "AddRefitClient"], construction = true, any_receiver = true, maybe_local_if_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
   { names = ["IHttpClientFactory.CreateClient", "HttpClientFactory.Create"], construction = true, maybe_local_if_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
+  { names = ["CreateClient"], construction = true, any_receiver = true, maybe_local_if_imports = ["Microsoft.AspNetCore.Mvc.Testing", "Microsoft.AspNetCore.TestHost"] },
 ]
 
 # ------------------------------------------------------------------ C#: from the repositories ranked 41 to 140 by stars of csharp

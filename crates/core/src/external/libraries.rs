@@ -24,6 +24,19 @@ const PARTS: &[(&[Format], &str)] = &[
         &[Format::JavaScript, Format::TypeScript],
         include_str!("../../rules/libraries/javascript.txt"),
     ),
+    (&[Format::Go], include_str!("../../rules/libraries/go.txt")),
+    (
+        &[Format::Rust],
+        include_str!("../../rules/libraries/rust.txt"),
+    ),
+    (
+        &[Format::Java],
+        include_str!("../../rules/libraries/java.txt"),
+    ),
+    (
+        &[Format::CSharp],
+        include_str!("../../rules/libraries/csharp.txt"),
+    ),
 ];
 
 /// A library of the register.
@@ -50,9 +63,17 @@ impl Library {
     }
 
     fn has(&self, name: &str) -> bool {
-        self.index
-            .get_or_init(|| self.names().collect())
-            .contains(name)
+        let index = self.index.get_or_init(|| self.names().collect());
+        // `DescribeInstancesWithContext` beside `DescribeInstances`: only
+        // the second is listed.
+        index.contains(name)
+            || matches!(
+                self.languages[0],
+                Format::Go | Format::Java | Format::CSharp
+            ) && VARIANTS
+                .iter()
+                .filter_map(|ending| name.strip_suffix(ending))
+                .any(|name| index.contains(name))
     }
 
     /// True when a call to `name` of this library is reported; `.` is the
@@ -194,12 +215,337 @@ const COMMON: &[&str] = &[
     "warn",
 ];
 
+/// The same for the languages whose types the scan knows: there the type of
+/// the object, when it is found, tells the library whatever the name.
+const COMMON_OF_TYPED: &[&str] = &[
+    "Add",
+    "Append",
+    "Bytes",
+    "Cleanup",
+    "Clone",
+    "Close",
+    "Contains",
+    "Copy",
+    "Count",
+    "Debug",
+    "Debugf",
+    "Done",
+    "Equal",
+    "Equals",
+    "Err",
+    "Error",
+    "Errorf",
+    "Fatal",
+    "Fatalf",
+    "Flush",
+    "Format",
+    "Get",
+    "Has",
+    "Header",
+    "Helper",
+    "Index",
+    "Info",
+    "Infof",
+    "Insert",
+    "Join",
+    "Key",
+    "Keys",
+    "Len",
+    "Load",
+    "Lock",
+    "Log",
+    "Logf",
+    "Name",
+    "Next",
+    "Parse",
+    "Path",
+    "Pop",
+    "Print",
+    "Printf",
+    "Println",
+    "Push",
+    "Range",
+    "Read",
+    "Remove",
+    "Replace",
+    "Reset",
+    "Run",
+    "Seek",
+    "Set",
+    "Size",
+    "Skip",
+    "Sort",
+    "Split",
+    "Store",
+    "String",
+    "Sub",
+    "Text",
+    "Time",
+    "Trace",
+    "Type",
+    "Unlock",
+    "Unwrap",
+    "Value",
+    "Values",
+    "Wait",
+    "Warn",
+    "Warnf",
+    "Write",
+    "WriteByte",
+    "WriteString",
+    "AddRange",
+    "All",
+    "Any",
+    "AppendLine",
+    "Cast",
+    "Clear",
+    "Concat",
+    "ContainsKey",
+    "Dispose",
+    "DisposeAsync",
+    "Distinct",
+    "EndsWith",
+    "Except",
+    "First",
+    "FirstOrDefault",
+    "ForEach",
+    "GetEnumerator",
+    "GetHashCode",
+    "GetType",
+    "GroupBy",
+    "IndexOf",
+    "Invoke",
+    "Last",
+    "LastOrDefault",
+    "LogDebug",
+    "LogError",
+    "LogInformation",
+    "LogWarning",
+    "Max",
+    "Min",
+    "MoveNext",
+    "OrderBy",
+    "Reverse",
+    "Select",
+    "SelectMany",
+    "Single",
+    "SingleOrDefault",
+    "StartsWith",
+    "Substring",
+    "Sum",
+    "Take",
+    "ToArray",
+    "ToDictionary",
+    "ToList",
+    "ToLower",
+    "ToString",
+    "ToUpper",
+    "Trim",
+    "TryGetValue",
+    "Where",
+    "WriteLine",
+    "accept",
+    "add",
+    "addAll",
+    "and_then",
+    "append",
+    "apply",
+    "as_mut",
+    "as_ref",
+    "as_str",
+    "body",
+    "borrow",
+    "borrow_mut",
+    "build",
+    "bytes",
+    "cast",
+    "charAt",
+    "chars",
+    "clear",
+    "clone",
+    "cloned",
+    "close",
+    "collect",
+    "compare",
+    "contains",
+    "containsKey",
+    "containsValue",
+    "contains_key",
+    "copy",
+    "count",
+    "debug",
+    "drain",
+    "endsWith",
+    "entrySet",
+    "enumerate",
+    "equals",
+    "err",
+    "error",
+    "expect",
+    "extend",
+    "extend_from_slice",
+    "filter",
+    "find",
+    "first",
+    "flush",
+    "forEach",
+    "format",
+    "get",
+    "getOrDefault",
+    "get_mut",
+    "has",
+    "hasNext",
+    "hash",
+    "hashCode",
+    "header",
+    "id",
+    "index",
+    "indexOf",
+    "info",
+    "insert",
+    "into",
+    "into_iter",
+    "invoke",
+    "isEmpty",
+    "is_empty",
+    "isPresent",
+    "iter",
+    "iter_mut",
+    "iterator",
+    "join",
+    "key",
+    "keySet",
+    "keys",
+    "last",
+    "len",
+    "length",
+    "limit",
+    "lines",
+    "load",
+    "lock",
+    "log",
+    "map",
+    "map_err",
+    "matches",
+    "max",
+    "merge",
+    "min",
+    "name",
+    "new",
+    "next",
+    "ok",
+    "ok_or",
+    "or_else",
+    "orElse",
+    "parse",
+    "path",
+    "peek",
+    "poll",
+    "pop",
+    "print",
+    "printf",
+    "println",
+    "push",
+    "push_str",
+    "put",
+    "putAll",
+    "putIfAbsent",
+    "read",
+    "readLine",
+    "remove",
+    "replace",
+    "reset",
+    "rev",
+    "reverse",
+    "run",
+    "set",
+    "size",
+    "skip",
+    "sort",
+    "sorted",
+    "split",
+    "start",
+    "startsWith",
+    "stream",
+    "string",
+    "sub",
+    "substring",
+    "sum",
+    "swap",
+    "tag",
+    "take",
+    "test",
+    "text",
+    "timeout",
+    "toArray",
+    "toList",
+    "toString",
+    "to_owned",
+    "to_string",
+    "to_vec",
+    "trace",
+    "transform",
+    "trim",
+    "type",
+    "unlock",
+    "unwrap",
+    "unwrap_or",
+    "unwrap_or_default",
+    "unwrap_or_else",
+    "update",
+    "url",
+    "value",
+    "values",
+    "wait",
+    "warn",
+    "with_capacity",
+    "write",
+    "zip",
+    "ReadAll",
+    "abort",
+    "block_on",
+    "compile",
+    "exit",
+    "finish",
+    "local_addr",
+    "new_v4",
+    "now",
+    "printStackTrace",
+    "sleep",
+    "spawn",
+    "spawn_blocking",
+    "stop",
+    "try_clone",
+    "yield_now",
+];
+
+/// What ends the names of the other forms of a call that is listed.
+const VARIANTS: &[&str] = &[
+    "PagesWithContext",
+    "WithContext",
+    "WithCallback",
+    "WithChan",
+    "WithOptions",
+    "WithResponse",
+    "Request",
+    "Pages",
+    "Invoker",
+    "Async",
+];
+
+/// True for the languages where a name can be spelled in full with no
+/// import, and an object is known by its type.
+fn spelled_in_full(format: Format) -> bool {
+    matches!(format, Format::Rust | Format::Java | Format::CSharp)
+}
+
 #[derive(Clone)]
 pub(crate) struct Libraries {
     list: Vec<Library>,
     /// The libraries of each module.
     modules: HashMap<(Format, &'static str), Vec<usize>>,
     common: HashSet<&'static str>,
+    common_of_typed: HashSet<&'static str>,
 }
 
 impl Libraries {
@@ -228,6 +574,7 @@ impl Libraries {
             list,
             modules,
             common: COMMON.iter().copied().collect(),
+            common_of_typed: COMMON_OF_TYPED.iter().copied().collect(),
         }
     }
 
@@ -282,15 +629,21 @@ impl Libraries {
         })
     }
 
-    /// The library `callee`, spelled in full, is a call of, if the file
-    /// imports it: a local variable may have the name of a module.
+    /// The library `callee`, spelled in full, is a call of. Where a module
+    /// is reached only through an import, the file must have one: a local
+    /// variable may have the name of a module.
     pub(crate) fn of_call(
         &self,
         format: Format,
         callee: &str,
         imports: &[Imported],
     ) -> Option<usize> {
-        let last = callee.rsplit(separator(format)).next()?;
+        let mut parts = callee.rsplit(separator(format));
+        let mut last = parts.next()?;
+        // `Client::new` builds a `Client`, as `new Client()` does elsewhere.
+        if format == Format::Rust && matches!(last, "new" | "default" | "builder") {
+            last = parts.next()?;
+        }
         self.around(format, callee)
             .filter(|(library, rest)| {
                 let name = if rest.is_empty() { "." } else { last };
@@ -298,19 +651,33 @@ impl Libraries {
             })
             .map(|(library, _)| library)
             .find(|&library| {
-                imports
-                    .iter()
-                    .any(|import| self.brings(format, &import.module, library))
+                spelled_in_full(format)
+                    || imports
+                        .iter()
+                        .any(|import| self.brings(format, &import.module, library))
             })
     }
 
     /// The library that has `name`, which the file may have taken from
-    /// `namespace` with a star.
+    /// `namespace` with a star. A method is that of a type of the library:
+    /// `IDatabase.StringGet` after `using StackExchange.Redis`.
     pub(crate) fn of_star(&self, format: Format, namespace: &str, name: &str) -> Option<usize> {
-        let first = name.split(separator(format)).next()?;
+        let join = separator(format);
+        let first = name.split(join).next()?;
+        let mut parts = name.rsplit(join);
+        let last = parts.next()?;
+        // In `Instances.InstancesClient.Reset` the type is the second.
+        let kind = parts.next().unwrap_or(last);
         self.around(format, namespace)
             .map(|(library, _)| library)
-            .find(|&library| self.list[library].has(first))
+            .find(|&library| {
+                let library = &self.list[library];
+                if spelled_in_full(format) {
+                    library.has(last) && (library.has(first) || library.has(kind))
+                } else {
+                    library.has(first)
+                }
+            })
     }
 
     /// The library, among those the file imports, that has a communicating
@@ -321,8 +688,15 @@ impl Libraries {
         callee: &str,
         imports: &[Imported],
     ) -> Option<usize> {
-        let (_, last) = callee.rsplit_once(separator(format))?;
-        if self.common.contains(last) {
+        let (owner, last) = callee.rsplit_once(separator(format))?;
+        if of_the_language(format, owner) {
+            return None;
+        }
+        let common = match format {
+            Format::Python | Format::JavaScript | Format::TypeScript => &self.common,
+            _ => &self.common_of_typed,
+        };
+        if common.contains(last) {
             return None;
         }
         imports
@@ -342,6 +716,29 @@ impl Libraries {
                     .strip_prefix(module)
                     .is_some_and(|rest| rest.starts_with(separator(format)))
             })
+    }
+}
+
+/// True when `owner` is spelled as a part of the standard library, or of the
+/// runtime that goes with it: `io.ReadAll` is no method of a client.
+fn of_the_language(format: Format, owner: &str) -> bool {
+    let starts = |roots: &[&str]| {
+        let join = separator(format);
+        roots.iter().any(|root| {
+            owner
+                .strip_prefix(root)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with(join))
+        })
+    };
+    match format {
+        Format::Go => starts(&[
+            "bufio", "bytes", "context", "errors", "fmt", "io", "log", "math", "os", "path",
+            "reflect", "sort", "strconv", "strings", "sync", "testing", "time",
+        ]),
+        Format::Rust => starts(&["std", "core", "alloc", "tokio"]),
+        Format::Java => starts(&["java"]),
+        Format::CSharp => starts(&["System"]),
+        _ => false,
     }
 }
 
@@ -400,16 +797,21 @@ mod tests {
                 type_only: false,
             }];
             let of_library = |callee: &str| known.of_call(format, callee, &imports).is_some();
+            let join = separator(format);
+            let common = match format {
+                Format::Python | Format::JavaScript => COMMON,
+                _ => COMMON_OF_TYPED,
+            };
             for name in library.names() {
                 // On an object of the library, and on one of unknown origin
                 // in a file that imports it.
                 let found = match name {
                     "." => of_library(module),
                     name => {
-                        of_library(&format!("{module}.Thing.{name}"))
-                            && (COMMON.contains(&name)
+                        of_library(&format!("{module}{join}Thing{join}{name}"))
+                            && (common.contains(&name)
                                 || known
-                                    .of_method(format, &format!("given.{name}"), &imports)
+                                    .of_method(format, &format!("given{join}{name}"), &imports)
                                     .is_some())
                     }
                 };
@@ -419,7 +821,7 @@ mod tests {
             }
             // A name no list has, of a library that is all communication.
             assert_eq!(
-                of_library(&format!("{module}.brandNewCall")),
+                of_library(&format!("{module}{join}brandNewCall")),
                 library.every,
                 "{}",
                 library.package
@@ -463,14 +865,17 @@ mod tests {
         let known = Libraries::builtin();
         for rule in catalog.rules() {
             let format = rule.languages[0];
-            if !matches!(
-                format,
-                Format::Python | Format::JavaScript | Format::TypeScript
-            ) {
+            // The others have commands, not libraries.
+            if !PARTS
+                .iter()
+                .any(|(languages, _)| languages.contains(&format))
+            {
                 continue;
             }
             for module in &rule.modules {
-                let plain = module.trim_end_matches('*').trim_end_matches(['.', '/']);
+                let plain = module
+                    .trim_end_matches('*')
+                    .trim_end_matches(['.', '/', ':']);
                 let read = known.around(format, plain).next().is_some()
                     || known.list().iter().any(|library| {
                         library.languages.contains(&format)

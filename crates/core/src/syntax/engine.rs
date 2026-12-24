@@ -90,6 +90,11 @@ pub(super) trait Language {
 
     fn literal<'t>(&self, node: Node<'t>, source: &'t str) -> Literal<'t>;
 
+    /// True where a library can give a text methods of its own.
+    fn extends_text(&self) -> bool {
+        false
+    }
+
     /// Records what an import statement brings into the file.
     fn import(&self, node: Node, source: &str, scope: &mut Scope);
 
@@ -540,11 +545,17 @@ impl<L: Language> Analysis<'_, L> {
     /// What stands for an object whose name would be a guess, or that has
     /// none: a variable bound to several things, `clients[0]`, `(a or b)`.
     /// The member keeps its own name, which a rule for any object matches.
-    /// A text or a list written in place has only the methods of the language.
+    /// A text or a list written in place has only the methods of the language,
+    /// unless a library can add some: `"https://host".GetJsonAsync()`.
     fn unnamed(&self, object: Node) -> Option<String> {
         match self.language.literal(object, self.source) {
             Literal::Other => {}
             Literal::Wrapped(inner) => return self.unnamed(inner),
+            Literal::Text(_) | Literal::Template(_) | Literal::Concatenation(..)
+                if self.language.extends_text() =>
+            {
+                return Some("(…)".to_string());
+            }
             _ => return None,
         }
         let written = text(object, self.source).trim();

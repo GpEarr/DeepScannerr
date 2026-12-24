@@ -675,9 +675,11 @@ fn bug4_b_csharp_clients_of_a_test_host_are_reported_with_a_note() {
         [
             "Gateway.cs:5 http call inferred HttpClient -> ? [unresolved]",
             "Gateway.cs:5 http call inferred HttpClient.GetAsync -> https://api.example.com/x [resolved]",
+            "OrdersTests.cs:8 http construction inferred WebApplicationFactory.CreateClient -> ? [unresolved]",
             "OrdersTests.cs:9 http call inferred client.GetAsync -> /orders [resolved]",
             "OrdersTests.cs:10 http call inferred HttpRequestMessage -> /orders [resolved]",
             "OrdersTests.cs:11 http call inferred HttpClient -> ? [unresolved]",
+            "ServerTests.cs:6 http construction inferred TestServer.CreateClient -> ? [unresolved]",
             "ServerTests.cs:6 http call inferred TestServer.CreateClient().GetAsync -> /orders [resolved]",
         ]
     );
@@ -1007,11 +1009,11 @@ fn bug4_h_a_drive_on_a_local_root_is_not_a_remote_share() {
 
 #[test]
 fn bug4_i_a_powershell_host_in_csharp_is_not_a_process() {
-    let scan = scanned(&[(
-        "Engine.cs",
-        "using System.Management.Automation;\n\
+    let scan = scanned(&[
+        (
+            "Engine.cs",
+            "using System.Management.Automation;\n\
              using System.Management.Automation.Runspaces;\n\
-             using CliWrap;\n\
              \n\
              class Engine {\n\
                  void Local(string script) {\n\
@@ -1022,17 +1024,21 @@ fn bug4_i_a_powershell_host_in_csharp_is_not_a_process() {
                  void Remote(string keyPath) {\n\
                      var web = new WSManConnectionInfo(new Uri(\"http://ops.example.com:5985/wsman\"));\n\
                      var ssh = new SSHConnectionInfo(\"admin\", \"srv03\", keyPath);\n\
-                     Cli.Wrap(\"git\");\n\
                  }\n\
              }\n",
-    )]);
+        ),
+        (
+            "Git.cs",
+            "using CliWrap;\n\nclass Git {\n    void Run() {\n        Cli.Wrap(\"git\");\n    }\n}\n",
+        ),
+    ]);
 
     assert_eq!(
         lines(&scan.external_calls),
         [
-            "Engine.cs:12 rpc construction inferred WSManConnectionInfo -> ? [unresolved]",
-            "Engine.cs:13 rpc construction inferred SSHConnectionInfo -> srv03 [resolved]",
-            "Engine.cs:14 process call inferred Cli.Wrap -> git [resolved]",
+            "Engine.cs:11 rpc construction inferred WSManConnectionInfo -> ? [unresolved]",
+            "Engine.cs:12 rpc construction inferred SSHConnectionInfo -> srv03 [resolved]",
+            "Git.cs:5 process call inferred Cli.Wrap -> git [resolved]",
         ]
     );
 }
@@ -1549,5 +1555,62 @@ fn well_known_calls_of_the_mixed_libraries_are_all_reported() {
             .filter(|(number, _)| !reported.contains(number))
             .collect::<Vec<_>>();
         assert!(missed.is_empty(), "{missed:?}");
+    }
+}
+
+/// The same for the compiled languages: each part of the files is a program
+/// that uses one library, and the lines that communicate end in `// !`.
+#[test]
+fn well_known_calls_of_the_compiled_languages_are_all_reported() {
+    for (name, text) in [
+        (
+            "go",
+            include_str!("../../../benchmarks/libraries/known_calls.go"),
+        ),
+        (
+            "rs",
+            include_str!("../../../benchmarks/libraries/known_calls.rs"),
+        ),
+        (
+            "java",
+            include_str!("../../../benchmarks/libraries/known_calls.java"),
+        ),
+        (
+            "cs",
+            include_str!("../../../benchmarks/libraries/known_calls.cs"),
+        ),
+    ] {
+        let files = text
+            .split("// ---\n")
+            .enumerate()
+            .map(|(number, part)| {
+                let head = if name == "go" { "package main\n" } else { "\n" };
+                (format!("m{number}.{name}"), format!("{head}{part}"))
+            })
+            .collect::<Vec<_>>();
+        let scan = scanned(
+            &files
+                .iter()
+                .map(|(file, text)| (file.as_str(), text.as_str()))
+                .collect::<Vec<_>>(),
+        );
+        let mut expected = 0;
+        for (file, text) in &files {
+            for (number, line) in (1..).zip(text.lines()) {
+                if !line.ends_with("// !") {
+                    continue;
+                }
+                expected += 1;
+                assert!(
+                    scan.external_calls.iter().any(|call| {
+                        call.evidence != Evidence::Import
+                            && call.line == number
+                            && call.file == *file
+                    }),
+                    "{file}:{number} {line}"
+                );
+            }
+        }
+        assert!(expected > 50);
     }
 }
