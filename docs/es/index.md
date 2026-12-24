@@ -18,7 +18,7 @@ Está pensado para entornos empresariales aislados (air-gapped), donde el códig
 
 ## Cuántas llamadas encuentra
 
-En 54 repositorios reales que ninguna corrección había mirado, con cada línea que comunica marcada a mano en una muestra aleatoria de archivos, DeepScannerr informa de **87 de 115 puntos (75,7 %)** en su línea: en código nunca visto todavía se pierde alrededor de una llamada de cada cuatro. En las cinco muestras anteriores, que guiaron las correcciones, informa de 737 de 741. Lo que se pierde en código nuevo son sobre todo bibliotecas que el catálogo no tiene, usadas de un modo que no muestra que son remotas. Las [mediciones](../benchmark.md) (en italiano) dan el método y cada causa.
+En 54 repositorios reales que ninguna corrección había mirado, con las líneas que comunican marcadas, en una muestra aleatoria de archivos, por agentes de IA que leen cada archivo entero sin ver su salida, DeepScannerr informa de **87 de 115 puntos (75,7 %)** en su línea: en código nunca visto todavía se pierde alrededor de una llamada de cada cuatro. En las cinco muestras anteriores, que guiaron las correcciones, informa de 737 de 741. Lo que se pierde en código nuevo son sobre todo bibliotecas que el catálogo no tiene, usadas de un modo que no muestra que son remotas. Las [mediciones](../benchmark.md) (en italiano) dan el método y cada causa.
 
 ## Qué usar para el resto {#what-to-use-for-the-rest}
 

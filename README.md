@@ -13,7 +13,7 @@ DeepScannerr is a single executable that reads a directory and lists the calls t
 
 ## In numbers
 
-Lines that communicate, marked by hand in random files of real repositories, and how many DeepScannerr reports on their line:
+Lines that communicate, marked in random files of real repositories by AI agents that read each file whole without seeing what DeepScannerr reports ([their brief](benchmarks/external_recall_brief.md)), and how many of them DeepScannerr reports on their line:
 
 | Sample | Places | Reported |
 |---|---:|---:|

@@ -18,7 +18,7 @@ Il est conçu pour les environnements d'entreprise isolés (air-gapped), où le 
 
 ## Combien d'appels il trouve
 
-Sur 54 dépôts réels qu'aucune correction n'avait regardés, chaque ligne qui communique étant marquée à la main dans un échantillon aléatoire de fichiers, DeepScannerr signale **87 endroits sur 115 (75,7 %)** à leur ligne : sur du code jamais vu, environ un appel sur quatre échappe encore. Sur les cinq échantillons précédents, qui ont guidé les corrections, il en signale 737 sur 741. Ce qui échappe sur du code nouveau, ce sont surtout des bibliothèques que le catalogue n'a pas, utilisées d'une manière qui ne montre pas qu'elles sont distantes. Les [mesures](../benchmark.md) (en italien) donnent la méthode et chaque cause.
+Sur 54 dépôts réels qu'aucune correction n'avait regardés, les lignes qui communiquent étant marquées, dans un échantillon aléatoire de fichiers, par des agents IA qui lisent chaque fichier en entier sans voir sa sortie, DeepScannerr signale **87 endroits sur 115 (75,7 %)** à leur ligne : sur du code jamais vu, environ un appel sur quatre échappe encore. Sur les cinq échantillons précédents, qui ont guidé les corrections, il en signale 737 sur 741. Ce qui échappe sur du code nouveau, ce sont surtout des bibliothèques que le catalogue n'a pas, utilisées d'une manière qui ne montre pas qu'elles sont distantes. Les [mesures](../benchmark.md) (en italien) donnent la méthode et chaque cause.
 
 ## Quoi utiliser pour le reste {#what-to-use-for-the-rest}
 
