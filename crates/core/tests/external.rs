@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use deepscannerr_core::external::{Catalog, ExternalCall};
+use deepscannerr_core::external::{Catalog, Evidence, ExternalCall};
 use deepscannerr_core::{Scan, report, scan, scan_using};
 
 fn write(root: &Path, relative: &str, content: &str) {
@@ -1241,7 +1241,7 @@ fn bug4_q_grpc_loaders_read_proto_files_only() {
     let found = lines(&scan.external_calls);
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(
-        found[0].starts_with("b.js:1 ") && found[0].contains(" rpc "),
+        found[0].starts_with("b.js:4 ") && found[0].contains(" rpc "),
         "{found:?}"
     );
     let scan = scanned(&[(
@@ -1316,16 +1316,17 @@ fn v11_2_a_library_named_in_full_counts_as_imported() {
 
 #[test]
 fn v11_2_a_method_that_communicates_on_what_a_client_gave_back_is_reported() {
+    // A method the register does not know: a newer version may have it.
     let scan = scanned(&[(
         "load.py",
-        "from github import Github\n\ng = Github()\nrepo = g.get_repo(\"a/b\")\nreadme = repo.get_readme()\nprint(repo.name.title())\n",
+        "from github import Github\n\ng = Github()\nrepo = g.get_repo(\"a/b\")\nreadme = repo.get_something_new()\nprint(repo.name.title())\n",
     )]);
     let call = scan
         .external_calls
         .iter()
         .find(|call| call.line == 5)
         .unwrap();
-    assert_eq!(call.symbol, "repo.get_readme");
+    assert_eq!(call.symbol, "repo.get_something_new");
     assert!(call.detail.as_deref().unwrap().contains("gives back"));
     assert!(!scan.external_calls.iter().any(|call| call.line == 6));
 }
@@ -1518,4 +1519,35 @@ fn v11_2_ansible_tasks_eval_and_blocks_of_commands_are_reported() {
             "undo.ps1:1 process",
         ]
     );
+}
+
+/// Calls written from memory, not read from the packages, of the libraries
+/// that also work inside the process: the register lists only the names of
+/// theirs that communicate, so it could lack some.
+#[test]
+fn well_known_calls_of_the_mixed_libraries_are_all_reported() {
+    for (file, text) in [
+        (
+            "a.py",
+            include_str!("../../../benchmarks/libraries/known_calls.py"),
+        ),
+        (
+            "b.ts",
+            include_str!("../../../benchmarks/libraries/known_calls.ts"),
+        ),
+    ] {
+        let scan = scanned(&[(file, text)]);
+        let reported = scan
+            .external_calls
+            .iter()
+            .filter(|call| call.evidence != Evidence::Import)
+            .map(|call| call.line)
+            .collect::<Vec<_>>();
+        let missed = (1..)
+            .zip(text.lines())
+            .filter(|(_, line)| !line.starts_with("import") && !line.starts_with("from"))
+            .filter(|(number, _)| !reported.contains(number))
+            .collect::<Vec<_>>();
+        assert!(missed.is_empty(), "{missed:?}");
+    }
 }

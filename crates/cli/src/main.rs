@@ -48,7 +48,14 @@ enum Command {
         no_cache: bool,
     },
     /// Print the default catalog of rules for external calls
-    Rules,
+    Rules {
+        /// Print instead the register of the libraries whose published
+        /// package was read: language, package, version, and whether every
+        /// function of it is reported or only the named ones that
+        /// communicate
+        #[arg(long)]
+        libraries: bool,
+    },
     /// Scan a directory and produce the audit report
     Report {
         /// Directory to scan
@@ -152,8 +159,25 @@ fn main() -> ExitCode {
             rules,
             no_cache,
         } => scan(&path, format, &rules, no_cache),
-        Command::Rules => {
+        Command::Rules { libraries: false } => {
             print!("{}", Catalog::builtin_text());
+            ExitCode::SUCCESS
+        }
+        Command::Rules { libraries: true } => {
+            println!("language\tpackage\tversion\tcategory\treported");
+            for library in Catalog::builtin().libraries() {
+                let reported = match library.every {
+                    true => "every function".to_string(),
+                    false => format!("{} names", library.names().count()),
+                };
+                println!(
+                    "{}\t{}\t{}\t{}\t{reported}",
+                    library.languages[0].label(),
+                    library.package,
+                    library.version,
+                    library.category.name(),
+                );
+            }
             ExitCode::SUCCESS
         }
         Command::Report { schema: true, .. } => {

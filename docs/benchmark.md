@@ -498,6 +498,29 @@ Sui 71 repository del quarto campione sotto i 60 MB le voci passano da 47.015 a 
 
 I tre punti in più sono tutti in Python; uno porta il nome di un'altra libreria di Google. Le 135 righe sono estratte a caso, 90 da Python e 45 da npm, e giudicate da un solo lettore; 2 in Python e 2 in npm sono vere solo probabilmente. Le due varianti più strette sono state scelte dopo aver visto quelle righe e il campione: le loro cifre sono indicative, non una misura. Durante la prova un errore del prototipo npm è stato corretto dopo aver visto i punti mancanti; lo aveva rivelato il confronto con il catalogo, e il risultato sul campione npm era e resta 61 su 82.
 
+**Registro delle librerie coperte: ogni funzione pubblica è riportata?** Per Python e npm sono stati scaricati e letti, senza eseguirli, i pacchetti delle librerie nominate dalle regole e di altre delle stesse famiglie: 862 di Python e 1.265 di npm, con la versione di ognuna. Le librerie nate per comunicare (657 e 1.031) sono riportate per intero; le altre (205 e 234) per i soli nomi che comunicano. Restano fuori 49 moduli Python e 19 npm il cui pacchetto non è stato letto (`crates/core/rules/libraries/unread.txt`: troppo grandi, come `torch` e `tensorflow`, spariti dal registro pubblico o con un altro nome); per quelli valgono solo le regole.
+
+`benchmarks/libraries/check.py` scrive un programma che usa ogni nome pubblico in tre modi e guarda se la riga è riportata:
+
+| | Python prima | Python ora | npm prima | npm ora |
+|---|---|---|---|---|
+| Funzioni e classi | 0,8% | 69.157 su 69.160 | 3,2% | 59.424 su 59.424 |
+| Metodi su un oggetto della libreria | 23,3% | 148.552 su 148.552 | 19,3% | 74.253 su 74.253 |
+| Metodi su un oggetto di origine ignota | 2,2% | 185.734 su 185.734 | 7,9% | 103.599 su 103.599 |
+
+I tre non riportati sono i database SQLite di `peewee`, che girano nel processo. Le colonne «prima» sono state misurate su una prima versione degli elenchi, più larga per le classi: danno l'ordine di grandezza, non una differenza esatta.
+
+Che cosa dice e che cosa non dice questo 100%:
+
+- Vale per la versione letta. Per le librerie riportate per intero vale anche per le funzioni aggiunte dopo, tranne che su un oggetto di origine ignota.
+- Per le 439 librerie miste vale per i nomi elencati, ricavati seguendo le chiamate nel codice e, in npm, dai tipi: un elenco può essere incompleto. Come controllo indipendente sono state scritte a memoria 112 chiamate note di queste librerie (`known_calls.py`, `known_calls.ts`): prima ne erano riportate 98, con il primo registro 111, ora 112, dopo aver corretto la causa di quella mancante.
+- I metodi che hanno anche testi, liste e mappe (`get`, `set`, `append`, `json`) su un oggetto di origine ignota non contano: lì il nome non dice nulla. Se una regola li nomina sono riportati comunque. Le classi che sono solo valori o errori e i metodi comuni che non comunicano sono esclusi dalla prova.
+- Non dice quanto si trova su codice reale, dove contano anche le librerie fuori dal registro e il modo in cui la chiamata è scritta.
+
+Sul settimo campione i punti trovati passano da 92 a **103 su 121 (85,1%)**. Non è più codice mai visto: due correzioni (i metodi su oggetti di origine ignota e i modelli di `torchvision`) sono nate dai suoi punti mancanti; prima di quelle erano 99 (81,8%). Dei 18 ancora persi, 10 sono `crawlee` usato nel suo stesso repository, 5 SQL in un file Go, 2 `doc.set` di Firestore e uno un processo.
+
+Il costo sono le voci in più. Su 17 repository Python, JavaScript e TypeScript del campione le righe riportate passano da 22.214 a circa 57.700. Sei su dieci delle nuove vengono da due repository che sono le librerie stesse, `fastmcp` e `python-telegram-bot`. La precisione non è stata misurata. Il tempo di scansione di `fastmcp` passa da 3,7 a 4,0 secondi.
+
 ## Come è stata fatta ogni misura
 
 **Connessioni in uscita.** Su macOS lo script esegue `scan` e `report` dentro `sandbox-exec` con la regola `deny network*` e confronta il risultato con quello ottenuto senza restrizioni. Prima verifica che la restrizione funzioni davvero: una connessione a un socket locale riesce fuori dalla sandbox e fallisce dentro. A questo si aggiunge un fatto di costruzione: tra le librerie da cui lo strumento è compilato non c'è alcun client di rete (`cargo tree -p deepscannerr-cli`); l'unico codice di rete è il server HTTP di `serve`, che ascolta e non apre connessioni. Limite: la misura dimostra che l'analisi non ha bisogno della rete, non registra i singoli tentativi.

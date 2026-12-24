@@ -90,6 +90,8 @@ Tells what changed between two states — external calls and binary files added 
 
 Prints the built-in catalog of external-call rules (767 rules, one per library and language). Use it as the starting point of your own file for `--rules`. Each rule names the languages, the category (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), the modules the library is imported as and the calls to report, with the argument that holds the destination:
 
+With `--libraries` it prints instead the register of the libraries whose published package was read, for Python and npm: language, package, version, category, and whether every function of it is reported or how many names are. A rule of yours that replaces a built-in one also replaces what the register says of the same modules.
+
 ```toml
 [[rule]]
 id = "python-requests"

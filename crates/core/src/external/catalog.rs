@@ -13,6 +13,7 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+use super::libraries::{Libraries, Library};
 use crate::discovery::Format;
 use crate::syntax::{Call, Imported, Value};
 
@@ -33,6 +34,7 @@ const HEADER: &str = r#"# DeepScannerr rule catalog
 #     keyword       names of arguments that hold the destination, tried first
 #     find          for commands: "url", "host" or "remote" (host:path) looks
 #                   for the destination among all the words
+#                   "address" takes the first argument with ://, for calls too
 #     options       for commands: the options that take a value
 #     any_receiver  true to match the name on any object, in files that import
 #                   one of the modules
@@ -193,9 +195,11 @@ pub enum Find {
     Host,
     /// The first word of the form `host:path`.
     Remote,
+    /// The first argument with `://`, or nothing.
+    Address,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CallRule {
     pub names: Vec<String>,
@@ -280,6 +284,37 @@ impl CallRule {
                 })
                 .map(|import| import.module.as_str())
         })
+    }
+}
+
+/// The rule that reports what the register says of `library`. Its names are
+/// in the register, too many to be written in the rule.
+fn library_rule(library: &Library) -> Rule {
+    let language = match library.languages[0] {
+        Format::JavaScript => "npm",
+        language => language.label(),
+    }
+    .to_lowercase();
+    Rule {
+        id: format!("library-{language}-{}", library.package),
+        languages: library.languages.to_vec(),
+        category: library.category,
+        library: library.package.to_string(),
+        modules: library
+            .modules
+            .iter()
+            .map(|name| name.to_string())
+            .collect(),
+        import_is_evidence: false,
+        not_in: Vec::new(),
+        values: Vec::new(),
+        calls: vec![CallRule {
+            keyword: ["url", "uri", "host", "endpoint", "base_url", "baseURL"]
+                .map(str::to_string)
+                .to_vec(),
+            find: Some(Find::Address),
+            ..CallRule::default()
+        }],
     }
 }
 
@@ -378,6 +413,10 @@ pub struct Catalog {
     /// Full names that end with `.*`: any call under that name, such as
     /// `github.rest.*` for the client `actions/github-script` gives.
     under: Vec<(Format, String, Entry)>,
+    /// The register of the libraries covered, each with a rule of its own:
+    /// that of library `n` is at `first_library + n`.
+    libraries: Libraries,
+    first_library: usize,
 }
 
 impl fmt::Debug for Catalog {
@@ -506,7 +545,30 @@ impl Catalog {
     /// The default catalog.
     pub fn builtin() -> Catalog {
         let (rules, stubs) = parse(&Catalog::builtin_text()).expect("the default catalog is valid");
-        Catalog::of(rules, stubs)
+        Catalog::of(rules, stubs).with(Libraries::builtin())
+    }
+
+    /// This catalog with a rule for each library of the register.
+    fn with(mut self, libraries: Libraries) -> Catalog {
+        self.first_library = self.rules.len();
+        self.rules.extend(libraries.list().iter().map(library_rule));
+        self.libraries = libraries;
+        self
+    }
+
+    /// The libraries whose published package was read, to report all that
+    /// communicates in them.
+    pub fn libraries(&self) -> &[Library] {
+        self.libraries.list()
+    }
+
+    /// True when `module` belongs to a library whose rule in the register is
+    /// one of `matched`.
+    pub(crate) fn shown_by_library(&self, format: Format, module: &str, matched: &[usize]) -> bool {
+        matched
+            .iter()
+            .filter_map(|rule| rule.checked_sub(self.first_library))
+            .any(|library| self.libraries.brings(format, module, library))
     }
 
     /// A catalog holding only the rules of `text`.
@@ -516,12 +578,19 @@ impl Catalog {
     }
 
     /// This catalog with the rules of `text` added. A rule of `text` whose
-    /// `id` is already in the catalog takes the place of the old one.
+    /// `id` is already in the catalog takes the place of the old one, and of
+    /// what the register says of the same modules.
     pub fn extended_with(&self, text: &str) -> Result<Catalog, CatalogError> {
-        let mut rules = self.rules.clone();
+        let mut rules = self.rules[..self.first_library].to_vec();
         let mut stubs = self.stubs.clone();
         let (added, added_stubs) = parse(text)?;
+        let mut libraries = self.libraries.clone();
         for rule in added {
+            let replaced = self.rules.iter().find(|known| known.id == rule.id);
+            libraries.drop_modules(
+                &rule.languages,
+                replaced.map_or(&[], |known| &known.modules),
+            );
             match rules.iter_mut().find(|known| known.id == rule.id) {
                 Some(known) => *known = rule,
                 None => rules.push(rule),
@@ -533,7 +602,7 @@ impl Catalog {
                 None => stubs.push(stub),
             }
         }
-        Ok(Catalog::of(rules, stubs))
+        Ok(Catalog::of(rules, stubs).with(libraries))
     }
 
     pub fn rules(&self) -> &[Rule] {
@@ -546,6 +615,8 @@ impl Catalog {
 
     fn of(rules: Vec<Rule>, stubs: Vec<Stub>) -> Catalog {
         let mut catalog = Catalog {
+            libraries: Libraries::none(),
+            first_library: rules.len(),
             rules,
             stubs,
             exact: HashMap::new(),
@@ -981,6 +1052,21 @@ impl Catalog {
                 found.retain(imported);
             }
         }
+        // What no rule names of a library of the register.
+        if found.is_empty() {
+            let sure = self.libraries.of_call(format, &callee, imports);
+            let library = sure.or_else(|| {
+                wildcards
+                    .iter()
+                    .find_map(|namespace| self.libraries.of_star(format, namespace, &callee))
+                    .or_else(|| self.libraries.of_method(format, &callee, imports))
+            });
+            found.extend(library.map(|library| Match {
+                rule: self.first_library + library,
+                call: 0,
+                inferred: sure.is_none(),
+            }));
+        }
         found.sort();
         found.dedup_by_key(|found| found.rule);
         found
@@ -1099,7 +1185,7 @@ mod tests {
             ids(
                 &catalog,
                 Format::Python,
-                "requests.codes",
+                "requests.ConnectionError",
                 &[],
                 &["requests"]
             )
@@ -1340,7 +1426,8 @@ mod tests {
                 "#,
             )
             .unwrap();
-        assert_eq!(extended.rules().len(), catalog.rules().len() + 1);
+        // One rule more, and one library of the register less.
+        assert_eq!(extended.rules().len(), catalog.rules().len());
         assert!(
             ids(
                 &extended,

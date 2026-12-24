@@ -90,6 +90,8 @@ Indica qué cambió entre dos estados: llamadas externas y archivos binarios añ
 
 Imprime el catálogo integrado de reglas de llamadas externas (767 reglas, una por biblioteca y lenguaje). Sirve como punto de partida del archivo propio para `--rules`. Cada regla indica los lenguajes, la categoría (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), los módulos con los que se importa la biblioteca y las llamadas que se deben informar, con el argumento que contiene el destino:
 
+Con `--libraries` imprime en su lugar el registro de las bibliotecas cuyo paquete publicado se ha leído, para Python y npm: lenguaje, paquete, versión, categoría y si se informa cada función o cuántos nombres. Una regla suya que sustituye a una integrada sustituye también lo que el registro dice de los mismos módulos.
+
 ```toml
 [[rule]]
 id = "python-requests"

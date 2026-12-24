@@ -339,6 +339,7 @@ pub(crate) fn of_call(
     };
     let chosen = match find {
         Find::Url => first_with(&|word| word.contains("://")).or(words.first().copied()),
+        Find::Address => first_with(&|word| word.contains("://")),
         Find::Host => first_with(&|word| word.contains('@')).or(words.first().copied()),
         Find::Remote => {
             let remote = first_with(&is_remote);

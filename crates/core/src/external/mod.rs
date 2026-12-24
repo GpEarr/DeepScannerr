@@ -18,6 +18,7 @@ pub mod catalog;
 mod config;
 mod destination;
 mod interfaces;
+pub mod libraries;
 mod routes;
 mod script;
 mod wrappers;
@@ -1016,6 +1017,9 @@ pub(crate) fn settle(
             continue;
         }
         if rule.not_in.iter().any(|ending| excluded_by(path, ending)) {
+            continue;
+        }
+        if catalog.shown_by_library(format, &import.module, matched) {
             continue;
         }
         pending.push(Pending {

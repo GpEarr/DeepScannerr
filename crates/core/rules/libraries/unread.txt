@@ -1,0 +1,98 @@
+python	DBUtils.PooledDB	package not read
+python	aip	package not read
+python	alibabacloud*	package not read
+python	asyncio	standard library
+python	autogen	package not read
+python	autogen.*	package not read
+python	azure.*	package not read
+python	boxsdk	package not read
+python	ceph	package not read
+python	commands	standard library
+python	epsilla	package not read
+python	ftplib	standard library
+python	fxmacrodata_public	package not read
+python	google.appengine.api*	package not read
+python	http.client	standard library
+python	httplib	standard library
+python	imaplib	standard library
+python	informixdb	package not read
+python	jms_ansible_executor	package not read
+python	jms_ansible_executor.*	package not read
+python	kafkatest	package not read
+python	kafkatest.*	package not read
+python	kinterbasdb	package not read
+python	llama_index.multi_modal_llms*	package not read
+python	llama_index.storage.*	package not read
+python	lmdeploy	package not read
+python	mc	package not read
+python	multiprocessing.connection	standard library
+python	newspaper4k	package not read
+python	nmap	package not read
+python	open_clip_torch	package not read
+python	os	standard library
+python	paddle	package not read
+python	paddle.*	package not read
+python	pathway	package not read
+python	pathway.*	package not read
+python	petrel_client	package not read
+python	petrel_client.*	package not read
+python	poplib	standard library
+python	py_postgresql	package not read
+python	pyfreerdp	package not read
+python	pymysql_pool	package not read
+python	pyoidc	package not read
+python	python_keycloak	package not read
+python	radiusauth	package not read
+python	rapidocr	package not read
+python	smtplib	standard library
+python	socket	standard library
+python	sqlite3	standard library
+python	ssl	standard library
+python	subprocess	standard library
+python	sybpydb	package not read
+python	tensorflow	package not read
+python	tensorflow.*	package not read
+python	teradatasql	package not read
+python	torch	package not read
+python	torch.distributed	package not read
+python	torch.hub	package not read
+python	torch.utils.model_zoo	package not read
+python	urllib.request	standard library
+python	urllib2	standard library
+python	vearch	package not read
+python	vllm	package not read
+python	volcenginesdkarkruntime	package not read
+python	volcenginesdkarkruntime.*	package not read
+python	webbrowser	standard library
+python	xmlrpc.client	standard library
+python	xmlrpclib	standard library
+javascript	@aliyun/*	package not read
+javascript	@eclipse/paho-mqtt	package not read
+javascript	@nestjs/neo4j	package not read
+javascript	@opsgenie/*	package not read
+javascript	@sap/hana-client	package not read
+javascript	@sentry-internal/*	package not read
+javascript	@sindresorhus/fetch	package not read
+javascript	@sparticuz/chromium	package not read
+javascript	@tm/ai-sdk-provider-grok-cli	package not read
+javascript	@vladmandic/human	package not read
+javascript	@xai-sdk/*	package not read
+javascript	ai-sdk-provider-cursor-cli	package not read
+javascript	bun	standard library
+javascript	child_process	standard library
+javascript	chrome-aws-lambda	package not read
+javascript	cluster	standard library
+javascript	dgram	standard library
+javascript	dns	standard library
+javascript	dns/promises	standard library
+javascript	electron-log/*	package not read
+javascript	graphql-tag-request	package not read
+javascript	http	standard library
+javascript	http-cookie-agent/*	package not read
+javascript	http2	standard library
+javascript	https	standard library
+javascript	net	standard library
+javascript	radius-client	package not read
+javascript	socket.io-client-v3	package not read
+javascript	socket.io-client-v4	package not read
+javascript	tls	standard library
