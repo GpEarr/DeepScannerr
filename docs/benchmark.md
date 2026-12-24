@@ -485,6 +485,19 @@ Cause dei 28 persi nel sesto: 6 sono richieste di una mini app di WeChat (`wx.re
 
 Sui 71 repository del quarto campione sotto i 60 MB le voci passano da 47.015 a circa 58.300. Nessuna riga con una chiamata vera va persa: 127 righe di Dockerfile sono ora sulla riga del comando invece che su quella del `RUN`, e 4 `git log` non sono più segnalati. Molte voci nuove sono comunicazioni solo probabili (`scrapy.Request` nei test, `ExecuteAsync` di un comando di interfaccia): la precisione su codice reale non è stata rimisurata. Nei file con chiamate inserite apposta: 224 su 232 trovate (96,6%), 22 segnalazioni sbagliate su 349 (6,3%). La scansione di un repository Go grande (tailscale) passa da 6,0 a 7,3 secondi.
 
+**Settimo campione, 24 repository Python, JavaScript e TypeScript mai visti.** Gli 8 repository successivi per stelle di ognuno dei tre linguaggi (`benchmarks/external_recall-7.tsv`), 3 file con voci e 3 senza per repository dove ci sono: 135 file, 15.347 righe. Ogni file è stato letto per intero da due agenti che non vedevano il lavoro l'uno dell'altro, e i registri lo confermano riga per riga. Concordano su 171 dei 177 punti; gli altri 6 sono tutti incerti. Sono agenti dello stesso tipo, quindi possono avere gli stessi punti ciechi. Prima di ogni correzione DeepScannerr riporta **92 dei 121 punti certi (76,0%)** sulla loro riga: Python 31 su 39, JavaScript 25 su 29, TypeScript 36 su 53 (i linguaggi sono quelli del repository, non del file). Dei 29 mancanti, 12 sono usi di `crawlee` nei documenti e nei test del suo stesso repository, 7 sono chiamate a Google Cloud in un solo file di Celery, 5 sono query SQL in un file Go, 3 sono nell'implementazione di WebSocket di jsdom, 1 avvia un processo e 1 scarica un modello di `torchvision`.
+
+**Prova: regole ricavate dal codice delle librerie.** Un prototipo, che non fa parte del progetto, ha letto senza eseguirli 3.887 dei 4.000 pacchetti PyPI più scaricati e 5.487 pacchetti npm, e ha seguito le chiamate da ogni funzione pubblica fino a quelle che il catalogo conosce, anche da un pacchetto all'altro. Ritrova da solo il 78% dei nomi del catalogo scritto a mano che esistono nei pacchetti Python (804 su 1.037) e il 63% in quelli npm (178 su 282). Le regole dei pacchetti definiti dai repository del campione sono state tolte. Con le regole passate da `--rules`:
+
+| | Punti trovati | Righe nuove nei 24 repository | Vere fra quelle giudicate |
+|---|---|---|---|
+| Senza | 92 su 121 | | |
+| Tutte le regole (28 MB) | 95 su 121 | 3.983 | 18 su 135 |
+| Catene di al più 4 passaggi (7 MB) | 94 su 121 | 1.132 | 14 su 36 |
+| Catene di al più 2 passaggi (4 MB) | 93 su 121 | 425 | 9 su 18 |
+
+I tre punti in più sono tutti in Python; uno porta il nome di un'altra libreria di Google. Le 135 righe sono estratte a caso, 90 da Python e 45 da npm, e giudicate da un solo lettore; 2 in Python e 2 in npm sono vere solo probabilmente. Le due varianti più strette sono state scelte dopo aver visto quelle righe e il campione: le loro cifre sono indicative, non una misura. Durante la prova un errore del prototipo npm è stato corretto dopo aver visto i punti mancanti; lo aveva rivelato il confronto con il catalogo, e il risultato sul campione npm era e resta 61 su 82.
+
 ## Come è stata fatta ogni misura
 
 **Connessioni in uscita.** Su macOS lo script esegue `scan` e `report` dentro `sandbox-exec` con la regola `deny network*` e confronta il risultato con quello ottenuto senza restrizioni. Prima verifica che la restrizione funzioni davvero: una connessione a un socket locale riesce fuori dalla sandbox e fallisce dentro. A questo si aggiunge un fatto di costruzione: tra le librerie da cui lo strumento è compilato non c'è alcun client di rete (`cargo tree -p deepscannerr-cli`); l'unico codice di rete è il server HTTP di `serve`, che ascolta e non apre connessioni. Limite: la misura dimostra che l'analisi non ha bisogno della rete, non registra i singoli tentativi.
