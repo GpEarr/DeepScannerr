@@ -6,7 +6,7 @@
 
 use crate::discovery::Format;
 
-use super::config::{is_block_indicator, is_comment, pair, unquote, words};
+use super::config::{is_block_indicator, is_comment, is_link_key, pair, unquote, words};
 
 /// The commands of one key, at their lines: the lines before them are empty.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -300,7 +300,22 @@ pub(crate) fn scripts(path: &str, text: &str) -> Vec<Script> {
             && parent(&lines, at, column(line).0).is_some_and(|(index, _)| {
                 key_of(lines[index]).is_some_and(|(key, _)| key.eq_ignore_ascii_case("tasks"))
             });
+        // `pre_compile: |`, `run.sh: |`: a block of lines may be a script
+        // under any key that is not text for people or another file.
+        let extension = key.rsplit_once('.').map(|(_, extension)| extension);
+        let block = is_block_indicator(value)
+            && !is_link_key(&key)
+            && extension.is_none_or(|extension| matches!(extension, "sh" | "bash" | "zsh"))
+            && lines[next..]
+                .iter()
+                .find(|line| !line.trim().is_empty())
+                .is_some_and(|line| {
+                    let line = line.trim();
+                    // A list of paths or of patterns is no script.
+                    line.contains(' ') && !line.starts_with(['{', '[', '<', '"', '-', '/', '*'])
+                });
         if !task
+            && !block
             && !own
                 .last()
                 .is_some_and(|word| COMMAND_WORDS.contains(&word.as_str()))
@@ -314,6 +329,8 @@ pub(crate) fn scripts(path: &str, text: &str) -> Vec<Script> {
             continue;
         };
         let mut pieces = Vec::new();
+        // The items that name another shell: `- ps: …`, `- sh: …`.
+        let mut others: Vec<(Format, Vec<(usize, String)>)> = Vec::new();
         let mut resume = next;
         if is_block_indicator(value) {
             let end = block_end(&lines, at, col);
@@ -334,6 +351,21 @@ pub(crate) fn scripts(path: &str, text: &str) -> Vec<Script> {
                     break;
                 }
                 let command = &line[inner..];
+                // AppVeyor names the shell of each item.
+                if let Some((shell, value)) = pair(command)
+                    && matches!(shell.as_str(), "ps" | "pwsh" | "cmd" | "sh" | "bash")
+                    && let Some(own) = shell_named(&shell)
+                {
+                    if is_block_indicator(value) {
+                        let end = block_end(&lines, item, indent);
+                        others.push((own, dedented(&lines, item + 1, end)));
+                        item = end;
+                    } else {
+                        others.push((own, vec![(item, inline(value))]));
+                        item += 1;
+                    }
+                    continue;
+                }
                 if is_block_indicator(command.trim()) {
                     let end = block_end(&lines, item, indent);
                     pieces.extend(dedented(&lines, item + 1, end));
@@ -343,13 +375,16 @@ pub(crate) fn scripts(path: &str, text: &str) -> Vec<Script> {
                 pieces.push((item, inline(command)));
                 item += 1;
             }
-            if !pieces.is_empty() {
+            if !pieces.is_empty() || !others.is_empty() {
                 resume = item;
             }
         } else {
             pieces.push((at, inline(value)));
         }
-        if !pieces.iter().all(|(_, command)| command.trim().is_empty()) {
+        for (format, pieces) in [(format, pieces)].into_iter().chain(others) {
+            if pieces.iter().all(|(_, command)| command.trim().is_empty()) {
+                continue;
+            }
             let mut script = String::new();
             let mut written = 0;
             for (index, command) in pieces {
@@ -545,6 +580,26 @@ fn dockerfile(text: &str) -> Vec<Script> {
                     for (offset, piece) in text.lines().enumerate() {
                         put(format, start + offset, piece.to_string());
                     }
+                } else if format == Format::Bash
+                    && parts.len() > 1
+                    && matches!(instruction.as_str(), "RUN" | "CMD" | "ENTRYPOINT")
+                {
+                    // Each command on its own line, with the lines between
+                    // them, comments left out, still part of the instruction.
+                    let last = parts.last().map_or(start, |(line, _)| *line);
+                    let mut options = true;
+                    for line in start..=last {
+                        let part = parts.iter().find(|(at, _)| *at == line);
+                        let mut piece = part.map_or("", |(_, part)| part.trim());
+                        while options && piece.starts_with("--") {
+                            piece = piece
+                                .split_once(char::is_whitespace)
+                                .map_or("", |(_, rest)| rest.trim_start());
+                        }
+                        options &= piece.is_empty();
+                        let mark = if line == last { "" } else { " \\" };
+                        put(format, line, format!("{piece}{mark}"));
+                    }
                 } else {
                     put(format, start, command);
                 }
@@ -687,7 +742,9 @@ RUN Invoke-WebRequest https://example.com/a.zip
                     Format::Bash,
                     vec![
                         (2, "docker pull python:3.12-slim".to_string()),
-                        (3, "apt-get update && apt-get install -y curl".to_string()),
+                        (3, "apt-get update \\".to_string()),
+                        (4, " \\".to_string()),
+                        (5, "&& apt-get install -y curl".to_string()),
                         (6, "pip install -r requirements.txt".to_string()),
                         (7, "curl -O https://example.com/tool.tar.gz".to_string()),
                         (9, "curl -s https://api.example.com".to_string()),

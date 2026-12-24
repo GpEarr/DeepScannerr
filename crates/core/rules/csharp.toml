@@ -1464,3 +1464,36 @@ call = [
   { names = ["ClientEngine", "TrackerManager"] },
   { names = ["AddAsync", "AddStreamingAsync", "StartAllAsync", "StartAsync", "DownloadMetadataAsync", "AnnounceAsync", "ScrapeAsync", "AddPeerAsync"], any_receiver = true },
 ]
+
+# Names that tell the library by themselves, for the files that use a client made elsewhere and import
+# nothing of it: a field of another file, an injected object, the implicit usings of .NET.
+[[rule]]
+id = "csharp-names-http"
+languages = ["csharp"]
+category = "http"
+library = "HttpClient, by the name of the method"
+call = [
+  { names = ["GetFromJsonAsync", "PostAsJsonAsync", "PutAsJsonAsync", "PatchAsJsonAsync", "DeleteFromJsonAsync", "GetFromJsonAsAsyncEnumerable", "GetStringAsync", "GetByteArrayAsync", "PostAsync", "PutAsync", "PatchAsync", "SendAsync", "GetAsync", "DeleteAsync", "DownloadFileTaskAsync", "DownloadStringTaskAsync", "DownloadDataTaskAsync", "GetResponseAsync", "GetRequestStreamAsync"], any_receiver = true },
+]
+
+[[rule]]
+id = "csharp-names-database"
+languages = ["csharp"]
+category = "database"
+library = "database client, by the name of the method"
+call = [
+  { names = ["ExecuteReader", "ExecuteReaderAsync", "ExecuteNonQuery", "ExecuteNonQueryAsync", "ExecuteScalar", "ExecuteScalarAsync", "SaveChanges", "SaveChangesAsync", "ToListAsync", "ToArrayAsync", "FirstOrDefaultAsync", "SingleOrDefaultAsync", "FirstAsync", "SingleAsync", "AnyAsync", "CountAsync", "ExecuteUpdateAsync", "ExecuteDeleteAsync", "ExecuteSqlRawAsync", "ExecuteSqlInterpolatedAsync", "QueryAsync", "QueryFirstOrDefaultAsync", "QuerySingleOrDefaultAsync", "QueryFirstAsync", "QuerySingleAsync", "QueryMultipleAsync", "ExecuteAsync", "BeginTransactionAsync", "StringGetAsync", "StringSetAsync", "HashGetAllAsync", "InsertOneAsync", "InsertManyAsync", "UpdateOneAsync", "ReplaceOneAsync", "DeleteOneAsync"], any_receiver = true },
+]
+
+# Seen in: darkoperator_Posh-SSH (Source/PoshSSH/PoshSSH.Core/SshModHelper.cs:91). Names that System.IO also has,
+# so only for the files that import one of these clients.
+[[rule]]
+id = "csharp-sftp-files"
+languages = ["csharp"]
+category = "file_transfer"
+library = "SSH, SFTP or FTP client"
+import_is_evidence = false
+modules = ["Renci.SshNet", "FluentFTP", "WinSCP", "Rebex.Net", "SMBLibrary.Client"]
+call = [
+  { names = ["Exists", "DeleteFile", "DeleteDirectory", "CreateDirectory", "RenameFile", "ReadAllText", "WriteAllText", "GetAttributes", "ChangeDirectory", "Upload", "Download", "CreateShell", "CreateShellStream", "CreateCommand"], any_receiver = true },
+]

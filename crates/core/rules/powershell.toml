@@ -16,6 +16,16 @@ call = [
   { names = ["curl.exe", "wget.exe"], find = "url", options = ["X", "H", "d", "o", "u", "A", "F", "T", "m", "x", "O", "P"] },
 ]
 
+# Seen in: sans-blue-team_DeepBlueCLI (DeepBlueHash-checker.ps1:29).
+[[rule]]
+id = "powershell-virustotal"
+languages = ["powershell"]
+category = "http"
+library = "VirusTotal API"
+call = [
+  { names = ["get-virusreport", "get-virusscan", "new-virusscan", "invoke-virusscan", "get-vtfilereport", "get-vtipreport", "get-vturlreport", "get-vtdomainreport", "get-vtreport", "submit-vtfile", "submit-vturl", "invoke-vtscan", "invoke-vtrescan"] },
+]
+
 [[rule]]
 id = "powershell-dotnet-http"
 languages = ["powershell"]
@@ -774,4 +784,24 @@ library = "Windows network and directory tools"
 call = [
   { names = ["gpupdate", "gpupdate.exe", "djoin", "djoin.exe", "netdom", "netdom.exe", "netdom.exe join", "klist get", "klist.exe get", "net group", "net.exe group", "net accounts", "net.exe accounts", "net time", "net.exe time", "vmconnect", "vmconnect.exe"], keyword = ["domain", "s", "server", "dcname", "target", "ud"], find = "host", options = ["machine", "domain", "savefile", "dcname", "reuse", "ud", "pd", "uo", "po", "s", "u", "p", "target", "user", "password"] },
   { names = ["gpresult", "gpresult.exe", "winrm", "winrm.cmd"], keyword = ["s", "r", "remote"], require_keyword = true },
+]
+
+# Seen in: balderdashy_sails (appveyor.yml:24). Commands AppVeyor adds to its build machines.
+[[rule]]
+id = "powershell-appveyor"
+languages = ["powershell"]
+category = "http"
+library = "AppVeyor build worker"
+call = [
+  { names = ["install-product", "push-appveyorartifact", "add-appveyortest", "update-appveyorbuild", "update-appveyortest", "add-appveyormessage", "start-appveyorbuild", "appveyor", "appveyor-retry"] },
+]
+
+# Seen in: Nonary_ResolutionAutomation (UndoScript.ps1:20). `([wmiclass]"Win32_Process").Create($command)`.
+[[rule]]
+id = "powershell-wmi-process"
+languages = ["powershell"]
+category = "process"
+library = "WMI Win32_Process"
+call = [
+  { names = ["win32_process.create"], argument = 0 },
 ]

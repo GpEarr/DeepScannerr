@@ -124,6 +124,11 @@ pub(crate) struct Call {
     pub callee: String,
     /// True when the name was followed through a variable of the file.
     pub inferred: bool,
+    /// The call whose result the object is, or is reached from, when the
+    /// file does not tell its type: `client.get_repo` for `repo.fork()`
+    /// after `repo = client.get_repo(…)`. Only the parsers of tree-sitter
+    /// that share an engine fill it.
+    pub from: Option<String>,
     pub arguments: Vec<Argument>,
     /// The names of the calls whose argument list holds this call, the
     /// innermost first: in `when(client.get(uri))`, `client.get` is

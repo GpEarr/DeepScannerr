@@ -9,7 +9,7 @@
 
 DeepScannerr is a single executable that reads a directory and lists the calls that leave the code: HTTP, databases, queues, RPC, sockets, file transfer, processes, mail and cloud SDKs, each with file, line, library and destination, and with secrets masked. A call missed is worse than an entry too many, so in doubt it reports the call and says why. Same input, same output, byte for byte; no language model anywhere, and no other program started. It is built for air-gapped environments, where the code must not leave the machine and an audit must be repeatable. Libraries, licences, vulnerabilities and the graph of the code are left to the tools made for them ([what to use for the rest](https://gpearr.github.io/DeepScannerr/#what-to-use-for-the-rest)).
 
-<p align="center"><img src="docs/assets/images/demo.png" width="760" alt="deepscannerr scan . on the example files of benchmarks/planted: 19 source files in 10 languages and 386 external calls, counted by category."></p>
+<p align="center"><img src="docs/assets/images/demo.png" width="760" alt="deepscannerr scan . on the example files of benchmarks/planted: 19 source files in 10 languages and 398 external calls, counted by category."></p>
 
 ## In numbers
 
@@ -17,10 +17,10 @@ Lines that communicate, marked by hand in random files of real repositories, and
 
 | Sample | Places | Reported |
 |---|---:|---:|
-| 90 repositories no correction had looked at | 178 | **126 (70.8%)** |
-| Three earlier samples, which drove the corrections | 464 | 463 (99.8%) |
+| 54 repositories no correction had looked at | 115 | **87 (75.7%)** |
+| Five earlier samples, which drove the corrections | 741 | 737 (99.5%) |
 
-The sample holds as many files where DeepScannerr finds something as files where it finds nothing, while in a repository the second are more: weighting each file for that, the estimate for new code is **56.0%** (67.7% without one file with 32 Android Binder calls). Method and causes of every miss: [measurements](docs/benchmark.md), in Italian. The built-in catalog has 736 rules, from the 140 most-starred repositories of each language.
+On code it has never seen, then, about one call in four is still missed. The causes of those 28 misses have since been corrected (114 of 115 are now found), so the next figure for new code needs a new sample. The rate changes a lot between samples: a second one of the same size gave 70 of 99. Method and causes of every miss: [measurements](docs/benchmark.md), in Italian. The built-in catalog has 767 rules, most of them from the 140 most-starred repositories of each language.
 
 ## What it reads
 

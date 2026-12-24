@@ -2,7 +2,7 @@
 //! tree-sitter. A language describes the shape of its nodes; this module
 //! turns shapes into names, calls and values.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use tree_sitter::{Node, Parser, Tree};
 
@@ -146,6 +146,10 @@ struct Bound {
     inferred: bool,
 }
 
+/// The calls that give one variable its value, each with the function it is
+/// written in.
+type Givers = Vec<(Option<(usize, usize)>, String)>;
+
 /// The names a file can use and what each stands for.
 #[derive(Default)]
 pub(super) struct Scope {
@@ -154,6 +158,9 @@ pub(super) struct Scope {
     /// What each function binds a name to; `None` for a value whose type
     /// the file does not tell.
     locals: HashMap<String, Vec<Local>>,
+    /// The call whose result a name holds, when the type of the result is
+    /// not known, with the function that binds it (`None` outside them).
+    given: HashMap<String, Givers>,
     /// Names assigned a string once, or always the same one.
     constants: HashMap<String, Option<String>>,
     imports: Vec<Imported>,
@@ -246,6 +253,10 @@ struct Local {
 struct Named {
     text: String,
     inferred: bool,
+    /// The call whose result this is, or is reached from, when what it
+    /// gives back is not known: `client.get_repo` for `repo.name` after
+    /// `repo = client.get_repo(…)`.
+    from: Option<String>,
 }
 
 /// The functions around the node a walk is at, innermost last. A walk
@@ -278,6 +289,96 @@ struct Analysis<'a, L: Language> {
 }
 
 impl<L: Language> Analysis<'_, L> {
+    /// The calls of a file the grammar does not wholly understand, read from
+    /// its text: a construct it does not know may hide what follows. Only
+    /// what the tree does not already give, on the same line and with the
+    /// same last name, is returned.
+    fn recovered(&self, tree: &Tree, known: &[Call]) -> Vec<Call> {
+        // Comments and strings are blanked, so what they say is not code.
+        let mut code = self.source.as_bytes().to_vec();
+        walk(tree, |node| {
+            let kind = node.kind();
+            if kind.contains("comment") || kind.contains("string") || kind.contains("char") {
+                for byte in &mut code[node.start_byte()..node.end_byte()] {
+                    if *byte != b'\n' {
+                        *byte = b' ';
+                    }
+                }
+            }
+        });
+        let last = |callee: &str| {
+            let end = callee.rsplit(['.', ':']).next().unwrap_or(callee);
+            end.to_string()
+        };
+        let mut known = known
+            .iter()
+            .map(|call| (call.line, last(&call.callee)))
+            .collect::<HashSet<_>>();
+        let mut found = Vec::new();
+        let mut number = 1;
+        for (at, byte) in code.iter().enumerate() {
+            if *byte == b'\n' {
+                number += 1;
+            }
+            if *byte != b'(' {
+                continue;
+            }
+            let Some((path, constructed)) = written_path(&code[..at]) else {
+                continue;
+            };
+            let Some(callee) = self.written_name(&path) else {
+                continue;
+            };
+            if !known.insert((number, last(&callee))) {
+                continue;
+            }
+            found.push(Call {
+                line: number,
+                callee,
+                inferred: !constructed,
+                from: None,
+                enclosed_by: Vec::new(),
+                arguments: vec![Argument {
+                    name: None,
+                    value: first_text(&self.source[at + 1..]).map_or(Value::Unknown, Value::Text),
+                    inferred: false,
+                }],
+            });
+        }
+        found
+    }
+
+    /// The name of a call written as `path`, from what its first part names.
+    fn written_name(&self, path: &str) -> Option<String> {
+        let join = self.language.separator();
+        let parts = path
+            .split(['.', ':'])
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>();
+        let (first, rest) = parts.split_first()?;
+        let first = if path.starts_with(['.', ':']) {
+            // The object is on another line, or is not a name.
+            format!("(…){join}{first}")
+        } else if matches!(*first, "this" | "self" | "cls" | "base" | "super") {
+            match rest.split_first() {
+                Some((_, [])) | None => return None,
+                Some((own, rest)) => return Some([&[*own], rest].concat().join(join)),
+            }
+        } else {
+            match self.scope.names.get(*first) {
+                Some(Some(bound)) => bound.name.clone(),
+                _ => (*first).to_string(),
+            }
+        };
+        Some(
+            [first]
+                .into_iter()
+                .chain(rest.iter().map(|part| (*part).to_string()))
+                .collect::<Vec<_>>()
+                .join(join),
+        )
+    }
+
     /// The name of what an expression or a type refers to.
     fn name(&self, node: Node, depth: usize) -> Option<Named> {
         self.name_of(self.language.shape(node, self.source), depth)
@@ -301,9 +402,11 @@ impl<L: Language> Analysis<'_, L> {
                         Ok(Some(full)) => Named {
                             text: full,
                             inferred: true,
+                            from: None,
                         },
                         // Bound to a value of unknown type: the name as written.
                         Ok(None) => Named {
+                            from: self.given_by(&name),
                             text: name,
                             inferred: false,
                         },
@@ -313,10 +416,12 @@ impl<L: Language> Analysis<'_, L> {
                 Some(Some(bound)) => Named {
                     text: bound.name.clone(),
                     inferred: bound.inferred,
+                    from: None,
                 },
                 // Bound to several things: naming it would be a guess.
                 Some(None) => return None,
                 None => Named {
+                    from: self.given_by(&name),
                     text: name,
                     inferred: false,
                 },
@@ -325,15 +430,18 @@ impl<L: Language> Analysis<'_, L> {
                 Some(Some(bound)) if !bound.inferred => Named {
                     text: bound.name.clone(),
                     inferred: false,
+                    from: None,
                 },
                 _ => Named {
                     text: name,
                     inferred: false,
+                    from: None,
                 },
             }),
             Shape::Root(name) => Some(Named {
                 text: name,
                 inferred: false,
+                from: None,
             }),
             Shape::Member { object, name } => {
                 // `self._client`, set in the class to what a library names:
@@ -345,9 +453,17 @@ impl<L: Language> Analysis<'_, L> {
                     return Some(Named {
                         text: bound.name.clone(),
                         inferred: true,
+                        from: None,
                     });
                 }
-                let mut named = self.name(object, depth + 1)?;
+                let mut named = match self.name(object, depth + 1) {
+                    Some(named) => named,
+                    None => Named {
+                        text: self.unnamed(object)?,
+                        inferred: true,
+                        from: None,
+                    },
+                };
                 named.text.push_str(self.language.separator());
                 named.text.push_str(&name);
                 Some(named)
@@ -362,10 +478,16 @@ impl<L: Language> Analysis<'_, L> {
                     Returns::Unknown => None,
                 };
                 match result {
-                    Some(result) => named.text = result,
+                    Some(result) => {
+                        named.text = result;
+                        named.from = None;
+                    }
                     // What the call returns is not known: the name says so,
                     // and no rule matches through it by chance.
-                    None => named.text.push_str("()"),
+                    None => {
+                        named.from.get_or_insert_with(|| named.text.clone());
+                        named.text.push_str("()");
+                    }
                 }
                 Some(named)
             }
@@ -375,6 +497,7 @@ impl<L: Language> Analysis<'_, L> {
                     return Some(Named {
                         text: written,
                         inferred: true,
+                        from: None,
                     });
                 }
                 let (first, rest) = match written.split_once('.') {
@@ -394,6 +517,47 @@ impl<L: Language> Analysis<'_, L> {
             }
             Shape::Other => None,
         }
+    }
+
+    /// The call that gave `name` its value, in the innermost function that
+    /// says so or else anywhere in the file.
+    fn given_by(&self, name: &str) -> Option<String> {
+        let given = self.scope.given.get(name)?;
+        self.within
+            .0
+            .iter()
+            .rev()
+            .map(Some)
+            .chain([None])
+            .find_map(|function| {
+                given
+                    .iter()
+                    .find(|(within, _)| within.as_ref() == function)
+                    .map(|(_, call)| call.clone())
+            })
+    }
+
+    /// What stands for an object whose name would be a guess, or that has
+    /// none: a variable bound to several things, `clients[0]`, `(a or b)`.
+    /// The member keeps its own name, which a rule for any object matches.
+    /// A text or a list written in place has only the methods of the language.
+    fn unnamed(&self, object: Node) -> Option<String> {
+        match self.language.literal(object, self.source) {
+            Literal::Other => {}
+            Literal::Wrapped(inner) => return self.unnamed(inner),
+            _ => return None,
+        }
+        let written = text(object, self.source).trim();
+        let end = written
+            .find(|character: char| !character.is_alphanumeric() && !"_.".contains(character))
+            .unwrap_or(written.len());
+        Some(
+            match (written[..end].trim_end_matches('.'), &written[end..]) {
+                ("", _) => "(…)".to_string(),
+                (name, "") => name.to_string(),
+                (name, _) => format!("{name}[…]"),
+            },
+        )
     }
 
     /// What the functions being read bind `name` to, the innermost that
@@ -524,6 +688,18 @@ impl<L: Language> Analysis<'_, L> {
                 (!named.text.ends_with("()")).then_some(named.text)
             };
             let full = declared.or_else(built);
+            // `repo = client.get_repo(…)`: what `repo` is, only the library
+            // knows; that it comes from the client, the file says.
+            if full.is_none()
+                && let Some(value) = binding.value
+                && let Some(call) = self.name(value, 0).and_then(|named| named.from)
+            {
+                self.scope
+                    .given
+                    .entry(binding.name.clone())
+                    .or_default()
+                    .push((self.within.0.last().copied(), call));
+            }
             if let Some(&function) = self.within.0.last() {
                 self.scope
                     .locals
@@ -569,10 +745,12 @@ impl<L: Language> Analysis<'_, L> {
                     Some(Some(bound)) if !bound.inferred => Named {
                         text: bound.name.clone(),
                         inferred: false,
+                        from: None,
                     },
                     _ => Named {
                         text: name,
                         inferred: false,
+                        from: None,
                     },
                 }
             }
@@ -619,6 +797,7 @@ impl<L: Language> Analysis<'_, L> {
             line: line(node),
             callee: named.text,
             inferred: named.inferred,
+            from: named.from,
             arguments,
             enclosed_by: Vec::new(),
         };
@@ -759,9 +938,86 @@ pub(super) fn analyse<L: Language>(language: &L, source: &str) -> Facts {
         }
     });
     contain(&mut facts.symbols);
+    if facts.error_line.is_some() {
+        analysis.within = Enclosing::default();
+        let recovered = analysis.recovered(&tree, &facts.calls);
+        facts.calls.extend(recovered);
+    }
     facts.imports = analysis.scope.imports;
     facts.wildcards = analysis.scope.wildcards;
     facts
+}
+
+/// The dotted name written just before an opening parenthesis, and whether
+/// `new` comes before it. None for a declaration (`void Get(`, `func get(`)
+/// and for a word of the language (`if (`).
+fn written_path(before: &[u8]) -> Option<(String, bool)> {
+    let part = |byte: u8| byte.is_ascii_alphanumeric() || b"_$.:?!".contains(&byte);
+    let mut end = before.len();
+    // `Get<T>(`: the type arguments are not part of the name.
+    if before.last() == Some(&b'>') {
+        let mut depth = 0;
+        end = before.iter().rposition(|byte| {
+            match byte {
+                b'>' => depth += 1,
+                b'<' => depth -= 1,
+                _ => {}
+            }
+            depth == 0
+        })?;
+        if before[..end].ends_with(b"::") {
+            end -= 2;
+        }
+    }
+    let start = before[..end]
+        .iter()
+        .rposition(|byte| !part(*byte))
+        .map_or(0, |position| position + 1);
+    let path = std::str::from_utf8(&before[start..end])
+        .ok()?
+        .replace(['?', '!'], "");
+    let name = path.rsplit(['.', ':']).next()?;
+    if name.is_empty() || name.starts_with(|first: char| first.is_ascii_digit()) {
+        return None;
+    }
+    const WORDS: [&str; 17] = [
+        "if", "for", "while", "switch", "catch", "return", "foreach", "using", "lock", "match",
+        "function", "func", "fn", "def", "await", "and", "or",
+    ];
+    if WORDS.contains(&path.as_str()) {
+        return None;
+    }
+    let previous = std::str::from_utf8(before[..start].trim_ascii_end())
+        .unwrap_or_default()
+        .rsplit(|character: char| !(character.is_alphanumeric() || character == '_'))
+        .next()
+        .unwrap_or_default()
+        .to_string();
+    // A word right before a name declares it, but for these.
+    let same_line = !before[..start]
+        .iter()
+        .rev()
+        .take_while(|byte| byte.is_ascii_whitespace())
+        .any(|byte| *byte == b'\n');
+    let runs = [
+        "", "new", "return", "await", "yield", "throw", "else", "in", "not", "and", "or", "go",
+        "defer", "case", "do", "is", "as", "if", "while", "typeof", "void", "from", "with",
+        "assert", "raise", "match", "async",
+    ];
+    if same_line && !path.starts_with('.') && !runs.contains(&previous.as_str()) {
+        return None;
+    }
+    Some((path, previous == "new"))
+}
+
+/// The text a call is given first, when it is a plain string.
+fn first_text(after: &str) -> Option<String> {
+    let after = after.trim_start();
+    let quote = after.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+    let rest = &after[1..];
+    let end = rest.find(quote)?;
+    let written = &rest[..end];
+    (!written.contains(['\\', '\n'])).then(|| written.to_string())
 }
 
 pub(super) fn parse(grammar: &tree_sitter::Language, source: &str) -> Option<Tree> {

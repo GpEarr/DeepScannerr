@@ -463,9 +463,6 @@ fn parse(text: &str) -> Result<(Vec<Rule>, Vec<Stub>), CatalogError> {
             {
                 return fail("an unless_set option is not a name or name=value");
             }
-            if call.any_receiver && rule.modules.is_empty() {
-                return fail("any_receiver needs modules");
-            }
         }
     }
     let mut seen = BTreeMap::new();
@@ -786,6 +783,32 @@ impl Catalog {
             })
     }
 
+    /// The libraries the calls of a file name in full, as if imported, in
+    /// the languages where a full name needs no import.
+    pub(crate) fn named_in_full(&self, format: Format, calls: &[Call]) -> Vec<Imported> {
+        if !matches!(format, Format::Rust | Format::Java | Format::CSharp) {
+            return Vec::new();
+        }
+        let join = separator(format);
+        calls
+            .iter()
+            .filter(|call| {
+                self.exact
+                    .get(&(format, fold(format, &call.callee)))
+                    .into_iter()
+                    .flatten()
+                    .any(|&(rule, _)| !self.rules[rule].modules.is_empty())
+            })
+            .filter_map(|call| {
+                Some(Imported {
+                    line: call.line,
+                    module: call.callee.rsplit_once(join)?.0.to_string(),
+                    type_only: false,
+                })
+            })
+            .collect()
+    }
+
     /// The rules that recognise `call`.
     pub(crate) fn matches(
         &self,
@@ -939,9 +962,11 @@ impl Catalog {
                 .into_iter()
                 .flatten()
             {
-                let brought = imports
-                    .iter()
-                    .any(|import| self.brings(&self.rules[rule], format, &import.module, true));
+                // With no module, the name alone tells the library.
+                let brought = self.rules[rule].modules.is_empty()
+                    || imports
+                        .iter()
+                        .any(|import| self.brings(&self.rules[rule], format, &import.module, true));
                 if brought {
                     found.push(Match {
                         rule,
@@ -949,6 +974,11 @@ impl Catalog {
                         inferred: true,
                     });
                 }
+            }
+            // The name alone counts where no imported library has it.
+            let imported = |found: &Match| !self.rules[found.rule].modules.is_empty();
+            if found.iter().any(imported) {
+                found.retain(imported);
             }
         }
         found.sort();
@@ -967,6 +997,7 @@ mod tests {
             line: 1,
             callee: callee.to_string(),
             inferred: false,
+            from: None,
             enclosed_by: Vec::new(),
             arguments: Vec::new(),
         }

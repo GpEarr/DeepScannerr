@@ -18,7 +18,7 @@ It is built for isolated (air-gapped) enterprise environments, where source code
 
 ## How many calls it finds
 
-On 90 real repositories no correction had looked at, with every communicating line of a random sample of files marked by hand, DeepScannerr reports **126 of 178 places (70.8%)** on their line; weighting each file by how many files like it a repository holds, the estimate for new code is **56.0%**. On the three earlier samples, which drove the corrections, it reports 463 of 464. What is still missed is mostly calls whose code does not show the library: Android Binder, a global such as `zx`, a client received as a parameter. The [measurements](benchmark.md) (in Italian) give the method and every cause.
+On 54 real repositories no correction had looked at, with every communicating line of a random sample of files marked by hand, DeepScannerr reports **87 of 115 places (75.7%)** on their line: on code it has never seen, about one call in four is still missed. On the five earlier samples, which drove the corrections, it reports 737 of 741. What is missed on new code is mostly a library the catalog does not have, used in a way that does not show it is remote. The [measurements](benchmark.md) (in Italian) give the method and every cause.
 
 ## What to use for the rest
 

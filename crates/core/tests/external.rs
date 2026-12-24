@@ -1278,3 +1278,244 @@ fn v10_10_each_use_of_a_client_is_reported_even_when_it_is_made_elsewhere() {
         ]
     );
 }
+
+#[test]
+fn v11_2_a_call_on_an_object_with_no_name_or_an_ambiguous_one_is_kept() {
+    let scan = scanned(&[
+        (
+            "pool.py",
+            "import requests\n\ndef f(clients, a, b):\n    clients[0].post(\"/x\")\n    (a or b).post(\"/y\")\n    return \"\".join([])\n",
+        ),
+        (
+            "pool.go",
+            "package store\n\nimport \"github.com/jackc/pgx/v5/pgxpool\"\n\nfunc A(b *First) { b.w.pool.Exec(ctx, \"SELECT 1\") }\nfunc B() { b := one(); b = Second{}; b = Third{}; b.pool.Exec(ctx, \"SELECT 2\") }\nvar p *pgxpool.Pool\n",
+        ),
+    ]);
+    let found = lines(&scan.external_calls);
+    for place in ["pool.py:4 ", "pool.py:5 ", "pool.go:5 ", "pool.go:6 "] {
+        assert!(
+            found.iter().any(|line| line.starts_with(place)),
+            "{place}: {found:?}"
+        );
+    }
+    assert!(!found.iter().any(|line| line.starts_with("pool.py:6 ")));
+}
+
+#[test]
+fn v11_2_a_library_named_in_full_counts_as_imported() {
+    let scan = scanned(&[(
+        "get.rs",
+        "fn f(url: &str) -> R {\n    let client = reqwest::blocking::Client::builder().build().context(\"x\")?;\n    client.get(url).send()\n}\n",
+    )]);
+    let found = lines(&scan.external_calls);
+    assert!(
+        found.iter().any(|line| line.starts_with("get.rs:3 http ")),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn v11_2_a_method_that_communicates_on_what_a_client_gave_back_is_reported() {
+    let scan = scanned(&[(
+        "load.py",
+        "from github import Github\n\ng = Github()\nrepo = g.get_repo(\"a/b\")\nreadme = repo.get_readme()\nprint(repo.name.title())\n",
+    )]);
+    let call = scan
+        .external_calls
+        .iter()
+        .find(|call| call.line == 5)
+        .unwrap();
+    assert_eq!(call.symbol, "repo.get_readme");
+    assert!(call.detail.as_deref().unwrap().contains("gives back"));
+    assert!(!scan.external_calls.iter().any(|call| call.line == 6));
+}
+
+#[test]
+fn v11_2_the_interfaces_of_the_project_name_the_remote_calls() {
+    let scan = scanned(&[
+        (
+            "api/inbox.proto",
+            "service Inbox {\n  rpc SubscribeTaildropInbox(Req) returns (stream Res);\n  rpc Get(Req) returns (Res);\n}\n",
+        ),
+        (
+            "aidl/IManager.aidl",
+            "interface IManager {\n  int getUsers();\n}\n",
+        ),
+        (
+            "cmd.go",
+            "package main\n\nfunc f(client daemon.InboxClient) {\n\tstream, err := client.SubscribeTaildropInbox(ctx, nil)\n\tstream.Recv()\n\tclient.Get(ctx, nil)\n}\n",
+        ),
+        (
+            "other.go",
+            "package main\n\nfunc g() { cache.Get(ctx, nil) }\n",
+        ),
+        (
+            "Config.java",
+            "import a.b.IManager;\nclass Config {\n  int users() { return Holder.getService().getUsers(); }\n}\n",
+        ),
+    ]);
+    assert_eq!(
+        lines(&scan.external_calls),
+        [
+            "Config.java:3 rpc call inferred Holder.getService().getUsers -> ? [unresolved]",
+            "cmd.go:4 rpc call inferred daemon.InboxClient.SubscribeTaildropInbox -> ? [unresolved]",
+            "cmd.go:5 rpc call inferred stream.Recv -> ? [unresolved]",
+            "cmd.go:6 rpc call inferred daemon.InboxClient.Get -> ? [unresolved]",
+        ]
+    );
+}
+
+#[test]
+fn v11_2_shell_templates_open_connections_and_named_clients_are_reported() {
+    let scan = scanned(&[
+        (
+            "run.mjs",
+            "const out = await $`git fetch origin`;\n$('#menu').show();\n",
+        ),
+        (
+            "Dao.java",
+            "import java.sql.Connection;\nclass Dao {\n  void f(Connection connection) {\n    runner.tables(connection, 1);\n    Dao d = new Dao(connection);\n  }\n}\n",
+        ),
+        (
+            "Pay.java",
+            "class Pay {\n  void f() {\n    HttpUtil.post(url, body);\n    httpServletRequest.getSession();\n  }\n}\n",
+        ),
+    ]);
+    assert_eq!(
+        lines(&scan.external_calls)
+            .iter()
+            .map(|line| line.split(' ').take(2).collect::<Vec<_>>().join(" "))
+            .collect::<Vec<_>>(),
+        [
+            "Dao.java:4 database",
+            "Pay.java:3 http",
+            "run.mjs:1 process"
+        ]
+    );
+}
+
+#[test]
+fn v11_2_a_command_held_in_a_variable_or_an_array_is_reported() {
+    let scan = scanned(&[
+        (
+            "get.sh",
+            "if has curl; then DL=\"curl -fsSL\"; else DL=\"wget -qO-\"; fi\n$DL \"$1\"\nCMD=(docker run)\nCMD+=(\"$image\")\n\"${CMD[@]}\"\nK=\"$(command -v kubectl)\"\n$K get pods\nS=\"some text\"\n",
+        ),
+        (
+            "appveyor.yml",
+            "install:\n  - ps: Install-Product node 20\n  - sh: |\n      curl https://a.example\n  - npm install\n",
+        ),
+        (
+            "Dockerfile",
+            "FROM scratch\nRUN mkdir /x && \\\n    # tools\n    apk update && \\\n    apk add curl\n",
+        ),
+        (
+            "docker-compose.yml",
+            "services:\n  db:\n    image: postgres:16\n    icon: https://a.example/logo.png\n",
+        ),
+    ]);
+    let found = lines(&scan.external_calls);
+    let mut places = found
+        .iter()
+        .map(|line| line.split(' ').next().unwrap().to_string())
+        .collect::<Vec<_>>();
+    places.dedup();
+    assert_eq!(
+        places,
+        [
+            "Dockerfile:4",
+            "Dockerfile:5",
+            "appveyor.yml:2",
+            "appveyor.yml:4",
+            "appveyor.yml:5",
+            "docker-compose.yml:3",
+            "get.sh:2",
+            "get.sh:5",
+            "get.sh:7",
+        ]
+    );
+    for command in ["curl", "wget"] {
+        assert!(
+            found
+                .iter()
+                .any(|line| line.starts_with("get.sh:2 ") && line.contains(command))
+        );
+    }
+}
+
+#[test]
+fn v11_2_names_that_tell_the_library_need_no_import() {
+    let scan = scanned(&[
+        (
+            "Dao.java",
+            "class Dao {\n  void f() {\n    helper.stmt().executeQuery(sql);\n    userRepository.save(user);\n    list.save(user);\n  }\n}\n",
+        ),
+        (
+            "common.py",
+            "def f(session):\n    url = 'https://a.example/hosts.json'\n    session.get(url)\n    log.info('https://a.example')\n",
+        ),
+    ]);
+    let found = lines(&scan.external_calls)
+        .iter()
+        .map(|line| line.split(' ').take(2).collect::<Vec<_>>().join(" "))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        found,
+        [
+            "Dao.java:3 database",
+            "Dao.java:4 database",
+            "common.py:3 http"
+        ]
+    );
+}
+
+#[test]
+fn v11_2_code_the_grammar_does_not_understand_hides_no_call() {
+    let scan = scanned(&[(
+        "Tiles.cs",
+        "using System.Net;\nclass A {\n  I Get(string uri, bool async) {\n    if (!async)\n    {\n      return this.Download(uri);\n    }\n    lock (this.queue) { this.images[uri] = null; }\n    return null;\n  }\n  void Begin() {\n    var request = (HttpWebRequest)WebRequest.Create(uri);\n    // WebRequest.Create(comment);\n    request.BeginGetResponse(r => { });\n  }\n}\n",
+    )]);
+    let found = lines(&scan.external_calls)
+        .iter()
+        .map(|line| line.split(' ').take(2).collect::<Vec<_>>().join(" "))
+        .collect::<Vec<_>>();
+    assert_eq!(found, ["Tiles.cs:12 http", "Tiles.cs:14 http"]);
+}
+
+#[test]
+fn v11_2_ansible_tasks_eval_and_blocks_of_commands_are_reported() {
+    let scan = scanned(&[
+        (
+            "roles/x/tasks/main.yml",
+            "- name: Remove the server\n  openstack.cloud.server:\n    state: absent\n- name: Fetch\n  get_url:\n    dest: /tmp\n- name: Copy\n  copy:\n    src: a\n",
+        ),
+        (
+            "ci.yml",
+            "steps:\n  - uses: x/y\n    with:\n      pre_compile: |\n        npm i\n      description: |\n        npm i\n",
+        ),
+        ("ping.sh", "eval \"bash <(curl -sL a.example) -P\"\n"),
+        (
+            "undo.ps1",
+            "([wmiclass]\"Win32_Process\").Create($command) | Out-Null\n",
+        ),
+        ("live.js", "wx.request({ url: base })\nWXAPI.goods(1)\n"),
+    ]);
+    let mut found = lines(&scan.external_calls)
+        .iter()
+        .map(|line| line.split(' ').take(2).collect::<Vec<_>>().join(" "))
+        .collect::<Vec<_>>();
+    found.dedup();
+    assert_eq!(
+        found,
+        [
+            "ci.yml:5 http",
+            "live.js:1 http",
+            "live.js:2 http",
+            "ping.sh:1 http",
+            "ping.sh:1 process",
+            "roles/x/tasks/main.yml:2 cloud",
+            "roles/x/tasks/main.yml:5 http",
+            "undo.ps1:1 process",
+        ]
+    );
+}

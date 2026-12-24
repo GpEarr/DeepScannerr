@@ -296,6 +296,17 @@ call = [
   { names = ["$"], any_receiver = true },
 ]
 
+# $`ls`: a template tagged $ runs its text as a command. The analysis names it "$`" whatever brings the
+# tag in, because zx makes it a global. $(…) of jQuery is not a template.
+[[rule]]
+id = "js-shell-template"
+languages = ["javascript", "typescript"]
+category = "process"
+library = "shell template (zx, execa, dax, Bun)"
+call = [
+  { names = ["$`"], argument = 0 },
+]
+
 [[rule]]
 id = "js-deno-bun-process"
 languages = ["javascript", "typescript"]
@@ -2189,4 +2200,65 @@ library = "Passport OAuth strategy"
 modules = ["passport-github2", "passport-github", "passport-google-oauth20", "passport-google-oauth2", "passport-google-oauth", "passport-slack-oauth2", "passport-slack", "@outlinewiki/passport-azure-ad-oauth2", "passport-azure-ad-oauth2", "passport-azure-ad", "passport-discord", "passport-facebook", "passport-twitter", "passport-gitlab2", "passport-microsoft", "passport-linkedin-oauth2", "passport-openidconnect", "passport-saml", "@node-saml/passport-saml"]
 call = [
   { names = ["Strategy", "OAuth2Strategy", "OIDCStrategy", ".", "default"], keyword = ["tokenURL", "authorizationURL", "issuer", "entryPoint"], construction = true },
+]
+
+# Names that tell the library by themselves, for the files that use a client made elsewhere and import
+# nothing of it: a field of another file, an injected object, the implicit usings of .NET.
+[[rule]]
+id = "js-names-database"
+languages = ["javascript", "typescript"]
+category = "database"
+library = "database client, by the name of the method"
+call = [
+  { names = ["findMany", "findUnique", "findUniqueOrThrow", "findFirst", "findFirstOrThrow", "createMany", "createManyAndReturn", "updateMany", "deleteMany", "insertOne", "insertMany", "updateOne", "deleteOne", "replaceOne", "findOne", "findOneAndUpdate", "findOneAndDelete", "findOneAndReplace", "findOneBy", "findByIdAndUpdate", "findByIdAndDelete", "countDocuments", "findByPk", "findAndCountAll", "findOrCreate", "bulkCreate", "bulkWrite", "$queryRaw", "$queryRawUnsafe", "$executeRaw", "$executeRawUnsafe", "$transaction", "hgetall"], any_receiver = true },
+]
+
+[[rule]]
+id = "js-names-services"
+languages = ["javascript", "typescript"]
+category = "queue"
+library = "message client, by the name of the method"
+call = [
+  { names = ["sendMail", "sendToQueue", "assertQueue", "assertExchange"], any_receiver = true },
+]
+
+[[rule]]
+id = "js-names-cloud"
+languages = ["javascript", "typescript"]
+category = "cloud"
+library = "cloud client, by the name of the method"
+call = [
+  { names = ["putObject", "getObject", "listObjectsV2", "deleteObject", "headObject", "getSignedUrlPromise"], any_receiver = true },
+]
+
+
+# Seen in: EastWorld_wechat-app-mall (packageStreamMedia/pages/live-client/client.js:332,440). The global object a
+# mini program is given: WeChat, Alipay, Douyin, Baidu, QQ, DingTalk, uni-app, Taro.
+[[rule]]
+id = "js-mini-program"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "mini program network API"
+call = [
+  { names = ["wx.request", "wx.httpRequest", "wx.uploadFile", "wx.downloadFile", "wx.connectSocket", "wx.sendSocketMessage", "wx.closeSocket", "wx.createUDPSocket", "wx.createTCPSocket", "wx.login", "wx.checkSession", "wx.requestPayment", "wx.getUserProfile"], argument = 0, keyword = ["url"] },
+  { names = ["my.request", "my.httpRequest", "my.uploadFile", "my.downloadFile", "my.connectSocket", "my.sendSocketMessage", "my.closeSocket", "my.createUDPSocket", "my.createTCPSocket", "my.login", "my.checkSession", "my.requestPayment", "my.getUserProfile"], argument = 0, keyword = ["url"] },
+  { names = ["tt.request", "tt.httpRequest", "tt.uploadFile", "tt.downloadFile", "tt.connectSocket", "tt.sendSocketMessage", "tt.closeSocket", "tt.createUDPSocket", "tt.createTCPSocket", "tt.login", "tt.checkSession", "tt.requestPayment", "tt.getUserProfile"], argument = 0, keyword = ["url"] },
+  { names = ["swan.request", "swan.httpRequest", "swan.uploadFile", "swan.downloadFile", "swan.connectSocket", "swan.sendSocketMessage", "swan.closeSocket", "swan.createUDPSocket", "swan.createTCPSocket", "swan.login", "swan.checkSession", "swan.requestPayment", "swan.getUserProfile"], argument = 0, keyword = ["url"] },
+  { names = ["qq.request", "qq.httpRequest", "qq.uploadFile", "qq.downloadFile", "qq.connectSocket", "qq.sendSocketMessage", "qq.closeSocket", "qq.createUDPSocket", "qq.createTCPSocket", "qq.login", "qq.checkSession", "qq.requestPayment", "qq.getUserProfile"], argument = 0, keyword = ["url"] },
+  { names = ["dd.request", "dd.httpRequest", "dd.uploadFile", "dd.downloadFile", "dd.connectSocket", "dd.sendSocketMessage", "dd.closeSocket", "dd.createUDPSocket", "dd.createTCPSocket", "dd.login", "dd.checkSession", "dd.requestPayment", "dd.getUserProfile"], argument = 0, keyword = ["url"] },
+  { names = ["uni.request", "uni.httpRequest", "uni.uploadFile", "uni.downloadFile", "uni.connectSocket", "uni.sendSocketMessage", "uni.closeSocket", "uni.createUDPSocket", "uni.createTCPSocket", "uni.login", "uni.checkSession", "uni.requestPayment", "uni.getUserProfile"], argument = 0, keyword = ["url"] },
+  { names = ["Taro.request", "Taro.httpRequest", "Taro.uploadFile", "Taro.downloadFile", "Taro.connectSocket", "Taro.sendSocketMessage", "Taro.closeSocket", "Taro.createUDPSocket", "Taro.createTCPSocket", "Taro.login", "Taro.checkSession", "Taro.requestPayment", "Taro.getUserProfile"], argument = 0, keyword = ["url"] },
+  { names = ["wx.cloud.callFunction", "wx.cloud.uploadFile", "wx.cloud.downloadFile", "wx.cloud.callContainer", "wx.cloud.database", "wx.cloud.init", "uniCloud.callFunction", "uniCloud.uploadFile", "uniCloud.database", "uniCloud.importObject"] },
+]
+
+# Seen in: cursor_plugins (orchestrate/skills/orchestrate/scripts/tools/probe-models.ts:41,50,53,58).
+[[rule]]
+id = "js-cursor-sdk"
+languages = ["javascript", "typescript"]
+category = "http"
+library = "Cursor agent SDK"
+modules = ["@cursor/sdk"]
+call = [
+  { names = ["Agent.create", "Agent.resume", "Agent.prompt", "Agent.getRun", "Agent.list"] },
+  { names = ["send", "getRun", "cancel", "stream", "wait", "messages", "resume"], any_receiver = true },
 ]

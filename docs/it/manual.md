@@ -88,7 +88,7 @@ Dice che cosa è cambiato tra due stati — chiamate esterne e file binari aggiu
 
 ### `rules`
 
-Stampa il catalogo predefinito delle regole per le chiamate esterne (736 regole, una per libreria e linguaggio). Usalo come punto di partenza del tuo file per `--rules`. Ogni regola indica i linguaggi, la categoria (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), i moduli con cui la libreria è importata e le chiamate da riportare, con l'argomento che contiene la destinazione:
+Stampa il catalogo predefinito delle regole per le chiamate esterne (767 regole, una per libreria e linguaggio). Usalo come punto di partenza del tuo file per `--rules`. Ogni regola indica i linguaggi, la categoria (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), i moduli con cui la libreria è importata e le chiamate da riportare, con l'argomento che contiene la destinazione:
 
 ```toml
 [[rule]]

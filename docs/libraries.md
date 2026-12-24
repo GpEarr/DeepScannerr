@@ -157,7 +157,7 @@ What each direct dependency is for:
 |---|---|---|
 | SQLite (the amalgamation, compiled through `libsqlite3-sys` with the `bundled` feature) | `libsqlite3-sys` | Public domain |
 | The C parsers of the tree-sitter grammars | the `tree-sitter-*` crates | MIT |
-| The external-call rule catalog (736 rules) | `crates/core/rules/` | Apache-2.0, part of DeepScannerr |
+| The external-call rule catalog (767 rules) | `crates/core/rules/` | Apache-2.0, part of DeepScannerr |
 
 ## Tools used only by the benchmarks
 

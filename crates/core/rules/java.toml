@@ -101,6 +101,7 @@ call = [
   { names = ["DataSource.getConnection", "DriverManager.registerDriver"] },
   # Uses of a client made elsewhere: the name on any object of a file that imports the library.
   { names = ["executeQuery", "executeUpdate", "execute", "executeBatch", "executeLargeUpdate", "prepareStatement", "prepareCall", "createStatement", "commit", "rollback"], any_receiver = true },
+  { names = ["getMetaData", "getTables", "getColumns", "getPrimaryKeys", "getImportedKeys", "getExportedKeys", "getIndexInfo", "getSchemas", "getCatalogs", "getProcedures", "getProcedureColumns", "getFunctions", "getTypeInfo", "getTableTypes", "isValid"], any_receiver = true },
   { names = ["getConnection", "setAutoCommit", "getGeneratedKeys", "getMoreResults", "executeLargeBatch", "addBatch"], any_receiver = true },
 ]
 
@@ -298,6 +299,7 @@ call = [
   { names = ["WebSocketClient", "StandardWebSocketClient.execute", "Bootstrap.connect", "WebSocket.Builder.buildAsync"], argument = 0 },
   { names = ["ContainerProvider.getWebSocketContainer", "Bootstrap"] },
   { names = ["connect", "connectAsync", "doHandshake", "connectToServer", "buildAsync"], argument = 0, any_receiver = true },
+  { names = ["connectBlocking", "reconnect", "reconnectBlocking", "sendPing", "sendFragmentedFrame"], any_receiver = true },
 ]
 
 [[rule]]
@@ -1612,3 +1614,42 @@ call = [
   { names = ["RedisServer", "RedisServer.builder", "RedisSentinel.builder", "RedisCluster.builder"] },
   { names = ["start"], any_receiver = true },
 ]
+
+# Names that tell the library by themselves, for the files that use a client made elsewhere and import
+# nothing of it: a field of another file, an injected object, the implicit usings of .NET.
+[[rule]]
+id = "java-names-database"
+languages = ["java"]
+category = "database"
+library = "database client, by the name of the method"
+call = [
+  { names = ["executeQuery", "executeUpdate", "executeLargeUpdate", "executeBatch", "prepareStatement", "prepareCall", "createStatement", "queryForObject", "queryForList", "queryForMap", "queryForRowSet", "queryForStream", "batchUpdate", "saveAndFlush", "saveAllAndFlush", "deleteAllInBatch", "createNativeQuery", "createNamedQuery", "getResultList", "getSingleResult", "selectOne", "selectById", "selectBatchIds", "selectByMap", "selectPage", "selectMaps", "selectCount", "selectByPrimaryKey", "selectByExample", "updateById", "updateByPrimaryKey", "updateByPrimaryKeySelective", "insertSelective", "insertBatch", "saveBatch", "saveOrUpdate", "saveOrUpdateBatch", "updateBatchById", "removeById", "removeByIds", "deleteByPrimaryKey", "deleteBatchIds", "opsForValue", "opsForHash", "opsForList", "opsForSet", "opsForZSet", "insertMany", "insertOne", "updateMany", "deleteMany", "findOneAndUpdate"], any_receiver = true },
+]
+
+[[rule]]
+id = "java-names-http"
+languages = ["java"]
+category = "http"
+library = "HTTP client, by the name of the method"
+call = [
+  { names = ["getForObject", "getForEntity", "postForObject", "postForEntity", "postForLocation", "patchForObject", "exchangeToMono", "exchangeToFlux", "openConnection", "newCall", "newWebSocket"], any_receiver = true },
+]
+
+[[rule]]
+id = "java-names-queue"
+languages = ["java"]
+category = "queue"
+library = "message client, by the name of the method"
+call = [
+  { names = ["convertAndSend", "convertSendAndReceive", "basicPublish", "basicConsume", "syncSend", "asyncSend", "syncSendOrderly", "sendOneWay", "sendMessageInTransaction"], any_receiver = true },
+]
+
+[[rule]]
+id = "java-names-cloud"
+languages = ["java"]
+category = "cloud"
+library = "cloud client, by the name of the method"
+call = [
+  { names = ["putObject", "listObjectsV2", "deleteObject", "completeMultipartUpload", "initiateMultipartUpload", "createMultipartUpload", "uploadPart"], any_receiver = true },
+]
+

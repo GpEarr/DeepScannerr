@@ -17,6 +17,9 @@ struct Scope {
     constants: Constants,
     /// Arrays assigned plain words once, or always the same ones.
     arrays: HashMap<String, Option<Vec<String>>>,
+    /// The commands a variable or an array may hold, as their first words:
+    /// `DL="curl -fsSL"`, `DL=wget`, `CMD=(docker run "$image")`.
+    held: HashMap<String, Vec<Vec<String>>>,
     /// Functions of the script that run the command they are given:
     /// `retry() { … "$@" … }`.
     wrappers: HashSet<String>,
@@ -73,7 +76,16 @@ fn analysed(source: &str) -> Facts {
             let (Some(name), Some(value)) = (field(node, "name"), field(node, "value")) else {
                 return;
             };
+            // `CMD+=(--flag)`: the name of an array element is `CMD[0]`.
             let name = text(name, source).to_string();
+            let adds = field(node, "value")
+                .and_then(|value| source.get(node.start_byte() + name.len()..value.start_byte()))
+                .is_some_and(|operator| operator.trim() == "+=");
+            let command = leading_words(value, source);
+            let held = scope.held.entry(name.clone()).or_default();
+            if !command.is_empty() && !held.contains(&command) && (!adds || held.is_empty()) {
+                held.push(command);
+            }
             if value.kind() == "array" {
                 let words = children(value)
                     .into_iter()
@@ -87,7 +99,9 @@ fn analysed(source: &str) -> Facts {
                     .arrays
                     .entry(name)
                     .and_modify(|known| {
-                        if *known != words {
+                        if adds && let (Some(known), Some(words)) = (&mut *known, &words) {
+                            known.extend(words.iter().cloned());
+                        } else if *known != words {
                             *known = None;
                         }
                     })
@@ -139,6 +153,61 @@ fn analysed(source: &str) -> Facts {
         _ => {}
     });
     facts
+}
+
+/// The first words of the command a value may hold, up to the first that is
+/// computed: `"curl -o $file"` gives `curl -o`, `$(command -v kubectl)`
+/// gives `kubectl`.
+fn leading_words(value: Node, source: &str) -> Vec<String> {
+    let mut leading = Vec::new();
+    if value.kind() == "array" {
+        for item in children(value)
+            .into_iter()
+            .filter(|child| child.is_named() && child.kind() != "comment")
+        {
+            match word(item, source, &Constants::new()) {
+                (Value::Text(text), _) => leading.push(text),
+                _ => break,
+            }
+        }
+    } else {
+        match word(value, source, &Constants::new()) {
+            (Value::Text(text), _) => leading.extend(text.split_whitespace().map(str::to_string)),
+            (Value::Prefix(text), _) => {
+                leading.extend(text.split_whitespace().map(str::to_string));
+                // The last word goes on with what is computed.
+                if !text.ends_with(char::is_whitespace) {
+                    leading.pop();
+                }
+            }
+            _ => {
+                let written = text(value, source).trim_matches('"');
+                if written.starts_with("$(") {
+                    leading.extend(guessed_name(written));
+                }
+            }
+        }
+    }
+    if !leading.first().is_some_and(|program| is_program(program)) {
+        leading.clear();
+    }
+    leading
+}
+
+/// The variable or array a command is read from: `$DL`, `"${CMD[@]}"`.
+fn variable<'t>(node: Node, source: &'t str) -> Option<&'t str> {
+    let [part] = parts(node)[..] else {
+        return None;
+    };
+    if !matches!(part.kind(), "simple_expansion" | "expansion") {
+        return None;
+    }
+    let inner = children(part);
+    inner.iter().find_map(|child| match child.kind() {
+        "variable_name" => Some(text(*child, source)),
+        "subscript" => field(*child, "name").map(|name| text(name, source)),
+        _ => None,
+    })
 }
 
 /// True when a function runs the words it is given as a command: `"$@"`
@@ -377,6 +446,23 @@ fn raw(node: Node, source: &str) -> String {
 }
 
 fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
+    let held = field(node, "name")
+        .and_then(|name| variable(name, source))
+        .and_then(|name| scope.held.get(name));
+    match held.filter(|held| !held.is_empty()) {
+        // Each command the variable may hold.
+        Some(held) => {
+            for lead in held {
+                run(node, source, scope, facts, lead);
+            }
+        }
+        None => run(node, source, scope, facts, &[]),
+    }
+}
+
+/// Reads one command. `lead` holds the words that a variable in the place of
+/// the command stands for; it is empty when the command is written there.
+fn run(node: Node, source: &str, scope: &Scope, facts: &mut Facts, lead: &[String]) {
     let constants = &scope.constants;
     let Some(name) = field(node, "name") else {
         return;
@@ -396,6 +482,7 @@ fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
     };
     let mut skip = 0;
     let (name, guessed) = match word(name, source, constants) {
+        _ if !lead.is_empty() => (lead[0].clone(), true),
         (Value::Text(name), _) => (name, false),
         // The command itself is computed: what it is named after, if
         // anything.
@@ -417,6 +504,11 @@ fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
     // The line each word starts on, and the word as written.
     let mut lines = Vec::new();
     let mut raws = Vec::new();
+    for listed in lead.iter().skip(1) {
+        words.push((Value::Text(listed.clone()), true));
+        lines.push(line(node));
+        raws.push(listed.clone());
+    }
     for argument in written.into_iter().skip(skip) {
         // `"${packages[@]}"`: the words of an array of the script.
         if let Some(listed) = array_words(argument, source, scope) {
@@ -431,12 +523,17 @@ fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
         lines.push(line(argument));
         raws.push(raw(argument, source));
     }
+    // `eval "curl … | bash"`: the text is a script.
+    if name == "eval" && !raws.is_empty() {
+        absorb(facts, analyse(&raws.join(" ")), line(node));
+    }
     // `eval "$(make_command)"`: some command runs.
     if name == "eval" && !matches!(words.first(), Some((Value::Text(_), _))) {
         facts.calls.push(Call {
             line: line(node),
             callee: PROGRAM.to_string(),
             inferred: true,
+            from: None,
             enclosed_by: Vec::new(),
             arguments: vec![Argument {
                 name: None,
@@ -452,6 +549,7 @@ fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
             line: line(node),
             callee: name.clone(),
             inferred: false,
+            from: None,
             enclosed_by: Vec::new(),
             arguments: Vec::new(),
         });
@@ -541,6 +639,7 @@ fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
             line: word_line(at + 1),
             callee: next.rsplit('/').next().unwrap_or(next).to_string(),
             inferred: true,
+            from: None,
             enclosed_by: Vec::new(),
             arguments: arguments(rest),
         });
@@ -575,6 +674,7 @@ fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
             line: line(node),
             callee: URL_ARGUMENT.to_string(),
             inferred: false,
+            from: None,
             enclosed_by: Vec::new(),
             // The command first, for the report.
             arguments: [Argument {
@@ -592,6 +692,7 @@ fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
             line: line(node),
             callee: PROGRAM.to_string(),
             inferred: false,
+            from: None,
             enclosed_by: Vec::new(),
             arguments: vec![Argument {
                 name: None,
@@ -604,6 +705,7 @@ fn command(node: Node, source: &str, scope: &Scope, facts: &mut Facts) {
         line: line(node),
         callee: own,
         inferred: guessed,
+        from: None,
         enclosed_by: Vec::new(),
         arguments,
     });
@@ -709,7 +811,8 @@ fn unwrapped(
             if let Some(flag) = text.strip_prefix('-').filter(|flag| !flag.is_empty()) {
                 let flag = flag.trim_start_matches('-');
                 at += if valued.contains(&flag) { 2 } else { 1 };
-            } else if *wrapper == "env" && text.contains('=') {
+            // `sudo DEBIAN_FRONTEND=noninteractive apt-get install`
+            } else if matches!(*wrapper, "env" | "sudo" | "doas") && text.contains('=') {
                 at += 1;
             } else if *wrapper == "timeout"
                 && text.starts_with(|first: char| first.is_ascii_digit())

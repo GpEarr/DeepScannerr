@@ -483,3 +483,24 @@ library = "command line HTTP or web API client"
 call = [
   { names = ["trans", "tldr", "networkQuality", "softwareupdate", "step ca", "step ssh", "goreleaser", "pip-audit", "safety check", "osv-scanner", "bashbrew", "yabs", "geekbench", "geekbench4", "geekbench5", "geekbench6", "speedtest-go", "librespeed-cli", "ia", "gdown", "kaggle", "wandb", "dvc pull", "dvc push", "dvc fetch", "git-cliff", "release-it", "semantic-release", "vsce publish", "ovsx publish"], find = "url" },
 ]
+
+# Seen in: wg-easy_wg-easy (.github/workflows/deploy-edge.yml:181). Tools that push a site to its git branch.
+[[rule]]
+id = "shell-site-deploy"
+languages = ["bash", "powershell"]
+category = "file_transfer"
+library = "documentation site deploy"
+call = [
+  { names = ["mike deploy", "mike delete", "mike set-default", "mike retitle", "mike alias", "mkdocs gh-deploy", "ghp-import", "docusaurus deploy"] },
+]
+
+# Seen in: adrecon_ADRecon (.github/workflows/semgrep.yml:24). Scanners that fetch their rules or databases, or send
+# their results to a service.
+[[rule]]
+id = "shell-code-scanners"
+languages = ["bash", "powershell"]
+category = "http"
+library = "code scanner with an online service"
+call = [
+  { names = ["semgrep", "opengrep ci", "snyk", "trivy", "grype", "syft", "osv-scanner", "sonar-scanner", "checkov", "tfsec", "dependency-check", "govulncheck", "safety check", "safety scan", "pip-audit", "bundle-audit", "codeql pack", "codeql github", "fossa", "socket scan", "ggshield", "trufflehog", "scorecard"] },
+]

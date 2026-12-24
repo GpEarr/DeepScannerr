@@ -14,7 +14,7 @@ use super::destination::embedded;
 pub(crate) struct Found {
     pub line: u32,
     pub category: Category,
-    /// `url`, `connection-string` or `host`.
+    /// `url`, `connection-string`, `host`, `image` or `ansible`.
     pub shape: &'static str,
     pub key: String,
     /// Not yet redacted.
@@ -668,7 +668,7 @@ fn is_self_address(context: &str) -> bool {
 }
 
 /// True for the key of text for people, which holds links to follow.
-fn is_link_key(context: &str) -> bool {
+pub(super) fn is_link_key(context: &str) -> bool {
     let last = context.rsplit('.').next().unwrap_or(context);
     let own = words(last);
     matches!(last, "$id" | "$ref")
@@ -754,6 +754,171 @@ fn is_in_redirected_group(lines: &[&str], position: usize) -> bool {
     false
 }
 
+/// The container image `value` names under the key `key`, whose full name is
+/// `context`: `image: postgres:16`, `tags: ghcr.io/a/b`, `registry: ghcr.io`.
+/// What runs the file pulls it from its registry, or pushes it there.
+fn image<'v>(key: &str, context: &str, value: &'v str) -> Option<&'v str> {
+    const PICTURES: [&str; 8] = [
+        ".png", ".jpg", ".jpeg", ".svg", ".gif", ".webp", ".ico", ".iso",
+    ];
+    let value = unquote(value.trim()).trim_end_matches(',');
+    let value = unquote(value);
+    let written = before_placeholder(value).0;
+    let plain = |character: char| character.is_ascii_alphanumeric() || "._-/:@".contains(character);
+    let lowered = value.to_ascii_lowercase();
+    if !written.starts_with(|first: char| first.is_ascii_alphanumeric())
+        || !written.chars().all(plain)
+        || PICTURES.iter().any(|ending| lowered.ends_with(ending))
+    {
+        return None;
+    }
+    let words = words(key);
+    let last = words.last()?.as_str();
+    // `ghcr.io/…`, `localhost:5000/…`: the first part is a registry.
+    let host = written.split('/').next().unwrap_or(written);
+    let registry = host.contains('.') && !host.ends_with('.') && is_host(host);
+    let named = match last {
+        "image" | "images" | "container" => {
+            let nested = config_words(context);
+            (registry && written.contains('/'))
+                || written.contains(':') && !written.ends_with(':')
+                || (written.contains('/') && last != "container")
+                || (last == "image"
+                    && ["services", "containers", "initcontainers"]
+                        .iter()
+                        .any(|parent| nested.iter().any(|word| word == parent)))
+        }
+        "tags" | "tag" | "repository" | "repo" => registry && written.contains('/'),
+        "registry" | "registries" => registry,
+        _ => false,
+    };
+    named.then_some(value)
+}
+
+/// What a task of Ansible reaches, from the module it names:
+/// `openstack.cloud.server:`, `get_url:`. A short name counts only where the
+/// file holds tasks.
+fn ansible(module: &str, value: &str, tasks: bool) -> Option<Category> {
+    const COLLECTIONS: [(&str, Category); 26] = [
+        ("openstack.cloud.", Category::Cloud),
+        ("amazon.aws.", Category::Cloud),
+        ("community.aws.", Category::Cloud),
+        ("azure.azcollection.", Category::Cloud),
+        ("google.cloud.", Category::Cloud),
+        ("kubernetes.core.", Category::Cloud),
+        ("community.okd.", Category::Cloud),
+        ("community.digitalocean.", Category::Cloud),
+        ("hetzner.hcloud.", Category::Cloud),
+        ("vultr.cloud.", Category::Cloud),
+        ("linode.cloud.", Category::Cloud),
+        ("ngine_io.", Category::Cloud),
+        ("community.vmware.", Category::Cloud),
+        ("vmware.", Category::Cloud),
+        ("community.hashi_vault.", Category::Http),
+        ("community.grafana.", Category::Http),
+        ("community.zabbix.", Category::Http),
+        ("community.docker.", Category::Rpc),
+        ("containers.podman.", Category::Rpc),
+        ("community.libvirt.", Category::Rpc),
+        ("community.mysql.", Category::Database),
+        ("community.postgresql.", Category::Database),
+        ("community.mongodb.", Category::Database),
+        ("community.proxysql.", Category::Database),
+        ("community.rabbitmq.", Category::Queue),
+        ("community.windows.win_domain", Category::Rpc),
+    ];
+    if let Some((_, category)) = COLLECTIONS
+        .iter()
+        .find(|(collection, _)| module.starts_with(collection))
+    {
+        return Some(*category);
+    }
+    let short = module
+        .strip_prefix("ansible.builtin.")
+        .or_else(|| module.strip_prefix("ansible.windows."))
+        .or_else(|| module.strip_prefix("ansible.posix."))
+        .or_else(|| module.strip_prefix("community.general."))
+        .or_else(|| module.strip_prefix("community.windows."));
+    if short.is_none() && !tasks {
+        return None;
+    }
+    let name = short.unwrap_or(module);
+    // `package: nginx` is also a plain setting: a task gives the module its
+    // options below it, or as `name=…`.
+    if short.is_none() && !value.is_empty() && !value.contains('=') {
+        return None;
+    }
+    Some(match name {
+        "get_url" | "uri" | "win_get_url" | "win_uri" | "apt" | "apt_key" | "apt_repository"
+        | "apt_rpm" | "yum" | "yum_repository" | "dnf" | "dnf5" | "package" | "pip" | "npm"
+        | "yarn" | "gem" | "bundler" | "composer" | "homebrew" | "homebrew_cask"
+        | "homebrew_tap" | "pacman" | "zypper" | "zypper_repository" | "apk" | "portage"
+        | "pkgng" | "snap" | "flatpak" | "flatpak_remote" | "cargo" | "win_chocolatey"
+        | "win_updates" | "maven_artifact" | "github_release" | "slack" | "telegram" | "jira"
+        | "keycloak_client" | "grafana_dashboard" | "rpm_key" | "cloudflare_dns"
+        | "unarchive_url" => Category::Http,
+        "git" | "subversion" | "hg" | "synchronize" | "git_config_remote" | "mount" => {
+            Category::FileTransfer
+        }
+        "docker_container" | "docker_image" | "docker_login" | "docker_compose"
+        | "docker_compose_v2" | "docker_network" | "docker_volume" | "podman_container"
+        | "podman_image" => Category::Rpc,
+        "k8s"
+        | "k8s_info"
+        | "k8s_exec"
+        | "helm"
+        | "helm_repository"
+        | "terraform"
+        | "ec2"
+        | "ec2_instance"
+        | "ec2_ami"
+        | "ec2_group"
+        | "s3"
+        | "s3_bucket"
+        | "aws_s3"
+        | "cloudformation"
+        | "route53"
+        | "iam_role"
+        | "azure_rm_virtualmachine"
+        | "azure_rm_resourcegroup"
+        | "azure_rm_deployment"
+        | "gcp_compute_instance"
+        | "gcp_compute_address"
+        | "gcp_compute_network"
+        | "os_server"
+        | "hcloud_server"
+        | "digital_ocean_droplet"
+        | "scaleway_compute"
+        | "lightsail" => Category::Cloud,
+        "mysql_db"
+        | "mysql_user"
+        | "mysql_query"
+        | "mysql_replication"
+        | "postgresql_db"
+        | "postgresql_user"
+        | "postgresql_query"
+        | "postgresql_privs"
+        | "postgresql_ext"
+        | "mongodb_user"
+        | "redis"
+        | "influxdb_database"
+        | "elasticsearch_plugin" => Category::Database,
+        "rabbitmq_user" | "rabbitmq_vhost" | "rabbitmq_queue" => Category::Queue,
+        "mail" => Category::Mail,
+        "wait_for" | "wait_for_connection" | "ping" | "win_ping" => Category::Socket,
+        "ldap_entry" | "ldap_attrs" | "win_domain_membership" => Category::Rpc,
+        _ => return None,
+    })
+}
+
+/// The keys of a full name, without their case.
+fn config_words(context: &str) -> Vec<String> {
+    context
+        .split(['.', ':'])
+        .map(|key| key.trim_start_matches("- ").to_ascii_lowercase())
+        .collect()
+}
+
 /// True for the value that opens a YAML block scalar: `|`, `>-`, `|2`.
 pub(super) fn is_block_indicator(value: &str) -> bool {
     value.starts_with(['|', '>'])
@@ -788,8 +953,18 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
     let mut parents: Vec<(usize, String)> = Vec::new();
     // The indentation of the key of an open block of text for people.
     let mut block: Option<usize> = None;
+    // The key a YAML block or list belongs to, with its indentation.
+    let mut holder: Option<(usize, String, String)> = None;
     let mut read = Read::default();
     let all = text.lines().collect::<Vec<_>>();
+    let tasks = ["tasks/", "handlers/", "playbooks/"]
+        .iter()
+        .any(|folder| lowered.starts_with(folder) || lowered.contains(&format!("/{folder}")))
+        || (all.iter().any(|line| {
+            line.trim_start_matches("- ")
+                .trim_start()
+                .starts_with("hosts:")
+        }) && all.iter().any(|line| line.trim() == "tasks:"));
     for (position, line) in text.lines().enumerate() {
         if is_comment(line) {
             continue;
@@ -805,6 +980,20 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
             }
         }
         let mut set = pair(line);
+        if yaml
+            && let Some((module, value)) = &set
+            && let Some(category) = ansible(module, value, tasks)
+        {
+            read.found.push(Found {
+                line: line_number,
+                category,
+                shape: "ansible",
+                key: module.clone(),
+                value: String::new(),
+                partial: false,
+                note: None,
+            });
+        }
         // The full name of the key, to tell a destination from a link.
         let mut context = String::new();
         if let Some((key, value)) = &mut set {
@@ -821,6 +1010,23 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
                 if value.is_empty() || (json && matches!(*value, "{" | "[")) {
                     parents.push((indent, own));
                 }
+            }
+        }
+        if yaml && !line.trim().is_empty() {
+            match &set {
+                Some((_, value)) => {
+                    let own = context.rsplit('.').next().unwrap_or_default().to_string();
+                    holder = (value.is_empty() || is_block_indicator(value))
+                        .then(|| (line_indent, own, context.clone()));
+                }
+                None if holder.as_ref().is_some_and(|(depth, ..)| {
+                    line_indent < *depth
+                        || (line_indent == *depth && !line.trim_start().starts_with("- "))
+                }) =>
+                {
+                    holder = None;
+                }
+                None => {}
             }
         }
         let key = set
@@ -919,8 +1125,25 @@ pub(crate) fn read(path: &str, text: &str) -> Read {
                         && !is_in_redirected_group(&all, position);
                     add(*category, "url", url, *partial, printed);
                 }
+                let pulled = match (&set, &holder) {
+                    _ if !urls.is_empty() => None,
+                    (Some((key, value)), _) => {
+                        let own = key.rsplit('.').next().unwrap_or(key);
+                        image(own, &context, value)
+                    }
+                    (None, Some((_, own, context))) => {
+                        let item = line.trim().trim_start_matches("- ");
+                        image(own, context, item)
+                    }
+                    (None, None) => None,
+                };
+                if let Some(pulled) = pulled {
+                    let (value, partial) = before_placeholder(pulled);
+                    add(Category::FileTransfer, "image", value, partial, false);
+                }
                 if let Some((key, value)) = &set
                     && urls.is_empty()
+                    && pulled.is_none()
                     && let Some(category) = category_of_host_key(key)
                 {
                     // A list of brokers or nodes names several hosts.

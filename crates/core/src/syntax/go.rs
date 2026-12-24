@@ -371,6 +371,7 @@ pub(super) fn used_members(source: &str, known: &[super::Call]) -> Vec<super::Ca
             callee,
             inferred: true,
             arguments: Vec::new(),
+            from: None,
             enclosed_by: Vec::new(),
         });
     });

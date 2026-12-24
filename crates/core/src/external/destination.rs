@@ -411,6 +411,7 @@ mod tests {
             line: 1,
             callee: "x".to_string(),
             inferred: false,
+            from: None,
             enclosed_by: Vec::new(),
             arguments,
         }

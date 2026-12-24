@@ -64,7 +64,13 @@ pub fn scan_cached(
     cache: Option<&mut Cache>,
 ) -> Result<(Scan, CacheUse), DiscoveryError> {
     let discovery = discovery::discover(root)?;
-    let analysis = scan::analyse(root, &discovery.files, catalog, cache);
+    let analysis = scan::analyse(
+        root,
+        &discovery.files,
+        &discovery.interfaces,
+        catalog,
+        cache,
+    );
 
     let mut skipped_files = analysis.skipped_files;
     skipped_files.extend(discovery.excluded);

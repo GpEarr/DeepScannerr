@@ -1,0 +1,1274 @@
+{
+ "1": [
+  {
+   "start": 110,
+   "end": 115,
+   "category": "process",
+   "what": "subprocess.run 'defaults read' screencapture location",
+   "sure": true
+  },
+  {
+   "start": 193,
+   "end": 193,
+   "category": "process",
+   "what": "subprocess.run of screenshot command in run() helper",
+   "sure": true
+  },
+  {
+   "start": 207,
+   "end": 207,
+   "category": "process",
+   "what": "subprocess.run swift helper script",
+   "sure": true
+  },
+  {
+   "start": 237,
+   "end": 237,
+   "category": "process",
+   "what": "subprocess.run bash permission helper",
+   "sure": true
+  },
+  {
+   "start": 247,
+   "end": 247,
+   "category": "process",
+   "what": "subprocess.run osascript to activate app",
+   "sure": true
+  },
+  {
+   "start": 401,
+   "end": 401,
+   "category": "process",
+   "what": "check_output xdotool getactivewindow",
+   "sure": true
+  }
+ ],
+ "2": [],
+ "3": [
+  {
+   "start": 55,
+   "end": 61,
+   "category": "process",
+   "what": "subprocess.run iptables-restore/ip6tables-restore --test",
+   "sure": true
+  }
+ ],
+ "4": [
+  {
+   "start": 2,
+   "end": 5,
+   "category": "cloud",
+   "what": "Ansible openstack.cloud.server deletes the OpenStack server",
+   "sure": true
+  },
+  {
+   "start": 7,
+   "end": 10,
+   "category": "cloud",
+   "what": "Ansible openstack.cloud.security_group deletes the security group",
+   "sure": true
+  }
+ ],
+ "5": [
+  {
+   "start": 332,
+   "end": 332,
+   "category": "socket",
+   "what": "eval of training command; with --ips it launches multi-machine paddle distributed training",
+   "sure": false
+  }
+ ],
+ "6": [],
+ "7": [
+  {
+   "start": 16,
+   "end": 23,
+   "category": "process",
+   "what": "subprocess.run runs build.py with the Python interpreter",
+   "sure": true
+  }
+ ],
+ "8": [],
+ "9": [
+  {
+   "start": 5,
+   "end": 5,
+   "category": "configuration",
+   "what": "repo_url; material theme links and may query the GitHub API for repo stats",
+   "sure": false
+  }
+ ],
+ "10": [],
+ "11": [
+  {
+   "start": 22,
+   "end": 29,
+   "category": "http",
+   "what": "easyocr.Reader with download_enabled may download model weights from the internet",
+   "sure": false
+  }
+ ],
+ "12": [],
+ "13": [],
+ "14": [],
+ "15": [
+  {
+   "start": 17,
+   "end": 20,
+   "category": "process",
+   "what": "execFileSync runs the autoprefixer bin with node",
+   "sure": true
+  }
+ ],
+ "16": [],
+ "17": [
+  {
+   "start": 5,
+   "end": 7,
+   "category": "http",
+   "what": "Travis apt addon installs the xvfb package",
+   "sure": false
+  },
+  {
+   "start": 11,
+   "end": 11,
+   "category": "http",
+   "what": "npm install downloads dependencies",
+   "sure": true
+  }
+ ],
+ "18": [],
+ "19": [
+  {
+   "start": 129,
+   "end": 132,
+   "category": "http",
+   "what": "WXAPI.goodsDetailV2 API request",
+   "sure": true
+  },
+  {
+   "start": 163,
+   "end": 163,
+   "category": "http",
+   "what": "WXAPI.likeLiveRoom API request",
+   "sure": true
+  },
+  {
+   "start": 175,
+   "end": 191,
+   "category": "http",
+   "what": "api.get user info; unreachable after bare return",
+   "sure": false
+  },
+  {
+   "start": 232,
+   "end": 232,
+   "category": "http",
+   "what": "WXAPI.goodsv2 fetches goods list",
+   "sure": true
+  },
+  {
+   "start": 251,
+   "end": 251,
+   "category": "http",
+   "what": "WXAPI.liveRoomsInfo fetches live room info",
+   "sure": true
+  },
+  {
+   "start": 332,
+   "end": 362,
+   "category": "http",
+   "what": "wx.request GET customerConcern (follow)",
+   "sure": true
+  },
+  {
+   "start": 392,
+   "end": 394,
+   "category": "http",
+   "what": "wx.connectSocket opens WebSocket to wss://api.it120.cc",
+   "sure": true
+  },
+  {
+   "start": 440,
+   "end": 442,
+   "category": "http",
+   "what": "wx.sendSocketMessage sends over the WebSocket",
+   "sure": true
+  }
+ ],
+ "20": [],
+ "21": [
+  {
+   "start": 36,
+   "end": 44,
+   "category": "http",
+   "what": "XMLHttpRequest GET downloads the url as a blob",
+   "sure": true
+  },
+  {
+   "start": 50,
+   "end": 52,
+   "category": "http",
+   "what": "synchronous XMLHttpRequest HEAD to check CORS on url",
+   "sure": true
+  },
+  {
+   "start": 99,
+   "end": 99,
+   "category": "http",
+   "what": "anchor click opens the cross-origin URL in a new tab",
+   "sure": false
+  },
+  {
+   "start": 101,
+   "end": 101,
+   "category": "http",
+   "what": "anchor click downloads the same-origin URL",
+   "sure": false
+  },
+  {
+   "start": 123,
+   "end": 123,
+   "category": "http",
+   "what": "anchor click opens the URL in a new window",
+   "sure": false
+  }
+ ],
+ "22": [],
+ "23": [],
+ "24": [],
+ "25": [
+  {
+   "start": 19,
+   "end": 19,
+   "category": "rpc",
+   "what": "Electron ipcRenderer.invoke sends calls from renderer to main process",
+   "sure": false
+  },
+  {
+   "start": 526,
+   "end": 526,
+   "category": "rpc",
+   "what": "Electron ipcRenderer.invoke('updateTrayIconImmediate') to main process",
+   "sure": false
+  }
+ ],
+ "26": [],
+ "27": [],
+ "28": [],
+ "29": [],
+ "30": [],
+ "31": [
+  {
+   "start": 41,
+   "end": 49,
+   "category": "http",
+   "what": "agentApi.create creates a Cursor cloud agent through the SDK",
+   "sure": true
+  },
+  {
+   "start": 50,
+   "end": 50,
+   "category": "http",
+   "what": "agent.send sends a message to the cloud agent",
+   "sure": true
+  },
+  {
+   "start": 53,
+   "end": 57,
+   "category": "http",
+   "what": "agentApi.getRun fetches the cloud run",
+   "sure": true
+  },
+  {
+   "start": 58,
+   "end": 58,
+   "category": "http",
+   "what": "live.cancel cancels the cloud run",
+   "sure": true
+  }
+ ],
+ "32": [],
+ "33": [],
+ "34": [],
+ "35": [
+  {
+   "start": 33,
+   "end": 33,
+   "category": "configuration",
+   "what": "docker_image ghcr.io/xu-cheng/texlive-alpine image pulled from the registry",
+   "sure": true
+  },
+  {
+   "start": 37,
+   "end": 53,
+   "category": "http",
+   "what": "extra_system_packages makes the action download and install Alpine packages",
+   "sure": false
+  },
+  {
+   "start": 56,
+   "end": 56,
+   "category": "http",
+   "what": "wget downloads cm-unicode.zip from a CTAN mirror",
+   "sure": true
+  },
+  {
+   "start": 57,
+   "end": 57,
+   "category": "file_transfer",
+   "what": "git clone googlefonts/RobotoMono",
+   "sure": true
+  },
+  {
+   "start": 62,
+   "end": 62,
+   "category": "file_transfer",
+   "what": "git clone OI-Wiki-export",
+   "sure": true
+  },
+  {
+   "start": 64,
+   "end": 64,
+   "category": "http",
+   "what": "npm i downloads packages (remark-snippet)",
+   "sure": true
+  },
+  {
+   "start": 67,
+   "end": 67,
+   "category": "http",
+   "what": "npm i downloads packages (remark-latex)",
+   "sure": true
+  },
+  {
+   "start": 72,
+   "end": 72,
+   "category": "http",
+   "what": "npm i downloads packages (oi-wiki-export)",
+   "sure": true
+  },
+  {
+   "start": 74,
+   "end": 74,
+   "category": "http",
+   "what": "node incremental-build.js is given the GitHub token and ref, likely calls the GitHub API",
+   "sure": false
+  }
+ ],
+ "36": [
+  {
+   "start": 29,
+   "end": 31,
+   "category": "http",
+   "what": "OIWikiFeedbackSysFrontend.setupReview with injected apiEndpoint talks to the feedback API",
+   "sure": false
+  }
+ ],
+ "37": [
+  {
+   "start": 32,
+   "end": 32,
+   "category": "process",
+   "what": "exec.Command builds the configured command to run",
+   "sure": true
+  },
+  {
+   "start": 34,
+   "end": 34,
+   "category": "process",
+   "what": "pty.Start(cmd) starts the program in a pseudo-terminal",
+   "sure": true
+  }
+ ],
+ "38": [],
+ "39": [
+  {
+   "start": 258,
+   "end": 258,
+   "category": "cloud",
+   "what": "session.NewSession creates the AWS SDK session for S3",
+   "sure": true
+  },
+  {
+   "start": 259,
+   "end": 259,
+   "category": "cloud",
+   "what": "s3.New constructs the S3 client",
+   "sure": true
+  },
+  {
+   "start": 268,
+   "end": 268,
+   "category": "cloud",
+   "what": "svc.ListObjects lists files in the S3 bucket",
+   "sure": true
+  }
+ ],
+ "40": [
+  {
+   "start": 35,
+   "end": 35,
+   "category": "configuration",
+   "what": "docker image tag naming the repository that build-push-action pushes to",
+   "sure": false
+  }
+ ],
+ "41": [
+  {
+   "start": 78,
+   "end": 78,
+   "category": "http",
+   "what": "fn(ctx) provider shutdown flushes pending telemetry over OTLP HTTP",
+   "sure": false
+  },
+  {
+   "start": 150,
+   "end": 152,
+   "category": "http",
+   "what": "otlpmetrichttp.New OTLP HTTP metric exporter to metricsURL",
+   "sure": true
+  },
+  {
+   "start": 169,
+   "end": 171,
+   "category": "http",
+   "what": "otlploghttp.New OTLP HTTP log exporter to logsURL",
+   "sure": true
+  }
+ ],
+ "42": [],
+ "43": [
+  {
+   "start": 24,
+   "end": 26,
+   "category": "rpc",
+   "what": "dockerclient.New creates a Docker daemon API client from env",
+   "sure": true
+  },
+  {
+   "start": 73,
+   "end": 73,
+   "category": "rpc",
+   "what": "ImagePull asks the Docker daemon to pull the image",
+   "sure": true
+  },
+  {
+   "start": 105,
+   "end": 119,
+   "category": "rpc",
+   "what": "ContainerCreate Docker API call",
+   "sure": true
+  },
+  {
+   "start": 128,
+   "end": 128,
+   "category": "rpc",
+   "what": "ContainerStart Docker API call",
+   "sure": true
+  },
+  {
+   "start": 159,
+   "end": 162,
+   "category": "rpc",
+   "what": "ContainerRemove Docker API call",
+   "sure": true
+  },
+  {
+   "start": 178,
+   "end": 178,
+   "category": "rpc",
+   "what": "ContainerInspect Docker API call",
+   "sure": true
+  },
+  {
+   "start": 196,
+   "end": 199,
+   "category": "rpc",
+   "what": "ContainerLogs Docker API call",
+   "sure": true
+  }
+ ],
+ "44": [],
+ "45": [
+  {
+   "start": 20,
+   "end": 20,
+   "category": "http",
+   "what": "curl queries GitHub API for latest release",
+   "sure": true
+  },
+  {
+   "start": 28,
+   "end": 28,
+   "category": "http",
+   "what": "wget queries GitHub API for latest release",
+   "sure": true
+  },
+  {
+   "start": 108,
+   "end": 108,
+   "category": "http",
+   "what": "curl downloads checksum file",
+   "sure": true
+  },
+  {
+   "start": 110,
+   "end": 110,
+   "category": "http",
+   "what": "wget downloads checksum file",
+   "sure": true
+  },
+  {
+   "start": 134,
+   "end": 134,
+   "category": "http",
+   "what": "curl downloads release tarball",
+   "sure": true
+  },
+  {
+   "start": 137,
+   "end": 137,
+   "category": "http",
+   "what": "wget downloads release tarball",
+   "sure": true
+  },
+  {
+   "start": 146,
+   "end": 146,
+   "category": "http",
+   "what": "curl queries GitHub API for release assets",
+   "sure": true
+  },
+  {
+   "start": 148,
+   "end": 148,
+   "category": "http",
+   "what": "wget queries GitHub API for release assets",
+   "sure": true
+  },
+  {
+   "start": 165,
+   "end": 165,
+   "category": "http",
+   "what": "curl downloads selected asset",
+   "sure": true
+  },
+  {
+   "start": 168,
+   "end": 168,
+   "category": "http",
+   "what": "wget downloads selected asset",
+   "sure": true
+  }
+ ],
+ "46": [],
+ "47": [],
+ "48": [],
+ "49": [],
+ "50": [],
+ "51": [
+  {
+   "start": 45,
+   "end": 45,
+   "category": "database",
+   "what": "RedisClusterExtension (project test helper) sets up a Redis cluster used by the tests",
+   "sure": false
+  }
+ ],
+ "52": [],
+ "53": [
+  {
+   "start": 139,
+   "end": 139,
+   "category": "http",
+   "what": "TestRestTemplate GET to actuator endpoint on the random-port test server",
+   "sure": false
+  }
+ ],
+ "54": [],
+ "55": [
+  {
+   "start": 96,
+   "end": 96,
+   "category": "process",
+   "what": "client.start() starts/connects to the Copilot runtime",
+   "sure": false
+  },
+  {
+   "start": 101,
+   "end": 101,
+   "category": "rpc",
+   "what": "client.stop() shuts down the runtime connection",
+   "sure": false
+  },
+  {
+   "start": 109,
+   "end": 113,
+   "category": "rpc",
+   "what": "client.create_session RPC to the runtime",
+   "sure": false
+  },
+  {
+   "start": 118,
+   "end": 118,
+   "category": "rpc",
+   "what": "session.send_and_wait RPC to the runtime",
+   "sure": false
+  },
+  {
+   "start": 124,
+   "end": 124,
+   "category": "rpc",
+   "what": "session.disconnect RPC to the runtime",
+   "sure": false
+  }
+ ],
+ "56": [],
+ "57": [
+  {
+   "start": 49,
+   "end": 49,
+   "category": "http",
+   "what": "new ExampleClient WebSocket client for ws://localhost:8887",
+   "sure": true
+  },
+  {
+   "start": 50,
+   "end": 50,
+   "category": "http",
+   "what": "websocket.connectBlocking connects to the server",
+   "sure": true
+  },
+  {
+   "start": 68,
+   "end": 69,
+   "category": "http",
+   "what": "sendFragmentedFrame sends a WebSocket fragment",
+   "sure": true
+  },
+  {
+   "start": 74,
+   "end": 75,
+   "category": "http",
+   "what": "sendFragmentedFrame sends the final WebSocket fragment",
+   "sure": true
+  }
+ ],
+ "58": [],
+ "59": [
+  {
+   "start": 242,
+   "end": 242,
+   "category": "database",
+   "what": "session.flush() flushes pending changes (DbSqlSession writes to the database)",
+   "sure": false
+  }
+ ],
+ "60": [],
+ "61": [
+  {
+   "start": 12,
+   "end": 12,
+   "category": "configuration",
+   "what": "dbHost '.' names the local SQL Server the NLog database target connects to",
+   "sure": true
+  }
+ ],
+ "62": [],
+ "63": [],
+ "64": [],
+ "65": [
+  {
+   "start": 12,
+   "end": 12,
+   "category": "configuration",
+   "what": "https profile applicationUrl (app host listen addresses, templated)",
+   "sure": false
+  },
+  {
+   "start": 14,
+   "end": 14,
+   "category": "configuration",
+   "what": "dashboard OTLP endpoint URL (https)",
+   "sure": true
+  },
+  {
+   "start": 15,
+   "end": 15,
+   "category": "configuration",
+   "what": "resource service endpoint URL (https)",
+   "sure": true
+  },
+  {
+   "start": 19,
+   "end": 19,
+   "category": "configuration",
+   "what": "http profile applicationUrl (listen address, templated)",
+   "sure": false
+  },
+  {
+   "start": 21,
+   "end": 21,
+   "category": "configuration",
+   "what": "dashboard OTLP endpoint URL (http)",
+   "sure": true
+  },
+  {
+   "start": 22,
+   "end": 22,
+   "category": "configuration",
+   "what": "resource service endpoint URL (http)",
+   "sure": true
+  }
+ ],
+ "66": [],
+ "67": [
+  {
+   "start": 36,
+   "end": 36,
+   "category": "process",
+   "what": "ProcessInvoker.ExecuteAsync runs chmod on the key file",
+   "sure": false
+  }
+ ],
+ "68": [],
+ "69": [
+  {
+   "start": 316,
+   "end": 316,
+   "category": "http",
+   "what": "WebRequest.Create builds an HTTP request for the tile URI",
+   "sure": true
+  },
+  {
+   "start": 318,
+   "end": 351,
+   "category": "http",
+   "what": "BeginGetResponse sends the tile HTTP GET (synchronous download path)",
+   "sure": true
+  },
+  {
+   "start": 368,
+   "end": 368,
+   "category": "http",
+   "what": "WebRequest.Create builds an HTTP request for the queued tile URI",
+   "sure": true
+  },
+  {
+   "start": 371,
+   "end": 394,
+   "category": "http",
+   "what": "BeginGetResponse sends the tile HTTP GET asynchronously",
+   "sure": true
+  }
+ ],
+ "70": [],
+ "71": [],
+ "72": [],
+ "73": [
+  {
+   "start": 28,
+   "end": 28,
+   "category": "http",
+   "what": "reqwest blocking Client::new() passed to fetch_remote_asset, which requests a local TCP test server",
+   "sure": false
+  }
+ ],
+ "74": [],
+ "75": [
+  {
+   "start": 49,
+   "end": 49,
+   "category": "http",
+   "what": "rustup toolchain install stable downloads toolchain",
+   "sure": true
+  },
+  {
+   "start": 50,
+   "end": 50,
+   "category": "http",
+   "what": "rustup component add clippy downloads component",
+   "sure": true
+  },
+  {
+   "start": 51,
+   "end": 51,
+   "category": "http",
+   "what": "rustup toolchain install nightly downloads toolchain",
+   "sure": true
+  },
+  {
+   "start": 62,
+   "end": 62,
+   "category": "http",
+   "what": "cargo clippy may download crate dependencies",
+   "sure": false
+  },
+  {
+   "start": 63,
+   "end": 63,
+   "category": "http",
+   "what": "cargo test may download crate dependencies",
+   "sure": false
+  },
+  {
+   "start": 70,
+   "end": 70,
+   "category": "http",
+   "what": "cargo install cargo-wix downloads from crates.io",
+   "sure": true
+  },
+  {
+   "start": 109,
+   "end": 109,
+   "category": "http",
+   "what": "cargo install kokai downloads from crates.io",
+   "sure": true
+  },
+  {
+   "start": 112,
+   "end": 112,
+   "category": "http",
+   "what": "kokai release with github links may query GitHub",
+   "sure": false
+  },
+  {
+   "start": 115,
+   "end": 115,
+   "category": "http",
+   "what": "gh release delete nightly via GitHub API",
+   "sure": true
+  },
+  {
+   "start": 116,
+   "end": 116,
+   "category": "file_transfer",
+   "what": "git push origin :nightly deletes remote tag",
+   "sure": true
+  },
+  {
+   "start": 117,
+   "end": 126,
+   "category": "http",
+   "what": "gh release create nightly uploads release assets",
+   "sure": true
+  },
+  {
+   "start": 158,
+   "end": 158,
+   "category": "http",
+   "what": "cargo install kokai downloads from crates.io",
+   "sure": true
+  },
+  {
+   "start": 160,
+   "end": 160,
+   "category": "http",
+   "what": "kokai release with github links may query GitHub",
+   "sure": false
+  },
+  {
+   "start": 200,
+   "end": 200,
+   "category": "http",
+   "what": "cargo install kokai downloads from crates.io",
+   "sure": true
+  },
+  {
+   "start": 202,
+   "end": 202,
+   "category": "http",
+   "what": "kokai release with github links may query GitHub",
+   "sure": false
+  }
+ ],
+ "76": [],
+ "77": [
+  {
+   "start": 35,
+   "end": 35,
+   "category": "http",
+   "what": "curl downloads mdBook release tarball from GitHub",
+   "sure": true
+  },
+  {
+   "start": 48,
+   "end": 48,
+   "category": "http",
+   "what": "curl downloads mdbook-pagetoc release from GitHub",
+   "sure": true
+  },
+  {
+   "start": 61,
+   "end": 61,
+   "category": "http",
+   "what": "curl downloads mdbook-linkcheck release zip from GitHub",
+   "sure": true
+  },
+  {
+   "start": 100,
+   "end": 100,
+   "category": "http",
+   "what": "npm install npx downloads from the npm registry",
+   "sure": true
+  },
+  {
+   "start": 101,
+   "end": 101,
+   "category": "http",
+   "what": "npm install static-sitemap-cli downloads from the npm registry",
+   "sure": true
+  }
+ ],
+ "78": [],
+ "79": [
+  {
+   "start": 12,
+   "end": 12,
+   "category": "rpc",
+   "what": "Tauri invoke('debug_log') IPC from webview to native backend process",
+   "sure": false
+  }
+ ],
+ "80": [],
+ "81": [
+  {
+   "start": 1,
+   "end": 1,
+   "category": "configuration",
+   "what": "FROM nvidia/cuda base image pulled from registry",
+   "sure": true
+  },
+  {
+   "start": 3,
+   "end": 13,
+   "category": "http",
+   "what": "apt update and apt install download packages",
+   "sure": true
+  },
+  {
+   "start": 16,
+   "end": 16,
+   "category": "http",
+   "what": "wget downloads llvm.sh from apt.llvm.org",
+   "sure": true
+  },
+  {
+   "start": 18,
+   "end": 18,
+   "category": "http",
+   "what": "./llvm.sh runs the downloaded installer, which fetches LLVM packages",
+   "sure": true
+  },
+  {
+   "start": 25,
+   "end": 25,
+   "category": "http",
+   "what": "wget downloads the libcudnn8-dev .deb from developer.download.nvidia.com",
+   "sure": true
+  },
+  {
+   "start": 28,
+   "end": 40,
+   "category": "http",
+   "what": "apt update and apt install download CUDA packages",
+   "sure": true
+  },
+  {
+   "start": 44,
+   "end": 44,
+   "category": "http",
+   "what": "wget fetches the ROCm GPG key from repo.radeon.com",
+   "sure": true
+  },
+  {
+   "start": 46,
+   "end": 46,
+   "category": "configuration",
+   "what": "apt source entry pointing at repo.radeon.com ROCm repository",
+   "sure": true
+  },
+  {
+   "start": 48,
+   "end": 60,
+   "category": "http",
+   "what": "apt update and apt install download ROCm packages",
+   "sure": true
+  }
+ ],
+ "82": [],
+ "83": [
+  {
+   "start": 3,
+   "end": 3,
+   "category": "http",
+   "what": "rustup default downloads the toolchain if it is not installed",
+   "sure": true
+  },
+  {
+   "start": 4,
+   "end": 4,
+   "category": "http",
+   "what": "rustup target add downloads the target's standard library",
+   "sure": true
+  }
+ ],
+ "84": [],
+ "85": [
+  {
+   "start": 2,
+   "end": 2,
+   "category": "http",
+   "what": "curl -sL Net.Check.Place downloads a script that bash runs",
+   "sure": true
+  }
+ ],
+ "86": [
+  {
+   "start": 2,
+   "end": 2,
+   "category": "http",
+   "what": "curl downloads the script from Net.Check.Place, run by bash",
+   "sure": true
+  }
+ ],
+ "87": [],
+ "88": [],
+ "89": [],
+ "90": [
+  {
+   "start": 103,
+   "end": 103,
+   "category": "process",
+   "what": "composite step runs entrypoint.sh (external script, presumably downloads drone-ssh and connects over SSH)",
+   "sure": false
+  }
+ ],
+ "91": [
+  {
+   "start": 2,
+   "end": 2,
+   "category": "configuration",
+   "what": "FROM alpine:latest base image pulled from the registry",
+   "sure": false
+  },
+  {
+   "start": 8,
+   "end": 8,
+   "category": "http",
+   "what": "apk add downloads wget and xz",
+   "sure": true
+  },
+  {
+   "start": 18,
+   "end": 18,
+   "category": "http",
+   "what": "wget downloads s6-overlay noarch from GitHub releases",
+   "sure": true
+  },
+  {
+   "start": 19,
+   "end": 19,
+   "category": "http",
+   "what": "wget downloads arch-specific s6-overlay from GitHub releases",
+   "sure": true
+  },
+  {
+   "start": 22,
+   "end": 22,
+   "category": "configuration",
+   "what": "FROM alpine:latest runtime image pulled from the registry",
+   "sure": false
+  },
+  {
+   "start": 37,
+   "end": 37,
+   "category": "http",
+   "what": "apk add downloads wget, nginx, bash, openssl",
+   "sure": true
+  }
+ ],
+ "92": [],
+ "93": [],
+ "94": [],
+ "95": [],
+ "96": [],
+ "97": [],
+ "98": [
+  {
+   "start": 21,
+   "end": 21,
+   "category": "configuration",
+   "what": "job container image returntocorp/semgrep pulled from registry",
+   "sure": true
+  },
+  {
+   "start": 24,
+   "end": 24,
+   "category": "http",
+   "what": "semgrep ci fetches rules and reports to the Semgrep service",
+   "sure": true
+  }
+ ],
+ "99": [],
+ "100": [
+  {
+   "start": 19,
+   "end": 19,
+   "category": "process",
+   "what": "& rg --version runs the external ripgrep executable",
+   "sure": true
+  },
+  {
+   "start": 31,
+   "end": 31,
+   "category": "process",
+   "what": "& fd --version runs the external fd executable",
+   "sure": true
+  }
+ ],
+ "101": [],
+ "102": [
+  {
+   "start": 1,
+   "end": 1,
+   "category": "process",
+   "what": "Start-Process opens the GitHub project page in the browser",
+   "sure": true
+  },
+  {
+   "start": 17,
+   "end": 17,
+   "category": "http",
+   "what": "Invoke-WebRequest downloads DeepCleanPRO.ps1 from raw.githubusercontent.com",
+   "sure": true
+  },
+  {
+   "start": 27,
+   "end": 27,
+   "category": "process",
+   "what": "Start-Process launches powershell.exe to run the downloaded script",
+   "sure": true
+  },
+  {
+   "start": 41,
+   "end": 41,
+   "category": "process",
+   "what": "Start-Process opens a YouTube channel URL in the browser",
+   "sure": true
+  }
+ ],
+ "103": [],
+ "104": [
+  {
+   "start": 13,
+   "end": 66,
+   "category": "process",
+   "what": "Start-Job launches a background PowerShell process for OnStreamEnd",
+   "sure": false
+  },
+  {
+   "start": 89,
+   "end": 89,
+   "category": "socket",
+   "what": "NamedPipeClientStream client for a local named pipe",
+   "sure": false
+  },
+  {
+   "start": 92,
+   "end": 92,
+   "category": "socket",
+   "what": "pipe.Connect to the named pipe served by another process",
+   "sure": false
+  },
+  {
+   "start": 96,
+   "end": 96,
+   "category": "socket",
+   "what": "WriteLine sends message through the named pipe",
+   "sure": false
+  },
+  {
+   "start": 116,
+   "end": 133,
+   "category": "process",
+   "what": "Start-Job launches a background PowerShell process for the pipe server",
+   "sure": false
+  }
+ ],
+ "105": [
+  {
+   "start": 20,
+   "end": 20,
+   "category": "process",
+   "what": "WMI Win32_Process.Create launches a detached powershell.exe",
+   "sure": true
+  },
+  {
+   "start": 189,
+   "end": 189,
+   "category": "process",
+   "what": "Invoke-Expression runs the configured undo command (typically an external powershell)",
+   "sure": false
+  }
+ ],
+ "106": [
+  {
+   "start": 94,
+   "end": 94,
+   "category": "rpc",
+   "what": "MS-RPRN RpcOpenPrinter call to the target over SMB pipe",
+   "sure": true
+  },
+  {
+   "start": 101,
+   "end": 101,
+   "category": "rpc",
+   "what": "dce.disconnect closes the remote DCE/RPC connection",
+   "sure": false
+  },
+  {
+   "start": 109,
+   "end": 110,
+   "category": "rpc",
+   "what": "MS-RPRN RemoteFindFirstPrinterChangeNotificationEx call to the target",
+   "sure": true
+  },
+  {
+   "start": 131,
+   "end": 131,
+   "category": "rpc",
+   "what": "DCERPCTransportFactory builds the ncacn_np transport to the target",
+   "sure": true
+  },
+  {
+   "start": 134,
+   "end": 134,
+   "category": "rpc",
+   "what": "get_dce_rpc creates the DCE/RPC client from the transport",
+   "sure": false
+  },
+  {
+   "start": 138,
+   "end": 138,
+   "category": "rpc",
+   "what": "dce.connect connects to the target's spoolss pipe",
+   "sure": true
+  },
+  {
+   "start": 148,
+   "end": 148,
+   "category": "rpc",
+   "what": "dce.bind binds to the RPRN interface on the target",
+   "sure": true
+  },
+  {
+   "start": 202,
+   "end": 202,
+   "category": "rpc",
+   "what": "dce.disconnect closes the remote DCE/RPC connection",
+   "sure": false
+  }
+ ]
+}

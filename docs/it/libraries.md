@@ -157,7 +157,7 @@ A che cosa serve ogni dipendenza diretta:
 |---|---|---|
 | SQLite (l'amalgamation, compilata attraverso `libsqlite3-sys` con la feature `bundled`) | `libsqlite3-sys` | Pubblico dominio |
 | I parser C delle grammatiche tree-sitter | i crate `tree-sitter-*` | MIT |
-| Il catalogo delle regole per le chiamate esterne (736 regole) | `crates/core/rules/` | Apache-2.0, parte di DeepScannerr |
+| Il catalogo delle regole per le chiamate esterne (767 regole) | `crates/core/rules/` | Apache-2.0, parte di DeepScannerr |
 
 ## Strumenti usati solo dai benchmark
 

@@ -403,3 +403,31 @@ fn any_sequence_of_changes_gives_what_a_full_scan_gives() {
         fixture.incremental();
     }
 }
+
+#[test]
+fn a_changed_interface_definition_is_seen_by_the_files_that_did_not_change() {
+    let fixture = Fixture::new();
+    write(
+        fixture.root(),
+        "client.go",
+        "package main\n\nfunc f(c pb.InboxClient) { c.Drop(ctx) }\n",
+    );
+    let calls = |scan: &Scan| {
+        scan.external_calls
+            .iter()
+            .filter(|call| call.file == "client.go")
+            .count()
+    };
+    assert_eq!(calls(&fixture.incremental_as(b"tool").0), 0);
+    write(
+        fixture.root(),
+        "inbox.proto",
+        "service Inbox {\n  rpc Drop(Req) returns (Res);\n}\n",
+    );
+    let (scan, reuse) = fixture.incremental_as(b"tool");
+    assert_eq!(calls(&scan), 1);
+    assert_eq!(reuse.unchanged, 0);
+    let (scan, reuse) = fixture.incremental_as(b"tool");
+    assert_eq!(calls(&scan), 1);
+    assert_eq!(reuse.analysed, 0);
+}

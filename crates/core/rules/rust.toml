@@ -915,3 +915,33 @@ call = [
   # Uses of a client made elsewhere.
   { names = ["signin", "signup", "use_ns", "use_db"], any_receiver = true },
 ]
+
+# Names that tell the library by themselves, for the files that use a client made elsewhere and import
+# nothing of it: a field of another file, an injected object, the implicit usings of .NET.
+[[rule]]
+id = "rust-names-database"
+languages = ["rust"]
+category = "database"
+library = "database client, by the name of the method"
+call = [
+  { names = ["fetch_one", "fetch_all", "fetch_optional", "query_one", "query_opt", "query_row", "query_raw", "insert_one", "insert_many", "update_one", "update_many", "find_one", "find_one_and_update", "delete_many", "batch_execute"], any_receiver = true },
+]
+
+[[rule]]
+id = "rust-names-network"
+languages = ["rust"]
+category = "http"
+library = "network client, by the name of the method"
+call = [
+  { names = ["send_request", "error_for_status"], any_receiver = true },
+]
+
+[[rule]]
+id = "rust-names-cloud"
+languages = ["rust"]
+category = "cloud"
+library = "cloud client, by the name of the method"
+call = [
+  { names = ["put_object", "get_object", "head_object", "list_objects_v2", "delete_object", "create_multipart_upload", "upload_part", "complete_multipart_upload"], any_receiver = true },
+]
+

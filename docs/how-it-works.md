@@ -45,7 +45,9 @@ From each file the parser extracts what is needed to recognise an external call:
 
 ### 3. External calls
 
-A catalog of 736 rules (`deepscannerr rules`) describes, per language and library, how a program talks to the outside: HTTP clients, database drivers, message queues, RPC, raw sockets, file transfer and remote shells, process execution, mail and cloud SDKs. A rule names the modules the library is imported as, the calls to report and which argument holds the destination.
+A catalog of 767 rules (`deepscannerr rules`) describes, per language and library, how a program talks to the outside: HTTP clients, database drivers, message queues, RPC, raw sockets, file transfer and remote shells, process execution, mail and cloud SDKs. A rule names the modules the library is imported as, the calls to report and which argument holds the destination.
+
+Four things are recognised without a rule for the library: the methods a `.proto`, `.thrift` or `.aidl` file of the project defines, as RPC; a method that communicates on what a known client gave back; an object whose name says what it is (`paymentClient`, `userRepository`, `agentApi`); and a call named like a request that is given a web address. These entries are marked *inferred*, and their detail says why they are there. A file the grammar does not wholly understand is also read as text, so that a construct it does not know hides no call.
 
 For each call found, the tool records file, line, category, library and destination. The destination is followed when the code writes it — a literal, a constant, a string built from literals, a key of a configuration file of the project — and otherwise marked *partial* or *unresolved*. Credentials in URLs, connection strings, headers and command lines, and tokens known by their shape, are masked (`***`) before anything is stored. A library imported without any recognised call is reported once per file as an *import*, so that nothing the code could reach goes unmentioned.
 

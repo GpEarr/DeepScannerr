@@ -49,6 +49,7 @@ pub(super) fn analyse(source: &str) -> Facts {
                 line: number,
                 callee: PROGRAM.to_string(),
                 inferred: true,
+                from: None,
                 enclosed_by: Vec::new(),
                 arguments: vec![Argument {
                     name: None,
@@ -538,6 +539,7 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
                 line: line(node),
                 callee: PROGRAM.to_string(),
                 inferred: true,
+                from: None,
                 enclosed_by: Vec::new(),
                 arguments: vec![Argument {
                     name: None,
@@ -663,6 +665,7 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
                     line: line(node),
                     callee: kind.to_lowercase(),
                     inferred: false,
+                    from: None,
                     enclosed_by: Vec::new(),
                     arguments: rest,
                 });
@@ -675,6 +678,7 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
             line: line(node),
             callee: PROGRAM.to_string(),
             inferred: false,
+            from: None,
             enclosed_by: Vec::new(),
             arguments: vec![Argument {
                 name: None,
@@ -687,6 +691,7 @@ fn command(node: Node, source: &str, constants: &Constants, facts: &mut Facts) {
         line: line(node),
         callee,
         inferred: false,
+        from: None,
         enclosed_by: Vec::new(),
         arguments,
     });
@@ -701,10 +706,18 @@ fn static_call(node: Node, source: &str, constants: &Constants) -> Option<Call> 
     // `$request.GetResponse()`: a method of an object made elsewhere, named
     // `.getresponse`, for the rules that know the method.
     let Some(kind) = parts.iter().find(|part| part.kind() == "type_literal") else {
+        // `([wmiclass]"Win32_Process").Create($command)` starts a program.
+        let starts =
+            member == "create" && text(node, source).to_lowercase().contains("win32_process");
         return Some(Call {
             line: line(node),
-            callee: format!(".{member}"),
+            callee: if starts {
+                "win32_process.create".to_string()
+            } else {
+                format!(".{member}")
+            },
             inferred: true,
+            from: None,
             enclosed_by: Vec::new(),
             arguments: Vec::new(),
         });
@@ -743,6 +756,7 @@ fn static_call(node: Node, source: &str, constants: &Constants) -> Option<Call> 
         line: line(node),
         callee,
         inferred: false,
+        from: None,
         enclosed_by: Vec::new(),
         arguments,
     })

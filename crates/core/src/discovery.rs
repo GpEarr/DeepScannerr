@@ -230,6 +230,9 @@ pub struct Discovery {
     pub files: Vec<DiscoveredFile>,
     /// Compiled and packaged files, sorted by path.
     pub binaries: Vec<BinaryFile>,
+    /// The files that define remote interfaces (`.proto`, `.thrift`,
+    /// `.aidl`), read for the names of their methods; sorted.
+    pub(crate) interfaces: Vec<String>,
     /// Files and directories not walked, each with its reason, sorted by
     /// path: what the ignore file excludes and the directories always skipped.
     pub excluded: Vec<SkippedFile>,
@@ -427,6 +430,7 @@ pub fn discover(root: &Path) -> Result<Discovery, DiscoveryError> {
 
     let mut files = Vec::new();
     let mut binaries = Vec::new();
+    let mut interfaces = Vec::new();
 
     for result in walker {
         let entry = match result {
@@ -463,6 +467,13 @@ pub fn discover(root: &Path) -> Result<Discovery, DiscoveryError> {
                 .map(|format| FileKind::Source { format })
         });
         if kind.is_none() && binary.is_none() {
+            let defines = relative
+                .extension()
+                .and_then(|extension| extension.to_str())
+                .is_some_and(|extension| crate::external::INTERFACES.contains(&extension));
+            if defines {
+                interfaces.extend(portable_path(relative));
+            }
             continue;
         }
         let Some(path) = portable_path(relative) else {
@@ -489,11 +500,13 @@ pub fn discover(root: &Path) -> Result<Discovery, DiscoveryError> {
     );
     files.sort_by(|a, b| a.path.cmp(&b.path));
     binaries.sort();
+    interfaces.sort();
     excluded.sort();
     warnings.sort();
     Ok(Discovery {
         files,
         binaries,
+        interfaces,
         excluded,
         warnings,
     })

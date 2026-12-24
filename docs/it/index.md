@@ -18,7 +18,7 @@ Una chiamata persa è peggio di una voce in più: nel dubbio DeepScannerr la rip
 
 ## Quante chiamate trova
 
-Su 90 repository reali che nessuna correzione aveva guardato, con ogni riga che comunica segnata a mano in un campione casuale di file, DeepScannerr riporta **126 punti su 178 (70,8%)** sulla loro riga; pesando ogni file per quanti file come lui contiene il repository, la stima per codice nuovo è **56,0%**. Sui tre campioni precedenti, che hanno guidato le correzioni, ne riporta 463 su 464. Ciò che ancora si perde sono soprattutto chiamate il cui codice non mostra la libreria: Binder di Android, una variabile globale come `zx`, un client ricevuto come parametro. Le [misure](../benchmark.md) danno il metodo e ogni causa.
+Su 54 repository reali che nessuna correzione aveva guardato, con ogni riga che comunica segnata a mano in un campione casuale di file, DeepScannerr riporta **87 punti su 115 (75,7%)** sulla loro riga: su codice mai visto si perde ancora circa una chiamata su quattro. Sui cinque campioni precedenti, che hanno guidato le correzioni, ne riporta 737 su 741. Ciò che si perde su codice nuovo sono soprattutto librerie che il catalogo non ha, usate in un modo che non mostra che sono remote. Le [misure](../benchmark.md) danno il metodo e ogni causa.
 
 ## Cosa usare per il resto {#what-to-use-for-the-rest}
 

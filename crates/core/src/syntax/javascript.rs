@@ -376,6 +376,19 @@ impl Language for JavaScript {
                     return Shape::Root(module);
                 }
                 match field(node, "function") {
+                    // $`ls`: the tag of zx, execa, dax and Bun, often a
+                    // global that no import brings.
+                    Some(function)
+                        if text(function, source).trim_end_matches(".sync") == "$"
+                            && field(node, "arguments")
+                                .is_some_and(|given| given.kind() == "template_string") =>
+                    {
+                        Shape::Call {
+                            function: Box::new(Shape::Root("$`".to_string())),
+                            arguments: field(node, "arguments"),
+                            returns: Returns::Unknown,
+                        }
+                    }
                     Some(function) => Shape::Call {
                         function: Box::new(self.shape(function, source)),
                         arguments: field(node, "arguments"),

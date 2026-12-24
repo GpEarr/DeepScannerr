@@ -484,6 +484,19 @@ call = [
   { names = ["get_repo", "get_repos", "get_user", "get_organization", "get_org", "create_pull", "create_issue", "get_pulls", "get_pull", "get_issues", "get_issue", "get_contents", "create_file", "update_file", "delete_file", "get_commits", "get_commit", "get_releases", "get_release", "create_git_release", "create_git_ref", "get_git_ref", "search_repositories", "search_issues", "search_code", "get_rate_limit", "get_workflow_runs", "get_workflow", "create_dispatch", "get_branch", "get_branches", "create_comment", "create_issue_comment", "create_review", "get_labels", "add_to_labels", "edit", "merge", "get_sponsors", "get_installation"], any_receiver = true },
 ]
 
+# Seen in: scrapy_scrapy (scrapy/commands/bench.py:73). A Request a spider yields is sent by the engine of
+# Scrapy: no other call sends it.
+[[rule]]
+id = "python-scrapy"
+languages = ["python"]
+category = "http"
+library = "Scrapy"
+modules = ["scrapy", "scrapy.http", "scrapy.http.request", "scrapy.http.request.form", "scrapy.shell"]
+call = [
+  { names = ["Request", "FormRequest", "JsonRequest", "XmlRpcRequest", "FormRequest.from_response", "Request.from_curl"], argument = 0, keyword = ["url"] },
+  { names = ["follow", "follow_all"], argument = 0, keyword = ["url", "urls"], any_receiver = true },
+]
+
 # ------------------------------------------------------------------ Python: from the 30 most-starred repositories of Python
 
 # Seen in: D4Vinci_Scrapling, yt-dlp_yt-dlp, unclecode_crawl4ai, FoundationAgents_MetaGPT
@@ -1199,4 +1212,66 @@ call = [
   { names = ["settrace", "connect", "client.Client", "Client", "VoIP.VoIPPhone", "VoIPPhone", "RTCPeerConnection", "Room", "client.connect", "asyncio.connect", "Session", "getCmd", "nextCmd", "setCmd", "bulkCmd", "get_cmd", "walk_cmd", "set_cmd", "sr", "sr1", "srp", "srp1", "send", "sendp", "sr1flood"], argument = 0, keyword = ["host", "server", "server_ip", "hostname", "url"] },
   # Uses of an object made elsewhere: the name on any object of a file that imports the library.
   { names = ["SendPacket", "SendPacketAsync", "CreateAuthPacket", "createOffer", "createAnswer", "setRemoteDescription", "call"], any_receiver = true },
+]
+
+# Names that tell the library by themselves, for the files that use a client made elsewhere and import
+# nothing of it: a field of another file, an injected object, the implicit usings of .NET.
+[[rule]]
+id = "python-names-database"
+languages = ["python"]
+category = "database"
+library = "database client, by the name of the method"
+call = [
+  { names = ["fetchall", "fetchone", "fetchmany", "executemany", "executescript", "execute_query", "fetchval", "fetchrow", "scalar_one_or_none", "insert_one", "insert_many", "update_one", "update_many", "delete_one", "delete_many", "replace_one", "find_one", "find_one_and_update", "bulk_write", "count_documents", "hgetall", "similarity_search", "similarity_search_with_score"], any_receiver = true },
+]
+
+[[rule]]
+id = "python-names-ai"
+languages = ["python"]
+category = "http"
+library = "AI provider client, by the name of the method"
+call = [
+  { names = ["embed_query", "embed_documents", "aembed_query", "aembed_documents", "generate_content", "generate_content_async", "create_chat_completion", "acompletion"], any_receiver = true },
+]
+
+[[rule]]
+id = "python-names-cloud"
+languages = ["python"]
+category = "cloud"
+library = "cloud client, by the name of the method"
+call = [
+  { names = ["put_object", "get_object", "head_object", "delete_object", "list_objects", "list_objects_v2", "upload_fileobj", "download_fileobj", "generate_presigned_url", "upload_blob", "download_blob", "upload_from_string", "upload_from_filename", "download_to_filename"], any_receiver = true },
+]
+
+[[rule]]
+id = "python-names-queue"
+languages = ["python"]
+category = "queue"
+library = "message client, by the name of the method"
+call = [
+  { names = ["basic_publish", "basic_consume", "send_and_wait", "receive_messages", "apply_async", "send_task"], any_receiver = true },
+]
+
+# Seen in: AutoMQ_automq (tests/kafkatest). The tests of Kafka and of others built on ducktape: `node.account` is
+# an SSH connection to a machine of the cluster.
+[[rule]]
+id = "python-ducktape"
+languages = ["python"]
+category = "file_transfer"
+library = "ducktape remote account (SSH)"
+modules = ["ducktape", "ducktape.*", "kafkatest", "kafkatest.*"]
+call = [
+  { names = ["ssh", "ssh_capture", "ssh_output", "ssh_client", "sftp_client", "mkdir", "mkdirs", "create_file", "copy_to", "copy_from", "copy_between", "scp_from", "scp_to", "remove", "exists", "isfile", "isdir", "islink", "open", "monitor_log", "wait_until", "java_pids", "kill_java_processes", "kill_process", "signal", "alive", "mkdtemp", "logout"], any_receiver = true },
+]
+
+# Seen in: NotMedic_NetNTLMtoSilverTicket (dementor.py:94,109,138,148). MS-RPC calls on a connection of impacket.
+[[rule]]
+id = "python-impacket-rpc"
+languages = ["python"]
+category = "rpc"
+library = "impacket MS-RPC"
+import_is_evidence = false
+modules = ["impacket", "impacket.*"]
+call = [
+  { names = ["connect", "bind", "request", "get_dce_rpc", "alter_ctx", "sendAll", "hRpcOpenPrinter", "hRpcAsyncOpenPrinter", "hRpcEnumPrinters", "hRpcEnumPrinterDrivers", "hRpcAddPrinterDriverEx", "hRpcRemoteFindFirstPrinterChangeNotificationEx", "hRpcClosePrinter", "hROpenSCManagerW", "hROpenServiceW", "hRCreateServiceW", "hRStartServiceW", "hRControlService", "hRDeleteService", "hRQueryServiceStatus", "hNetrServerReqChallenge", "hNetrServerAuthenticate3", "hNetrShareEnum", "hNetrSessionEnum", "hNetrWkstaUserEnum", "hSamrConnect", "hSamrOpenDomain", "hSamrEnumerateUsersInDomain", "hSamrLookupDomainInSamServer", "hLsarOpenPolicy2", "hLsarLookupSids", "hDRSBind", "hDRSGetNCChanges", "hBaseRegOpenKey", "hBaseRegQueryValue", "hOpenLocalMachine", "hSchRpcRegisterTask", "hSchRpcRun", "CoCreateInstanceEx", "IWbemLevel1Login", "NTLMLogin", "ExecQuery", "ExecMethod", "getKerberosTGT", "getKerberosTGS", "sendReceive", "kerberosLogin", "search"], any_receiver = true },
 ]

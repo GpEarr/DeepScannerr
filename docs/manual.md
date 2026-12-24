@@ -88,7 +88,7 @@ Tells what changed between two states — external calls and binary files added 
 
 ### `rules`
 
-Prints the built-in catalog of external-call rules (736 rules, one per library and language). Use it as the starting point of your own file for `--rules`. Each rule names the languages, the category (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), the modules the library is imported as and the calls to report, with the argument that holds the destination:
+Prints the built-in catalog of external-call rules (767 rules, one per library and language). Use it as the starting point of your own file for `--rules`. Each rule names the languages, the category (`http`, `database`, `queue`, `rpc`, `socket`, `file_transfer`, `process`, `mail`, `cloud`), the modules the library is imported as and the calls to report, with the argument that holds the destination:
 
 ```toml
 [[rule]]

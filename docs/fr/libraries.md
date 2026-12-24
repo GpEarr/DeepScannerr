@@ -157,7 +157,7 @@ cargo tree -p deepscannerr-cli -e normal,no-proc-macro --prefix none
 |---|---|---|
 | SQLite (l'amalgamation, compilée via `libsqlite3-sys` avec la feature `bundled`) | `libsqlite3-sys` | Domaine public |
 | Les analyseurs syntaxiques C des grammaires tree-sitter | les crates `tree-sitter-*` | MIT |
-| Le catalogue des règles d'appels externes (736 règles) | `crates/core/rules/` | Apache-2.0, fait partie de DeepScannerr |
+| Le catalogue des règles d'appels externes (767 règles) | `crates/core/rules/` | Apache-2.0, fait partie de DeepScannerr |
 
 ## Outils utilisés uniquement par les benchmarks
 

@@ -2,7 +2,7 @@
 //! source file what it declares, imports and calls ([`crate::syntax`]), and
 //! from that its external calls ([`crate::external`]); for each
 //! configuration file its destinations and settings. A source file's result depends on nothing but the file, the
-//! catalog and this program, so the cache keeps it from one scan to the
+//! remote interfaces the project defines, the catalog and this program, so the cache keeps it from one scan to the
 //! next. The project-wide steps come last.
 
 use std::collections::HashSet;
@@ -15,7 +15,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::cache::{self, Cache, CacheUse};
 use crate::discovery::{DiscoveredFile, FileKind, Format, Warning};
-use crate::external::{self, Catalog, Evidence, ExternalCall, Pending, Script, Setting};
+use crate::external::{
+    self, Catalog, Evidence, ExternalCall, Interfaces, Pending, Script, Setting,
+};
 use crate::shared::{SkippedFile, decode};
 use crate::syntax::{self, MAX_SOURCE_BYTES};
 
@@ -29,7 +31,8 @@ pub(crate) struct Analysis {
 }
 
 /// What one file gave. For a source file it depends on nothing but the
-/// file, the catalog and this program, which is what lets it be kept from
+/// file, the remote interfaces the project defines (part of the hash it is
+/// kept under), the catalog and this program, which is what lets it be kept from
 /// one scan to the next.
 #[derive(Default, Serialize, Deserialize)]
 struct FileResult {
@@ -70,6 +73,7 @@ fn source(
     format: Format,
     text: &str,
     catalog: &Catalog,
+    interfaces: &Interfaces,
     patterns: &[String],
 ) -> FileResult {
     let facts = syntax::analyse(format, path, text, patterns);
@@ -90,13 +94,21 @@ fn source(
         .embedded
         .iter()
         .flat_map(|embedded| {
-            source(path, embedded.format, &embedded.text, catalog, patterns)
-                .pending
-                .into_iter()
-                .filter(|pending| pending.call.evidence != Evidence::Import)
+            source(
+                path,
+                embedded.format,
+                &embedded.text,
+                catalog,
+                interfaces,
+                patterns,
+            )
+            .pending
+            .into_iter()
+            .filter(|pending| pending.call.evidence != Evidence::Import)
         })
         .collect();
-    let mut found = external::calls_in_source(path, format, text, &facts, catalog, embedded);
+    let mut found =
+        external::calls_in_source(path, format, text, &facts, catalog, interfaces, embedded);
     // `app.get("/orders", list)` registers a route: a client sends nothing
     // with a handler of the project.
     let routes = external::route_lines(
@@ -112,11 +124,12 @@ fn source(
 }
 
 fn configuration(path: &str, text: &str, catalog: &Catalog, patterns: &[String]) -> FileResult {
+    let none = Interfaces::default();
     // The commands of a CI step or of a service, read as a script is read.
     let commands = external::scripts(path, text)
         .into_iter()
         .flat_map(|script| {
-            source(path, script.format, &script.text, catalog, patterns)
+            source(path, script.format, &script.text, catalog, &none, patterns)
                 .pending
                 .into_iter()
                 .filter(|pending| pending.call.evidence != Evidence::Import)
@@ -169,10 +182,20 @@ fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> 
 pub(crate) fn analyse(
     root: &Path,
     files: &[DiscoveredFile],
+    interfaces: &[String],
     catalog: &Catalog,
     mut cache: Option<&mut Cache>,
 ) -> Analysis {
     let patterns = catalog.sql_patterns();
+    let definitions = interfaces
+        .iter()
+        .filter_map(|path| Some((path.as_str(), decode(&load(root, path).ok()?))))
+        .collect::<Vec<_>>();
+    let interfaces = Interfaces::read(
+        definitions
+            .iter()
+            .map(|(path, text)| (*path, text.as_ref())),
+    );
     let wanted = files
         .iter()
         .filter(|file| !matches!(file.kind, FileKind::Manifest { .. }))
@@ -207,9 +230,10 @@ pub(crate) fn analyse(
             FileKind::Source { format } => {
                 let Some(known) = &known else {
                     let text = decode(&bytes);
-                    return (source(&file.path, format, &text, catalog, &patterns), None);
+                    let result = source(&file.path, format, &text, catalog, &interfaces, &patterns);
+                    return (result, None);
                 };
-                let hash = cache::hash(&bytes);
+                let hash = interfaces.salted(cache::hash(&bytes));
                 let kept = known
                     .get(&file.path)
                     .filter(|entry| entry.hash == hash)
@@ -217,7 +241,8 @@ pub(crate) fn analyse(
                 if let Some(kept) = kept {
                     return (kept, None);
                 }
-                let result = source(&file.path, format, &decode(&bytes), catalog, &patterns);
+                let text = decode(&bytes);
+                let result = source(&file.path, format, &text, catalog, &interfaces, &patterns);
                 let keep = serde_json::to_string(&result).expect("a result is plain data");
                 (result, Some((hash, keep)))
             }

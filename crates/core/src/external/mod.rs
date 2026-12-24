@@ -17,19 +17,21 @@ use serde::{Deserialize, Serialize};
 pub mod catalog;
 mod config;
 mod destination;
+mod interfaces;
 mod routes;
 mod script;
 mod wrappers;
 
 pub use catalog::{CallRule, Catalog, CatalogError, Category, Find, Rule};
 pub use destination::DestinationState;
+pub(crate) use interfaces::{EXTENSIONS as INTERFACES, Interfaces};
 pub(crate) use routes::lines as route_lines;
 pub(crate) use script::scripts;
 pub(crate) use wrappers::Script;
 
 use crate::discovery::Format;
 use crate::shared::{Origin, is_test};
-use crate::syntax::{Call, Facts, Value};
+use crate::syntax::{Call, Facts, Imported, Value};
 
 /// What shows that a file reaches outside.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -112,14 +114,19 @@ pub(crate) fn calls_in_source(
     text: &str,
     facts: &Facts,
     catalog: &Catalog,
+    interfaces: &Interfaces,
     embedded: Vec<Pending>,
 ) -> SourceCalls {
     let mut pending = Vec::new();
     let ignore_case = matches!(format, Format::PowerShell | Format::Sql);
     let test = is_test(path);
     let mut matched = Vec::new();
+    // `reqwest::Client::new()` with no `use`: the file uses the library as
+    // one that imports it does.
+    let mut imports = facts.imports.clone();
+    imports.extend(catalog.named_in_full(format, &facts.calls));
     for call in &facts.calls {
-        let matches = catalog.matches(format, call, &facts.wildcards, &facts.imports);
+        let matches = catalog.matches(format, call, &facts.wildcards, &imports);
         // -WhatIf: the command only says what it would do.
         if format == Format::PowerShell && simulated(call) {
             matched.extend(matches.iter().map(|found| found.rule));
@@ -131,6 +138,11 @@ pub(crate) fn calls_in_source(
         if !matches.is_empty() && catalog.stubbed(format, call, &facts.imports) {
             matched.extend(matches.iter().map(|found| found.rule));
             continue;
+        }
+        if matches.is_empty() {
+            let known = on_result(path, format, call, facts, &imports, catalog)
+                .or_else(|| given_url(path, format, call, facts, catalog));
+            pending.extend(known);
         }
         for found in matches {
             let rule = &catalog.rules()[found.rule];
@@ -285,6 +297,9 @@ pub(crate) fn calls_in_source(
             });
         }
     }
+    given_connection(path, format, facts, &mut pending);
+    interfaces.calls(path, catalog::separator(format), text, facts, &mut pending);
+    on_named_client(path, format, facts, &mut pending);
     // Code of another language the file runs, `node <<EOF`, read with the
     // rules of that language at the lines of the file.
     pending.extend(embedded);
@@ -390,6 +405,576 @@ pub(crate) fn calls_in_source(
             || !certain.contains(&(pending.call.line, pending.call.rule.clone()))
     });
     SourceCalls { pending, matched }
+}
+
+/// Methods that communicate whatever the library.
+const COMMUNICATING: &[&str] = &[
+    "send",
+    "sendall",
+    "recv",
+    "receive",
+    "fetch",
+    "fetchall",
+    "fetchone",
+    "fetchmany",
+    "exec",
+    "execute",
+    "query",
+    "publish",
+    "subscribe",
+    "unsubscribe",
+    "commit",
+    "rollback",
+    "upload",
+    "download",
+    "invoke",
+    "save",
+    "refresh",
+    "reload",
+    "sync",
+    "pull",
+    "push",
+    "merge",
+    "delete",
+    "create",
+    "update",
+    "upsert",
+    "insert",
+    "post",
+    "put",
+    "patch",
+    "request",
+    "ack",
+    "nack",
+    "call",
+    "scroll",
+    "ping",
+    "flush",
+];
+
+/// The first words of the methods that communicate when more words follow:
+/// `get_readme`, `listObjects`, `CreateBranch`.
+const VERBS: &[&str] = &[
+    "get",
+    "list",
+    "create",
+    "update",
+    "delete",
+    "remove",
+    "add",
+    "set",
+    "put",
+    "post",
+    "patch",
+    "send",
+    "receive",
+    "recv",
+    "fetch",
+    "load",
+    "search",
+    "find",
+    "query",
+    "exec",
+    "execute",
+    "publish",
+    "subscribe",
+    "upload",
+    "download",
+    "invoke",
+    "call",
+    "request",
+    "start",
+    "stop",
+    "submit",
+    "commit",
+    "merge",
+    "sync",
+    "pull",
+    "push",
+    "insert",
+    "upsert",
+    "save",
+    "batch",
+    "scan",
+    "describe",
+    "wait",
+];
+
+/// What follows the verb in a method that only reads what is already here:
+/// a response, a row, an element of a page.
+const READ_IN_PLACE: &[&str] = &[
+    "header",
+    "headers",
+    "status",
+    "reader",
+    "writer",
+    "int",
+    "long",
+    "string",
+    "text",
+    "bytes",
+    "boolean",
+    "double",
+    "float",
+    "timestamp",
+    "timeout",
+    "timeouts",
+    "deadline",
+    "encoding",
+    "attribute",
+    "property",
+    "value",
+    "type",
+    "name",
+    "index",
+    "iterator",
+    "error",
+    "errors",
+    "length",
+    "size",
+    "key",
+    "keys",
+    "ordinal",
+    "field",
+    "column",
+    "address",
+    "option",
+    "sockopt",
+    "socket",
+    "class",
+    "code",
+    "message",
+    "or",
+    "if",
+    "by",
+    "map",
+    "first",
+    "last",
+    "listener",
+    "date",
+    "object",
+    "enumerator",
+    "hash",
+    "as",
+    "json",
+    "for",
+];
+
+/// True for the name of a method that communicates when it is called on what
+/// a client gave back.
+fn communicates(method: &str) -> bool {
+    let words = config::words(method);
+    match words.as_slice() {
+        [] => false,
+        [only] => COMMUNICATING.contains(&only.as_str()),
+        [first, second, ..] => {
+            VERBS.contains(&first.as_str()) && !READ_IN_PLACE.contains(&second.as_str())
+        }
+    }
+}
+
+/// The first words of the methods that, given a web address, go to it.
+const REQUESTS: &[&str] = &[
+    "get",
+    "post",
+    "put",
+    "patch",
+    "delete",
+    "head",
+    "options",
+    "fetch",
+    "download",
+    "request",
+    "send",
+    "call",
+    "open",
+    "urlopen",
+    "load",
+    "connect",
+    "navigate",
+    "goto",
+    "visit",
+    "query",
+    "retrieve",
+    "urlretrieve",
+    "crawl",
+    "scrape",
+    "curl",
+    "upload",
+    "push",
+    "pull",
+    "clone",
+    "subscribe",
+    "ping",
+    "poll",
+    "stream",
+    "http",
+    "https",
+    "invoke",
+    "execute",
+    "import",
+    "axios",
+];
+
+/// A call no rule knows that is given a web address and is named like a
+/// request: `session.get("https://…")` in a file that imports no client.
+fn given_url(
+    path: &str,
+    format: Format,
+    call: &Call,
+    facts: &Facts,
+    catalog: &Catalog,
+) -> Option<Pending> {
+    if matches!(format, Format::Bash | Format::PowerShell | Format::Sql) {
+        return None;
+    }
+    let method = call.callee.rsplit(catalog::separator(format)).next()?;
+    if !REQUESTS.contains(&config::words(method).first()?.as_str())
+        || catalog.stubbed(format, call, &facts.imports)
+    {
+        return None;
+    }
+    // `links.push("https://…")` of JavaScript adds to a list.
+    if method == "push" && matches!(format, Format::JavaScript | Format::TypeScript) {
+        return None;
+    }
+    let argument = call.arguments.iter().find(|argument| {
+        matches!(&argument.value, Value::Text(text) | Value::Prefix(text)
+            if ["http://", "https://", "ws://", "wss://"]
+                .iter()
+                .any(|scheme| text.starts_with(scheme)))
+    })?;
+    let destination = destination::of_value(&argument.value, argument.inferred);
+    Some(Pending {
+        call: ExternalCall {
+            file: path.to_string(),
+            line: call.line,
+            category: Category::Http,
+            library: "client not named in the file".to_string(),
+            rule: "code-url-argument".to_string(),
+            evidence: Evidence::Call,
+            symbol: call.callee.clone(),
+            destination: destination.text,
+            destination_state: destination.state,
+            origin: Origin::Inferred,
+            detail: Some("given a web address and named like a request".to_string()),
+        },
+        key: destination.key,
+    })
+}
+
+/// The first words of the methods of an object that stands for stored data.
+const QUERIES: &[&str] = &[
+    "find", "get", "save", "delete", "remove", "count", "exists", "select", "insert", "update",
+    "query", "fetch", "load", "list", "search", "persist", "merge", "create", "add", "upsert",
+    "batch", "page", "store", "read", "paginate",
+];
+
+/// Owners named after HTTP that are the side that answers, or a value.
+const NOT_A_CLIENT: &[&str] = &[
+    "servlet",
+    "request",
+    "response",
+    "context",
+    "server",
+    "status",
+    "header",
+    "headers",
+    "error",
+    "exception",
+    "method",
+    "handler",
+    "mock",
+    "fake",
+    "router",
+    "config",
+    "options",
+    "builder",
+];
+
+/// The calls on an object of the project whose name says that it is a
+/// client, `HttpUtil.post(…)`, `billingClient.createInvoice(…)`, in a file
+/// that names no library: reported where nothing else on the line is.
+fn on_named_client(path: &str, format: Format, facts: &Facts, pending: &mut Vec<Pending>) {
+    if matches!(format, Format::Bash | Format::PowerShell | Format::Sql) {
+        return;
+    }
+    let join = catalog::separator(format);
+    let mut reported = pending
+        .iter()
+        .filter(|pending| pending.call.evidence != Evidence::Import)
+        .map(|pending| pending.call.line)
+        .collect::<HashSet<_>>();
+    for call in &facts.calls {
+        let Some((owner, method)) = call.callee.rsplit_once(join) else {
+            continue;
+        };
+        let words = config::words(owner.rsplit(join).next().unwrap_or(owner));
+        // `userRepository.save(user)`, `cursor.execute(sql)`: named after
+        // the data they reach.
+        let last = words.last().map(String::as_str).unwrap_or_default();
+        let verbs = config::words(method);
+        let verb = verbs.first().map(String::as_str).unwrap_or_default();
+        let stores = (matches!(last, "repository" | "repo" | "dao")
+            && (QUERIES.contains(&verb) || communicates(method)))
+            || (last == "mapper"
+                && matches!(verb, "select" | "insert" | "update" | "delete" | "count"))
+            || (matches!(
+                last,
+                "cursor" | "cur" | "conn" | "connection" | "db" | "database" | "session" | "tx"
+            ) && matches!(
+                verb,
+                "execute"
+                    | "exec"
+                    | "executemany"
+                    | "commit"
+                    | "rollback"
+                    | "query"
+                    | "scalar"
+                    | "scalars"
+                    | "flush"
+            ));
+        if stores {
+            if reported.insert(call.line) {
+                pending.push(by_owner(
+                    path,
+                    call,
+                    Category::Database,
+                    "data access of the project",
+                    "code-named-store",
+                    "the name of the object says that it reaches stored data",
+                ));
+            }
+            continue;
+        }
+        let object = owner.rsplit(join).next().unwrap_or(owner);
+        // `WXAPI.goods()`, `agentApi.create()`: any method of an interface
+        // of a service is a call of it.
+        // `fastapi.Depends`, `kubeapi.Secret` are modules, in lower case.
+        let service = object.len() > 3
+            && (object.ends_with("API")
+                || object.ends_with("Api")
+                // The package it comes from: `require('apifm-wxapi')`.
+                || (matches!(format, Format::JavaScript | Format::TypeScript)
+                    && object.ends_with("api")))
+            && !owner.contains('/')
+            && (format == Format::CSharp || !method.starts_with(char::is_uppercase));
+        if service {
+            if reported.insert(call.line) {
+                pending.push(by_owner(
+                    path,
+                    call,
+                    Category::Http,
+                    "client of the project",
+                    "code-named-client",
+                    "the name of the object says that it is the API of a service",
+                ));
+            }
+            continue;
+        }
+        let named = words.last().is_some_and(|last| last == "client")
+            || words.iter().any(|word| word == "http" || word == "https");
+        // `http.get`, a module of the project or of the language, has rules.
+        if !named
+            || words.len() < 2
+            || words
+                .iter()
+                .any(|word| NOT_A_CLIENT.contains(&word.as_str()))
+        {
+            continue;
+        }
+        let plain = matches!(
+            method.to_ascii_lowercase().as_str(),
+            "get" | "getasync" | "head" | "do" | "connect"
+        );
+        if !(plain || communicates(method)) || !reported.insert(call.line) {
+            continue;
+        }
+        let has = |names: &[&str]| words.iter().any(|word| names.contains(&word.as_str()));
+        let category = if has(&[
+            "redis", "db", "database", "sql", "mongo", "postgres", "elastic",
+        ]) {
+            Category::Database
+        } else if has(&["kafka", "mq", "queue", "nats", "sqs", "mqtt"]) {
+            Category::Queue
+        } else if has(&["grpc", "rpc"]) {
+            Category::Rpc
+        } else {
+            Category::Http
+        };
+        pending.push(by_owner(
+            path,
+            call,
+            category,
+            "client of the project",
+            "code-named-client",
+            "the name of the object says that it is a client",
+        ));
+    }
+}
+
+/// A call recognised by the name of the object it is made on.
+fn by_owner(
+    path: &str,
+    call: &Call,
+    category: Category,
+    library: &str,
+    rule: &str,
+    detail: &str,
+) -> Pending {
+    Pending {
+        call: ExternalCall {
+            file: path.to_string(),
+            line: call.line,
+            category,
+            library: library.to_string(),
+            rule: rule.to_string(),
+            evidence: Evidence::Call,
+            symbol: call.callee.clone(),
+            destination: None,
+            destination_state: DestinationState::Unresolved,
+            origin: Origin::Inferred,
+            detail: Some(detail.to_string()),
+        },
+        key: None,
+    }
+}
+
+/// The types of an open connection to a database, as the parsers name them.
+/// A method given one uses it: `runner.query(connection, …)`.
+const CONNECTIONS: &[&str] = &[
+    "java.sql.Connection",
+    "java.sql.Statement",
+    "java.sql.PreparedStatement",
+    "database/sql.DB",
+    "database/sql.Tx",
+    "database/sql.Conn",
+    "github.com/jackc/pgx/v5.Conn",
+    "github.com/jackc/pgx/v5.Tx",
+    "github.com/jackc/pgx/v5/pgxpool.Pool",
+    "github.com/jackc/pgx/v5/pgxpool.Conn",
+    "github.com/jmoiron/sqlx.DB",
+    "github.com/jmoiron/sqlx.Tx",
+    "gorm.io/gorm.DB",
+    "sqlx::PgPool",
+    "sqlx::MySqlPool",
+    "sqlx::Pool",
+    "IDbConnection",
+    "DbConnection",
+    "SqlConnection",
+    "NpgsqlConnection",
+    "MySqlConnection",
+    "OracleConnection",
+];
+
+/// The calls given an open connection to a database, where nothing else on
+/// the line is reported. An object built on a connection sends nothing yet.
+fn given_connection(path: &str, format: Format, facts: &Facts, pending: &mut Vec<Pending>) {
+    let mut reported = pending
+        .iter()
+        .map(|pending| pending.call.line)
+        .collect::<HashSet<_>>();
+    for hook in &facts.hooks {
+        if hook.marks.is_some() {
+            continue;
+        }
+        let Some((_, connection)) = hook
+            .passed
+            .iter()
+            .find(|(_, passed)| CONNECTIONS.contains(&passed.as_str()))
+        else {
+            continue;
+        };
+        let last = hook
+            .name
+            .rsplit(catalog::separator(format))
+            .next()
+            .unwrap_or(&hook.name);
+        let builds = match format {
+            Format::Go => last.starts_with("New") || last.starts_with("new") || last == "append",
+            Format::Java => last.starts_with(char::is_uppercase),
+            Format::Rust => last == "new" || last.starts_with(char::is_uppercase),
+            // A method of C# starts with a capital too.
+            _ => false,
+        };
+        // A mock and an assertion only look at the connection.
+        let looks = matches!(
+            last,
+            "verify" | "when" | "thenReturn" | "doReturn" | "mock" | "spy"
+        ) || last.to_ascii_lowercase().starts_with("assert");
+        if builds || looks || !reported.insert(hook.call) {
+            continue;
+        }
+        pending.push(Pending {
+            call: ExternalCall {
+                file: path.to_string(),
+                line: hook.call,
+                category: Category::Database,
+                library: "database connection passed on".to_string(),
+                rule: "code-connection".to_string(),
+                evidence: Evidence::Call,
+                symbol: hook.name.clone(),
+                destination: None,
+                destination_state: DestinationState::Unresolved,
+                origin: Origin::Inferred,
+                detail: Some(format!("given an open connection, {connection}")),
+            },
+            key: None,
+        });
+    }
+}
+
+/// A call on what a call to a library gave back: `repo.get_readme()` after
+/// `repo = client.get_repo(…)`. The library is known, its method is not in
+/// the catalog: it may communicate, and it is reported saying so.
+fn on_result(
+    path: &str,
+    format: Format,
+    call: &Call,
+    facts: &Facts,
+    imports: &[Imported],
+    catalog: &Catalog,
+) -> Option<Pending> {
+    let from = call.from.as_ref()?;
+    let last = call.callee.rsplit(catalog::separator(format)).next()?;
+    if !communicates(last) {
+        return None;
+    }
+    let origin = Call {
+        callee: from.clone(),
+        from: None,
+        ..call.clone()
+    };
+    if catalog.stubbed(format, &origin, &facts.imports) {
+        return None;
+    }
+    let rule = catalog
+        .matches(format, &origin, &facts.wildcards, imports)
+        .into_iter()
+        .map(|found| {
+            let rule = &catalog.rules()[found.rule];
+            (rule, &rule.calls[found.call])
+        })
+        .find(|(rule, call)| {
+            !call.construction && !call.in_process && rule.category != Category::Process
+        })?
+        .0;
+    Some(Pending {
+        call: ExternalCall {
+            file: path.to_string(),
+            line: call.line,
+            category: rule.category,
+            library: rule.library.clone(),
+            rule: rule.id.clone(),
+            evidence: Evidence::Call,
+            symbol: call.callee.clone(),
+            destination: None,
+            destination_state: DestinationState::Unresolved,
+            origin: Origin::Inferred,
+            detail: Some(format!("called on what {from} gives back")),
+        },
+        key: None,
+    })
 }
 
 /// The lines where a call is certain, not matched by its name alone: a
@@ -547,7 +1132,7 @@ pub(crate) fn in_configuration(
     let read = config::read(path, text);
     let mut pending = Vec::new();
     for found in read.found {
-        let destination = destination::tidy(&found.value);
+        let destination = (!found.value.is_empty()).then(|| destination::tidy(&found.value));
         pending.push(Pending {
             call: ExternalCall {
                 file: path.to_string(),
@@ -557,12 +1142,14 @@ pub(crate) fn in_configuration(
                 rule: format!("configuration-{}", found.shape),
                 evidence: Evidence::Configuration,
                 symbol: found.key,
-                destination: Some(destination),
-                destination_state: if found.partial {
+                destination_state: if destination.is_none() {
+                    DestinationState::Unresolved
+                } else if found.partial {
                     DestinationState::Partial
                 } else {
                     DestinationState::Resolved
                 },
+                destination,
                 origin: Origin::Extracted,
                 detail: found.note.map(str::to_string),
             },
@@ -706,6 +1293,7 @@ mod tests {
                     inferred: false,
                 })
                 .collect(),
+            from: None,
             enclosed_by: Vec::new(),
         }
     }

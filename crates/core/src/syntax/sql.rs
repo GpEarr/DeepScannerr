@@ -230,6 +230,7 @@ pub(super) fn analyse(source: &str, patterns: &[String]) -> Facts {
                 line: tokens[position].line,
                 callee: (*pattern).clone(),
                 inferred: false,
+                from: None,
                 enclosed_by: Vec::new(),
                 arguments,
             });

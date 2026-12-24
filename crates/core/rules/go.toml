@@ -254,6 +254,8 @@ library = "net"
 modules = ["net"]
 call = [
   { names = ["Read", "Write", "ReadFrom", "WriteTo", "ReadFromUDP", "WriteToUDP"], any_receiver = true },
+  # io.Copy(upstream, client): the connection is an argument.
+  { names = ["Copy", "CopyN", "CopyBuffer"], any_receiver = true },
 ]
 
 [[rule]]
@@ -1278,3 +1280,33 @@ call = [
   { names = ["AddRemoteProvider", "AddSecureRemoteProvider"], argument = 1, any_receiver = true },
   { names = ["ReadRemoteConfig", "WatchRemoteConfig", "WatchRemoteConfigOnChannel"], any_receiver = true },
 ]
+
+# Names that tell the library by themselves, for the files that use a client made elsewhere and import
+# nothing of it: a field of another file, an injected object, the implicit usings of .NET.
+[[rule]]
+id = "go-names-database"
+languages = ["go"]
+category = "database"
+library = "database client, by the name of the method"
+call = [
+  { names = ["QueryRow", "QueryRowContext", "QueryContext", "ExecContext", "QueryRowx", "QueryRowxContext", "Queryx", "NamedExec", "NamedExecContext", "SelectContext", "GetContext", "PrepareContext", "BeginTx", "BeginTxx", "SendBatch", "PingContext", "InsertOne", "InsertMany", "UpdateOne", "UpdateMany", "DeleteMany", "FindOneAndUpdate", "HGetAll", "ZRangeByScore"], any_receiver = true },
+]
+
+[[rule]]
+id = "go-names-network"
+languages = ["go"]
+category = "http"
+library = "network client, by the name of the method"
+call = [
+  { names = ["RoundTrip", "DialContext", "PublishWithContext"], any_receiver = true },
+]
+
+[[rule]]
+id = "go-names-cloud"
+languages = ["go"]
+category = "cloud"
+library = "cloud client, by the name of the method"
+call = [
+  { names = ["PutObject", "GetObject", "HeadObject", "ListObjectsV2", "DeleteObject", "DeleteObjects", "CreateMultipartUpload", "UploadPart", "CompleteMultipartUpload"], any_receiver = true },
+]
+
