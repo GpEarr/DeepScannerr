@@ -18,7 +18,7 @@ Está pensado para entornos empresariales aislados (air-gapped), donde el códig
 
 ## Cuántas llamadas encuentra
 
-En 90 repositorios reales que ninguna corrección había mirado, con cada línea que comunica marcada a mano en una muestra aleatoria de archivos, DeepScannerr informa de **126 de 178 puntos (70,8 %)** en su línea. En las tres muestras anteriores, que guiaron las correcciones, informa de 463 de 464. Lo que aún se pierde son sobre todo llamadas cuyo código no muestra la biblioteca: Binder de Android, una variable global como `zx`, un cliente recibido como parámetro. Las [mediciones](../benchmark.md) (en italiano) dan el método y cada causa.
+En 90 repositorios reales que ninguna corrección había mirado, con cada línea que comunica marcada a mano en una muestra aleatoria de archivos, DeepScannerr informa de **126 de 178 puntos (70,8 %)** en su línea; ponderando cada archivo por cuántos archivos como él contiene el repositorio, la estimación para código nuevo es del **56,0 %**. En las tres muestras anteriores, que guiaron las correcciones, informa de 463 de 464. Lo que aún se pierde son sobre todo llamadas cuyo código no muestra la biblioteca: Binder de Android, una variable global como `zx`, un cliente recibido como parámetro. Las [mediciones](../benchmark.md) (en italiano) dan el método y cada causa.
 
 ## Qué usar para el resto {#what-to-use-for-the-rest}
 

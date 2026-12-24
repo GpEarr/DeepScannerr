@@ -448,6 +448,24 @@ Delle 114.762 righe che ora hanno una chiamata e prima non avevano voci, 91.153 
 
 **Prima e dopo la rimozione di COBOL e grafo (V11.1).** L'eseguibile del commit `ee09918` e quello senza COBOL, grafo, entrypoint e uso dei dati sono stati eseguiti sui 33 repository di confronto, sui 90 del quarto campione e su altri 9: 132 repository, 237.865 voci. Le voci e i file binari sono identici in tutti e 132, nello stesso ordine; nessuno conteneva voci in file COBOL, JCL o CSD. I campioni annotati restano quindi a 202 su 202, 126 su 126, 135 su 136 e 126 su 178. Il catalogo passa da 754 a 736 regole: le 18 tolte erano di COBOL e JCL.
 
+**Confronto con Semgrep.** Il motore di Semgrep 1.190.0 è stato eseguito sui 173 file del quarto campione con tutte le regole di [opengrep-rules](https://github.com/opengrep/opengrep-rules) (commit `f1d2b562`, 2.006 regole, di cui 1.207 per i linguaggi presenti), senza rete e senza telemetria. Un punto annotato conta come trovato se una segnalazione qualsiasi, di qualunque regola, tocca una delle sue righe; per DeepScannerr vale il criterio più stretto di `external_recall.py`.
+
+| | DeepScannerr | Semgrep |
+|---|---|---|
+| Punti certi trovati, su 178 | **126 (70,8%)** | 8 (4,5%) |
+| Pesati per i file del repository | **56,0%** | 1,7% |
+| Pesati, senza il repository LSPosed | **67,7%** | 2,1% |
+
+Nessun punto è trovato solo da Semgrep. Degli 8, uno è una coincidenza (`missing-template-string-indicator` su un `Bun.spawnSync`). Delle 136 segnalazioni, la maggior parte riguarda altro, come variabili di shell senza virgolette o l'uso di PyTorch.
+
+Limiti del confronto:
+
+- Le regole di Semgrep cercano usi pericolosi, non un inventario delle chiamate: il risultato dice che non fanno questo lavoro, non che il motore non potrebbe farlo con regole scritte apposta.
+- Le regole sono quelle di gennaio 2025, l'ultima versione del fork. Quelle ufficiali di oggi hanno una licenza che le limita ai propri scopi aziendali interni e non sono state eseguite; le regole Pro non sono state provate.
+- Il campione è stato estratto con DeepScannerr, metà tra i file in cui trova qualcosa: la riga pesata corregge questo squilibrio.
+
+Il motore è LGPL 2.1, le regole del fork LGPL 2.1 con Commons Clause. Nessuna regola è stata copiata nel catalogo di DeepScannerr né distribuita con esso. Comando: `semgrep scan --metrics=off --disable-version-check --no-git-ignore --json --timeout 60 --max-target-bytes 0 --config <regole> <file>`, con un `.semgrepignore` vuoto.
+
 ## Come è stata fatta ogni misura
 
 **Connessioni in uscita.** Su macOS lo script esegue `scan` e `report` dentro `sandbox-exec` con la regola `deny network*` e confronta il risultato con quello ottenuto senza restrizioni. Prima verifica che la restrizione funzioni davvero: una connessione a un socket locale riesce fuori dalla sandbox e fallisce dentro. A questo si aggiunge un fatto di costruzione: tra le librerie da cui lo strumento è compilato non c'è alcun client di rete (`cargo tree -p deepscannerr-cli`); l'unico codice di rete è il server HTTP di `serve`, che ascolta e non apre connessioni. Limite: la misura dimostra che l'analisi non ha bisogno della rete, non registra i singoli tentativi.

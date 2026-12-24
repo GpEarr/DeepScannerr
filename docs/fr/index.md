@@ -18,7 +18,7 @@ Il est conçu pour les environnements d'entreprise isolés (air-gapped), où le 
 
 ## Combien d'appels il trouve
 
-Sur 90 dépôts réels qu'aucune correction n'avait regardés, chaque ligne qui communique étant marquée à la main dans un échantillon aléatoire de fichiers, DeepScannerr signale **126 endroits sur 178 (70,8 %)** à leur ligne. Sur les trois échantillons précédents, qui ont guidé les corrections, il en signale 463 sur 464. Ce qui échappe encore, ce sont surtout des appels dont le code ne montre pas la bibliothèque : Binder d'Android, une variable globale comme `zx`, un client reçu en paramètre. Les [mesures](../benchmark.md) (en italien) donnent la méthode et chaque cause.
+Sur 90 dépôts réels qu'aucune correction n'avait regardés, chaque ligne qui communique étant marquée à la main dans un échantillon aléatoire de fichiers, DeepScannerr signale **126 endroits sur 178 (70,8 %)** à leur ligne ; en pondérant chaque fichier par le nombre de fichiers semblables du dépôt, l'estimation pour du code nouveau est de **56,0 %**. Sur les trois échantillons précédents, qui ont guidé les corrections, il en signale 463 sur 464. Ce qui échappe encore, ce sont surtout des appels dont le code ne montre pas la bibliothèque : Binder d'Android, une variable globale comme `zx`, un client reçu en paramètre. Les [mesures](../benchmark.md) (en italien) donnent la méthode et chaque cause.
 
 ## Quoi utiliser pour le reste {#what-to-use-for-the-rest}
 

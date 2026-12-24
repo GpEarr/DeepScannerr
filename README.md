@@ -20,7 +20,7 @@ Lines that communicate, marked by hand in random files of real repositories, and
 | 90 repositories no correction had looked at | 178 | **126 (70.8%)** |
 | Three earlier samples, which drove the corrections | 464 | 463 (99.8%) |
 
-The first row is the one to expect on new code. Method and causes of every miss: [measurements](docs/benchmark.md), in Italian. The built-in catalog has 736 rules, from the 140 most-starred repositories of each language.
+The sample holds as many files where DeepScannerr finds something as files where it finds nothing, while in a repository the second are more: weighting each file for that, the estimate for new code is **56.0%** (67.7% without one file with 32 Android Binder calls). Method and causes of every miss: [measurements](docs/benchmark.md), in Italian. The built-in catalog has 736 rules, from the 140 most-starred repositories of each language.
 
 ## What it reads
 
