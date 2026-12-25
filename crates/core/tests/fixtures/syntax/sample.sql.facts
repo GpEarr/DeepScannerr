@@ -1,5 +1,0 @@
-7 call SP_ADDLINKEDSERVER(@server="REMOTE", @srvproduct="", @provider="SQLNCLI", @datasrc="sql2.internal")
-8 call XP_CMDSHELL("dir c:\")
-9 call OPENROWSET("SQLNCLI", "Server=remote;Uid=sa;Pwd=secret;", "select 1")
-13 call CREATE DATABASE LINK(using="sales-tns")
-16 call UTL_HTTP.REQUEST("http://partner.example.com/ping")

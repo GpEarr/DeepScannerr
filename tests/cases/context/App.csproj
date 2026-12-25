@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="StackExchange.Redis" Version="3.6.0" />
+    <PackageReference Include="AWSSDK.S3" Version="4.0.0" />
+  </ItemGroup>
+</Project>

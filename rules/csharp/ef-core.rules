@@ -1,0 +1,18 @@
+library EF Core
+# Names read from: Microsoft.EntityFrameworkCore 11.0.1, Microsoft.EntityFrameworkCore.Relational 11.0.1
+
+seen    Microsoft.EntityFrameworkCore *DatabaseFacade *DbContext DbSet *EntityFrameworkQueryableExtensions
+seen    *ExecutionStrategyExtensions *IDbContextTransaction *RelationalDatabaseFacadeExtensions
+
+names   BeginTransactionAsync CanConnect[Async] CloseConnection[Async] CommitTransaction[Async]
+names   CreateSavepoint[Async] EnsureCreated[Async] EnsureDeleted[Async] ExecuteDelete[Async]
+names   ExecuteInTransaction[Async] ExecuteSql[Async] ExecuteSqlInterpolated[Async] ExecuteSqlRaw[Async]
+names   ExecuteUpdate[Async] GetAppliedMigrations[Async] GetPendingMigrations[Async] OpenConnection[Async]
+names   ReleaseSavepoint[Async] RollbackToSavepoint[Async] RollbackTransaction[Async] SaveChanges[Async]
+names   UseTransaction[Async]
+
+generic AllAsync AnyAsync AverageAsync BeginTransaction Commit[Async] ContainsAsync CountAsync ElementAtAsync
+generic ElementAtOrDefaultAsync Execute[Async] Find[Async] FirstAsync FirstOrDefaultAsync ForEachAsync LastAsync
+generic LastOrDefaultAsync Load[Async] LongCountAsync MaxAsync MaxByAsync Migrate[Async] MinAsync MinByAsync
+generic Rollback[Async] SingleAsync SingleOrDefaultAsync SumAsync ToArrayAsync ToDictionaryAsync ToHashSetAsync
+generic ToListAsync

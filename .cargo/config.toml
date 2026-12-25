@@ -1,3 +1,0 @@
-# `cargo xtask verify`: the verification of docs/spec-verification.md.
-[alias]
-xtask = "run --quiet --locked --package xtask --"

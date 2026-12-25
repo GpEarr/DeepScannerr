@@ -1,0 +1,13 @@
+library SqlClient
+# Names read from: Microsoft.Data.SqlClient 8.0.0, System.Data.SqlClient 4.9.1
+
+seen    Microsoft.Data.SqlClient System.Data.SqlClient SqlBatch *SqlBulkCopy *SqlCommand *SqlConnection
+seen    *SqlDataReader *SqlDependency *SqlTransaction
+new     SqlConnection SqlBulkCopy
+
+names   BeginExecuteNonQuery BeginExecuteReader BeginExecuteXmlReader ChangePassword EnlistTransaction
+names   ExecuteNonQueryAsync ExecuteReaderAsync ExecuteScalarAsync ExecuteXmlReader[Async] GetSchemaAsync
+names   NextResultAsync WriteToServer[Async]
+
+generic BeginTransaction ChangeDatabase Close Commit ExecuteNonQuery ExecuteReader ExecuteScalar GetSchema
+generic GetSchemaTable NextResult Open[Async] Prepare[Async] Read[Async] Rollback Save Start Stop
