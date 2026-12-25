@@ -766,6 +766,581 @@ seen    liquibase
 names   findCorrectDatabaseImplementation initializeDatabase setDefaultSchemaName
 generic JdbcConnection Liquibase baseline clean dataSource migrate prepareStatement repair rollback update
 
+# Libraries added by hand after the first 100. Every name was looked up in the published packages.
+
+library android-async-http  # 1.4.11
+seen    com.loopj.android.http
+names   SyncHttpClient cancelAllRequests cancelRequests
+generic AsyncHttpClient delete get head options patch post put
+
+library OkGo  # 3.0.4
+seen    com.lzy.okgo com.lzy.okserver
+generic adapt delete execute get head options patch post put request restart start startAll trace
+
+library MaxCompute (odps)  # 0.62.1-public
+seen    com.aliyun.odps
+names   TableTunnel buildDownloadSession buildStreamUploadSession buildUploadSession buildUpsertSession
+names   createDownloadSession createUploadSession getDownloadSession getUploadSession openBufferedWriter
+names   openRecordReader openRecordWriter waitForSuccess
+generic SQLTask.run commit createPartition delete deletePartition execute flush getResult recordWriter.close
+generic recordWriter.write reload tables.create tables.exists truncate upsert upsertStream.close writer.close
+generic writer.write
+
+library volley  # 1.2.1
+seen    com.android.volley
+names   JsonArrayRequest JsonObjectRequest StringRequest newRequestQueue
+generic ImageLoader ImageRequest mQueue.add mRequestQueue.add queue.add requestQueue.add
+
+library FastDFS client  # 1.27.2
+seen    com.github.tobato.fastdfs org.csource
+names   getStorageNode queryFileInfo uploadAppenderFile uploadImageAndCrtThumbImage uploadSlaveFile
+generic deleteFile downloadFile uploadFile
+
+library async-http-client  # 3.0.15
+seen    org.asynchttpclient com.ning.http.client
+names   DefaultAsyncHttpClient asyncHttpClient preparePatch preparePut
+generic execute executeRequest prepareDelete prepareGet prepareHead preparePost prepareRequest
+
+library commons-httpclient  # 3.1
+seen    org.apache.commons.httpclient
+names   DeleteMethod GetMethod HeadMethod PostMethod PutMethod executeMethod getResponseBodyAsStream
+generic HttpClient getResponseBody getResponseBodyAsString
+
+library hutool  # 5.8.48
+seen    cn.hutool.http cn.hutool.extra cn.hutool.db cn.hutool.core.net cn.hutool.core.util.RuntimeUtil
+names   createGet createPost downloadBytes downloadString execForLines execForStr sendHtml
+generic HttpRequest.delete HttpRequest.get HttpRequest.post HttpRequest.put HttpUtil.get HttpUtil.post JschUtil.exec
+generic MailUtil.send RuntimeUtil.exec createRequest downloadFile execute executeAsync getSession openSession sendText
+
+library unirest  # 4.14.0
+seen    com.mashape.unirest kong.unirest
+names   asEmpty asJsonAsync asObjectAsync asStringAsync
+generic asBytes asFile asJson asObject asString delete get head options patch post put
+
+library jersey client  # 4.0.3
+seen    org.glassfish.jersey.client com.sun.jersey.api.client
+generic delete get head invoke method post put request submit target
+
+library forest  # 1.8.1
+seen    com.dtflys.forest
+names   executeAsFuture executeAsStream executeAsString
+generic delete execute get head patch post put
+
+library okhttps  # 5.0.0
+seen    cn.zhxu.okhttps com.ejlchina.okhttps
+generic async delete get patch post put sync webSocket
+
+library vertx-web-client  # 5.2.5
+seen    io.vertx.ext.web.client io.vertx.core.http
+names   deleteAbs getAbs patchAbs postAbs putAbs requestAbs sendForm sendJson sendJsonObject sendMultipartForm
+generic WebClient.create client.delete client.get client.put httpClient.delete httpClient.get httpClient.put patch
+generic post request send sendBuffer sendStream webClient.delete webClient.get webClient.put
+
+library armeria client  # 1.44.0
+seen    com.linecorp.armeria.client
+generic WebClient.of client.put delete execute get newClient post prepare webClient.put
+
+library micronaut http client  # 5.3.3
+seen    io.micronaut.http.client
+names   dataStream exchangeStream
+generic exchange jsonStream retrieve toBlocking
+
+library cxf jax-rs client  # 4.2.5
+seen    org.apache.cxf.jaxrs.client org.apache.cxf.endpoint org.apache.cxf.jaxws.endpoint
+generic JAXRSClientFactory.create WebClient.create client.get client.put delete invoke post webClient.get
+generic webClient.put
+
+library axis
+seen    org.apache.axis org.apache.axis2
+names   RPCServiceClient invokeBlocking invokeNonBlocking sendReceiveNonBlocking sendRobust setTargetEndpointAddress
+generic ServiceClient fireAndForget invoke sendReceive
+
+library jax-ws  # 4.0.3
+seen    javax.xml.ws jakarta.xml.ws
+names   createDispatch invokeOneWay
+generic Service.create getPort invoke invokeAsync publish
+
+library saaj  # 3.0.2
+seen    javax.xml.soap jakarta.xml.soap
+generic call createConnection
+
+library xmlrpc  # 3.1.3
+seen    org.apache.xmlrpc
+names   XmlRpcClient
+generic execute executeAsync
+
+library spring-ws  # 5.1.1
+seen    org.springframework.ws.client
+names   WebServiceTemplate marshalSendAndReceive sendSourceAndReceive sendSourceAndReceiveToResult
+generic sendAndReceive
+
+library jsonrpc4j  # 1.7
+seen    com.googlecode.jsonrpc4j
+names   JsonRpcHttpClient createClientProxy invokeNotification
+generic invoke
+
+library rsocket  # 1.1.5
+seen    io.rsocket
+names   metadataPush requestChannel requestResponse requestStream
+generic bind connect fireAndForget
+
+library Java-WebSocket  # 1.6.1
+seen    org.java_websocket
+names   closeBlocking connectBlocking reconnectBlocking sendFragmentedFrame
+generic broadcast connect reconnect send sendPing start
+
+library socket.io-client  # 2.1.2
+seen    io.socket
+generic IO.socket connect disconnect emit open
+
+library tyrus  # 2.2.3
+seen    org.glassfish.tyrus
+names   asyncConnectToServer connectToServer
+generic createClient
+
+library dnsjava  # 3.7.1
+seen    org.xbill.DNS
+names   ExtendedResolver
+generic Lookup SimpleResolver lookupAsync run send sendAsync
+
+library jgit  # 8.0.0.202612020050-r
+seen    org.eclipse.jgit
+names   cloneRepository lsRemote lsRemoteRepository
+generic fetch pull push
+
+library apache sshd
+seen    org.apache.sshd
+names   addPasswordIdentity createExecChannel createScpClient createSftpClient createShellChannel
+names   createSubsystemChannel executeRemoteCommand
+generic auth connect download upload
+
+library sshj  # 0.50.0
+seen    net.schmizz.sshj
+names   SSHClient authPassword authPublickey newLocalPortForwarder newSCPFileTransfer newSFTPClient startShell
+generic connect download exec get put startSession upload
+
+library ganymed / trilead ssh2  # 1.0.0-build222
+seen    ch.ethz.ssh2 com.trilead.ssh2
+names   SCPClient SFTPv3Client authenticateWithPassword authenticateWithPublicKey createSCPClient startShell
+generic connect execCommand get openSession put
+
+library commons-exec  # 1.6.0
+seen    org.apache.commons.exec
+names   DefaultExecutor
+generic execute
+
+library zt-exec  # 1.13.0
+seen    org.zeroturnaround.exec
+names   ProcessExecutor executeNoTimeout
+generic execute start
+
+library nuprocess  # 4.0.0
+seen    com.zaxxer.nuprocess
+names   NuProcessBuilder
+generic run start writeStdin
+
+library pty4j  # 0.14.0
+seen    com.pty4j
+names   PtyProcessBuilder
+generic exec start
+
+library commons-email  # 1.6.0
+seen    org.apache.commons.mail
+names   HtmlEmail ImageHtmlEmail sendMimeMessage
+generic MultiPartEmail SimpleEmail send
+
+library simple-java-mail  # 9.3.13
+seen    org.simplejavamail
+names   buildMailer
+generic sendMail testConnection
+
+library c3p0  # 0.15.1
+seen    com.mchange.v2.c3p0
+names   ComboPooledDataSource
+generic getConnection setJdbcUrl
+
+library commons-dbcp  # 1.4
+seen    org.apache.commons.dbcp
+names   BasicDataSource
+generic getConnection setUrl
+
+library tomcat-jdbc  # 11.0.30
+seen    org.apache.tomcat.jdbc.pool
+names   createPool getConnectionAsync
+generic getConnection setUrl
+
+library commons-dbutils  # 1.8.1
+seen    org.apache.commons.dbutils
+generic QueryRunner batch execute insert insertBatch query update
+
+library jdbi  # 3.56.0
+seen    org.jdbi org.skife.jdbi
+names   createUpdate onDemand prepareBatch useExtension useHandle useTransaction withExtension withHandle
+generic Jdbi.create createQuery execute inTransaction open
+
+library ebean  # 19.6.0
+seen    io.ebean com.avaje.ebean
+names   executeNow findCount findEach findIds findList findOneOrEmpty sqlUpdate
+generic delete deleteAll execute find findOne insert save saveAll sqlQuery update
+
+library sql2o  # 1.9.2
+seen    org.sql2o
+names   executeAndFetch executeAndFetchFirst executeScalar
+generic Sql2o beginTransaction createQuery executeBatch executeUpdate open
+
+library ibatis sqlmap  # 2.3.4.726
+seen    com.ibatis
+names   buildSqlMapClient queryForList queryForMap queryForObject
+generic commitTransaction delete executeBatch insert startTransaction update
+
+library spring r2dbc  # 7.1.1
+seen    org.springframework.r2dbc org.springframework.data.r2dbc
+names   executeMany rowsUpdated
+generic DatabaseClient.create all execute fetch first one sql
+
+library clickhouse  # 0.11.3
+seen    com.clickhouse ru.yandex.clickhouse
+generic execute getTableSchema insert ping query queryAll queryRecords
+
+library neo4j driver
+seen    org.neo4j
+names   asyncSession executableQuery executeRead executeWrite verifyConnectivity writeTransaction
+generic GraphDatabase.driver beginTransaction readTransaction run runAsync session
+
+library influxdb
+seen    org.influxdb com.influxdb
+names   enableBatch getQueryApi getWriteApi getWriteApiBlocking makeWriteApi writeMeasurement writeMeasurements
+names   writePoint
+generic InfluxDBClientFactory.create connect createDatabase ping query queryRaw write writePoints writeRecord
+generic writeRecords
+
+library couchbase  # 3.13.2
+seen    com.couchbase.client
+names   analyticsQuery lookupIn mutateIn openBucket
+generic bucket.exists bucket.get bucket.insert bucket.remove bucket.replace collection.exists collection.get
+generic collection.insert collection.remove collection.replace connect query searchQuery upsert waitUntilReady
+
+library spymemcached  # 2.12.3
+seen    net.spy.memcached
+names   MemcachedClient asyncGet asyncGetBulk getBulk
+generic cache.add cache.delete cache.get cache.replace cache.set client.add client.delete client.get client.replace
+generic client.set decr incr mc.add mc.delete mc.get mc.replace mc.set memcachedClient.add memcachedClient.delete
+generic memcachedClient.get memcachedClient.replace memcachedClient.set touch
+
+library xmemcached  # 2.4.9
+seen    net.rubyeye.xmemcached
+names   XMemcachedClient XMemcachedClientBuilder
+generic build cache.add cache.delete cache.get cache.replace cache.set cas client.add client.delete client.get
+generic client.replace client.set decr gets incr mc.add mc.delete mc.get mc.replace mc.set memcachedClient.add
+generic memcachedClient.delete memcachedClient.get memcachedClient.replace memcachedClient.set touch
+
+library hbase client
+seen    org.apache.hadoop.hbase
+names   checkAndDelete checkAndMutate checkAndPut disableTable enableTable getScanner listTableNames
+generic batch createConnection createTable deleteTable getAdmin getTable hTable.append hTable.delete hTable.exists
+generic hTable.get hTable.put htable.append htable.delete htable.exists htable.get htable.put increment mutate
+generic table.append table.delete table.exists table.get table.put tableExists truncateTable
+
+library hadoop hdfs  # 3.5.0
+seen    org.apache.hadoop.fs org.apache.hadoop.hdfs
+names   copyFromLocalFile copyToLocalFile getFileBlockLocations getFileStatus globStatus listLocatedStatus listStatus
+names   moveFromLocalFile setReplication
+generic FileSystem.get delete exists fileSystem.append fileSystem.create fs.append fs.create getLocal listFiles mkdirs
+generic newInstance open rename
+
+library solrj  # 10.1.0
+seen    org.apache.solr.client
+names   CloudSolrClient HttpSolrClient queryAndStreamResponse
+generic add addBean addBeans commit deleteById deleteByQuery getById optimize ping query request
+
+library jest  # 6.3.1
+seen    io.searchbox
+names   JestClientFactory
+generic execute executeAsync getObject
+
+library opensearch  # 3.11.1
+seen    org.opensearch
+names   OpenSearchAsyncClient OpenSearchClient deleteByQuery updateByQuery
+generic bulk count create delete exists get index mget msearch ping reindex scroll search update
+
+library milvus  # 3.0.15
+seen    io.milvus
+names   MilvusClientV2 MilvusServiceClient describeCollection dropCollection dropIndex getCollectionStatistics
+names   hasCollection hybridSearch listCollections loadCollection releaseCollection
+generic createCollection createIndex createPartition delete flush insert query search upsert
+
+library pinecone  # 6.3.1
+seen    io.pinecone
+names   createPodsIndex createServerlessIndex describeIndex getIndexConnection listIndexes
+generic deleteByIds deleteIndex fetch query upsert
+
+library minio  # 9.0.4
+seen    io.minio
+names   MinioClient bucketExists composeObject downloadObject getBucketPolicy getPresignedObjectUrl makeBucket
+names   removeObjects setBucketPolicy statObject
+generic copyObject getObject listBuckets listObjects putObject removeBucket removeObject uploadObject
+
+library tencent cos  # 5.6.283
+seen    com.qcloud.cos
+names   COSClient doesBucketExist doesObjectExist listNextBatchOfObjects setObjectAcl
+generic completeMultipartUpload copyObject createBucket deleteBucket deleteObject deleteObjects download
+generic generatePresignedUrl getObject getObjectMetadata initiateMultipartUpload listBuckets listObjects putObject
+generic upload uploadPart
+
+library qiniu  # 7.19.0
+seen    com.qiniu
+names   BucketManager UploadManager asynFetch asyncPut createFileListIterator listFilesV2 refreshUrls
+generic batch copy delete fetch listFiles move prefetch put rename stat
+
+library huawei obs  # 3.26.9
+seen    com.obs
+names   ObsClient doesObjectExist
+generic completeMultipartUpload copyObject createBucket deleteObject deleteObjects downloadFile getObject
+generic getObjectMetadata headBucket initiateMultipartUpload listObjects putObject uploadFile uploadPart
+
+library aliyun sdk core
+seen    com.aliyuncs com.aliyun.teaopenapi com.aliyun.dysmsapi20170525 com.aliyun.dypnsapi20170525
+names   DefaultAcsClient getAcsResponse getCommonResponse sendSmsWithOptions
+generic doAction sendSms
+
+library aliyun datahub / tablestore
+seen    com.alicloud.openservices.tablestore com.aliyun.datahub
+names   SyncClient batchGetRow batchWriteRow createRangeIterator listTable putRecords putRow
+generic createTable deleteRow deleteTable getRange getRecords getRow search sqlQuery updateRow
+
+library tencentcloud sdk
+seen    com.tencentcloudapi
+names   SendSms SmsClient internalRequest internalRequestRaw
+generic call
+
+library qcloudsms  # 1.0.6
+seen    com.github.qcloudsms
+names   SmsMultiSender SmsSingleSender SmsVoiceVerifyCodeSender sendWithParam
+generic send
+
+library weixin-java
+seen    me.chanjar.weixin com.github.binarywang.wxpay cn.binarywang.wx
+names   createJsapiSignature createWxaCodeUnlimit getJsapiTicket getPhoneNoInfo getSessionInfo jsCode2SessionInfo
+names   materialFileUpload mediaDownload mediaUpload menuCreate menuDelete qrCodeCreateLastTicket queryOrder
+names   refundQuery sendKefuMessage sendSubscribeMsg sendTemplateMsg
+generic closeOrder createOrder getAccessToken refund unifiedOrder userInfo
+
+library JustAuth  # 1.16.7
+seen    me.zhyd.oauth
+generic login refresh revoke
+
+library scribejava  # 8.3.3
+seen    com.github.scribejava org.scribe
+names   getAccessTokenAsync getAccessTokenPasswordGrant
+generic execute executeAsync getAccessToken getRequestToken refreshAccessToken revokeToken
+
+library github-api  # 1.330
+seen    org.kohsuke.github
+names   connectAnonymously connectUsingOAuth createCommit createHook createPullRequest createRef createRelease
+names   createRepository getDirectoryContent getMyself getReleaseByTagName getRepositoryById getTreeRecursive
+names   listCommits listIssues listPullRequests listReleases queryPullRequests searchContent searchRepositories
+generic GitHub.connect addLabels comment createContent createIssue getBranch getBranches getCommit getFileContent
+generic getIssue getIssues getLatestRelease getOrganization getPullRequest getPullRequests getRef getRepository
+generic getUser listFiles listRepositories merge queryCommits queryIssues searchIssues
+
+library gitlab4j  # 6.3.0
+seen    org.gitlab4j
+names   acceptMergeRequest createMergeRequest createMergeRequestNote getMergeRequest getMergeRequestChanges
+names   getMergeRequests getOwnedProjects
+generic addHook compare createBranch createFile createIssue createPipeline createTag deleteBranch getBranches
+generic getCommit getCommits getCurrentUser getDiff getFile getIssues getJobs getPipeline getPipelines getProject
+generic getProjects getTags getUser oauth2Login updateFile
+
+library slack  # 1.61.0
+seen    com.slack.api com.github.seratch.jslack
+names   chatDelete chatPostEphemeral chatPostMessage chatUpdate conversationsHistory conversationsInfo
+names   conversationsList filesUploadV2 oauthV2Access usersInfo usersList usersLookupByEmail viewsOpen viewsPublish
+generic send
+
+library JDA  # 6.8.0
+seen    net.dv8tion.jda
+names   createLight openAudioConnection openPrivateChannel queueAfter retrieveMember retrieveMessageById
+names   updateCommands upsertCommand
+generic awaitReady complete createDefault queue retrieveUser submit
+
+library telegrambots
+seen    org.telegram
+names   downloadFileAsStream registerBot
+generic downloadFile execute executeAsync
+
+library twilio  # 13.3.1
+seen    com.twilio
+generic Twilio.init create createAsync creator delete deleter fetch fetcher read reader update updater
+
+library stripe  # 35.0.0
+seen    com.stripe
+names   finalizeInvoice
+generic cancel capture confirm create delete list pay retrieve search update
+
+library paypal  # 2.0.0
+seen    com.paypal com.braintreepayments
+generic execute
+
+library sendgrid  # 4.10.3
+seen    com.sendgrid
+names   SendGrid
+generic api attempt makeCall
+
+library paho mqtt  # 1.2.5
+seen    org.eclipse.paho
+names   MqttAsyncClient MqttClient connectWithResult
+generic connect disconnect publish reconnect subscribe unsubscribe
+
+library hivemq mqtt client  # 1.4.2
+seen    com.hivemq.client
+names   publishWith
+generic connect connectWith disconnect publish publishes send subscribe subscribeStream subscribeWith unsubscribe
+
+library zeromq  # 0.6.0
+seen    org.zeromq zmq
+names   recvFrame recvMsg recvStr sendMore
+generic bind connect createSocket recv send sendFrame subscribe
+
+library nats  # 2.27.0
+seen    io.nats
+names   addOrUpdateConsumer addStream connectAsynchronously jetStream jetStreamManagement
+generic Nats.connect createDispatcher fetch nextMessage publish publishAsync request requestWithTimeout subscribe
+
+library kafka-streams  # 4.4.0
+seen    org.apache.kafka.streams
+names   KafkaStreams
+generic start
+
+library spring-cloud-stream  # 5.1.1
+seen    org.springframework.cloud.stream
+generic send
+
+library camel  # 4.24.0
+seen    org.apache.camel
+names   asyncRequestBody asyncSendBody receiveBody requestBodyAndHeader requestBodyAndHeaders sendBody
+names   sendBodyAndHeader sendBodyAndHeaders
+generic asyncSend requestBody
+
+library fabric8 kubernetes client  # 8.0.0
+seen    io.fabric8
+names   createOr createOrReplace portForward serverSideApply waitUntilCondition watchLog
+generic create delete edit exec get getLog inform list patch replace rolling scale update waitUntilReady watch
+
+library kubernetes client  # 28.0.0
+seen    io.kubernetes.client
+names   createNamespacedConfigMap createNamespacedCustomObject createNamespacedDeployment createNamespacedJob
+names   createNamespacedPod createNamespacedSecret createNamespacedService deleteNamespacedCustomObject
+names   deleteNamespacedDeployment deleteNamespacedPod deleteNamespacedService getNamespacedCustomObject
+names   listClusterCustomObject listNamespace listNamespacedCustomObject listNamespacedPod listNode
+names   listPodForAllNamespaces patchNamespacedCustomObject patchNamespacedDeployment readNamespacedConfigMap
+names   readNamespacedDeployment readNamespacedPod readNamespacedPodLog readNamespacedSecret
+names   replaceNamespacedDeployment
+generic buildCall createNamespace execute executeAsync
+
+library consul  # 1.4.5
+seen    com.ecwid.consul com.orbitz.consul
+names   ConsulClient agentCheckPass agentServiceDeregister agentServiceRegister deleteKVValue getAgentServices
+names   getCatalogService getCatalogServices getHealthServices getKVKeysOnly getKVValue getKVValues sessionCreate
+names   sessionDestroy setKVValue
+
+library xxl-job
+seen    com.xxl.job
+names   XxlJobSimpleExecutor XxlJobSpringExecutor postBody registryRemove
+generic callback registry
+
+library prometheus push / http
+seen    io.prometheus.client.exporter io.prometheus.metrics.exporter
+names   PushGateway pushAdd
+generic HTTPServer push
+
+library zipkin reporter
+seen    zipkin2.reporter
+names   sendSpans
+generic OkHttpSender.create send
+
+library sentry  # 8.69.1
+seen    io.sentry
+names   captureException captureMessage
+generic Sentry.init captureEvent
+
+library openai
+seen    com.openai com.theokanning.openai
+names   OpenAiService createChatCompletion createCompletion createStreaming streamChatCompletion
+generic cancel create createEmbeddings createImage retrieve
+
+library anthropic  # 3.27.0
+seen    com.anthropic
+generic cancel countTokens create createStreaming retrieve
+
+library langchain4j
+seen    dev.langchain4j
+names   doChat embedAll
+generic chat embed embeddingStore.add embeddingStore.addAll generate retrieve search store.add store.addAll
+
+library dashscope  # 3.0.3
+seen    com.alibaba.dashscope
+generic asyncCall call fetch streamCall wait
+
+library google genai  # 2.12.0
+seen    com.google.genai
+names   embedContent generateContentStream generateVideos sendMessageStream
+generic countTokens download generateContent generateImages sendMessage upload
+
+library jcifs  # 3.0.6
+seen    jcifs
+names   SmbFile SmbFileInputStream SmbFileOutputStream
+generic copyTo createNewFile listFiles renameTo
+
+library smbj  # 0.15.0
+seen    com.hierynomus
+names   SMBClient connectShare folderExists openDirectory
+generic authenticate connect fileExists list mkdir openFile rm
+
+library unboundid ldap  # 7.0.7
+seen    com.unboundid
+names   LDAPConnection LDAPConnectionPool modifyDN processExtendedOperation searchForEntry
+generic bind compare conn.add connect connection.add delete getEntry ldapConnection.add modify pool.add search
+
+library playwright  # 1.66.1
+seen    com.microsoft.playwright
+names   connectOverCDP launchPersistentContext newPage waitForLoadState waitForURL
+generic Playwright.create click fill launch navigate newContext waitForResponse
+
+library selenide  # 7.19.4
+seen    com.codeborne.selenide
+generic download open refresh
+
+library appium
+seen    io.appium
+names   AndroidDriver AppiumDriver IOSDriver activateApp buildDefaultService
+generic start startActivity
+
+library picasso  # 2.71828
+seen    com.squareup.picasso
+generic fetch into load
+
+library universal image loader  # 1.9.5
+seen    com.nostra13.universalimageloader
+names   displayImage loadImageSync
+generic loadImage
+
+library fresco
+seen    com.facebook.drawee com.facebook.imagepipeline
+names   fetchDecodedImage fetchEncodedImage prefetchToBitmapCache prefetchToDiskCache
+generic setImageURI
+
+library temporal
+seen    io.temporal
+names   newConnectedServiceStubs newLocalServiceStubs newServiceStubs newUntypedWorkflowStub newWorkflowStub
+names   signalWithStart
+generic WorkflowClient.execute getResult query signal start
+
+library web3j  # 6.2.0
+seen    org.web3j
+names   ethBlockNumber ethCall ethEstimateGas ethGasPrice ethGetBalance ethGetBlockByNumber ethGetLogs
+names   ethGetTransactionCount ethGetTransactionReceipt ethSendRawTransaction ethSendTransaction sendFunds
+generic Web3j.build send sendAsync
+
 # The rest of the standard library, written by hand from its documentation.
 
 library javax.net.ssl
