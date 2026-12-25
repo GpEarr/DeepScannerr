@@ -17,7 +17,6 @@ class Store : IStore
     Task<HttpResponseMessage> IStore.SendAsync(HttpRequestMessage request) => null;
     void Use()
     {
-        var command = new SaveChanges(1);
         var typed = typeof(HttpClient);
         var list = new List<HttpClient>();
     }

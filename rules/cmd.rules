@@ -1,0 +1,319 @@
+# The most used programs that reach the outside, in the order of how many local projects use them.
+# A name of two words is the program with its first argument.
+
+library java
+generic java
+
+library powershell
+generic powershell, pwsh
+
+library gradle
+generic gradle
+
+library start
+generic start
+
+library cmd
+generic cmd
+
+library dotnet
+generic dotnet
+
+library python
+generic python
+
+library git
+generic git archive, git bundle, git clone, git credential, git daemon, git fast-import, git fetch, git fetch-pack
+generic git fork, git http-fetch, git http-push, git imap-send, git instaweb, git lfs, git ls-remote
+generic git maintenance, git pull, git push, git remote, git request-pull, git send-email, git send-pack
+generic git submodule, git subtree, git svn, git sync
+
+library node
+generic node
+
+library mvn
+generic mvn
+
+library npm
+generic npm
+
+library reg
+generic reg
+
+library net
+generic net group, net start, net stop, net time, net use, net user, net view
+
+library pip
+generic pip
+
+library curl
+generic curl
+
+library cargo
+generic cargo add, cargo audit, cargo bench, cargo binstall, cargo build, cargo cbuild, cargo check, cargo cinstall
+generic cargo clippy, cargo ctest, cargo deny, cargo doc, cargo fetch, cargo fuzz, cargo generate-lockfile
+generic cargo install, cargo login, cargo metadata, cargo nextest, cargo outdated, cargo owner, cargo publish
+generic cargo run, cargo search, cargo test, cargo tree, cargo udeps, cargo update, cargo upgrade, cargo vendor
+generic cargo yank
+
+library go
+generic go build, go env, go generate, go get, go install, go list, go mod, go run, go test
+
+library wmic
+generic wmic
+
+library xcopy
+generic xcopy
+
+library tasklist
+generic tasklist
+
+library ping
+generic ping
+
+library sc
+generic sc
+
+library bash
+generic bash
+
+library docker
+generic docker
+
+library taskkill
+generic taskkill
+
+library uv
+generic uv add, uv build, uv export, uv lock, uv pip, uv publish, uv python, uv run, uv sync, uv tool, uv venv
+
+library cscript
+generic cscript
+
+library openssl
+generic openssl ocsp, openssl s_client, openssl s_time
+
+library pnpm
+generic pnpm
+
+library py
+generic py
+
+library schtasks
+generic schtasks
+
+library certutil
+generic certutil
+
+library msg
+generic msg
+
+library nuget
+generic nuget
+
+library robocopy
+generic robocopy
+
+library scoop
+generic scoop
+
+library sqlcmd
+generic sqlcmd
+
+library wevtutil
+generic wevtutil
+
+library winget
+generic winget
+
+library az
+generic az, az.cmd
+
+library bitsadmin
+generic bitsadmin
+
+library bun
+generic bun
+
+library choco
+generic choco
+
+library clickhouse
+generic clickhouse
+
+library cloudflared
+generic cloudflared
+
+library conda
+generic conda
+
+library dapr
+generic dapr init
+
+library frpc
+generic frpc
+
+library ftp
+generic ftp
+
+library limactl
+generic limactl
+
+library mongo
+generic mongo
+
+library mshta
+generic mshta
+
+library msiexec
+generic msiexec
+
+library mysql
+generic mysql
+
+library nc
+generic nc
+
+library ngrok
+generic ngrok
+
+library nslookup
+generic nslookup
+
+library nxc
+generic nxc
+
+library osql
+generic osql
+
+library pip3
+generic pip3
+
+library pkg
+generic pkg
+
+library podman
+generic podman artifact, podman attach, podman build, podman commit, podman compose, podman container, podman cp
+generic podman create, podman events, podman exec, podman export, podman farm, podman generate, podman healthcheck
+generic podman image, podman images, podman import, podman info, podman inspect, podman kill, podman kube
+generic podman load, podman login, podman logout, podman logs, podman machine, podman manifest, podman network
+generic podman pause, podman play, podman pod, podman port, podman ps, podman pull, podman push, podman rename
+generic podman restart, podman rm, podman rmi, podman run, podman save, podman search, podman secret, podman start
+generic podman stats, podman stop, podman system, podman tag, podman top, podman unpause, podman update
+generic podman version, podman volume, podman wait
+
+library pyenv
+generic pyenv install, pyenv update
+
+library regsvr32
+generic regsvr32
+
+library repadmin
+generic repadmin
+
+library rustup
+generic rustup component, rustup default, rustup install, rustup override, rustup self, rustup show, rustup target
+generic rustup toolchain, rustup update
+
+library sendmail
+generic sendmail
+
+library serverless
+generic serverless
+
+library sqlplus
+generic sqlplus
+
+library ssh
+generic ssh
+
+library svn
+generic svn blame, svn cat, svn checkout, svn co, svn commit, svn copy, svn cp, svn diff, svn export, svn import
+generic svn info, svn list, svn log, svn ls, svn merge, svn propget, svn switch, svn up, svn update
+
+library vault
+generic vault
+
+library vcpkg
+generic vcpkg
+
+library wget
+generic wget
+
+library yarn
+generic yarn
+
+library arp
+generic arp
+
+library bcp
+generic bcp
+
+library dcdiag
+generic dcdiag
+
+library gpupdate
+generic gpupdate
+
+library helm
+generic helm
+
+library isql
+generic isql
+
+library klist
+generic klist
+
+library kubectl
+generic kubectl
+
+library mstsc
+generic mstsc
+
+library nbtstat
+generic nbtstat
+
+library netdom
+generic netdom
+
+library nltest
+generic nltest
+
+library plink
+generic plink
+
+library pscp
+generic pscp
+
+library psexec
+generic psexec
+
+library rundll32
+generic rundll32
+
+library telnet
+generic telnet
+
+library terraform
+generic terraform
+
+library tracert
+generic tracert
+
+library w32tm
+generic w32tm
+
+library winrs
+generic winrs
+
+library winscp
+generic winscp
+
+library wscript
+generic wscript
+
+library wsl
+generic wsl
+
+library wuauclt
+generic wuauclt
+

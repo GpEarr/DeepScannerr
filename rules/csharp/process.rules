@@ -1,9 +1,0 @@
-library Process
-# Names read from: .NET 11.0.1
-
-seen    Process *ProcessStartInfo
-new     Process ProcessStartInfo
-
-names   RunAndCaptureText[Async] StartAndForget WaitForExit[Async] WaitForExitStatus[Async]
-
-generic Start

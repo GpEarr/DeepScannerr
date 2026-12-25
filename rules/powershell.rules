@@ -1,0 +1,685 @@
+# The most used cmdlets, .NET classes and programs that reach the outside, in the order of how many local projects use them.
+# A name of two words is the program with its first argument.
+
+library program with the call operator
+generic &
+
+library process cmdlets
+names   diagnostics.process, diagnostics.process.start, diagnostics.processstartinfo, invoke-item
+names   invoke-ssmcommand, new-scheduledtaskaction, new-service, reflection.assembly.loadfile
+names   register-scheduledtask, start-job, start-process, system.diagnostics.process
+names   system.diagnostics.process.start, system.diagnostics.processstartinfo, system.reflection.assembly.loadfrom
+generic cmd, cscript, ii, mshta, msiexec, powershell, pwsh, regsvr32, rundll32, saps, schtasks, start, wmic
+generic wscript, wsl
+
+library PowerShell web cmdlets
+names   invoke-restmethod, invoke-webrequest, new-webserviceproxy, start-bitstransfer
+generic curl, irm, iwr, wget
+
+library dotnet
+generic dotnet
+
+library git
+generic git
+
+library go
+generic go
+
+library System.Net.Sockets
+names   beginconnect, beginsend, connect, connectasync, send, sendpingasync, sendto, sendtoasync
+
+library WMI / CIM or directory services
+names   add-computer, directoryservices.directoryentry, get-adcomputer, get-addomain, get-addomaincontroller
+names   get-adgroup, get-adgroupmember, get-adobject, get-aduser, get-ciminstance, get-counter, get-eventlog
+names   get-hotfix, get-winevent, get-wmiobject, invoke-cimmethod, invoke-wmimethod, new-aduser, register-wmievent
+names   rename-computer, restart-computer, set-aduser, set-wmiinstance, stop-computer, system.directoryservices
+names   system.directoryservices.directoryentry, system.directoryservices.directorysearcher
+generic adsi, adsisearcher, gcim, gwmi
+
+library remote registry / Kerberos and service control (.NET)
+names   data.sql.sqldatasourceenumerator, data.sql.sqldatasourceenumerator.instance, diagnostics.eventlog
+names   diagnostics.eventlog.geteventlogs, getdatasources, identitymodel.tokens
+names   identitymodel.tokens.kerberosrequestorsecuritytoken, microsoft.win32.registrykey.openremotebasekey
+names   serviceprocess.servicecontroller, serviceprocess.servicecontroller.getservices
+names   system.data.sql.sqldatasourceenumerator, system.data.sql.sqldatasourceenumerator.instance
+names   system.diagnostics.eventlog, system.diagnostics.eventlog.delete, system.diagnostics.eventlog.exists
+names   system.diagnostics.eventlog.geteventlogs, system.diagnostics.eventlog.sourceexists
+names   system.diagnostics.process, system.diagnostics.process.getprocesses
+names   system.diagnostics.process.getprocessesbyname, system.identitymodel.selectors
+names   system.identitymodel.selectors.kerberossecuritytokenprovider, system.identitymodel.tokens
+names   system.identitymodel.tokens.kerberosrequestorsecuritytoken, system.serviceprocess
+names   system.serviceprocess.servicecontroller, system.serviceprocess.servicecontroller.getdevices
+names   system.serviceprocess.servicecontroller.getservices, win32.registrykey, win32.registrykey.openremotebasekey
+
+library net
+generic net
+
+library nuget
+generic nuget
+
+library package manager
+names   add-appxpackage, add-appxprovisionedpackage, add-windowscapability, find-command, find-dscresource
+names   find-module, find-package, find-psresource, find-role, find-rolecapability, find-script
+names   get-chocolateyunzip, get-chocolateywebfile, get-windowsupdate, get-wulist, install-binfile
+names   install-boxstarterpackage, install-chocolateyinstallpackage, install-chocolateypackage
+names   install-chocolateyzippackage, install-module, install-nugetclientbinaries, install-package
+names   install-packageprovider, install-psresource, install-script, install-windowsfeature, install-windowsupdate
+names   install-wuupdates, publish-module, publish-psresource, publish-script, register-psrepository
+names   register-psresourcerepository, save-module, save-package, save-psresource, update-help, update-module
+names   update-mpsignature, update-psresource, update-script, update-windowsapps
+
+library System.Net
+names   deleteasync, downloaddata, downloadfile, downloadfiletaskasync, downloadstring, downloadstringtaskasync
+names   getasync, getbytearrayasync, getrequeststream, getresponse, getresponseasync, getstreamasync
+names   getstringasync, openread, openwrite, postasync, putasync, sendasync, uploaddata, uploadfile, uploadstring
+names   uploadvalues
+
+library .NET web classes
+names   microsoft.powershell.commands.webrequestsession, net.http.httpclient, net.httpwebrequest
+names   net.httpwebrequest.create, net.webclient, net.webclient.downloaddata, net.webclient.downloadfile
+names   net.webclient.downloadstring, net.webclient.uploadfile, net.webclient.uploadstring, net.webrequest
+names   net.webrequest.create, system.net.http.httpclient, system.net.http.httpclient.getasync
+names   system.net.http.httpclient.getstringasync, system.net.http.httpclient.postasync, system.net.httpwebrequest
+names   system.net.httpwebrequest.create, system.net.webclient, system.net.webclient.downloaddata
+names   system.net.webclient.downloadfile, system.net.webclient.downloadstring, system.net.webclient.uploadfile
+names   system.net.webclient.uploadstring, system.net.webrequest, system.net.webrequest.create
+
+library PowerShell web cmdlets and tools
+names   add-bitsfile, complete-bitstransfer, get-bitstransfer, invoke-aadgraphrequest, invoke-azrestmethod
+names   invoke-mggraphrequest, invoke-pnpgraphmethod, invoke-pnpsprestmethod, invoke-spoprestmethod
+names   net.ftpwebrequest, net.ftpwebrequest.create, net.http.httpclient, net.http.httpclient.getasync
+names   net.http.httpclient.getstringasync, net.http.httpclient.postasync, net.http.httpclient.putasync
+names   net.http.httpclient.sendasync, net.httpwebrequest, net.httpwebrequest.createhttp, net.webclient
+names   net.webclient.downloadfiletaskasync, net.webclient.openread, net.webclient.uploadvalues, net.webrequest
+names   net.webrequest.createhttp, resume-bitstransfer, set-bitstransfer, system.net.ftpwebrequest
+names   system.net.ftpwebrequest.create, system.net.http.httpclient, system.net.http.httpclient.deleteasync
+names   system.net.http.httpclient.getbytearrayasync, system.net.http.httpclient.getfromjsonasync
+names   system.net.http.httpclient.getstreamasync, system.net.http.httpclient.patchasync
+names   system.net.http.httpclient.putasync, system.net.http.httpclient.sendasync, system.net.httpwebrequest
+names   system.net.httpwebrequest.createhttp, system.net.webclient, system.net.webclient.downloadfiletaskasync
+names   system.net.webclient.downloadstringtaskasync, system.net.webclient.openread, system.net.webclient.openwrite
+names   system.net.webclient.uploadvalues, system.net.webrequest, system.net.webrequest.createhttp
+generic bitsadmin, certreq, certutil
+
+library cloud modules and command lines
+names   connect-azaccount, connect-azuread, connect-azurermaccount, connect-cisserver, connect-exchangeonline
+names   connect-ippssession, connect-mggraph, connect-microsoftteams, connect-msolservice, connect-pnponline
+names   connect-sposervice, connect-viserver, get-azaccesstoken, initialize-awsdefaultconfiguration
+names   login-azaccount, set-awscredential, set-azcontext
+
+library docker
+generic docker
+
+library PowerShell remoting
+names   connect-pssession, connect-wsman, copy-vmfile, enter-pssession, invoke-command, new-cimsession, new-psdrive
+names   new-pssession, new-smbmapping, new-smbshare, winscp.com
+generic etsn, icm, mstsc, net use, nsn, psexec, putty, robocopy, ssh, winrs, winscp, xcopy
+
+library WSMan / CIM / WMI and remote administration
+names   add-printer, add-printerdriver, add-printerport, add-vmdvddrive, add-vmharddiskdrive, add-vmnetworkadapter
+names   add-vmswitchteammember, checkpoint-computer, checkpoint-vm, clear-dnsclientcache, clear-eventlog
+names   compare-vm, connect-vmnetworkadapter, convert-vhd, disable-netadapterbinding, disable-netfirewallrule
+names   disable-scheduledtask, disable-storagemaintenancemode, disable-vmconsolesupport
+names   disable-vmintegrationservice, disable-vmtpm, disconnect-pssession, disconnect-vmnetworkadapter
+names   disconnect-wsman, dismount-vhd, enable-netadapterbinding, enable-netadapterrdma, enable-netfirewallrule
+names   enable-scheduledtask, enable-smbdelegation, enable-storagemaintenancemode, enable-vmintegrationservice
+names   enable-vmmigration, enable-vmreplication, enable-vmresourcemetering, enable-vmtpm
+names   enable-windowsoptionalfeature, enable-wsmancredssp, export-pssession, export-vm, format-volume
+names   get-cimassociatedinstance, get-cimclass, get-cluster, get-clustergroup, get-clusternode
+names   get-clusterresource, get-computerinfo, get-disk, get-dnsclientcache, get-dnsclientserveraddress
+names   get-dscconfiguration, get-dscconfigurationstatus, get-dsclocalconfigurationmanager, get-localgroup
+names   get-localgroupmember, get-localuser, get-netadapter, get-netadapteradvancedproperty, get-netadapterbinding
+names   get-netadapterrdma, get-netconnectionprofile, get-netfirewallprofile, get-netfirewallrule, get-netipaddress
+names   get-netipconfiguration, get-netipinterface, get-netlbfoteam, get-netnat, get-netneighbor, get-netqospolicy
+names   get-netroute, get-nettcpconnection, get-netudpendpoint, get-partition, get-physicaldisk
+names   get-printconfiguration, get-printer, get-printerdriver, get-printerport, get-pssession, get-scheduledtask
+names   get-scheduledtaskinfo, get-smbbandwidthlimit, get-smbclientconfiguration, get-smbconfiguration
+names   get-smbconnection, get-smbdelegation, get-smbmapping, get-smbmultichannelconnection, get-smbopenfile
+names   get-smbserverconfiguration, get-smbsession, get-smbshare, get-smbshareaccess, get-srgroup
+names   get-srnetworkconstraint, get-srpartnership, get-storagefaultdomain, get-storagehealthsetting
+names   get-storagejob, get-storagepool, get-storagesubsystem, get-storagetier, get-vhd, get-virtualdisk, get-vm
+names   get-vmcheckpoint, get-vmcomputeprocess, get-vmdvddrive, get-vmfirmware, get-vmharddiskdrive, get-vmhost
+names   get-vmhostnumanode, get-vmhostsupportedversion, get-vmintegrationservice, get-vmmemory
+names   get-vmnetworkadapter, get-vmnetworkadapterisolation, get-vmnetworkadaptervlan, get-vmprocessor
+names   get-vmreplication, get-vmscreen, get-vmsnapshot, get-vmswitch, get-volume, get-windowsfeature
+names   get-windowsoptionalfeature, get-windowsupdate, get-wsmancredssp, get-wsmaninstance, grant-smbshareaccess
+names   grant-sraccess, import-pssession, import-vm, initialize-disk, invoke-vmscript, invoke-wsmanaction
+names   limit-eventlog, management.managementclass, management.managementeventwatcher, management.managementobject
+names   management.managementobjectsearcher, management.managementscope, measure-vm, merge-vhd
+names   microsoft.management.infrastructure, microsoft.management.infrastructure.cimsession
+names   microsoft.management.infrastructure.cimsession.create, mount-vhd, move-vm, move-vmstorage, new-ciminstance
+names   new-eventlog, new-netfirewallrule, new-netipaddress, new-netnat, new-netqospolicy, new-netroute
+names   new-partition, new-pssessionoption, new-srgroup, new-srpartnership, new-storagepool, new-storagetier
+names   new-vhd, new-virtualdisk, new-vm, new-vmswitch, new-volume, new-wsmaninstance, optimize-vhd
+names   publish-dscconfiguration, publish-dscmoduleandmof, publish-guestconfigurationpackage
+names   publish-guestconfigurationpolicy, receive-pssession, register-cimindicationevent, register-dnsclient
+names   register-storagesubsystem, remove-ciminstance, remove-computer, remove-dscconfigurationdocument
+names   remove-eventlog, remove-netfirewallrule, remove-netipaddress, remove-netnat, remove-netroute
+names   remove-printer, remove-pssession, remove-smbshare, remove-srpartnership, remove-storagepool
+names   remove-virtualdisk, remove-vm, remove-vmcheckpoint, remove-vmdvddrive, remove-vmharddiskdrive
+names   remove-vmnetworkadapter, remove-vmreplication, remove-vmsavedstate, remove-vmsnapshot, remove-vmswitch
+names   remove-wmiobject, remove-wsmaninstance, rename-netadapter, rename-vm, rename-vmnetworkadapter
+names   repair-virtualdisk, reset-computermachinepassword, reset-physicaldisk, reset-vmresourcemetering, resize-vhd
+names   restart-netadapter, restart-service, restart-vm, restore-dscconfiguration, restore-vmcheckpoint
+names   restore-vmsnapshot, resume-service, resume-vm, revoke-smbshareaccess, revoke-sraccess, save-vm
+names   set-ciminstance, set-dnsclientserveraddress, set-dsclocalconfigurationmanager, set-netadapter
+names   set-netadapteradvancedproperty, set-netconnectionprofile, set-netfirewallprofile, set-netfirewallrule
+names   set-netipinterface, set-physicaldisk, set-printer, set-service, set-smbbandwidthlimit
+names   set-smbclientconfiguration, set-smbpathacl, set-smbserverconfiguration, set-smbshare
+names   set-srnetworkconstraint, set-srpartnership, set-storagehealthsetting, set-storagepool, set-storagesubsystem
+names   set-vhd, set-vm, set-vmbios, set-vmdvddrive, set-vmfirmware, set-vmharddiskdrive, set-vmhost
+names   set-vmkeyprotector, set-vmmemory, set-vmnetworkadapter, set-vmnetworkadapterteammapping
+names   set-vmnetworkadaptervlan, set-vmprocessor, set-vmreplication, set-vmreplicationserver, set-vmswitch
+names   set-vmswitchteam, set-wsmaninstance, show-eventlog, start-dscconfiguration, start-scheduledtask
+names   start-service, start-vm, start-vminitialreplication, stop-dscconfiguration, stop-scheduledtask
+names   stop-service, stop-vm, suspend-service, suspend-vm, sync-srgroup, system.management
+names   system.management.managementclass, system.management.managementeventwatcher
+names   system.management.managementobject, system.management.managementobjectsearcher
+names   system.management.managementscope, test-computersecurechannel, test-dscconfiguration, test-srtopology
+names   test-vhd, unregister-scheduledtask, unregister-storagesubsystem, update-dscconfiguration
+names   update-storagepool, update-vmversion, write-eventlog
+generic wmi, wmiclass, wmisearcher
+
+library az
+generic az
+
+library pip
+generic pip
+
+library npm
+generic npm
+
+library winget
+generic winget
+
+library vault
+generic vault
+
+library cargo
+generic cargo
+
+library network cmdlets and .NET sockets
+names   net.dns, net.dns.gethostaddresses, net.dns.gethostentry, net.sockets.socket, net.sockets.tcpclient
+names   net.sockets.tcpclient.connect, net.sockets.udpclient, resolve-dnsname, system.net.dns
+names   system.net.dns.gethostaddresses, system.net.dns.gethostentry, system.net.dns.resolve
+names   system.net.networkinformation.ping, system.net.networkinformation.ping.send, system.net.security
+names   system.net.security.sslstream, system.net.sockets.socket, system.net.sockets.tcpclient
+names   system.net.sockets.tcpclient.connect, system.net.sockets.udpclient, system.net.websockets
+names   system.net.websockets.clientwebsocket, system.net.websockets.clientwebsocket.connectasync, test-connection
+names   test-netconnection, test-wsman
+generic tnc
+
+library ping
+generic ping
+
+library pkg
+generic pkg
+
+library ftp
+generic ftp
+
+library System.Net.Dns and Ping
+names   io.pipes, io.pipes.namedpipeclientstream, net.dns, net.dns.begingethostentry, net.dns.beginresolve
+names   net.dns.gethostaddresses, net.dns.gethostaddressesasync, net.dns.gethostbyaddress, net.dns.gethostbyname
+names   net.dns.gethostentryasync, net.dns.resolve, net.networkinformation.ping, net.networkinformation.ping.send
+names   net.sockets.socket, net.sockets.socket.connect, net.sockets.socket.connectasync, net.sockets.tcpclient
+names   net.sockets.tcpclient.connectasync, system.io.pipes, system.io.pipes.namedpipeclientstream, system.net.dns
+names   system.net.dns.begingethostentry, system.net.dns.beginresolve, system.net.dns.gethostaddressesasync
+names   system.net.dns.gethostbyaddress, system.net.dns.gethostbyname, system.net.dns.gethostentryasync
+names   system.net.networkinformation.ping, system.net.networkinformation.ping.send
+names   system.net.networkinformation.ping.sendpingasync, system.net.sockets.socket
+names   system.net.sockets.socket.beginconnect, system.net.sockets.socket.connect
+names   system.net.sockets.socket.connectasync, system.net.sockets.tcpclient
+names   system.net.sockets.tcpclient.connectasync
+
+library choco
+generic choco
+
+library gh
+generic gh
+
+library mount
+generic mount
+
+library scoop
+generic scoop
+
+library Active Directory / LDAP and DNS server cmdlets
+names   add-adgroupmember, backup-gpo, beginsendrequest, copy-gpo, directoryservices.accountmanagement
+names   directoryservices.accountmanagement.groupprincipal
+names   directoryservices.accountmanagement.groupprincipal.findbyidentity
+names   directoryservices.accountmanagement.principal, directoryservices.accountmanagement.principal.findbyidentity
+names   directoryservices.accountmanagement.principalcontext, directoryservices.accountmanagement.userprincipal
+names   directoryservices.accountmanagement.userprincipal.findbyidentity, directoryservices.activedirectory
+names   directoryservices.activedirectory.activedirectorysite
+names   directoryservices.activedirectory.activedirectorysite.getcomputersite
+names   directoryservices.activedirectory.directorycontext, directoryservices.activedirectory.domain
+names   directoryservices.activedirectory.domain.getcomputerdomain
+names   directoryservices.activedirectory.domain.getcurrentdomain
+names   directoryservices.activedirectory.domain.getdomain, directoryservices.activedirectory.domaincontroller
+names   directoryservices.activedirectory.domaincontroller.getdomaincontroller
+names   directoryservices.activedirectory.forest, directoryservices.activedirectory.forest.getcurrentforest
+names   directoryservices.activedirectory.forest.getforest, directoryservices.directoryentry
+names   directoryservices.directoryentry.exists, directoryservices.directorysearcher
+names   directoryservices.directorysearcher.findall, directoryservices.directorysearcher.findone
+names   directoryservices.protocols, directoryservices.protocols.ldapconnection, disable-adaccount
+names   enable-adaccount, export-adcstemplate, findalldomaincontrollers, findallglobalcatalogs
+names   finddomaincontroller, findglobalcatalog, get-adcentralaccesspolicy, get-adcomputerserviceaccount
+names   get-adcstemplate, get-addefaultdomainpasswordpolicy, get-adfinegrainedpasswordpolicy, get-adforest
+names   get-adfsproperties, get-adoptionalfeature, get-adorganizationalunit, get-adprincipalgroupmembership
+names   get-adreplicationsite, get-adrootdse, get-adserviceaccount, get-adtrust, get-gpinheritance, get-gpo
+names   get-gporeport, get-gppermission, get-gpprefregistryvalue, get-gpregistryvalue, get-gpresultantsetofpolicy
+names   getalltrustrelationships, getauthorizationgroups, getdirectoryentry, getgroups, import-adcstemplate
+names   import-gpo, invoke-gpupdate, move-adobject, new-adcomputer, new-adcsdrive, new-adcstemplate, new-adgroup
+names   new-adobject, new-adorganizationalunit, new-adserviceaccount, new-gplink, new-gpo, remove-adcomputer
+names   remove-adcstemplate, remove-adgroup, remove-adgroupmember, remove-adobject, remove-aduser, remove-gplink
+names   remove-gpo, remove-gpregistryvalue, rename-adobject, restore-gpo, search-adaccount, sendrequest
+names   set-adaccountcontrol, set-adaccountpassword, set-adcomputer, set-adcstemplateacl, set-adgroup, set-adobject
+names   set-gplink, set-gpo, set-gppermission, set-gpprefregistryvalue, set-gpregistryvalue
+names   system.directoryservices.accountmanagement, system.directoryservices.accountmanagement.computerprincipal
+names   system.directoryservices.accountmanagement.computerprincipal.findbyidentity
+names   system.directoryservices.accountmanagement.groupprincipal
+names   system.directoryservices.accountmanagement.groupprincipal.findbyidentity
+names   system.directoryservices.accountmanagement.principal
+names   system.directoryservices.accountmanagement.principal.findbyidentity
+names   system.directoryservices.accountmanagement.principalcontext
+names   system.directoryservices.accountmanagement.principalsearcher
+names   system.directoryservices.accountmanagement.userprincipal
+names   system.directoryservices.accountmanagement.userprincipal.current
+names   system.directoryservices.accountmanagement.userprincipal.findbyidentity
+names   system.directoryservices.activedirectory
+names   system.directoryservices.activedirectory.activedirectoryreplicationmetadata
+names   system.directoryservices.activedirectory.activedirectoryschema
+names   system.directoryservices.activedirectory.activedirectoryschema.getcurrentschema
+names   system.directoryservices.activedirectory.activedirectoryschema.getschema
+names   system.directoryservices.activedirectory.activedirectorysite
+names   system.directoryservices.activedirectory.activedirectorysite.findbyname
+names   system.directoryservices.activedirectory.activedirectorysite.getcomputersite
+names   system.directoryservices.activedirectory.directorycontext, system.directoryservices.activedirectory.domain
+names   system.directoryservices.activedirectory.domain.getcomputerdomain
+names   system.directoryservices.activedirectory.domain.getcurrentdomain
+names   system.directoryservices.activedirectory.domain.getdomain
+names   system.directoryservices.activedirectory.domaincontroller
+names   system.directoryservices.activedirectory.domaincontroller.findall
+names   system.directoryservices.activedirectory.domaincontroller.findone
+names   system.directoryservices.activedirectory.domaincontroller.getdomaincontroller
+names   system.directoryservices.activedirectory.forest
+names   system.directoryservices.activedirectory.forest.getcurrentforest
+names   system.directoryservices.activedirectory.forest.getforest
+names   system.directoryservices.activedirectory.globalcatalog
+names   system.directoryservices.activedirectory.globalcatalog.findall
+names   system.directoryservices.activedirectory.globalcatalog.findone
+names   system.directoryservices.activedirectory.globalcatalog.getglobalcatalog
+names   system.directoryservices.directoryentry, system.directoryservices.directoryentry.exists
+names   system.directoryservices.directoryentry.invoke, system.directoryservices.directoryentry.invokeset
+names   system.directoryservices.directorysearcher, system.directoryservices.directorysearcher.findall
+names   system.directoryservices.directorysearcher.findone, system.directoryservices.protocols
+names   system.directoryservices.protocols.ldapconnection
+names   system.directoryservices.protocols.ldapdirectoryidentifier, unlock-adaccount
+
+library openssl
+generic openssl
+
+library nc
+generic nc
+
+library uv
+generic uv
+
+library aws
+generic aws
+
+library taskkill
+generic taskkill
+
+library SQL Server cmdlets
+names   backup-sqldatabase, connect-dbainstance, invoke-dbaquery, invoke-sqlcmd, invoke-sqlcmd2, redis-cli
+names   restore-sqldatabase
+
+library mysql
+generic mysql
+
+library sam
+generic sam
+
+library sftp
+generic sftp
+
+library apt
+generic apt
+
+library scp
+generic scp
+
+library AppVeyor build worker
+names   add-appveyormessage, add-appveyortest, appveyor-retry, install-product, push-appveyorartifact
+names   start-appveyorbuild, update-appveyorbuild, update-appveyortest
+generic appveyor
+
+library bq
+generic bq
+
+library rustup
+generic rustup
+
+library asdf
+generic asdf
+
+library bun
+generic bun
+
+library kubectl
+generic kubectl
+
+library wevtutil
+generic wevtutil
+
+library apt-get
+generic apt-get
+
+library fly
+generic fly
+
+library hf
+generic hf
+
+library ipsec
+generic ipsec
+
+library mail cmdlets
+names   microsoft.exchange.webservices.data, microsoft.exchange.webservices.data.exchangeservice, net.mail
+names   net.mail.mailmessage, net.mail.smtpclient, send-emailmessage, send-mailkitmessage, send-mailmessage
+names   send-mgusermail, system.net.mail, system.net.mail.mailmessage, system.net.mail.smtpclient
+
+library netcat
+generic netcat
+
+library nslookup
+generic nslookup
+
+library pnpm
+generic pnpm
+
+library pre-commit
+generic pre-commit
+
+library sqlcmd
+generic sqlcmd
+
+library tasklist
+generic tasklist
+
+library yarn
+generic yarn
+
+library ADO.NET
+names   data.odbc, data.odbc.odbcconnection, data.oledb, data.oledb.oledbconnection, data.sqlclient
+names   data.sqlclient.sqlconnection, microsoft.data.sqlclient, microsoft.data.sqlclient.sqlconnection
+names   microsoft.sqlserver.management.common, microsoft.sqlserver.management.common.serverconnection
+names   microsoft.sqlserver.management.smo, microsoft.sqlserver.management.smo.server, mysql.data.mysqlclient
+names   mysql.data.mysqlclient.mysqlconnection, npgsql.npgsqlconnection, oracle.manageddataaccess.client
+names   oracle.manageddataaccess.client.oracleconnection, system.data.odbc, system.data.odbc.odbcconnection
+names   system.data.oledb, system.data.oledb.oledbconnection, system.data.sqlclient.sqlconnection
+
+library ADO.NET and SMO
+names   data.sqlclient, data.sqlclient.sqlbulkcopy, data.sqlclient.sqlcommand, data.sqlclient.sqldataadapter
+names   microsoft.data.sqlclient, microsoft.data.sqlclient.sqlbulkcopy, microsoft.data.sqlclient.sqlcommand
+names   microsoft.data.sqlclient.sqldataadapter, microsoft.sqlserver.dac, microsoft.sqlserver.dac.dacservices
+names   microsoft.sqlserver.management.common, microsoft.sqlserver.management.common.sqlconnectioninfo
+names   microsoft.sqlserver.management.registeredservers
+names   microsoft.sqlserver.management.registeredservers.registeredserversstore
+names   microsoft.sqlserver.management.sdk.sfc, microsoft.sqlserver.management.sdk.sfc.sqlstoreconnection
+names   microsoft.sqlserver.management.smo.agent, microsoft.sqlserver.management.smo.agent.jobserver
+names   microsoft.sqlserver.management.smo.mail, microsoft.sqlserver.management.smo.mail.sqlmail
+names   microsoft.sqlserver.management.smo.wmi, microsoft.sqlserver.management.smo.wmi.managedcomputer
+names   microsoft.sqlserver.management.xevent, microsoft.sqlserver.management.xevent.xestore
+names   microsoft.sqlserver.replication, microsoft.sqlserver.replication.replicationserver
+names   microsoft.sqlserver.replication.servconn, mysql.data.mysqlclient, mysql.data.mysqlclient.mysqlcommand
+names   npgsql.npgsqlcommand, oracle.manageddataaccess.client, oracle.manageddataaccess.client.oraclecommand
+names   system.data.odbc, system.data.odbc.odbccommand, system.data.odbc.odbcdataadapter, system.data.oledb
+names   system.data.oledb.oledbcommand, system.data.oledb.oledbdataadapter, system.data.sqlclient.sqlbulkcopy
+names   system.data.sqlclient.sqlcommand, system.data.sqlclient.sqldataadapter
+
+library brew
+generic brew
+
+library cloud service cmdlets
+names   add-mailboxpermission, add-teamchanneluser, add-teamuser, clear-awscredential, connect-azconnectedmachine
+names   connect-entra, connect-hvserver, connect-msgraph, connect-nsxtserver, connect-vicredentialstoreitem
+names   connect-vsanserver, copy-vmguestfile, disable-mailbox, disconnect-azaccount, disconnect-azuread
+names   disconnect-entra, disconnect-exchangeonline, disconnect-mggraph, disconnect-microsoftteams
+names   disconnect-pnponline, disconnect-sposervice, enable-mailbox, get-aadintsid, get-accepteddomain
+names   get-activesyncvirtualdirectory, get-adminauditlogconfig, get-adminpowerappsenvironment, get-antiphishpolicy
+names   get-antiphishrule, get-atppolicyforo365, get-atpprotectionpolicyrule, get-auditconfig
+names   get-autodiscovervirtualdirectory, get-awscmdletname, get-awscredential, get-awscredentials
+names   get-awspublicipaddress, get-awsregion, get-awsservice, get-casmailbox, get-clientaccessserver
+names   get-complianceapiendpoint, get-compliancesearch, get-compliancesearchaction, get-databaseavailabilitygroup
+names   get-datacenter, get-datastore, get-defaultawsregion, get-distributiongroup, get-distributiongroupmember
+names   get-dkimsigningconfig, get-dlpcompliancepolicy, get-dlpcompliancerule, get-ecpvirtualdirectory
+names   get-eopprotectionpolicyrule, get-esxcli, get-exchangecertificate, get-exchangeonlineapiendpoint
+names   get-exchangeserver, get-exoaccepteddomain, get-exocasmailbox, get-exodkimsigningconfig
+names   get-exohostedconnectionfilterpolicy, get-exoinboundconnector, get-exomailbox
+names   get-exomailboxfolderpermission, get-exomailboxfolderstatistics, get-exomailboxstatistics
+names   get-exomobiledevicestatistics, get-exoorganizationconfig, get-exooutboundconnector, get-exorecipient
+names   get-exoremotedomain, get-exotransportrule, get-hostedconnectionfilterpolicy, get-hostedcontentfilterpolicy
+names   get-hostedcontentfilterrule, get-hostedoutboundspamfilterpolicy, get-hostedoutboundspamfilterrule
+names   get-inboundconnector, get-intraorganizationconnector, get-labelpolicy, get-mailbox, get-mailboxdatabase
+names   get-mailboxfolderstatistics, get-mailboxpermission, get-mailboxstatistics, get-mailcontact, get-mailuser
+names   get-malwarefilterpolicy, get-malwarefilterrule, get-messagetrace, get-messagetracev2
+names   get-mobiledevicemailboxpolicy, get-organizationconfig, get-organizationrelationship, get-outboundconnector
+names   get-owamailboxpolicy, get-owavirtualdirectory, get-phishsimoverridepolicy, get-powershellazuremodules
+names   get-protectionalert, get-quarantinepolicy, get-receiveconnector, get-recipient, get-remotedomain
+names   get-reportsubmissionpolicy, get-resourcepool, get-retentioncompliancepolicy, get-safeattachmentpolicy
+names   get-safeattachmentrule, get-safelinkspolicy, get-safelinksrule, get-sendconnector, get-sharingpolicy
+names   get-sposite, get-tagassignment, get-team, get-teamallchannel, get-teamchannel, get-teamchanneluser
+names   get-teamincomingchannel, get-teamsprotectionpolicy, get-teamuser, get-transportconfig, get-transportrule
+names   get-unifiedauditlogretentionpolicy, get-unifiedgroup, get-vdswitch, get-viaccount, get-vievent
+names   get-virtualportgroup, get-vmguest, get-vmhost, get-vmhostnetwork, get-vmhoststorage
+names   get-webservicesvirtualdirectory, initialize-awsdefaults, install-azuresigntool, invoke-awsapi
+names   invoke-azoperationalinsightsquery, invoke-azresourcegraphquery, invoke-azvmruncommand
+names   invoke-msgraphrequest, invoke-vmscript, new-awsbeanstalkapp, new-awspowershelllambda, new-compliancesearch
+names   new-compliancesearchaction, new-mailbox, new-mailboxexportrequest, new-mailboximportrequest
+names   new-remotedomain, new-tagassignment, new-team, new-teamchannel, new-teamsapp, new-transportrule, new-vmhost
+names   publish-awspowershelllambda, remove-awscredential, remove-mailbox, remove-mailboxpermission, remove-team
+names   remove-teamchannel, remove-teamchanneluser, remove-teamuser, rename-azcontext, search-mailbox
+names   search-unifiedauditlog, select-azcontext, select-azsubscription, select-azurermsubscription
+names   select-azuresubscription, select-mgprofile, set-adminauditlogconfig, set-awscredentials, set-awsproxy
+names   set-casmailbox, set-defaultawsregion, set-mailbox, set-organizationconfig, set-remotedomain, set-team
+names   set-teamchannel, set-teampicture, set-transportrule, show-azurecurrentuser, start-compliancesearch
+names   update-msgraphenvironment, use-azuresigntool
+
+library conda
+generic conda
+
+library docker-compose
+generic docker-compose
+
+library gpupdate
+generic gpupdate
+
+library hg
+generic hg
+
+library jf
+generic jf
+
+library qm
+generic qm
+
+library vlc
+generic vlc
+
+library yum
+generic yum
+
+library Exchange management cmdlets
+names   add-distributiongroupmember, add-mailboxfolderpermission, add-publicfolderclientpermission
+names   add-recipientpermission, add-rolegroupmember, add-unifiedgrouplinks, clear-mobiledevice, disable-inboxrule
+names   disable-mailpublicfolder, enable-exchangecertificate, enable-inboxrule, enable-mailpublicfolder
+names   enable-remotemailbox, export-exchangecertificate, get-activesyncdevicestatistics
+names   get-activesyncorganizationsettings, get-addresslist, get-authenticationpolicy, get-authserver
+names   get-blockedsenderaddress, get-bookingsdiagnosticsummary, get-calendardiagnosticlog
+names   get-calendardiagnosticobjects, get-calendarprocessing, get-clientaccessservice, get-compliancetag
+names   get-databaseavailabilitygroupnetwork, get-dlpsensitiveinformationtype, get-dynamicdistributiongroup
+names   get-emailaddresspolicy, get-exchangediagnosticinfo, get-federatedorganizationidentifier
+names   get-federationinformation, get-federationtrust, get-frontendtransportservice, get-globaladdresslist
+names   get-healthreport, get-hybridconfiguration, get-imapsettings, get-inboxrule
+names   get-intraorganizationconfiguration, get-journalrule, get-mailboxauditbypassassociation
+names   get-mailboxautoreplyconfiguration, get-mailboxcalendarfolder, get-mailboxdatabasecopystatus
+names   get-mailboxexportrequest, get-mailboxfolderpermission, get-mailboximportrequest, get-mailboxlocation
+names   get-mailboxserver, get-mailboxtransportservice, get-mailpublicfolder, get-managementrole
+names   get-managementroleassignment, get-mapivirtualdirectory, get-message, get-messagetrackinglog
+names   get-migrationbatch, get-mobiledevice, get-mobiledevicestatistics, get-moverequest
+names   get-moverequeststatistics, get-oabvirtualdirectory, get-offlineaddressbook, get-outlookanywhere
+names   get-partnerapplication, get-place, get-popsettings, get-powershellvirtualdirectory, get-publicfolder
+names   get-publicfolderclientpermission, get-publicfolderdatabase, get-publicfoldermoverequest
+names   get-publicfolderstatistics, get-queue, get-recipientpermission, get-remotemailbox, get-retentionpolicy
+names   get-retentionpolicytag, get-roleassignmentpolicy, get-rolegroup, get-rolegroupmember
+names   get-servercomponentstate, get-serverhealth, get-settingoverride, get-throttlingpolicy, get-transportserver
+names   get-transportservice, get-unifiedgrouplinks, get-userphoto, import-exchangecertificate
+names   new-distributiongroup, new-dynamicdistributiongroup, new-exchangecertificate, new-inboxrule, new-mailuser
+names   new-managementroleassignment, new-migrationbatch, new-moverequest, new-organizationrelationship
+names   new-publicfoldermoverequest, new-remotemailbox, new-rolegroup, new-settingoverride
+names   new-syncmailpublicfolder, new-unifiedgroup, remove-distributiongroup, remove-distributiongroupmember
+names   remove-exchangecertificate, remove-inboxrule, remove-mailboxfolderpermission, remove-mailuser
+names   remove-managementroleassignment, remove-organizationrelationship, remove-publicfolderclientpermission
+names   remove-recipientpermission, remove-rolegroupmember, remove-settingoverride, remove-sharingpolicy
+names   remove-syncmailpublicfolder, remove-unifiedgroup, remove-unifiedgrouplinks, search-adminauditlog
+names   search-mailboxauditlog, set-adserversettings, set-authserver, set-calendarprocessing, set-distributiongroup
+names   set-dynamicdistributiongroup, set-exchangeserver, set-imapsettings, set-inboxrule
+names   set-mailboxautoreplyconfiguration, set-mailboxcalendarfolder, set-mailboxfolderpermission
+names   set-mailboxmessageconfiguration, set-mailboxplan, set-mailboxregionalconfiguration, set-mailpublicfolder
+names   set-mailuser, set-organizationrelationship, set-outlookanywhere, set-place, set-popsettings
+names   set-publicfolder, set-retentionpolicy, set-retentionpolicytag, set-servercomponentstate
+names   set-transportserver, set-unifiedgroup, set-userphoto, start-managedfolderassistant, start-migrationbatch
+names   test-federationtrust, test-federationtrustcertificate, test-mapiconnectivity, test-oauthconnectivity
+names   test-organizationrelationship, test-servicehealth, update-publicfolderpermissions
+
+library Win32 network management API
+names   dsenumeratedomaintrusts, dsgetdcname, dsgetsitename, netfileenum, netgetanydcname, netgetdcname
+names   netgroupgetusers, netlocalgroupenum, netlocalgroupgetmembers, netremotetod, netserverenum, netservergetinfo
+names   netsessionenum, netshareenum, netshareenumall, netuseadd, netuserenum, netusergetinfo, netwkstagetinfo
+names   netwkstauserenum, openscmanager, openscmanagera, openscmanagerw, regconnectregistry, regconnectregistryw
+names   wnetaddconnection2, wnetaddconnection2a, wnetaddconnection2w, wnetaddconnection3, wtsopenserver
+names   wtsopenserverex
+
+library adb
+generic adb
+
+library ansible
+generic ansible
+
+library apk
+generic apk
+
+library createuser
+generic createuser
+
+library eas
+generic eas
+
+library gem
+generic gem
+
+library gpresult
+generic gpresult
+
+library gradle
+generic gradle
+
+library helm
+generic helm
+
+library mariadb
+generic mariadb
+
+library mongo
+generic mongo
+
+library Failover Clustering cmdlets
+names   add-cauclusterrole, add-clusterdisk, add-clustergrouptoaffinityrule, add-clusternode, add-clusterresource
+names   add-clusterresourcedependency, add-clusterscaleoutfileserverrole, add-clusterserverrole
+names   add-clustersharedvolume, add-clustersharedvolumetoaffinityrule, add-clustervirtualmachinerole
+names   add-clustervmmonitoreditem, disable-cauclusterrole, disable-clusters2d, enable-clusters2d
+names   enable-clusterstoragespacesdirect, get-cauplugin, get-caureport, get-clusteraccess, get-clusteraffinityrule
+names   get-clusteravailabledisk, get-clusteredscheduledtask, get-clusterfaultdomain, get-clusterfaultdomainxml
+names   get-clusterlog, get-clusternetwork, get-clusternetworkinterface, get-clusterownernode, get-clusterparameter
+names   get-clusterperf, get-clusterquorum, get-clusterresourcetype, get-clustersharedvolume
+names   get-clustersharedvolumestate, grant-clusteraccess, invoke-caurun, invoke-causcan, move-clustergroup
+names   move-clusterresource, move-clustersharedvolume, move-clustervirtualmachinerole, new-cluster
+names   new-clusteraffinityrule, new-clusterfaultdomain, register-clusteredscheduledtask, remove-clusterfaultdomain
+names   remove-clustergroup, remove-clusternode, remove-clusterresource, remove-clustersharedvolume
+names   resume-clusternode, resume-clusterresource, set-clusteredscheduledtask, set-clusterfaultdomain
+names   set-clusterfaultdomainxml, set-clusterownernode, set-clusterparameter, set-clusterquorum
+names   start-clustergroup, start-clusternode, start-clusterperformancehistory, stop-clustergroup
+names   stop-clusterperformancehistory, suspend-clusternode, suspend-clusterresource, test-cluster
+names   unregister-clusteredscheduledtask, update-clusterfunctionallevel, update-clusternetworknameresource
+
+library Active Directory / AD DS deployment and AD CS cmdlets
+names   add-addsreadonlydomaincontrolleraccount, add-adfinegrainedpasswordpolicysubject, add-adfsfarmnode
+names   add-caauthorityinformationaccess, add-cacrldistributionpoint, add-catemplate, add-kdsrootkey
+names   enable-adoptionalfeature, get-adaccountauthorizationgroup, get-adcsobjects
+names   get-addomaincontrollerpasswordreplicationpolicy, get-adresourceproperty, get-aduserresultantpasswordpolicy
+names   get-caauthorityinformationaccess, get-cacrldistributionpoint, get-catemplate, get-certificatetemplate
+names   get-certificationauthority, get-gplink, get-gpstarter, get-kdsrootkey, install-adcscertificationauthority
+names   install-adcsenrollmentwebservice, install-adcsonlineresponder, install-adcswebenrollment
+names   install-addsdomain, install-addsdomaincontroller, install-adfsfarm, install-adserviceaccount
+names   install-webapplicationproxy, move-addirectoryserver, move-addirectoryserveroperationmasterrole
+names   new-adfinegrainedpasswordpolicy, new-adreplicationsite, new-adreplicationsitelink, new-adreplicationsubnet
+names   remove-adorganizationalunit, remove-adreplicationsite, remove-adreplicationsitelink
+names   remove-adreplicationsubnet, remove-caauthorityinformationaccess, remove-cacrldistributionpoint
+names   remove-catemplate, restore-adobject, set-addefaultdomainpasswordpolicy, set-addomain, set-addomainmode
+names   set-adforest, set-adforestmode, set-adorganizationalunit, set-adreplicationsite, set-adreplicationsitelink
+names   set-adreplicationsubnet, sync-adobject, test-addsdomaincontrollerinstallation, test-adserviceaccount
+names   uninstall-addsdomaincontroller
+
+library Exchange Web Services and SMTP
+names   autodiscoverurl, bindtoitems, expandgroup, findappointments, findfolders, finditems, getdelegates
+names   getuseravailability, loadpropertiesfor, microsoft.exchange.webservices.data
+names   microsoft.exchange.webservices.data.appointment, microsoft.exchange.webservices.data.appointment.bind
+names   microsoft.exchange.webservices.data.autodiscoverservice, microsoft.exchange.webservices.data.contact
+names   microsoft.exchange.webservices.data.contact.bind, microsoft.exchange.webservices.data.emailmessage
+names   microsoft.exchange.webservices.data.emailmessage.bind, microsoft.exchange.webservices.data.folder
+names   microsoft.exchange.webservices.data.folder.bind, microsoft.exchange.webservices.data.item
+names   microsoft.exchange.webservices.data.item.bind, microsoft.exchange.webservices.data.task
+names   microsoft.exchange.webservices.data.task.bind, resolvename, sendandsavecopy, sendmail, sendmailasync
+names   syncfolderitems, updateitems
+
+library Posh-SSH
+names   get-scpfile, get-scpfolder, get-scpitem, get-sftpchilditem, get-sftpcontent, get-sftpfile, get-sftpitem
+names   get-sftpsession, get-sshhostkey, get-sshjsonkeys, get-sshsession, invoke-sshcommand
+names   invoke-sshcommandstream, invoke-sshstreamexpectaction, invoke-sshstreamexpectsecureaction
+names   invoke-sshstreamshellcommand, new-sftpitem, new-sftpsession, new-sshdynamicportforward
+names   new-sshlocalportforward, new-sshremoteportforward, new-sshsession, new-sshshellstream, new-sshtrustedhost
+names   remove-sftpitem, remove-sftpsession, remove-sshsession, rename-sftpfile, set-scpfile, set-scpfolder
+names   set-scpitem, set-sftpcontent, set-sftpfile, set-sftpitem, start-sshportforward, test-sftppath
+
+library System Center VMM and SCOM cmdlets
+names   get-scservice, get-scvmmserver, get-vmmserver, new-scservice, remove-scservice, set-scservice
+
+library WSUS / Windows Update and WinGet modules
+names   add-wsuscomputer, add-wuservicemanager, approve-wsusupdate, deny-wsusupdate, find-wingetpackage
+names   get-mscatalogupdate, get-wsusclassification, get-wsuscomputer, get-wsusproduct, get-wsusserver
+names   get-wsusupdate, get-wuapiversion, get-wuhistory, get-wuinstall, get-wuinstallerstatus, get-wurebootstatus
+names   install-wingetpackage, invoke-wsusservercleanup, invoke-wuinstall, repair-wingetpackagemanager
+names   save-mscatalogupdate, set-wsusclassification, set-wsusproduct, set-wsusserversynchronization
+names   uninstall-wingetpackage, update-wingetpackage, update-wumodule
+
+library iSCSI cmdlets
+names   add-iscsivirtualdisktargetmapping, connect-iscsitarget, disconnect-iscsitarget, get-iscsiservertarget
+names   get-iscsisession, get-iscsitarget, get-iscsivirtualdisk, new-iscsiservertarget, new-iscsitargetportal
+names   new-iscsivirtualdisk, register-iscsisession, remove-iscsiservertarget, remove-iscsivirtualdisk
+names   set-iscsiservertarget, update-iscsitarget, update-iscsitargetportal
+generic iscsicli
+
+library COM objects
+generic new-object -com, new-object -comobject
+
+library DFS Namespaces and Replication cmdlets
+names   sync-dfsreplicationgroup, update-dfsrconfigurationfromad
+
+library VirusTotal API
+names   get-virusreport, get-virusscan, get-vtdomainreport, get-vtfilereport, get-vtipreport, get-vtreport
+names   get-vturlreport, invoke-virusscan, invoke-vtrescan, invoke-vtscan, new-virusscan, submit-vtfile
+names   submit-vturl
+

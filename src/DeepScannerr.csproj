@@ -10,6 +10,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="../rules/csharp/*.rules" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../rules/*.rules" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

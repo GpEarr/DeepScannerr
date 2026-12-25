@@ -1,0 +1,533 @@
+# The 100 most used libraries that reach the outside (crates.io), in the order of how many local projects use them.
+# After the name, the version its names were read from. README.md says how they were chosen.
+
+library std::process
+seen    std::process
+generic new next_line output read_exact read_line read_to_end read_to_string read_until spawn status write_all
+generic write_buf
+
+library tokio  # 1.55.0
+seen    tokio::net tokio::process
+names   NamedPipeClient NamedPipeServer TcpSocket UdpSocket UnixDatagram UnixListener bind_addr from_std_stream new_v6
+names   open_receiver open_sender set_linger set_zero_linger try_read_buf
+generic Command Receiver Sender TcpListener TcpStream UnixStream accept async_io bind connect creation_flags datagram
+generic from_raw_handle from_std into_std kill listen new new_stream new_v4 next_line output pair pipe poll_accept
+generic raw_arg raw_handle read_exact read_line read_to_end read_to_string read_until readable recv recv_from reunite
+generic send send_to spawn status unbound wait_with_output writable write_all write_buf
+
+library reqwest  # 0.13.5
+seen    reqwest
+generic Client builder bytes_stream chunk content_length delete execute get head http https into_stream multipart new
+generic parse patch post proxy put request send send_request
+
+library hyper
+seen    hyper hyper_util
+generic Client Client.builder Client.new Connect agent client delete handshake head patch poll_ready pooled post put
+generic request send_request url
+
+library tungstenite
+seen    tungstenite tokio_tungstenite async_tungstenite tokio_tungstenite_wasm
+names   accept_async accept_async_with_config accept_hdr_async accept_hdr_async_with_config client_async
+names   client_async_with_config connect_async_tls_with_config connect_async_with_config connect_with_protocols
+names   open_with_protocol open_with_protocols
+generic WebSocketStream client connect connect_async delete fetch fetch_async fetch_blocking from_raw_socket get head
+generic lookup_ip new open patch post put read_message send
+
+library open  # 5.4.5
+seen    open
+names   that_detached
+generic command commands that
+
+library nix  # 0.32.0
+seen    nix::unistd
+names   new_default_prog sh_dangerous
+generic cmd create execv execve execveat execvp execvpe fexecve from_argv new sh shell spawn_cmd spawn_command
+
+library tokio-rustls  # 0.26.6
+seen    tokio_rustls
+names   TlsAcceptor TlsConnector
+generic accept connect next_line read_exact read_line read_to_end read_to_string read_until write_all write_buf
+
+library socket2  # 0.6.7
+seen    socket2
+names   bind_device join_multicast_v4 join_multicast_v6 leave_multicast_v6 reuse_port send_buffer_size
+names   tcp_keepalive_interval tcp_keepalive_time
+generic Socket accept bind broadcast connect connect_timeout domain keepalive listen nonblocking pair peer_addr
+generic protocol recv recv_from send send_to sendmsg take_error tcp_nodelay try_clone
+
+library git2  # 0.22.0
+seen    git2
+names   credential_helper
+
+library web-sys  # 0.3.107
+seen    web_sys
+names   fetch_with_request fetch_with_request_and_init fetch_with_str fetch_with_str_and_init new_with_configuration
+names   new_with_event_source_init_dict new_with_str new_with_str_and_init new_with_str_sequence open_with_async
+names   send_beacon send_beacon_with_opt_str
+generic WebSocket.new
+
+library ureq  # 3.6.0
+seen    ureq
+generic Agent Transport run
+
+library sqlx  # 0.9.1
+seen    sqlx
+names   PoolConnection QueryAs clear_cached_statements connect_lazy connect_lazy_with connect_options copy_in_raw
+names   copy_out_raw database_exists drop_database execute_many fetch_many listen_all return_to_pool
+generic Acquire Connection Executor Migrate PgConnection Pool Query acquire application_name begin begin_with commit
+generic connect connect_with create_database database describe execute fetch fetch_all fetch_one fetch_optional listen
+generic password ping prepare_with revert rollback try_acquire undo
+
+library postgres  # 0.19.15
+seen    postgres
+names   batch_execute query_opt
+generic Client Connection commit configure connect execute is_closed prepare query_one rollback simple_query
+generic transaction
+
+library tonic  # 0.14.11
+seen    tonic
+names   client_streaming connect_lazy connect_with_connector connect_with_connector_lazy serve_with_incoming
+names   serve_with_incoming_shutdown serve_with_shutdown server_streaming
+generic Endpoint Grpc add_header connect from_shared from_static streaming tls_config trailers unary
+
+library zbus  # 6.8.0
+seen    zbus
+names   call_noreply call_with_flags for_match_rule get_name_owner object_server receive_signal
+names   receive_signal_with_args release_name
+generic Connection add_match address call call_method connection emit_signal get_private get_property interface
+generic method_call new_session new_system open_private reply request_name session set_property system with_proxy
+
+library opentelemetry-otlp
+seen    opentelemetry_otlp opentelemetry_http
+names   with_http with_tonic
+generic execute head post request with_endpoint
+
+library aws-sdk
+seen    aws_sdk_s3 aws_config aws_sdk_kms aws_sdk_sts aws_sdk_iam aws_sdk_kinesis aws_credential_types
+seen    aws_smithy_runtime_api aws_smithy_http_client aws_smithy_runtime aws_sdk_dynamodb aws_sdk_sqs aws_sdk_sns
+names   assert_requests_match credentials_provider from_conf mutate_request provide_credentials put_multipart
+names   sleep_impl stalled_stream_protection timeout_config
+generic Client Client.new Credentials.new StaticReplayClient.new credentials customize default_provider defaults
+generic delete endpoint_url from_env get_opts get_range head http_client interceptor presigned put region retry_config
+generic tags time_source tls_provider
+
+library assert_cmd  # 2.2.2
+seen    assert_cmd
+names   cargo_bin
+generic Command output
+
+library tauri-plugin-updater  # 2.14.1
+seen    tauri_plugin_updater
+names   is_update_needed new_for_updater_executable updater_builder
+generic Update check download download_and_install download_to fetch_release get_latest_release load_receipt new_for
+generic run run_sync update updater
+
+library rmcp  # 3.17.0
+seen    rmcp
+names   StreamableHttpService get_prompt list_all_prompts list_all_resources list_all_tools list_prompts
+names   list_resource_templates list_resources serve_with_lifecycle
+generic StreamableHttpService.new ToolCallContext.new Transport call_tool cancelled complete discover from_uri
+generic initialize list_tools post read_resource receive serve serve_client start stdio waiting with_client
+
+library native-tls  # 0.2.18
+seen    native_tls
+generic accept connect handshake
+
+library tokio-postgres  # 0.7.19
+seen    tokio_postgres
+names   batch_execute connect_raw query_opt
+generic Client client commit connect execute prepare query_one rollback simple_query transaction
+
+library mysql
+seen    mysql mysql_async
+names   exec_drop exec_first get_conn query_drop query_first
+generic Pool.new commit connect disconnect exec execute from_url rollback start_transaction transaction
+
+library object_store  # 0.14.3
+seen    object_store
+names   WriteMultipart copy_opts delete_stream list_with_delimiter list_with_offset put_multipart put_multipart_opts
+names   put_opts put_part rename_opts wait_for_capacity
+generic ObjectStore copy_if_not_exists delete get_opts get_range get_ranges head put rename_if_not_exists retry
+
+library redis  # 1.8.5
+seen    redis
+names   async_get_client get_async_pubsub get_connection_manager get_multiplexed_async_connection query_async
+names   send_packed_commands
+generic Client.open Sentinel connect del expire hget hset llen lpush on_message ping publish rpush subscribe ttl
+
+library tauri-plugin-shell  # 2.6.0
+seen    tauri_plugin_shell
+generic command open sidecar
+
+library webbrowser  # 1.2.8
+seen    webbrowser
+generic open open_browser
+
+library duct  # 1.1.2
+seen    duct
+names   run_echo run_with_trace sh_dangerous stream_stdin stream_stdout
+generic Expression capture cmd create execv execve execveat execvp execvpe fexecve from_argv kill new new_default_prog
+generic output popen read read_stderr reader run run_interactive sh shell spawn_cmd spawn_command start
+
+library opener  # 0.9.0
+seen    opener
+generic open open_browser reveal
+
+library gix  # 0.91.0
+seen    gix
+names   fetch_then_checkout find_default_remote find_fetch_remote prepare_clone prepare_clone_bare prepare_fetch
+names   prepare_push remote_at
+generic Remote Repository fetch fetch_only new
+
+library h2  # 0.4.21
+seen    h2::client
+generic handshake send_request
+
+library interprocess  # 2.4.11
+seen    interprocess
+names   create_tokio
+generic Stream accept connect
+
+library oracle  # 0.6.3
+seen    oracle
+names   InnerConn RefCursor break_execution clear_object_type_cache close_with_mode deq_options dequeue_many
+names   enq_options enqueue_many external_name get_with_options implicit_result last_row_id max_connections_per_shard
+names   max_lifetime_connection oci_attr query_as_named query_row_as query_row_as_named query_row_named
+names   shutdown_database soda_metadata_cache startup_database
+
+library xshell  # 0.2.7
+seen    xshell
+names   create_temp_dir read_stderr run_echo run_with_trace sh_dangerous stream_stdin stream_stdout
+generic Cmd cmd copy_file create execv execve execveat execvp execvpe fexecve from_argv new new_default_prog output
+generic popen read read_file remove_path run run_interactive sh shell spawn_cmd spawn_command write_file
+
+library azure
+seen    azure_core azure_identity azure_storage_blob azure_storage
+names   SasToken blob_client blob_container_client list_blobs
+generic content_length download get_properties get_token secret upload
+
+library nats
+seen    nats async_nats
+names   delete_stream publish_with_headers
+generic ack connect get_stream poll publish subscribe
+
+library ashpd  # 0.14.3
+seen    ashpd
+names   receive_color_scheme_changed select_sources send_uri trash_file
+generic color_scheme default new query_status read read_all reduced_motion register response send_file start
+
+library gloo-net  # 0.8.0
+seen    gloo_net
+names   open_with_protocol open_with_protocols
+generic WebSocket binary delete get open patch post put send
+
+library hyper-rustls  # 0.27.11
+seen    hyper_rustls
+generic with_native_roots
+
+library oauth2  # 5.0.0
+seen    oauth2
+names   discover_async exchange_client_credentials exchange_device_access_token exchange_device_code exchange_password
+names   exchange_refresh_token request_async
+generic authorize_url discover exchange_code from_provider_metadata introspect new request_device_code revoke_token
+generic user_info
+
+library portable-pty  # 0.9.0
+seen    portable_pty
+names   get_termios new_default_prog sh_dangerous take_writer try_clone_reader
+generic cmd execv execve execveat execvp execvpe fexecve from_argv new sh shell spawn_cmd spawn_command
+
+library self_update  # 1.4.0
+seen    self_update
+names   get_latest_release is_update_needed new_for_updater_executable updater_builder
+generic check download_and_install download_to fetch_release load_receipt new_for run run_sync update updater
+
+library tauri-plugin-opener  # 2.7.3
+seen    tauri_plugin_opener
+names   reveal_item_in_dir
+generic open_path open_url
+
+library diesel
+seen    diesel diesel_async
+names   batch_execute load_iter try_from_client_and_connection
+generic commit connect establish execute first get_result get_results load load_stream transaction
+
+library hf-hub  # 1.0.0
+seen    hf_hub
+names   download_file_to snapshot_download
+generic builder create_repo dataset download download_file download_with_progress from_env get_file info list_files
+generic model new repo space upload_file
+
+library hickory-resolver  # 0.26.4
+seen    hickory_resolver
+names   read_system_conf
+generic Resolver connect lookup lookup_ip with_options
+
+library kube  # 5.3.0
+seen    kube
+names   try_default
+generic Api Client logs read_from
+
+library mongodb  # 3.11.0
+seen    mongodb
+names   with_uri_str
+generic Client collection database run_command with_options
+
+library quinn  # 0.11.12
+seen    quinn
+names   handshake_data peer_identity
+generic Connection accept client close_reason closed connect connect_with read_chunk read_exact refuse remote_address
+generic server wait_idle
+
+library reqwest-middleware  # 0.5.2
+seen    reqwest_middleware
+names   ClientWithMiddleware
+generic Middleware
+
+library rumqttc  # 0.25.1
+seen    rumqttc
+generic disconnect publish recv subscribe
+
+library russh  # 0.67.1
+seen    russh
+names   channel_failure channel_open_session channel_success connect_stream exit_status_request extended_data
+names   request_subsystem
+generic accept connect disconnect eof exec into_stream reject run_stream
+
+library sentry  # 0.49.6
+seen    sentry
+names   capture_error capture_event capture_message start_transaction
+generic init
+
+library snapbox  # 1.2.2
+seen    snapbox
+names   cargo_bin compile_example
+generic output
+
+library systemd  # 0.11.1
+seen    systemd
+names   notify_barrier notify_with_fds
+
+library tokio-openssl  # 0.6.5
+seen    tokio_openssl
+generic accept connect
+
+library tonic-reflection  # 0.14.11
+seen    tonic_reflection::pb
+generic connect from_shared from_static with_origin
+
+library curl  # 0.4.51
+seen    curl
+generic seek
+
+library google-cloud-auth  # 1.20.0
+seen    google_cloud_auth
+generic Credentials
+
+library hyper-tls  # 0.6.0
+seen    hyper_tls
+generic request
+
+library kafka  # 0.10.0
+seen    kafka
+generic client
+
+library lapin  # 4.13.1
+seen    lapin
+names   basic_consume basic_get basic_publish connect_with_config create_channel exchange_declare queue_bind
+names   queue_declare
+generic Channel ack connect
+
+library opendal  # 0.60.0
+seen    opendal
+names   is_exist list_with presign_read presign_stat presign_write via_iter
+generic check copy create_dir delete exists from_uri list lister new read read_with remove_all stat write write_with
+
+library openidconnect  # 4.1.0
+seen    openidconnect
+names   discover_async exchange_client_credentials exchange_device_access_token exchange_device_code exchange_password
+names   fetch_async from_provider_metadata request_async
+generic discover exchange_code exchange_refresh_token introspect new request request_device_code revoke_token
+generic user_info
+
+library process-wrap  # 11.1.0
+seen    process_wrap
+generic kill signal start_kill try_wait
+
+library pulsar  # 6.9.1
+seen    pulsar
+names   send_non_blocking
+generic Authentication Pulsar ack
+
+library rdkafka  # 0.40.0
+seen    rdkafka
+names   fetch_watermarks
+generic assign assignment client fetch_metadata partition poll recv subscribe
+
+library russh-sftp  # 4.0.0
+seen    russh_sftp
+generic fstat open_with_flags read_dir read_link remove_dir remove_file rename set_metadata
+
+library trycmd  # 1.2.1
+seen    trycmd
+names   compile_examples
+
+library uds_windows  # 1.2.1
+seen    uds_windows
+generic accept connect
+
+library wasmtime-wasi-http  # 52.0.1
+seen    wasmtime_wasi_http
+names   WasiHttpHooks
+generic instantiate instantiate_async send_request
+
+library elasticsearch
+seen    elasticsearch
+names   query_async single_node update_one with_uri_str
+
+library fantoccini
+seen    fantoccini
+names   connect_with_config
+generic connect connect_with_timeout goto native navigate_to new_page new_tab rustls
+
+library ipc-channel
+seen    ipc_channel
+generic connect new
+
+library mio
+seen    mio::net
+names   new_v6
+generic bind connect lookup_host new new_v4 read read_exact recv recv_from send send_to write write_all
+
+library octocrab
+seen    octocrab
+generic builder get head instance new send
+
+library rig
+seen    rig
+generic chat from_env
+
+library sd-notify
+seen    sd_notify
+names   notify_barrier notify_with_fds
+generic notify
+
+library sea-orm
+seen    sea_orm
+generic commit connect exec execute query_one rollback
+
+library ssh2
+seen    ssh2
+names   channel_session
+generic connect exec sftp
+
+library subprocess
+seen    subprocess
+names   run_echo run_with_trace sh_dangerous stream_stdin stream_stdout
+generic execv execve execveat execvp execvpe fexecve from_argv new new_default_prog output popen read read_stderr run
+generic run_interactive spawn_cmd spawn_command
+
+library tokio-native-tls
+seen    tokio_native_tls
+generic connect
+
+library webrtc
+seen    webrtc
+names   add_ice_candidate create_answer create_data_channel create_offer gather_candidates new_ggrs
+names   new_peer_connection new_unreliable set_remote_description
+generic builder new new_reliable
+
+library agent-client-protocol  # 5.10.0
+seen    agent_client_protocol
+names   fork_session set_session_mode set_session_model
+generic cancelled load_session new new_session resume_session run_until
+
+library alloy  # 2.9.1
+seen    alloy
+names   estimate_gas get_block_by_hash get_block_by_number get_block_number get_code_at get_receipt get_storage_at
+names   get_transaction_by_hash get_transaction_count get_transaction_receipt raw_request send_raw_transaction
+names   send_transaction subscribe_blocks
+generic connect connect_with get_balance get_chain_id get_logs tick
+
+library async-openai  # 0.43.0
+seen    async_openai
+generic chat create_stream
+
+library async-process  # 2.6.0
+seen    async_process
+generic new spawn
+
+library bollard  # 0.22.0
+seen    bollard
+names   connect_with_defaults connect_with_http connect_with_socket inspect_container list_containers remove_container
+names   start_container stop_container
+generic create_container create_image logs
+
+library command-group  # 5.0.1
+seen    command_group
+names   group_output group_spawn group_status
+
+library deadpool-postgres  # 0.15.0
+seen    deadpool_postgres
+names   ClientWrapper batch_execute query_opt
+generic connect execute query_one
+
+library dns-lookup  # 4.0.2
+seen    dns_lookup
+generic getaddrinfo
+
+library gloo  # 0.13.0
+seen    gloo
+names   open_with_protocol open_with_protocols
+generic delete entries.get patch send
+
+library google-cloud-storage  # 1.23.0
+seen    google_cloud_storage
+names   send_buffered
+generic delete_object list_objects read_object write_object
+
+library hyper-openssl  # 0.10.3
+seen    hyper_openssl
+generic accept
+
+library mdns-sd  # 0.23.1
+seen    mdns_sd
+names   stop_browse
+generic browse register unregister
+
+library postgres-native-tls  # 0.5.3
+seen    postgres_native_tls
+generic connect
+
+library posthog-rs  # 1.23.1
+seen    posthog_rs
+names   capture_batch_immediate capture_immediate
+generic capture capture_batch client identify send
+
+library tokio-postgres-rustls  # 0.14.0
+seen    tokio_postgres_rustls
+generic connect
+
+library websockets  # 0.3.0
+seen    websockets
+names   WebSocketReadHalf WebSocketWriteHalf receive_without_handling
+
+# The rest of the standard library, written by hand from its documentation.
+
+library std::net
+seen    std::net std::os::unix::net
+generic connect connect_timeout bind accept incoming send send_to recv recv_from to_socket_addrs write_all write_buf
+generic read_exact read_to_end read_to_string read_line next_line read_until
+
+# Not libraries to install: built into the language or its programs, or names that are enough on their own.
+
+library database client (by method name)
+names   batch_execute delete_many fetch_all fetch_one fetch_optional find_one find_one_and_update insert_many
+names   insert_one query_one query_opt query_raw query_row update_many update_one
+
+library network client (by method name)
+names   error_for_status send_request
+
+library cloud client (by method name)
+names   complete_multipart_upload create_multipart_upload delete_object get_object head_object list_objects_v2
+names   put_object upload_part

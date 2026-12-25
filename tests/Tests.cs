@@ -1,6 +1,6 @@
 // Run with: dotnet run --project tests
 // Each folder of cases/ is a small project. The comment at the end of a line says what must be reported there:
-//   // call: Dapper       a certain call
+//   // call: Dapper       a certain call         (# call: in the languages that write comments so, *> in COBOL)
 //   // possible: Dapper   a call shown only with --all
 // A line without the comment must not be reported.
 using System;
@@ -23,7 +23,7 @@ var folders = Directory.GetDirectories(Path.Combine(Here(), "cases"));
 foreach (var folder in folders)
 {
     var expected = Directory.GetFiles(folder).SelectMany(file => File.ReadLines(file)
-        .Select((line, index) => (Line: index + 1, Mark: Regex.Match(line, @"// (call|possible): (.+)$")))
+        .Select((line, index) => (Line: index + 1, Mark: Regex.Match(line, @"(?://|#|\*>|rem) (call|possible): (.+)$")))
         .Where(line => line.Mark.Success)
         .Select(line => $"{Path.GetFileName(file)}:{line.Line} {line.Mark.Groups[1]}: {line.Mark.Groups[2]}")).ToHashSet();
     var found = Scanner.Scan(folder).Calls
@@ -36,16 +36,41 @@ Check(string.Join(",", Scanner.Scan(Path.Combine(Here(), "cases", "context")).Un
 
 // Every name of every rule is found in a file that mentions its library.
 var names = 0;
-foreach (var library in Rules.All)
+foreach (var (language, libraries) in Rules.All)
 {
+    Check(libraries.Select(library => library.Name).Distinct().Count() == libraries.Count, $"{language.Name}: a library appears twice");
+    var script = language.Mention == null;
     var folder = Directory.CreateTempSubdirectory("deepscannerr-");
-    var uses = library.New.Select(type => $"x = new {type}();").Concat(library.Names.Concat(library.Generic).Select(name => $"x.{name}(y);")).ToList();
-    var mention = Regex.Match(library.Seen.ToString(), @"\(\?:(?:\\w\*)?([^|)]+)").Groups[1].Value.Replace(@"\.", ".");
-    File.WriteAllLines(Path.Combine(folder.FullName, "All.cs"), [$"using {mention};", .. uses]);
-    var lines = Scanner.Scan(folder.FullName).Calls.Where(call => call.Certain && call.Libraries.Split(", ").Contains(library.Name)).Select(call => call.Line).ToHashSet();
-    for (var i = 0; i < uses.Count; i++) Check(lines.Contains(i + 2), $"{library.Name}: {uses[i]}");
-    Check(!library.Names.Overlaps(library.Generic), $"{library.Name}: a name is both typical and generic");
-    names += uses.Count;
+    foreach (var (library, number) in libraries.Select((library, number) => (library, number)))
+    {
+        var word = library.Words.FirstOrDefault(word => !word.StartsWith('*'))?.Replace("*", "X");
+        var mention = language.Name switch
+        {
+            "java" => $"import {word}.X;",
+            "go" => $"import \"{word}\"",
+            "python" => $"import {word}",
+            "javascript" => $"import x from \"{word}\";",
+            _ => $"use {word};",
+        };
+        var uses = library.Typical.Concat(library.Generic).Select(name =>
+            language.Name == "cobol" ? name.Contains(' ') ? $"EXEC {name} X END-EXEC" : $"CALL '{name}' USING X"
+            : name is "&" or "$" ? $"{name} $tool file"
+            : script ? $"{name} x\n$x.{name}(y)"
+            : name.Contains('.') ? $"{name}(y);" : $"x.{name}(y);").ToList();
+        var file = $"{number}{language.Extensions.Split(' ')[0]}";
+        names += uses.Count;
+        File.WriteAllLines(Path.Combine(folder.FullName, file), [word == null ? "" : mention, .. uses.Select(use => use.Replace("\n", "; "))]);
+        Check(!library.Typical.Overlaps(library.Generic), $"{library.Name}: a name is both typical and generic");
+        Check(uses.Count > 0, $"{library.Name}: no names");
+    }
+    var found = Scanner.Scan(folder.FullName).Calls.Where(call => call.Certain).ToLookup(call => call.File);
+    foreach (var (library, number) in libraries.Select((library, number) => (library, number)))
+    {
+        var lines = found[$"{number}{language.Extensions.Split(' ')[0]}"]
+            .Where(call => library.Seen == null || call.Libraries.Split(", ").Contains(library.Name)).Select(call => call.Line).ToHashSet();
+        foreach (var (name, index) in library.Typical.Concat(library.Generic).Select((name, index) => (name, index)))
+            Check(lines.Contains(index + 2), $"{language.Name}, {library.Name}: {name}");
+    }
     folder.Delete(recursive: true);
 }
 
@@ -54,7 +79,7 @@ var references = typeof(Scanner).Assembly.GetReferencedAssemblies().Select(refer
 foreach (var reference in references)
     Check(!Regex.IsMatch(reference, @"^System\.(Net|Diagnostics\.Process|IO\.Pipes|Runtime\.InteropServices|Data)|^Microsoft"), $"the program must not use {reference}");
 
-Console.WriteLine($"{folders.Length} case folders, {names} names in {Rules.All.Count} libraries, program linked to: {string.Join(", ", references)}");
+Console.WriteLine($"{folders.Length} case folders, {names} names in {Rules.All.Values.Sum(libraries => libraries.Count)} libraries of {Rules.All.Count} languages, program linked to: {string.Join(", ", references)}");
 Console.WriteLine(failures == 0 ? "All tests passed." : $"{failures} tests failed.");
 return failures == 0 ? 0 : 1;
 

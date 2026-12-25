@@ -13,6 +13,9 @@ class Text
         var c = """ "/* """; client.GetStringAsync(c); // call: System.Net.Http
         var d = '"'; client.GetStringAsync("//"); // call: System.Net.Http
         var e = $"body: {client.GetStringAsync(a).Result}"; // call: System.Net.Http
+        #region Load data
+        client.GetStringAsync(a); // call: System.Net.Http
+        #endregion
         var f = $"{map["x"]}/*"; client.GetStringAsync(f); // call: System.Net.Http
     }
 }

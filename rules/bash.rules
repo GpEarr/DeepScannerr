@@ -1,0 +1,339 @@
+# The most used programs that reach the outside, in the order of how many local projects use them.
+# A name of two words is the program with its first argument.
+
+library program held in a variable or in a string
+generic $, eval
+
+library curl
+generic curl
+
+library git
+generic git archive, git bundle, git clone, git credential, git daemon, git fast-import, git fetch, git fetch-pack
+generic git fork, git http-fetch, git http-push, git imap-send, git instaweb, git lfs, git ls-remote
+generic git maintenance, git pull, git push, git remote, git request-pull, git send-email, git send-pack
+generic git submodule, git subtree, git svn, git sync
+
+library docker
+generic docker attach, docker build, docker builder, docker buildx, docker checkpoint, docker commit
+generic docker compose, docker config, docker container, docker context, docker cp, docker create, docker diff
+generic docker events, docker exec, docker export, docker history, docker image, docker images, docker import
+generic docker info, docker init, docker inspect, docker kill, docker load, docker login, docker logout
+generic docker logs, docker manifest, docker model, docker network, docker node, docker pause, docker plugin
+generic docker port, docker ps, docker pull, docker push, docker rename, docker restart, docker rm, docker rmi
+generic docker run, docker save, docker sbom, docker scout, docker search, docker secret, docker service
+generic docker stack, docker start, docker stats, docker stop, docker swarm, docker system, docker tag, docker top
+generic docker trust, docker unpause, docker update, docker version, docker volume, docker wait
+
+library go
+generic go build, go env, go generate, go get, go install, go list, go mod, go run, go test
+
+library wget
+generic wget
+
+library apt-get
+generic apt-get build-dep, apt-get changelog, apt-get dist-upgrade, apt-get download, apt-get full-upgrade
+generic apt-get install, apt-get source, apt-get update, apt-get upgrade
+
+library apt
+generic apt changelog, apt download, apt full-upgrade, apt install, apt update, apt upgrade
+
+library npm
+generic npm
+
+library openssl
+generic openssl ocsp, openssl s_client, openssl s_time
+
+library cargo
+generic cargo add, cargo audit, cargo bench, cargo binstall, cargo build, cargo cbuild, cargo check, cargo cinstall
+generic cargo clippy, cargo ctest, cargo deny, cargo doc, cargo fetch, cargo fuzz, cargo generate-lockfile
+generic cargo install, cargo login, cargo metadata, cargo nextest, cargo outdated, cargo owner, cargo publish
+generic cargo run, cargo search, cargo test, cargo tree, cargo udeps, cargo update, cargo upgrade, cargo vendor
+generic cargo yank
+
+library pkg
+generic pkg
+
+library mount
+generic mount
+
+library ssh
+generic ssh
+
+library brew
+generic brew bundle, brew cask, brew cu, brew fetch, brew install, brew livecheck, brew outdated, brew reinstall
+generic brew search, brew services, brew tap, brew update, brew upgrade
+
+library pip
+generic pip
+
+library gh
+generic gh
+
+library nc
+generic nc
+
+library systemctl
+generic systemctl cat, systemctl daemon-reload, systemctl disable, systemctl edit, systemctl enable
+generic systemctl is-active, systemctl is-enabled, systemctl is-failed, systemctl is-system-running
+generic systemctl isolate, systemctl kill, systemctl list-dependencies, systemctl list-sockets
+generic systemctl list-timers, systemctl list-unit-files, systemctl list-units, systemctl mask, systemctl poweroff
+generic systemctl preset, systemctl reboot, systemctl reload, systemctl reload-or-restart, systemctl reset-failed
+generic systemctl restart, systemctl set-default, systemctl show, systemctl start, systemctl status, systemctl stop
+generic systemctl try-restart, systemctl unmask
+
+library dnf
+generic dnf
+
+library gpg
+generic gpg --fetch-keys, gpg --receive-keys, gpg --recv-key, gpg --recv-keys, gpg --refresh-keys
+generic gpg --search-keys, gpg --send-keys
+
+library apk
+generic apk
+
+library rpm
+generic rpm
+
+library dotnet
+generic dotnet
+
+library aws
+generic aws
+
+library npx
+generic npx
+
+library pnpm
+generic pnpm
+
+library pacman
+generic pacman
+
+library yum
+generic yum
+
+library getent
+generic getent ahosts, getent ahostsv4, getent ahostsv6, getent hosts
+
+library ping
+generic ping
+
+library uv
+generic uv add, uv build, uv export, uv lock, uv pip, uv publish, uv python, uv run, uv sync, uv tool, uv venv
+
+library rsync
+generic rsync
+
+library mysql
+generic mysql
+
+library rustup
+generic rustup component, rustup default, rustup install, rustup override, rustup self, rustup show, rustup target
+generic rustup toolchain, rustup update
+
+library docker-compose
+generic docker-compose build, docker-compose config, docker-compose down, docker-compose exec, docker-compose kill
+generic docker-compose logs, docker-compose ps, docker-compose pull, docker-compose restart, docker-compose rm
+generic docker-compose run, docker-compose start, docker-compose stop, docker-compose up, docker-compose version
+
+library podman
+generic podman artifact, podman attach, podman build, podman commit, podman compose, podman container, podman cp
+generic podman create, podman events, podman exec, podman export, podman farm, podman generate, podman healthcheck
+generic podman image, podman images, podman import, podman info, podman inspect, podman kill, podman kube
+generic podman load, podman login, podman logout, podman logs, podman machine, podman manifest, podman network
+generic podman pause, podman play, podman pod, podman port, podman ps, podman pull, podman push, podman rename
+generic podman restart, podman rm, podman rmi, podman run, podman save, podman search, podman secret, podman start
+generic podman stats, podman stop, podman system, podman tag, podman top, podman unpause, podman update
+generic podman version, podman volume, podman wait
+
+library zypper
+generic zypper
+
+library kubectl
+generic kubectl
+
+library xcrun
+generic xcrun altool, xcrun devicectl, xcrun notarytool, xcrun simctl, xcrun stapler
+
+library yarn
+generic yarn
+
+library helm
+generic helm
+
+library gradle
+generic gradle
+
+library dig
+generic dig
+
+library mvn
+generic mvn
+
+library psql
+generic psql
+
+library scp
+generic scp
+
+library vault
+generic vault
+
+library nvm
+generic nvm install, nvm install-latest-npm, nvm ls-remote, nvm reinstall-packages
+
+library pre-commit
+generic pre-commit autoupdate, pre-commit install, pre-commit install-hooks, pre-commit run
+
+library snap
+generic snap
+
+library adb
+generic adb
+
+library bun
+generic bun
+
+library pip3
+generic pip3
+
+library apt-key
+generic apt-key adv
+
+library ftp
+generic ftp
+
+library launchctl
+generic launchctl
+
+library conda
+generic conda
+
+library flatpak
+generic flatpak
+
+library gcloud
+generic gcloud, gcloud.cmd
+
+library nuget
+generic nuget install, nuget restore
+
+library socat
+generic socat
+
+library pg_isready
+generic pg_isready
+
+library add-apt-repository
+generic add-apt-repository
+
+library hf
+generic hf
+
+library mariadb
+generic mariadb
+
+library nslookup
+generic nslookup
+
+library terraform
+generic terraform
+
+library bazel
+generic bazel
+
+library mongo
+generic mongo
+
+library ansible
+generic ansible
+
+library emerge
+generic emerge
+
+library gem
+generic gem
+
+library ollama
+generic ollama cp, ollama create, ollama list, ollama ps, ollama pull, ollama push, ollama run, ollama serve
+generic ollama show
+
+library pyenv
+generic pyenv install, pyenv update
+
+library sqlcmd
+generic sqlcmd
+
+library az
+generic az, az.cmd
+
+library iperf3
+generic iperf3
+
+library minikube
+generic minikube
+
+library netcat
+generic netcat
+
+library sam
+generic sam
+
+library svn
+generic svn blame, svn cat, svn checkout, svn co, svn commit, svn copy, svn cp, svn diff, svn export, svn import
+generic svn info, svn list, svn log, svn ls, svn merge, svn propget, svn switch, svn up, svn update
+
+library aria2c
+generic aria2c
+
+library asdf
+generic asdf install, asdf plugin
+
+library colima
+generic colima
+
+library composer
+generic composer
+
+library k3s
+generic k3s
+
+library skopeo
+generic skopeo
+
+library tailscale
+generic tailscale
+
+library vercel
+generic vercel
+
+library whois
+generic whois
+
+library clickhouse
+generic clickhouse
+
+library ctr
+generic ctr
+
+library gmake
+generic gmake
+
+library goreleaser
+generic goreleaser
+
+library hatch
+generic hatch
+
+library meson
+generic meson
+
+library mihomo
+generic mihomo
+
+library openvpn
+generic openvpn
+
+library opkg
+generic opkg
+

@@ -1,0 +1,85 @@
+# COBOL has no package manager: these are the interfaces its programs reach the outside with, written by hand, not read
+# from the products. EXEC CICS WEB OPEN is written CICS WEB; a name of one word is a program called with CALL.
+
+library embedded SQL
+names   SQL ALLOCATE, SQL ALTER, SQL ASSOCIATE, SQL CALL, SQL CLOSE, SQL COMMIT, SQL CONNECT, SQL CREATE, SQL DELETE
+names   SQL DESCRIBE, SQL DISCONNECT, SQL DROP, SQL EXECUTE, SQL FETCH, SQL GRANT, SQL INSERT, SQL LOCK, SQL MERGE
+names   SQL OPEN, SQL PREPARE, SQL RELEASE, SQL REVOKE, SQL ROLLBACK, SQL SAVEPOINT, SQL SELECT, SQL SET, SQL TRUNCATE
+names   SQL UPDATE, SQL VALUES, SQL WITH
+
+library Db2 attachment facility
+names   DSNALI, DSNCLI, DSNELI, DSNHLI, DSNHLI2, DSNRLI, DSNULI, DSNWLI, DSNACLI
+
+library IMS DL/I
+names   DLI CHKP, DLI DLET, DLI GN, DLI GNP, DLI GU, DLI ISRT, DLI POS, DLI REPL, DLI ROLB, DLI ROLL, DLI SCHD, DLI SCHEDULE
+names   DLI TERM, AERTDLI, AIBTDLI, CBLTDLI, CEETDLI
+
+library CICS file control
+names   CICS DELETE, CICS ENDBR, CICS READ, CICS READNEXT, CICS READPREV, CICS RESETBR, CICS REWRITE, CICS STARTBR
+names   CICS UNLOCK, CICS WRITE
+
+library CICS temporary storage and transient data
+names   CICS DELETEQ, CICS READQ, CICS WRITEQ
+
+library CICS transactions and programs
+names   CICS START, CICS RUN
+generic CICS LINK, CICS XCTL
+
+library CICS web support
+names   CICS INVOKE, CICS WEB
+
+library CICS conversations (APPC)
+names   CICS ALLOCATE, CICS CONNECT, CICS CONVERSE, CICS EXTRACT, CICS GDS
+
+library CICS spool
+names   CICS SPOOLCLOSE, CICS SPOOLOPEN, CICS SPOOLREAD, CICS SPOOLWRITE
+
+library TCP/IP sockets
+names   EZACICAL, EZASOKET, EZASOH03, EZACIC07
+
+library IBM MQ
+names   MQBEGIN, MQCB, MQCLOSE, MQCMIT, MQCONN, MQCONNX, MQCTL, MQDISC, MQGET, MQINQ, MQOPEN, MQPUT, MQPUT1, MQSET, MQSTAT
+names   MQSUB, MQSUBRQ, MQBACK
+
+library Micro Focus CCI and run units
+names   CBL_EXEC_RUN_UNIT, CCITCP
+
+library operating system command
+names   SYSTEM, C$SYSTEM, C$RUN, IKJEFTSR, IKJEFTSI, IRXJCL, BPXWUNIX
+
+library z/OS UNIX services
+names   BPX1ATM, BPX1ATX, BPX1CON, BPX1EXC, BPX1FRK, BPX1RCV, BPX1RFM, BPX1SND, BPX1SOC, BPX1SPN, BPX1STO
+
+library ACUCOBOL sockets
+names   C$SOCKET
+
+library GnuCOBOL processes
+names   CBL_GC_FORK, CBL_GC_WAITPID
+
+library ODBC
+names   SQLAllocConnect, SQLBrowseConnect, SQLConnect, SQLDisconnect, SQLDriverConnect, SQLExecDirect, SQLExecDirectA
+names   SQLExecute, SQLFetch, SQLPrepare, SQLEndTran
+
+library PostgreSQL (libpq)
+names   PQconnectdb, PQconnectStart, PQexec, PQexecParams, PQexecPrepared, PQfinish, PQprepare, PQsetdbLogin, PQsendQuery
+
+library MySQL
+names   mysql_real_connect, mysql_query, mysql_real_query, mysql_close
+
+library libcurl
+names   curl_easy_perform, curl_multi_perform, curl_easy_send, curl_easy_recv
+
+library C sockets
+names   connect, gethostbyname, getaddrinfo, recv, recvfrom, send, sendto, socket
+
+library Adabas
+names   ADABAS, ADALNK, ADAUSER
+
+library IDMS
+names   IDMS, IDMSCOBI, IDMSCOFI
+
+library Datacom
+names   DBNTRY, DBINFPR
+
+library Tuxedo
+names   TPACALL, TPCALL, TPCONNECT, TPDEQUEUE, TPENQUEUE, TPFORWAR, TPGETRPLY, TPINITIALIZE, TPNOTIFY, TPRECV, TPSEND

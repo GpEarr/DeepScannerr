@@ -1,0 +1,722 @@
+# The 100 most used libraries that reach the outside (npm, for JavaScript and TypeScript), in the order of how many local projects use them.
+# After the name, the version its names were read from. README.md says how they were chosen.
+
+library child_process
+seen    child_process
+generic exec execFile execFileSync execSync fork promisify spawn spawnSync
+
+library http
+seen    http https http2
+names   ClientRequest
+generic connect createConnection get request
+
+library net
+seen    net tls dgram
+names   TLSSocket resolveCaa resolveCname resolveMx resolveNaptr resolveNs resolvePtr resolveSoa resolveSrv resolveTxt
+generic Resolver Socket connect createConnection createSocket lookup lookupService resolve resolve4 resolve6
+generic resolveAny reverse send write
+
+library playwright
+seen    playwright playwright-core @playwright/test
+names   allHeaders allInnerTexts ariaSnapshot browserType connectOverCDP contentFrame dragTo elementHandle
+names   executablePath exposeFunction fastForward frameLocator grantPermissions isNavigationRequest launchServer
+names   newBrowserCDPSession postDataBuffer routeWebSocket serviceWorkers setFixedTime setOffline storageState
+names   unrouteAll wsEndpoint
+generic $eval addCookies addInitScript addScriptTag addStyleTag allTextContents blur boundingBox bringToFront browser
+generic callTool check clearCookies connect connectToServer context contexts continue cookies count dblclick
+generic defineConfig delete description detach dismiss dispatchEvent down drag dragAndDrop emulateMedia evaluate
+generic evaluateAll evaluateHandle failure fallback fetch fill first firstWindow font frames fulfill getAttribute
+generic getByAltText getByLabel getByPlaceholder getByRole getByTestId getByText getByTitle getItem goBack goForward
+generic goto headerValue headers highlight hover innerHTML innerText inputValue insertText install isChecked isClosed
+generic isDisabled isHidden isVisible jsonValue kill last launch launchBrowser launchPersistentContext listTests
+generic locator mainFrame method move navigateTo newCDPSession newContext newPage nth onMessage open page pages patch
+generic pause pauseAt ping post postData postDataJSON press pressSequentially put reload request requests resourceType
+generic route run runFor runTests saveAs screenshot scroll scrollIntoViewIfNeeded selectOption selectText setChecked
+generic setContent setDefaultTimeout setFiles setInputFiles setItem setViewportSize setup shell sizes
+generic suggestedFilename textContent timing title uncheck unroute up url viewportSize visible waitForEvent
+generic waitForFunction waitForLoadState waitForRequest waitForResponse waitForSelector waitForTimeout waitForURL
+generic wheel windows workers
+
+library axios  # 1.23.0
+seen    axios
+generic create delete eject get getUri head isCancel options patch patchForm post postForm put putForm request submit
+
+library dns
+seen    dns
+names   TLSSocket resolveCaa resolveCname resolveMx resolveNaptr resolveNs resolvePtr resolveSoa resolveSrv resolveTxt
+generic Resolver Socket connect createConnection createSocket lookup lookupService resolve resolve4 resolve6
+generic resolveAny reverse send write
+
+library ws  # 8.23.4
+seen    ws
+names   createWebSocketStream
+generic Server WebSocket addListener address handleUpgrade pause ping removeListener resume send terminate
+
+library @modelcontextprotocol
+seen    @modelcontextprotocol
+names   HttpClientTransport McpServer SSEClientTransport SSEServerTransport StdioClientTransport StdioServerTransport
+names   StreamableHTTPClientTransport StreamableHTTPServerTransport WebSocketClientTransport
+names   WebStandardStreamableHTTPServerTransport clientInformation codeVerifier createLinkedPair
+names   discoverAuthorizationServerMetadata discoverOAuthMetadata discoverOAuthProtectedResourceMetadata
+names   discoveryState exchangeAuthorization finishAuth getInstructions getServerCapabilities getServerVersion
+names   handlePostMessage invalidateCredentials listResourceTemplates listRoots redirectToAuthorization
+names   refreshAuthorization registerPrompt saveClientInformation saveCodeVerifier saveDiscoveryState
+names   sendLoggingMessage sendRootsListChanged sendToolListChanged startAuthorization subscribeResource
+names   terminateSession unsubscribeResource
+generic Client Server auth authorize callTool cancel cancelTask cleanup code complete connect discover end enqueue
+generic expand fetchFn fetchToken getClient getPrompt getTask getTaskResult handleRequest input listPrompts
+generic listResources listTasks listTools listen notification onclose onmessage ping prompt readMessage readResource
+generic registerClient registerResource registerTool request resource result saveTokens send setLoggingLevel
+generic setNotificationHandler setRequestHandler state token tokens tool validate writeHead
+
+library electron  # 45.8.2
+seen    electron
+names   askForMediaAccess capturePage checkForUpdatesAndNotify clearAuthCache clearStorageData decryptStringAsync
+names   downloadURL encryptStringAsync executeJavaScriptInIsolatedWorld flushStore forceReloadProxyConfig
+names   hookWindowMessage isAsyncEncryptionAvailable loadExtension loadURL printToPDF sendInputEvent setFeedURL
+names   setVisualZoomLevelLimits trashItem
+generic checkForUpdates clearCache closeAllConnections downloadUpdate executeJavaScript fetch fork getCacheSize
+generic getFileIcon getSources getType handle invoke loadFile openExternal openPath prompt readText relaunch release
+generic request resolveHost resolveProxy restore send sendCommand setProxy show showMessageBox showOpenDialog
+generic showSaveDialog start whenReady writeText
+
+library undici  # 8.14.1
+seen    undici
+names   EnvHttpProxyAgent MockAgent ProxyAgent Socks5ProxyAgent buildConnector disableNetConnect getGlobalDispatcher
+names   setGlobalDispatcher
+generic Agent Client Dispatcher Pool WebSocket abort arrayBuffer bytes calls clone compose connect delete destroy dump
+generic fetch formData getAll intercept lookup persist pick put reply request send stream
+
+library execa  # 10.2.1
+seen    execa
+names   execaNode execaSync
+generic $` execa pipe
+
+library @octokit
+seen    @octokit octokit @actions/github
+names   getOctokit
+generic Anthropic AzureOpenAI Octokit OpenAI PostHog Stripe auth capture captureException countTokens create
+generic getContainer getFeatureFlag graphql identify init isFeatureEnabled paginate plugin put request retrieve stream
+generic transcribe twilio
+
+library puppeteer
+seen    puppeteer puppeteer-core
+names   CdpCDPSession TargetManager evaluateOnNewDocument executablePath exposeFunction sendCharacter setBypassCSP
+names   waitForTarget
+generic $eval Puppeteer abort addScriptTag args authenticate boundingBox bringToFront click closeBrowser connect
+generic content continue cookies create createBrowserContext createCDPSession createWriteStream delete deleteCookie
+generic disconnect down dragAndDrop drop end evaluate evaluateHandle failure fetch font frame frames goto hover
+generic initialize isVisible jsonValue launch launchPersistentContext locator mainFrame move newCDPSession newPage
+generic open page pages pdf post press process put race reload reset respond run screencast screenshot scrollIntoView
+generic select send setContent setCookie setRequestInterception setUserAgent setViewport snapshot start stop stream
+generic target timeout up url userAgent version viewport wait waitForFunction waitForNavigation waitForNetworkIdle
+generic waitForSelector wheel worker
+
+library @aws-sdk
+seen    @aws-sdk aws-sdk
+names   BedrockAgentRuntimeClient BedrockClient BedrockRuntimeClient CloudFormationClient CloudWatch CloudWatchClient
+names   CloudWatchLogsClient CognitoIdentityProviderClient DocumentClient DynamoDB DynamoDBClient EC2Client ECRClient
+names   ECSClient EventBridgeClient KMSClient KinesisClient LambdaClient S3Client SESClient SESv2Client SFNClient
+names   SNSClient SQSClient SSMClient STSClient SecretsManager SecretsManagerClient abortMultipartUpload assumeRole
+names   batchWriteItem completeMultipartUpload createMultipartUpload createPresignedPost defaultProvider fromEnv
+names   fromIni fromNodeProviderChain fromSSO getCallerIdentity getParametersByPath getSecretValue headBucket
+names   listObjectsV2 putItem putMetricData putRecord putRecords sendMessageBatch sendRawEmail uploadPart
+generic EC2 Kinesis Lambda S3 SES SNS SQS STS Upload batchWrite copyObject createReadStream createTransport
+generic credentials default deleteItem deleteMessage deleteObject deleteObjects destroy done fetchAuthSession forRoot
+generic from getObject getParameter getParameters getSignedUrl getUser headObject listObjects promise put putObject
+generic query receiveMessage request send sendEmail sendMessage sign signIn token updateItem upload
+
+library node-fetch  # 3.3.2
+seen    node-fetch
+generic arrayBuffer buffer fetch raw
+
+library @sentry
+seen    @sentry
+names   wrapCreateBrowserRouterV7
+generic capture captureEvent captureException captureMessage componentDidCatch count create debug flush getClient
+generic getFeatureFlag identify info init track withScope
+
+library bun
+seen    bun bun:sqlite
+generic $` RedisClient S3Client SQL connect redis s3 spawn spawnSync sql udpSocket
+
+library drizzle-orm  # 0.45.4
+seen    drizzle-orm
+names   selectDistinct
+generic batch count delete drizzle execute insert iterator migrate put query run select transaction update
+
+library @tauri-apps
+seen    @tauri-apps
+names   addPluginListener appCacheDir appConfigDir appDataDir appLogDir emitTo getBundleType getIdentifier
+names   onDragDropEvent onMoved onResized outerPosition outerSize resourceDir setIgnoreCursorEvents setMenuOnLeftClick
+names   toggleMaximize
+generic Command addListener center check checkPermissions checkUpdate connect create delete disconnect download
+generic downloadAndInstall execute fetch get getById getClient getName getVersion hide homeDir install installUpdate
+generic invoke isAlwaysOnTop isEnabled isFullscreen isMaximized isVisible listen maximize minimize new onFocusChanged
+generic onThemeChanged open openPath openUrl patch popup position request resolveResource setAlwaysOnTop
+generic setBackgroundColor setCursorPosition setDecorations setEnabled setFocus setFocusable setFullscreen setIcon
+generic setMenu setPosition setResizable setShadow setSize setText setTheme setTitle setTooltip setVisible setZoom
+generic show sidecar spawn startDragging theme unmaximize unminimize unregister upload
+
+library open  # 11.0.4
+seen    open
+generic open
+
+library pg  # 8.23.1
+seen    pg
+names   createVercelClient createVercelPool getTypeParser manyOrNone oneOrNone
+generic Client Connection Pool any connect createClient createPool default many neon one query sql task tx
+
+library shelljs  # 0.10.0
+seen    shelljs
+generic exec
+
+library proxy agents
+seen    https-proxy-agent http-proxy-agent proxy-agent socks-proxy-agent
+names   EnvHttpProxyAgent HttpProxyAgent HttpsProxyAgent ProxyAgent SocksProxyAgent
+generic connect default destroy
+
+library ai  # 7.1.20
+seen    ai
+names   DefaultChatTransport HttpChatTransport createAmazonBedrock createAnthropic createAzure createCohere
+names   createDeepSeek createFireworks createGateway createGoogleGenerativeAI createGroq createMistral createOllama
+names   createOpenAI createOpenAICompatible createOpenRouter createPerplexity createTogetherAI createVertex createXai
+names   embedMany experimental_generateImage experimental_generateSpeech experimental_transcribe readUIMessageStream
+names   reconnectToStream safeValidateUIMessages sendMessages simulateReadableStream toUIMessageStream
+generic consumeStream convertToModelMessages embed generate generateImage generateObject generateSpeech generateText
+generic regenerate rerank send sendMessage stop stream streamObject streamText transcribe
+
+library @anthropic-ai
+seen    @anthropic-ai
+names   AnthropicBedrock AnthropicFoundry AnthropicVertex AzureOpenAI BaseAnthropic finalMessage
+generic Anthropic OpenAI PostHog Stream Stripe abort activate buildRequest callTool cancel capture captureException
+generic compaction countTokens create createSdkMcpServer default delete done end finish fork generate getAccessToken
+generic getFeatureFlag head history identify init isFeatureEnabled kill message pause poll postMessage query random
+generic read resources results retrieve run send setModel signature startup stat stop stream track transcribe twilio
+generic unstable_v2_createSession unstable_v2_prompt unstable_v2_resumeSession update upload validate view
+generic withResponse write
+
+library electron-updater  # 6.8.11
+seen    electron-updater
+names   checkForUpdatesAndNotify loadURL setFeedURL updateElectronApp
+generic checkForUpdates downloadURL downloadUpdate fetch fork handle install openExternal openPath quit quitAndInstall
+generic relaunch resolveHost start whenReady
+
+library @ai-sdk
+seen    @ai-sdk
+names   DefaultChatTransport chatModel createAmazonBedrock createAnthropic createAzure createCohere createDeepSeek
+names   createFireworks createGateway createGatewayProvider createGoogleGenerativeAI createGroq createMCPClient
+names   createMistral createOllama createOpenAI createOpenAICompatible createOpenRouter createPerplexity
+names   createTogetherAI createVertex createXai doGenerate doStream experimental_generateImage
+names   experimental_generateSpeech experimental_transcribe imageModel languageModel toolsFromDefinitions
+generic anthropic chat conversation embed embedMany generateImage generateObject generateSpeech generateText listTools
+generic openai rerank responses sendMessage stream streamObject streamText tools transcribe useChat
+
+library @prisma
+seen    @prisma
+names   $executeRawUnsafe $queryRaw $queryRawUnsafe AtpAgent BskyAgent ComputeClient NeynarAPIClient OAuth2 PrismaPg
+names   createManagementApiClient fetchBulkUsers publishCast readReplicas uploadBlob withAccelerate
+generic $connect $disconnect $executeRaw $transaction Client DataSource Kysely MssqlDialect MysqlDialect
+generic PostgresDialect PrismaClient Sequelize aggregate authenticate bulkCreate check clean collections connect count
+generic create createClient createConnection createMany default deleteFrom deleteMany deploy documents drizzle execute
+generic executeTakeFirst executeTakeFirstOrThrow findAndCountAll findBy findByPk findFirst findFirstOrThrow findMany
+generic findOne findOneBy findOrCreate findUnique findUniqueOrThrow getMany getOne getRawMany getRawOne groupBy init
+generic insert insertInto knex manager members.find migrate post posts.find query raw select selectFrom signup sql
+generic track transaction update updateMany updateTable uploadFile upsert user.delete
+
+library nodemailer  # 11.1.0
+seen    nodemailer
+names   createTestAccount
+generic compile connect createReadStream createTransport send sendMail stream verify
+
+library openai  # 7.82.1
+seen    openai
+names   AzureOpenAI chatCompletion createCharacter createChatCompletion createVariation
+generic OpenAI abort chunk complete content count create delete downloadContent edit execute fail generate
+generic getCharacter images isBuffer message post put reject remix request resume retrieve search stream tools update
+
+library cluster
+seen    cluster
+generic fork
+
+library mongodb  # 8.0.0
+seen    mongodb
+names   ClientEncryption ClientSession FindCursor MongoClient abortTransaction createDataKey createSearchIndex
+names   createSearchIndexes dropIndexes dropSearchIndex ensureIndexes findAndModify findByIdAndDelete
+names   findByIdAndRemove findOneAndRemove listDatabases listSearchIndexes syncIndexes updateSearchIndex withSession
+generic Collection Db Mongoose admin aggregate buildInfo bulkSave bulkWrite cleanup clone collection collections
+generic command commitTransaction connect count countDocuments create createCollection createConnection createIndex
+generic createIndexes db deleteMany deleteOne distinct drop dropCollection dropDatabase dropIndex endSession
+generic estimatedDocumentCount exec execute exists explain find findAndRemove findById findByIdAndUpdate findOne
+generic findOneAndDelete findOneAndReplace findOneAndUpdate fromString hasNext indexes init insertMany insertOne
+generic inspect isValid limit listCollections listIndexes mapReduce merge next openUri out populate project remove
+generic removeUser rename renameCollection replaceOne runCommand save skip startSession stats toArray unwind update
+generic updateMany updateOne watch withTransaction
+
+library postgres  # 4.3.0
+seen    postgres
+names   createVercelClient createVercelPool manyOrNone oneOrNone
+generic Client Pool any begin connect createClient createPool end execute identifier many neon one prepare query raw
+generic release sql task tx unsafe
+
+library zx  # 8.8.5
+seen    zx
+generic abort end fetch isDirectory isFile kill lines nothrow quiet retry sleep stdio
+
+library @langchain
+seen    @langchain langchain
+names   AzureChatOpenAI ChatAnthropic ChatGoogleGenerativeAI ChatGroq ChatOllama ChatOpenAI
+names   GoogleGenerativeAIEmbeddings OllamaEmbeddings OpenAIEmbeddings bindTools chatCompletion embedDocuments
+names   embedQuery withStructuredOutput
+generic OpenAI batch call generate invoke listFiles load stream streamEvents
+
+library posthog
+seen    posthog-js posthog-node
+names   opt_in_capturing opt_out_capturing startSessionRecording stopSessionRecording
+generic Anthropic AzureOpenAI OpenAI PostHog Stripe capture captureException countTokens getFeatureFlag identify init
+generic initialize isFeatureEnabled reset retrieve shutdown stream track transcribe twilio
+
+library redis
+seen    redis @redis/client
+names   blPop brPop createCluster hDel hGet hGetAll hSet lPop lPush lRange mGet pSubscribe rPop rPush sAdd sIsMember
+names   sMembers sRem script_load setEx setNX xRead zAdd zRange zRem
+generic Cluster Redis bitcount connect createClient dbsize decr default del evalsha exists expire expireAt expireat
+generic flushall flushdb geoadd get getbit getdel getex getset hdel hexists hget hgetall hincrby hkeys hlen hscan hset
+generic hsetnx hvals incr incrBy incrbyfloat info keys lindex llen lpop lpush lrange lrem lset ltrim mSet memory_usage
+generic mget mset multi persist pexpire pfadd pfcount ping pipeline psubscribe pttl quit rpop rpush sadd scan scard
+generic sdiff sendCommand set setbit sinter sismember smembers spop srandmember srem sscan strlen subscribe sunion
+generic touch ttl unlink unwatch xAdd xack xadd xlen xrange xread xreadgroup zadd zcard zcount zincrby zrange zrank
+generic zrem zremrangebyscore zrevrange zscan zscore
+
+library cross-spawn  # 8.0.0
+seen    cross-spawn
+generic spawn spawnSync
+
+library ioredis  # 6.2.0
+seen    ioredis
+names   createCluster hDel hGet hGetAll hSet lPop lPush lRange mGet pSubscribe rPop rPush sAdd sIsMember sMembers sRem
+names   script_load setEx setNX xRead zAdd zRange zRem
+generic Cluster Redis bitcount connect createClient dbsize debug decr default del disconnect duplicate eval evalsha
+generic exec exists expire expireAt expireat flushall flushdb geoadd get getbit getdel getex getset handleError hdel
+generic hexists hget hgetall hincrby hkeys hlen hscan hset hsetnx hvals incr incrBy incrbyfloat info keys lindex llen
+generic lpop lpush lrange lrem lset ltrim mSet memory_usage mget mset multi object persist pexpire pfadd pfcount ping
+generic pipeline psubscribe pttl publish quit rename rpop rpush sadd scan scard sdiff send sendCommand set setbit
+generic sinter sismember smembers spop srandmember srem sscan start strlen subscribe sunion touch ttl unlink
+generic unsubscribe unwatch xAdd xack xadd xlen xrange xread xreadgroup zadd zcard zcount zincrby zrange zrank zrem
+generic zremrangebyscore zrevrange zscan zscore
+
+library cypress  # 16.7.0
+seen    cypress
+generic open run
+
+library mongoose  # 9.13.6
+seen    mongoose
+names   MongoClient findAndModify findByIdAndDelete findByIdAndRemove findOneAndRemove listDatabases syncIndexes
+generic Connection Mongoose aggregate bulkSave bulkWrite connect count countDocuments create createCollection
+generic createConnection createIndex createIndexes deleteMany deleteOne disconnect distinct drop dropCollection
+generic dropDatabase dropIndex dropIndexes ensureIndexes estimatedDocumentCount exec exists find findAndRemove
+generic findById findByIdAndUpdate findOne findOneAndDelete findOneAndReplace findOneAndUpdate insert insertMany
+generic insertOne listCollections listIndexes mapReduce openUri populate remove replaceOne runCommand save
+generic startSession stats transaction update updateMany updateOne watch withTransaction
+
+library mysql2  # 3.27.0
+seen    mysql2
+generic Pool beginTransaction commit connect createConnection createPool createPoolCluster destroy end execute
+generic getConnection promise query release rollback
+
+library simple-git  # 4.3.0
+seen    simple-git
+names   branchLocal checkIsRepo checkoutBranch
+generic addRemote branch checkout clone commit exec fetch getRemotes init pull raw remote revparse rm status
+
+library socket.io-client  # 4.8.4
+seen    socket.io-client
+generic Manager WebSocket connect disconnect emitWithAck io onAny open send socket timeout
+
+library supertest  # 7.3.2
+seen    supertest
+generic agent del end head options post put request
+
+library @angular/common/http
+seen    @angular/common/http
+generic HttpClient HttpRequest delete get head jsonp patch post put
+
+library @grpc/grpc-js  # 1.14.7
+seen    @grpc/grpc-js
+names   bindAsync createConnectTransport createFromGoogleCredential createFromMetadataGenerator createGrpcTransport
+names   createGrpcWebTransport createInsecure createSsl forceShutdown makeBidiStreamRequest makeClientStreamRequest
+names   makeGenericClientConstructor makeServerStreamRequest makeUnaryRequest tryShutdown
+generic Client Server addService cancel connect createChannel end getChannel stop waitForReady
+
+library electron-devtools-installer  # 4.0.0
+seen    electron-devtools-installer
+names   downloadChromeExtension
+generic default installExtension
+
+library i18next-http-backend  # 4.1.3
+seen    i18next-http-backend
+names   HttpBackend
+generic loadUrl
+
+library whatwg-fetch  # 3.6.20
+seen    whatwg-fetch
+generic fetch json
+
+library @azure
+seen    @azure
+names   BlobServiceClient ClientAssertionCredential DefaultAzureCredential beforeCacheAccess createIfNotExists
+names   fromConnectionString getBlockBlobClient getContainerClient getUserDelegationKey uploadData
+generic connect getToken query upload user
+
+library @supabase
+seen    @supabase
+names   createBrowserClient createServerClient exchangeCodeForSession resetPasswordForEmail signInWithOAuth
+names   signInWithPassword
+generic channel create createClient download getSession getUser insert refreshSession rpc setSession signOut signUp
+generic subscribe updateUser verifyOtp
+
+library firebase
+seen    firebase firebase-admin
+names   getFirestore getMessaging initializeApp sendEach sendEachForMulticast sendMulticast sendNotifications
+names   sendPushNotificationsAsync signInWithPopup
+generic collection createToken delete doc getDoc getStorage sendNotification
+
+library @libsql/client  # 0.18.0
+seen    @libsql/client
+names   executeMultiple
+generic Connection ConnectionPool Database batch commit connect createClient createPool default execute getConnection
+generic migrate query rollback transaction
+
+library better-auth  # 1.7.32
+seen    better-auth
+names   deviceAuthorization lastLoginMethod nextCookies tanstackStartCookies toNextJsHandler toNodeHandler
+names   twoFactorClient
+generic $fetch admin anonymous captcha clientCredentialsToken createAuthClient createInvitation createOrganization
+generic fetchRefusingRedirects genericOAuth getFullOrganization getOAuthState getSession getSessionFromCtx init jwt
+generic magicLink phoneNumber refreshAccessToken setActiveOrganization setSessionCookie signOut signUpEmail
+generic symmetricDecrypt symmetricEncrypt twoFactor validateAuthorizationCode validateToken
+
+library stripe  # 23.4.0
+seen    stripe
+names   constructEvent voidInvoice
+generic Stripe cancel capture create del pay retrieve
+
+library vscode-languageclient  # 12.0.0
+seen    vscode-languageclient
+names   LanguageClient asPosition asRange asTextDocumentIdentifier asUri fillClientCapabilities handleFailedRequest
+names   registerFeature registerProposedFeatures
+generic getState initialize onNotification onRequest restart sendNotification sendRequest start stop trace
+
+library @microsoft/signalr  # 11.0.0
+seen    @microsoft/signalr
+names   configureLogging
+generic HubConnectionBuilder build connect invoke onclose onreconnected onreconnecting start stop
+generic withAutomaticReconnect withUrl
+
+library event-source-polyfill  # 1.0.31
+seen    event-source-polyfill
+names   EventSourcePolyfill createEventSource
+generic EventSource fetchEventSource
+
+library google-auth-library  # 11.4.1
+seen    google-auth-library
+names   GoogleAuth
+generic fetch generateAuthUrl getAccessToken getClient getProjectId getToken refreshAccessToken refreshToken
+generic setCredentials
+
+library hls.js  # 1.7.5
+seen    hls.js
+names   FetchLoader XhrLoader attachSource
+generic load loadSource startLoad
+
+library next-auth  # 4.24.15
+seen    next-auth
+names   getCsrfToken getServerSession
+generic create getProviders getSession getToken session signIn signOut
+
+library openid-client  # 6.9.1
+seen    openid-client
+names   authorizationCodeGrant calculatePKCECodeChallenge implicitAuthentication refreshTokenGrant tokenRevocation
+generic authenticate discovery fetchUserInfo
+
+library request  # 2.88.2
+seen    request
+generic abort end post
+
+library selenium-webdriver  # 4.55.0
+seen    selenium-webdriver
+generic Builder build new
+
+library sequelize  # 6.37.8
+seen    sequelize
+generic Sequelize aggregate bulkCreate commit count create destroy findAll findAndCountAll findByPk findOne
+generic findOrCreate increment query reload rollback save sync transaction update upsert
+
+library typeorm  # 1.1.4
+seen    typeorm
+generic DataSource connect createQueryBuilder createQueryRunner deleteMany destroy down execute find findBy findOne
+generic findOneBy getMany getOne getRawMany getRawOne initialize innerJoin insert query remove save select sql
+generic synchronize transaction up update updateMany upsert
+
+library @google/generative-ai
+seen    @google/genai @google/generative-ai
+names   GoogleAuth GoogleGenAI GoogleGenerativeAI generateContentStream getGenerativeModel
+generic complete countTokens create generateContent getAccessToken
+
+library @smithy
+seen    @smithy
+names   BedrockAgentRuntimeClient BedrockClient BedrockRuntimeClient CloudFormationClient CloudWatch CloudWatchClient
+names   CloudWatchLogsClient CognitoIdentityProviderClient DocumentClient DynamoDB DynamoDBClient EC2Client ECRClient
+names   ECSClient EventBridgeClient KMSClient KinesisClient LambdaClient NodeHttpHandler SESClient SESv2Client
+names   SFNClient SNSClient SQSClient SSMClient STSClient SecretsManager SecretsManagerClient assumeRole
+names   batchWriteItem createPresignedPost defaultProvider fromEnv fromNodeProviderChain fromSSO getCallerIdentity
+names   getParametersByPath getSecretValue listObjectsV2 putItem putMetricData putRecord putRecords sendMessageBatch
+names   sendRawEmail
+generic EC2 Kinesis Lambda S3 S3Client SES SNS SQS STS Upload connect createMultipartUpload deleteItem deleteMessage
+generic deleteObject destroy fetchAuthSession from fromIni getObject getParameter getParameters getSignedUrl handle
+generic headObject listObjects promise putObject receiveMessage send sendEmail sendMessage signIn updateItem
+
+library mssql
+seen    mssql tedious
+generic Connection ConnectionPool Database batch connect createClient createPool execute getConnection query
+
+library proxy servers
+seen    http-proxy http-proxy-middleware
+names   createProxyMiddleware createProxyServer
+generic connect listen web ws
+
+library @apollo/client  # 4.3.12
+seen    @apollo/client
+names   ApolloClient GraphQLClient HttpLink batchRequests createHttpLink reFetchObservableQueries useBackgroundQuery
+names   useLoadableQuery
+generic Client createClient forward query rawRequest refetchQueries request subscribe useLazyQuery useMutation
+generic useQuery useSubscription useSuspenseQuery
+
+library @electron/notarize  # 3.1.2
+seen    @electron/notarize
+generic notarize
+
+library @microsoft/fetch-event-source  # 2.0.1
+seen    @microsoft/fetch-event-source
+names   EventSourcePolyfill createEventSource fetchEventSource
+generic EventSource default onclose onerror onmessage onopen
+
+library @openrouter/ai-sdk-provider  # 3.1.0
+seen    @openrouter/ai-sdk-provider
+names   createAmazonBedrock createAnthropic createAzure createCohere createDeepSeek createFireworks
+names   createGoogleGenerativeAI createGroq createMistral createOllama createOpenAI createOpenAICompatible
+names   createOpenRouter createPerplexity createTogetherAI createVertex createXai experimental_generateImage
+names   experimental_generateSpeech experimental_transcribe
+generic chat embed embedMany generateImage generateObject generateSpeech generateText rerank streamObject streamText
+generic transcribe
+
+library @upstash/redis  # 1.41.1
+seen    @upstash/redis
+names   hDel hGet hGetAll hSet lPop lPush lRange mGet pSubscribe rPop rPush sAdd sIsMember sMembers sRem script_load
+names   setEx setNX xRead zAdd zRange zRem
+generic Cluster Redis bitcount createClient createCluster dbsize decr del evalsha exec expire expireAt expireat
+generic flushall flushdb geoadd get getbit getdel getex getset hdel hexists hget hgetall hincrby hkeys hlen hscan hset
+generic hsetnx hvals incr incrBy incrbyfloat lindex llen lpop lpush lrange lrem lset ltrim mSet memory_usage mget mset
+generic multi persist pexpire pfadd pfcount ping pipeline psubscribe pttl quit rpop rpush sadd scan scard sdiff
+generic sendCommand set setbit sinter sismember smembers spop srandmember srem sscan strlen sunion touch ttl unlink
+generic unwatch xAdd xack xadd xlen xrange xread xreadgroup zadd zcard zcount zincrby zrange zrank zrem
+generic zremrangebyscore zrevrange zscan zscore
+
+library @vscode/test-electron  # 4.0.0
+seen    @vscode/test-electron
+generic download runTests
+
+library discord.js  # 14.29.0
+seen    discord.js
+names   deferUpdate sendTyping
+generic Client create login react reply send setDescription setName showModal
+
+library googleapis  # 191.0.0
+seen    googleapis
+names   GoogleAuth OAuth2 youtubeAnalytics
+generic JWT admin analytics analyticsdata androidpublisher batchGet batchUpdate businessprofileperformance calendar
+generic chat cloudresourcemanager compute create delete docs drive forms get getProfile getToken gmail iam import
+generic insert list modify mybusinessaccountmanagement mybusinessbusinessinformation oauth2 patch people query
+generic refreshAccessToken revokeToken searchconsole send sheets slides storage tasks trash update watch webmasters
+generic youtube
+
+library graphql-request  # 7.4.0
+seen    graphql-request
+names   ApolloClient GraphQLClient HttpLink batchRequests createHttpLink reFetchObservableQueries useBackgroundQuery
+names   useLoadableQuery
+generic Client createClient query rawRequest refetchQueries request subscribe useLazyQuery useSubscription
+generic useSuspenseQuery
+
+library graphql-ws  # 6.5.0
+seen    graphql-ws
+generic createClient send subscribe
+
+library mongodb-memory-server  # 12.1.0
+seen    mongodb-memory-server
+names   MongoInstance MongoMemoryReplSet MongoMemoryServer ReplSet waitUntilRunning
+generic Server Sharded create discover ensureInstance exec getPath getUri instances purge start stop
+
+library ofetch  # 1.5.1
+seen    ofetch
+generic $fetch create createFetch fetch ofetch raw
+
+library ollama  # 0.6.4
+seen    ollama
+generic Ollama chat create createOllama embed embeddings generate list ollama ps pull show
+
+library @neondatabase/serverless
+seen    @neondatabase/serverless
+names   createVercelClient createVercelPool manyOrNone oneOrNone
+generic Client Pool connect createClient createPool default getUser many neon query sql task tx updateUser
+
+library @nestjs/microservices
+seen    @nestjs/microservices @nestjs/axios
+names   ClientMqtt ClientTCP JsonSocket publishAsync startAllMicroservices subscribeAsync
+generic Client bindEvents connect create emit getMessageHandler listen publish register registerAsync send start
+generic subscribe
+
+library got
+seen    got
+generic create extend
+
+library kafkajs
+seen    kafkajs
+names   KafkaClient commitOffsets
+generic Kafka KafkaConsumer Producer admin connect consume consumer produce run send sendBatch subscribe
+
+library knex
+seen    knex
+names   $queryRaw
+generic $connect $executeRaw $executeRawUnsafe $queryRawUnsafe $transaction DataSource Kysely MssqlDialect
+generic MysqlDialect PostgresDialect PrismaClient Sequelize aggregate bulkCreate createConnection createMany
+generic deleteFrom deleteMany destroy drizzle executeTakeFirst executeTakeFirstOrThrow findAndCountAll findBy findByPk
+generic findFirst findFirstOrThrow findMany findOneBy findOrCreate findUnique findUniqueOrThrow getMany getOne
+generic getRawMany getRawOne groupBy insert insertInto knex migrate select selectFrom updateMany updateTable upsert
+
+library ky
+seen    ky
+generic create delete extend fetch post put raw
+
+library kysely
+seen    kysely
+names   $queryRaw MssqlDialect MysqlDialect PostgresDialect deleteFrom executeTakeFirst executeTakeFirstOrThrow
+names   selectFrom
+generic $connect $executeRaw $executeRawUnsafe $queryRawUnsafe $transaction DataSource Kysely PrismaClient Sequelize
+generic aggregate bulkCreate count create createConnection createDriver createMany delete deleteMany destroy drizzle
+generic execute find findAndCountAll findBy findByPk findFirst findFirstOrThrow findMany findOne findOneBy
+generic findOrCreate findUnique findUniqueOrThrow getMany getOne getRawMany getRawOne groupBy init insertInto knex
+generic migrate query raw runMigrations select transaction update updateMany updateTable upsert
+
+library mariadb
+seen    mariadb
+generic beginTransaction commit connect createConnection createPool createPoolCluster execute getConnection query
+generic rollback
+
+library node-pty
+seen    node-pty
+names   execaCommand execaCommandSync execaNode execaSync
+generic $` $sync exec execa launch run spawn x
+
+library ssh2
+seen    ssh2 ssh2-sftp-client
+names   OpenSSHAgent getIdentities
+generic Client connect end exec mkdir put sftp
+
+library stompjs
+seen    @stomp/stompjs
+generic Client activate connect deactivate publish subscribe
+
+library @actions/artifact  # 6.3.1
+seen    @actions/artifact
+names   uploadArtifact
+
+library @changesets/get-github-info  # 1.0.1
+seen    @changesets/get-github-info
+names   getCommitInfo getPullRequestInfo
+
+library @hey-api/openapi-ts  # 0.99.0
+seen    @hey-api/openapi-ts
+generic createClient defineConfig
+
+library @hocuspocus/provider  # 4.11.0
+seen    @hocuspocus/provider
+names   HocuspocusProvider
+generic connect destroy disconnect
+
+library @huggingface/transformers  # 4.3.2
+seen    @huggingface/transformers
+names   automaticSpeechRecognition chatCompletion chatCompletionStream featureExtraction fillMask from_pretrained
+names   imageClassification questionAnswering sentenceSimilarity snapshotDownload textClassification textToImage
+names   textToSpeech tokenClassification
+generic HfInference InferenceClient createRepo downloadFile fileExists listFiles pipeline summarization textGeneration
+generic translation uploadFile uploadFiles
+
+# Not libraries to install: built into the language or its programs, or names that are enough on their own.
+
+library browser and Node.js built-ins
+names   EventSource XMLHttpRequest XMLHttpRequest.open XMLHttpRequest.send fetch globalThis.fetch importScripts
+names   navigator.sendBeacon req.open request.open request.send self.fetch window.fetch xhr.open xhr.send xhttp.open
+names   xhttp.send xmlhttp.open xmlhttp.send
+
+library jQuery
+names   $.ajax $.get $.getJSON $.getScript $.post jQuery.ajax jQuery.get jQuery.getJSON jQuery.post
+
+library WebSocket
+names   RTCPeerConnection WebSocket window.WebSocket
+
+library shell template (zx / execa / dax / Bun)
+names   $`
+
+library Deno or Bun runtime
+names   Bun.spawn Bun.spawnSync Deno.Command Deno.run
+
+library browser automation
+names   Page.goto browser.navigateTo browser.url goto page.goto
+
+library Electron net module
+names   autoUpdater.setFeedURL net.fetch net.request
+
+library Electron shell.openExternal
+names   env.openExternal shell.openExternal
+
+library AngularJS $http / $resource and ng-file-upload
+names   $http $http.delete $http.get $http.head $http.jsonp $http.patch $http.post $http.put $resource Upload.http
+names   Upload.upload
+
+library Bun or Deno network globals
+names   Bun.$ Bun.RedisClient Bun.S3Client Bun.SQL Bun.connect Bun.redis Bun.s3 Bun.sql Bun.udpSocket Deno.connect
+names   Deno.connectTls Deno.createHttpClient Deno.openKv Deno.resolveDns Deno.startTls
+
+library database client (by method name)
+names   $executeRaw $executeRawUnsafe $queryRaw $queryRawUnsafe $transaction bulkCreate bulkWrite countDocuments
+names   createMany createManyAndReturn deleteMany deleteOne findAndCountAll findByIdAndDelete findByIdAndUpdate
+names   findByPk findFirst findFirstOrThrow findMany findOne findOneAndDelete findOneAndReplace findOneAndUpdate
+names   findOneBy findOrCreate findUnique findUniqueOrThrow hgetall insertMany insertOne replaceOne updateMany
+names   updateOne
+
+library message client (by method name)
+names   assertExchange assertQueue sendMail sendToQueue
+
+library cloud client (by method name)
+names   deleteObject getObject getSignedUrlPromise headObject listObjectsV2 putObject
+
+library mini program network API
+names   Taro.checkSession Taro.closeSocket Taro.connectSocket Taro.createTCPSocket Taro.createUDPSocket
+names   Taro.downloadFile Taro.getUserProfile Taro.httpRequest Taro.login Taro.request Taro.requestPayment
+names   Taro.sendSocketMessage Taro.uploadFile cloud.callContainer cloud.callFunction cloud.database
+names   cloud.downloadFile cloud.init cloud.uploadFile dd.checkSession dd.closeSocket dd.connectSocket
+names   dd.createTCPSocket dd.createUDPSocket dd.downloadFile dd.getUserProfile dd.httpRequest dd.login dd.request
+names   dd.requestPayment dd.sendSocketMessage dd.uploadFile my.checkSession my.closeSocket my.connectSocket
+names   my.createTCPSocket my.createUDPSocket my.downloadFile my.getUserProfile my.httpRequest my.login my.request
+names   my.requestPayment my.sendSocketMessage my.uploadFile qq.checkSession qq.closeSocket qq.connectSocket
+names   qq.createTCPSocket qq.createUDPSocket qq.downloadFile qq.getUserProfile qq.httpRequest qq.login qq.request
+names   qq.requestPayment qq.sendSocketMessage qq.uploadFile swan.checkSession swan.closeSocket swan.connectSocket
+names   swan.createTCPSocket swan.createUDPSocket swan.downloadFile swan.getUserProfile swan.httpRequest swan.login
+names   swan.request swan.requestPayment swan.sendSocketMessage swan.uploadFile tt.checkSession tt.closeSocket
+names   tt.connectSocket tt.createTCPSocket tt.createUDPSocket tt.downloadFile tt.getUserProfile tt.httpRequest
+names   tt.login tt.request tt.requestPayment tt.sendSocketMessage tt.uploadFile uni.checkSession uni.closeSocket
+names   uni.connectSocket uni.createTCPSocket uni.createUDPSocket uni.downloadFile uni.getUserProfile uni.httpRequest
+names   uni.login uni.request uni.requestPayment uni.sendSocketMessage uni.uploadFile uniCloud.callFunction
+names   uniCloud.database uniCloud.importObject uniCloud.uploadFile wx.checkSession wx.closeSocket wx.connectSocket
+names   wx.createTCPSocket wx.createUDPSocket wx.downloadFile wx.getUserProfile wx.httpRequest wx.login wx.request
+names   wx.requestPayment wx.sendSocketMessage wx.uploadFile
