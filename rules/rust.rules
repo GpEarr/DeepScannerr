@@ -22,8 +22,8 @@ generic parse patch post proxy put request send send_request
 
 library hyper
 seen    hyper hyper_util
-generic Client Client.builder Client.new Connect agent client delete handshake head patch poll_ready pooled post put
-generic request send_request url
+generic Client Client.builder Client.new Connect agent call client delete get handshake head patch poll_ready pooled
+generic post put request send_request url
 
 library tungstenite
 seen    tungstenite tokio_tungstenite async_tungstenite tokio_tungstenite_wasm
@@ -81,7 +81,7 @@ generic password ping prepare_with revert rollback try_acquire undo
 library postgres  # 0.19.15
 seen    postgres
 names   batch_execute query_opt
-generic Client Connection commit configure connect execute is_closed prepare query_one rollback simple_query
+generic Client Connection commit configure connect execute is_closed prepare query query_one rollback simple_query
 generic transaction
 
 library tonic  # 0.14.11
@@ -100,7 +100,7 @@ generic method_call new_session new_system open_private reply request_name sessi
 library opentelemetry-otlp
 seen    opentelemetry_otlp opentelemetry_http
 names   with_http with_tonic
-generic execute head post request with_endpoint
+generic execute get head post request send with_endpoint
 
 library aws-sdk
 seen    aws_sdk_s3 aws_config aws_sdk_kms aws_sdk_sts aws_sdk_iam aws_sdk_kinesis aws_credential_types
@@ -109,7 +109,7 @@ names   assert_requests_match credentials_provider from_conf mutate_request prov
 names   sleep_impl stalled_stream_protection timeout_config
 generic Client Client.new Credentials.new StaticReplayClient.new credentials customize default_provider defaults
 generic delete endpoint_url from_env get_opts get_range head http_client interceptor presigned put region retry_config
-generic tags time_source tls_provider
+generic send tags time_source tls_provider
 
 library assert_cmd  # 2.2.2
 seen    assert_cmd
@@ -136,24 +136,25 @@ generic accept connect handshake
 library tokio-postgres  # 0.7.19
 seen    tokio_postgres
 names   batch_execute connect_raw query_opt
-generic Client client commit connect execute prepare query_one rollback simple_query transaction
+generic Client client commit connect execute prepare query query_one rollback simple_query transaction
 
 library mysql
 seen    mysql mysql_async
 names   exec_drop exec_first get_conn query_drop query_first
-generic Pool.new commit connect disconnect exec execute from_url rollback start_transaction transaction
+generic Pool.new commit connect disconnect exec execute first from_url query rollback start_transaction transaction
 
 library object_store  # 0.14.3
 seen    object_store
 names   WriteMultipart copy_opts delete_stream list_with_delimiter list_with_offset put_multipart put_multipart_opts
 names   put_opts put_part rename_opts wait_for_capacity
-generic ObjectStore copy_if_not_exists delete get_opts get_range get_ranges head put rename_if_not_exists retry
+generic ObjectStore copy_if_not_exists delete get_opts get_range get_ranges head list put rename_if_not_exists retry
 
 library redis  # 1.8.5
 seen    redis
 names   async_get_client get_async_pubsub get_connection_manager get_multiplexed_async_connection query_async
 names   send_packed_commands
-generic Client.open Sentinel connect del expire hget hset llen lpush on_message ping publish rpush subscribe ttl
+generic Client.open Sentinel connect del expire get hget hset llen lpush on_message ping publish query rpush subscribe
+generic ttl
 
 library tauri-plugin-shell  # 2.6.0
 seen    tauri_plugin_shell
@@ -194,6 +195,7 @@ names   InnerConn RefCursor break_execution clear_object_type_cache close_with_m
 names   enq_options enqueue_many external_name get_with_options implicit_result last_row_id max_connections_per_shard
 names   max_lifetime_connection oci_attr query_as_named query_row_as query_row_as_named query_row_named
 names   shutdown_database soda_metadata_cache startup_database
+generic query
 
 library xshell  # 0.2.7
 seen    xshell
@@ -250,7 +252,7 @@ generic open_path open_url
 library diesel
 seen    diesel diesel_async
 names   batch_execute load_iter try_from_client_and_connection
-generic commit connect establish execute first get_result get_results load load_stream transaction
+generic commit connect establish execute first get_result get_results load load_stream query transaction
 
 library hf-hub  # 1.0.0
 seen    hf_hub
@@ -261,12 +263,12 @@ generic model new repo space upload_file
 library hickory-resolver  # 0.26.4
 seen    hickory_resolver
 names   read_system_conf
-generic Resolver connect lookup lookup_ip with_options
+generic Resolver connect lookup lookup_ip send with_options
 
 library kube  # 5.3.0
 seen    kube
 names   try_default
-generic Api Client logs read_from
+generic Api Client logs read_from send
 
 library mongodb  # 3.11.0
 seen    mongodb
@@ -326,11 +328,11 @@ generic Credentials
 
 library hyper-tls  # 0.6.0
 seen    hyper_tls
-generic request
+generic get request
 
 library kafka  # 0.10.0
 seen    kafka
-generic client
+generic client send
 
 library lapin  # 4.13.1
 seen    lapin
@@ -357,16 +359,16 @@ generic kill signal start_kill try_wait
 library pulsar  # 6.9.1
 seen    pulsar
 names   send_non_blocking
-generic Authentication Pulsar ack
+generic Authentication Pulsar ack send
 
 library rdkafka  # 0.40.0
 seen    rdkafka
 names   fetch_watermarks
-generic assign assignment client fetch_metadata partition poll recv subscribe
+generic assign assignment client fetch_metadata partition poll recv send subscribe
 
 library russh-sftp  # 4.0.0
 seen    russh_sftp
-generic fstat open_with_flags read_dir read_link remove_dir remove_file rename set_metadata
+generic create fstat open open_with_flags read_dir read_link remove_dir remove_file rename set_metadata
 
 library trycmd  # 1.2.1
 seen    trycmd
@@ -384,6 +386,7 @@ generic instantiate instantiate_async send_request
 library elasticsearch
 seen    elasticsearch
 names   query_async single_node update_one with_uri_str
+generic get query
 
 library fantoccini
 seen    fantoccini
@@ -401,7 +404,11 @@ generic bind connect lookup_host new new_v4 read read_exact recv recv_from send 
 
 library octocrab
 seen    octocrab
-generic builder get head instance new send
+generic builder client.delete client.issues client.patch client.post client.pulls client.put client.repos execute get
+generic gh.delete gh.issues gh.patch gh.post gh.pulls gh.put gh.repos github.delete github.issues github.patch
+generic github.post github.pulls github.put github.repos head instance new octo.delete octo.issues octo.patch
+generic octo.post octo.pulls octo.put octo.repos octocrab.delete octocrab.issues octocrab.patch octocrab.post
+generic octocrab.pulls octocrab.put octocrab.repos send
 
 library rig
 seen    rig
@@ -414,7 +421,7 @@ generic notify
 
 library sea-orm
 seen    sea_orm
-generic commit connect exec execute query_one rollback
+generic commit connect exec execute load query query_one rollback
 
 library ssh2
 seen    ssh2
@@ -447,7 +454,7 @@ seen    alloy
 names   estimate_gas get_block_by_hash get_block_by_number get_block_number get_code_at get_receipt get_storage_at
 names   get_transaction_by_hash get_transaction_count get_transaction_receipt raw_request send_raw_transaction
 names   send_transaction subscribe_blocks
-generic connect connect_with get_balance get_chain_id get_logs tick
+generic call connect connect_with get_balance get_chain_id get_logs send tick
 
 library async-openai  # 0.43.0
 seen    async_openai
@@ -470,7 +477,7 @@ names   group_output group_spawn group_status
 library deadpool-postgres  # 0.15.0
 seen    deadpool_postgres
 names   ClientWrapper batch_execute query_opt
-generic connect execute query_one
+generic connect execute query query_one
 
 library dns-lookup  # 4.0.2
 seen    dns_lookup
@@ -511,6 +518,7 @@ generic connect
 library websockets  # 0.3.0
 seen    websockets
 names   WebSocketReadHalf WebSocketWriteHalf receive_without_handling
+generic send
 
 # The rest of the standard library, written by hand from its documentation.
 

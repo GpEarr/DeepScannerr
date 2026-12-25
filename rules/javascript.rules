@@ -25,7 +25,7 @@ names   unrouteAll wsEndpoint
 generic $eval addCookies addInitScript addScriptTag addStyleTag allTextContents blur boundingBox bringToFront browser
 generic callTool check clearCookies connect connectToServer context contexts continue cookies count dblclick
 generic defineConfig delete description detach dismiss dispatchEvent down drag dragAndDrop emulateMedia evaluate
-generic evaluateAll evaluateHandle failure fallback fetch fill first firstWindow font frames fulfill getAttribute
+generic evaluateAll evaluateHandle failure fallback fetch fill first firstWindow font frames fulfill get getAttribute
 generic getByAltText getByLabel getByPlaceholder getByRole getByTestId getByText getByTitle getItem goBack goForward
 generic goto headerValue headers highlight hover innerHTML innerText inputValue insertText install isChecked isClosed
 generic isDisabled isHidden isVisible jsonValue kill last launch launchBrowser launchPersistentContext listTests
@@ -50,7 +50,8 @@ generic resolveAny reverse send write
 library ws  # 8.23.4
 seen    ws
 names   createWebSocketStream
-generic Server WebSocket addListener address handleUpgrade pause ping removeListener resume send terminate
+generic Server WebSocket _ws.close addListener address handleUpgrade pause ping removeListener resume send
+generic socket.close terminate webSocket.close websocket.close ws.close
 
 library @modelcontextprotocol
 seen    @modelcontextprotocol
@@ -84,8 +85,9 @@ library undici  # 8.14.1
 seen    undici
 names   EnvHttpProxyAgent MockAgent ProxyAgent Socks5ProxyAgent buildConnector disableNetConnect getGlobalDispatcher
 names   setGlobalDispatcher
-generic Agent Client Dispatcher Pool WebSocket abort arrayBuffer bytes calls clone compose connect delete destroy dump
-generic fetch formData getAll intercept lookup persist pick put reply request send stream
+generic Agent Client Dispatcher Pool WebSocket _ws.close abort agent.close arrayBuffer bytes calls client.close clone
+generic compose connect delete destroy dispatcher.close dump fetch formData getAll intercept lookup persist pick
+generic pool.close put reply request send socket.close stream webSocket.close websocket.close ws.close
 
 library execa  # 10.2.1
 seen    execa
@@ -96,21 +98,22 @@ library @octokit
 seen    @octokit octokit @actions/github
 names   getOctokit
 generic Anthropic AzureOpenAI Octokit OpenAI PostHog Stripe auth capture captureException countTokens create
-generic getContainer getFeatureFlag graphql identify init isFeatureEnabled paginate plugin put request retrieve stream
-generic transcribe twilio
+generic getContainer getFeatureFlag graphql identify init isFeatureEnabled list paginate plugin put request retrieve
+generic stream transcribe twilio
 
 library puppeteer
 seen    puppeteer puppeteer-core
 names   CdpCDPSession TargetManager evaluateOnNewDocument executablePath exposeFunction sendCharacter setBypassCSP
 names   waitForTarget
-generic $eval Puppeteer abort addScriptTag args authenticate boundingBox bringToFront click closeBrowser connect
-generic content continue cookies create createBrowserContext createCDPSession createWriteStream delete deleteCookie
-generic disconnect down dragAndDrop drop end evaluate evaluateHandle failure fetch font frame frames goto hover
-generic initialize isVisible jsonValue launch launchPersistentContext locator mainFrame move newCDPSession newPage
-generic open page pages pdf post press process put race reload reset respond run screencast screenshot scrollIntoView
-generic select send setContent setCookie setRequestInterception setUserAgent setViewport snapshot start stop stream
-generic target timeout up url userAgent version viewport wait waitForFunction waitForNavigation waitForNetworkIdle
-generic waitForSelector wheel worker
+generic $eval Puppeteer abort addScriptTag args authenticate boundingBox bringToFront channel.close click client.close
+generic closeBrowser conn.close connect connection.close content continue cookies create createBrowserContext
+generic createCDPSession createWriteStream delete deleteCookie disconnect down dragAndDrop drop end evaluate
+generic evaluateHandle failure fetch font frame frames get goto hover initialize isVisible jsonValue launch
+generic launchPersistentContext locator mainFrame move newCDPSession newPage open page pages pdf post press process
+generic put race reload reset respond run screencast screenshot scrollIntoView select send session.close setContent
+generic setCookie setRequestInterception setUserAgent setViewport snapshot socket.close start stop stream target
+generic timeout up url userAgent version viewport wait waitForFunction waitForNavigation waitForNetworkIdle
+generic waitForSelector wheel worker ws.close
 
 library @aws-sdk
 seen    @aws-sdk aws-sdk
@@ -143,7 +146,8 @@ generic $` RedisClient S3Client SQL connect redis s3 spawn spawnSync sql udpSock
 library drizzle-orm  # 0.45.4
 seen    drizzle-orm
 names   selectDistinct
-generic batch count delete drizzle execute insert iterator migrate put query run select transaction update
+generic all batch count delete drizzle execute get insert iterator migrate put query run select transaction update
+generic values
 
 library @tauri-apps
 seen    @tauri-apps
@@ -183,8 +187,9 @@ names   createDeepSeek createFireworks createGateway createGoogleGenerativeAI cr
 names   createOpenAI createOpenAICompatible createOpenRouter createPerplexity createTogetherAI createVertex createXai
 names   embedMany experimental_generateImage experimental_generateSpeech experimental_transcribe readUIMessageStream
 names   reconnectToStream safeValidateUIMessages sendMessages simulateReadableStream toUIMessageStream
-generic consumeStream convertToModelMessages embed generate generateImage generateObject generateSpeech generateText
-generic regenerate rerank send sendMessage stop stream streamObject streamText transcribe
+generic channel.close client.close conn.close connection.close consumeStream convertToModelMessages embed generate
+generic generateImage generateObject generateSpeech generateText regenerate rerank send sendMessage session.close
+generic socket.close stop stream streamObject streamText transcribe ws.close
 
 library @anthropic-ai
 seen    @anthropic-ai
@@ -244,14 +249,15 @@ seen    mongodb
 names   ClientEncryption ClientSession FindCursor MongoClient abortTransaction createDataKey createSearchIndex
 names   createSearchIndexes dropIndexes dropSearchIndex ensureIndexes findAndModify findByIdAndDelete
 names   findByIdAndRemove findOneAndRemove listDatabases listSearchIndexes syncIndexes updateSearchIndex withSession
-generic Collection Db Mongoose admin aggregate buildInfo bulkSave bulkWrite cleanup clone collection collections
-generic command commitTransaction connect count countDocuments create createCollection createConnection createIndex
-generic createIndexes db deleteMany deleteOne distinct drop dropCollection dropDatabase dropIndex endSession
-generic estimatedDocumentCount exec execute exists explain find findAndRemove findById findByIdAndUpdate findOne
-generic findOneAndDelete findOneAndReplace findOneAndUpdate fromString hasNext indexes init insertMany insertOne
-generic inspect isValid limit listCollections listIndexes mapReduce merge next openUri out populate project remove
-generic removeUser rename renameCollection replaceOne runCommand save skip startSession stats toArray unwind update
-generic updateMany updateOne watch withTransaction
+generic Collection Db Mongoose admin aggregate buildInfo bulkSave bulkWrite channel.close cleanup client.close clone
+generic collection collections command commitTransaction conn.close connect connection.close count countDocuments
+generic create createCollection createConnection createIndex createIndexes db deleteMany deleteOne distinct drop
+generic dropCollection dropDatabase dropIndex endSession estimatedDocumentCount exec execute exists explain find
+generic findAndRemove findById findByIdAndUpdate findOne findOneAndDelete findOneAndReplace findOneAndUpdate
+generic fromString hasNext indexes init insertMany insertOne inspect isValid limit listCollections listIndexes
+generic mapReduce merge next openUri out populate project remove removeUser rename renameCollection replaceOne
+generic runCommand save session.close skip socket.close startSession stats toArray unwind update updateMany updateOne
+generic watch withTransaction ws.close
 
 library postgres  # 4.3.0
 seen    postgres
@@ -327,7 +333,7 @@ generic getConnection promise query release rollback
 library simple-git  # 4.3.0
 seen    simple-git
 names   branchLocal checkIsRepo checkoutBranch
-generic addRemote branch checkout clone commit exec fetch getRemotes init pull raw remote revparse rm status
+generic addRemote branch checkout clone commit exec fetch getRemotes init pull push raw remote revparse rm status
 
 library socket.io-client  # 4.8.4
 seen    socket.io-client
@@ -379,7 +385,7 @@ library firebase
 seen    firebase firebase-admin
 names   getFirestore getMessaging initializeApp sendEach sendEachForMulticast sendMulticast sendNotifications
 names   sendPushNotificationsAsync signInWithPopup
-generic collection createToken delete doc getDoc getStorage sendNotification
+generic collection createToken delete doc get getDoc getStorage sendNotification
 
 library @libsql/client  # 0.18.0
 seen    @libsql/client
@@ -399,7 +405,7 @@ generic symmetricDecrypt symmetricEncrypt twoFactor validateAuthorizationCode va
 library stripe  # 23.4.0
 seen    stripe
 names   constructEvent voidInvoice
-generic Stripe cancel capture create del pay retrieve
+generic Stripe cancel capture create del list pay retrieve
 
 library vscode-languageclient  # 12.0.0
 seen    vscode-languageclient
@@ -441,7 +447,7 @@ generic authenticate discovery fetchUserInfo
 
 library request  # 2.88.2
 seen    request
-generic abort end post
+generic abort end get post
 
 library selenium-webdriver  # 4.55.0
 seen    selenium-webdriver
@@ -528,8 +534,15 @@ generic download runTests
 
 library discord.js  # 14.29.0
 seen    discord.js
-names   deferUpdate sendTyping
-generic Client create login react reply send setDescription setName showModal
+names   awaitMessageComponent awaitMessages awaitModalSubmit awaitReactions broadcastEval bulkBan createDM deferReply
+names   deferUpdate editReply endPoll fetchInvites fetchMessage fetchPins fetchReply fetchWebhook fetchWebhooks
+names   lockPermissions sendSoundboardSound sendTyping
+generic Client addRole ban bulkDelete channels.set commands.set create createInvite createWebhook crosspost delete
+generic deleteReply deleteWebhook edit editMessage emojis.set fetch fetchAuditLogs fetchMe fetchOwner followUp forward
+generic join kick leave login permissionOverwrites.set pin prune react removeRole reply respond rest.get rest.patch
+generic rest.post rest.put roles.add roles.remove roles.set send setArchived setAvatar setDescription setLocked
+generic setName setNickname setParent setPermissions setPosition setPositions setTopic setUsername showModal
+generic startThread threads.set timeout unban unpin
 
 library googleapis  # 191.0.0
 seen    googleapis
@@ -595,7 +608,7 @@ generic getRawMany getRawOne groupBy insert insertInto knex migrate select selec
 
 library ky
 seen    ky
-generic create delete extend fetch post put raw
+generic create delete extend fetch get post put raw
 
 library kysely
 seen    kysely
@@ -620,7 +633,7 @@ generic $` $sync exec execa launch run spawn x
 library ssh2
 seen    ssh2 ssh2-sftp-client
 names   OpenSSHAgent getIdentities
-generic Client connect end exec mkdir put sftp
+generic Client connect end exec get list mkdir push put sftp
 
 library stompjs
 seen    @stomp/stompjs
@@ -662,7 +675,8 @@ library jQuery
 names   $.ajax $.get $.getJSON $.getScript $.post jQuery.ajax jQuery.get jQuery.getJSON jQuery.post
 
 library WebSocket
-names   RTCPeerConnection WebSocket window.WebSocket
+names   RTCPeerConnection WebSocket _ws.close _ws.send socket.close socket.send webSocket.close webSocket.send
+names   websocket.close websocket.send window.WebSocket ws.close ws.send
 
 library shell template (zx / execa / dax / Bun)
 names   $`
@@ -720,3 +734,142 @@ names   uni.login uni.request uni.requestPayment uni.sendSocketMessage uni.uploa
 names   uniCloud.database uniCloud.importObject uniCloud.uploadFile wx.checkSession wx.closeSocket wx.connectSocket
 names   wx.createTCPSocket wx.createUDPSocket wx.downloadFile wx.getUserProfile wx.httpRequest wx.login wx.request
 names   wx.requestPayment wx.sendSocketMessage wx.uploadFile
+
+library GitHub REST client (by method name)
+names   actions.addSelectedRepoToOrgSecret actions.addSelectedRepoToOrgVariable actions.approveWorkflowRun
+names   actions.cancelWorkflowRun actions.createEnvironmentVariable actions.createOrUpdateEnvironmentSecret
+names   actions.createOrUpdateOrgSecret actions.createOrUpdateRepoSecret actions.createOrgVariable
+names   actions.createRegistrationTokenForOrg actions.createRegistrationTokenForRepo actions.createRemoveTokenForOrg
+names   actions.createRemoveTokenForRepo actions.createRepoVariable actions.createWorkflowDispatch
+names   actions.deleteActionsCacheById actions.deleteActionsCacheByKey actions.deleteArtifact
+names   actions.deleteEnvironmentSecret actions.deleteEnvironmentVariable actions.deleteOrgSecret
+names   actions.deleteOrgVariable actions.deleteRepoSecret actions.deleteRepoVariable actions.deleteWorkflowRun
+names   actions.deleteWorkflowRunLogs actions.disableWorkflow actions.downloadArtifact
+names   actions.downloadJobLogsForWorkflowRun actions.downloadWorkflowRunAttemptLogs actions.downloadWorkflowRunLogs
+names   actions.enableWorkflow actions.forceCancelWorkflowRun actions.getActionsCacheList actions.getActionsCacheUsage
+names   actions.getActionsCacheUsageByRepoForOrg actions.getActionsCacheUsageForOrg
+names   actions.getAllowedActionsRepository actions.getArtifact actions.getEnvironmentPublicKey
+names   actions.getEnvironmentSecret actions.getEnvironmentVariable
+names   actions.getGithubActionsDefaultWorkflowPermissionsRepository actions.getGithubActionsPermissionsRepository
+names   actions.getJobForWorkflowRun actions.getOrgPublicKey actions.getOrgSecret actions.getOrgVariable
+names   actions.getPendingDeploymentsForRun actions.getRepoPermissions actions.getRepoPublicKey actions.getRepoSecret
+names   actions.getRepoVariable actions.getReviewsForRun actions.getWorkflow actions.getWorkflowAccessToRepository
+names   actions.getWorkflowRun actions.getWorkflowRunAttempt actions.getWorkflowRunUsage actions.getWorkflowUsage
+names   actions.listArtifactsForRepo actions.listEnvironmentSecrets actions.listEnvironmentVariables
+names   actions.listJobsForWorkflowRun actions.listJobsForWorkflowRunAttempt actions.listOrgSecrets
+names   actions.listOrgVariables actions.listRepoSecrets actions.listRepoVariables actions.listRepoWorkflows
+names   actions.listSelectedReposForOrgSecret actions.listSelectedReposForOrgVariable actions.listWorkflowRunArtifacts
+names   actions.listWorkflowRuns actions.listWorkflowRunsForRepo actions.reRunJobForWorkflowRun actions.reRunWorkflow
+names   actions.reRunWorkflowFailedJobs actions.removeSelectedRepoFromOrgSecret
+names   actions.removeSelectedRepoFromOrgVariable actions.reviewPendingDeploymentsForRun
+names   actions.setAllowedActionsRepository actions.setGithubActionsDefaultWorkflowPermissionsRepository
+names   actions.setGithubActionsPermissionsRepository actions.setSelectedReposForOrgSecret
+names   actions.setSelectedReposForOrgVariable actions.setWorkflowAccessToRepository actions.updateEnvironmentVariable
+names   actions.updateOrgVariable actions.updateRepoVariable activity.checkRepoIsStarredByAuthenticatedUser
+names   activity.deleteRepoSubscription activity.deleteThreadSubscription activity.getFeeds
+names   activity.getRepoSubscription activity.getThread activity.getThreadSubscriptionForAuthenticatedUser
+names   activity.listEventsForAuthenticatedUser activity.listNotificationsForAuthenticatedUser
+names   activity.listOrgEventsForAuthenticatedUser activity.listPublicEvents activity.listPublicEventsForRepoNetwork
+names   activity.listPublicEventsForUser activity.listPublicOrgEvents activity.listReceivedEventsForUser
+names   activity.listReceivedPublicEventsForUser activity.listRepoEvents
+names   activity.listRepoNotificationsForAuthenticatedUser activity.listReposStarredByAuthenticatedUser
+names   activity.listReposStarredByUser activity.listReposWatchedByUser activity.listStargazersForRepo
+names   activity.listWatchedReposForAuthenticatedUser activity.listWatchersForRepo activity.markNotificationsAsRead
+names   activity.markRepoNotificationsAsRead activity.markThreadAsDone activity.markThreadAsRead
+names   activity.setRepoSubscription activity.setThreadSubscription activity.starRepoForAuthenticatedUser
+names   activity.unstarRepoForAuthenticatedUser apps.addRepoToInstallation
+names   apps.addRepoToInstallationForAuthenticatedUser apps.checkToken apps.createFromManifest
+names   apps.createInstallationAccessToken apps.deleteAuthorization apps.deleteInstallation apps.deleteToken
+names   apps.getAuthenticated apps.getBySlug apps.getInstallation apps.getOrgInstallation apps.getRepoInstallation
+names   apps.getSubscriptionPlanForAccount apps.getSubscriptionPlanForAccountStubbed apps.getUserInstallation
+names   apps.getWebhookConfigForApp apps.getWebhookDelivery apps.listAccountsForPlan apps.listAccountsForPlanStubbed
+names   apps.listInstallationReposForAuthenticatedUser apps.listInstallationRequestsForAuthenticatedApp
+names   apps.listInstallations apps.listInstallationsForAuthenticatedUser apps.listPlans apps.listPlansStubbed
+names   apps.listReposAccessibleToInstallation apps.listSubscriptionsForAuthenticatedUser
+names   apps.listSubscriptionsForAuthenticatedUserStubbed apps.listWebhookDeliveries apps.redeliverWebhookDelivery
+names   apps.removeRepoFromInstallation apps.removeRepoFromInstallationForAuthenticatedUser apps.resetToken
+names   apps.revokeInstallationAccessToken apps.scopeToken apps.suspendInstallation apps.unsuspendInstallation
+names   apps.updateWebhookConfigForApp checks.create checks.createSuite checks.get checks.getSuite
+names   checks.listAnnotations checks.listForRef checks.listForSuite checks.listSuitesForRef checks.rerequestRun
+names   checks.rerequestSuite checks.setSuitesPreferences checks.update gists.checkIsStarred gists.createComment
+names   gists.deleteComment gists.getComment gists.getRevision gists.listComments gists.listCommits gists.listForUser
+names   gists.listForks gists.listPublic gists.listStarred gists.updateComment git.createBlob git.createCommit
+names   git.createRef git.createTag git.createTree git.deleteRef git.getBlob git.getCommit git.getRef git.getTag
+names   git.getTree git.listMatchingRefs git.updateRef github.graphql github.paginate github.request
+names   issues.addAssignees issues.addLabels issues.checkUserCanBeAssigned issues.checkUserCanBeAssignedToIssue
+names   issues.create issues.createComment issues.createLabel issues.createMilestone issues.deleteComment
+names   issues.deleteLabel issues.deleteMilestone issues.get issues.getComment issues.getEvent issues.getLabel
+names   issues.getMilestone issues.getParent issues.list issues.listAssignees issues.listComments
+names   issues.listCommentsForRepo issues.listEvents issues.listEventsForRepo issues.listEventsForTimeline
+names   issues.listForAuthenticatedUser issues.listForOrg issues.listForRepo issues.listLabelsForMilestone
+names   issues.listLabelsForRepo issues.listLabelsOnIssue issues.listMilestones issues.lock issues.removeAllLabels
+names   issues.removeAssignees issues.removeLabel issues.setLabels issues.unlock issues.update issues.updateComment
+names   issues.updateLabel issues.updateMilestone octokit.graphql octokit.paginate octokit.request orgs.blockUser
+names   orgs.cancelInvitation orgs.checkBlockedUser orgs.checkMembershipForUser orgs.checkPublicMembershipForUser
+names   orgs.convertMemberToOutsideCollaborator orgs.createInvitation orgs.createWebhook orgs.deleteWebhook
+names   orgs.getMembershipForAuthenticatedUser orgs.getMembershipForUser orgs.getWebhook orgs.getWebhookConfigForOrg
+names   orgs.getWebhookDelivery orgs.listAppInstallations orgs.listBlockedUsers orgs.listFailedInvitations
+names   orgs.listForAuthenticatedUser orgs.listForUser orgs.listInvitationTeams orgs.listMembers
+names   orgs.listMembershipsForAuthenticatedUser orgs.listOutsideCollaborators orgs.listPendingInvitations
+names   orgs.listPublicMembers orgs.listWebhookDeliveries orgs.listWebhooks orgs.pingWebhook
+names   orgs.redeliverWebhookDelivery orgs.removeMember orgs.removeMembershipForUser orgs.removeOutsideCollaborator
+names   orgs.removePublicMembershipForAuthenticatedUser orgs.setMembershipForUser
+names   orgs.setPublicMembershipForAuthenticatedUser orgs.unblockUser orgs.updateMembershipForAuthenticatedUser
+names   orgs.updateWebhook orgs.updateWebhookConfigForOrg pulls.checkIfMerged pulls.create
+names   pulls.createReplyForReviewComment pulls.createReview pulls.createReviewComment pulls.deletePendingReview
+names   pulls.deleteReviewComment pulls.dismissReview pulls.get pulls.getReview pulls.getReviewComment pulls.list
+names   pulls.listCommentsForReview pulls.listCommits pulls.listFiles pulls.listRequestedReviewers
+names   pulls.listReviewComments pulls.listReviewCommentsForRepo pulls.listReviews pulls.merge
+names   pulls.removeRequestedReviewers pulls.requestReviewers pulls.submitReview pulls.update pulls.updateBranch
+names   pulls.updateReview pulls.updateReviewComment reactions.createForCommitComment reactions.createForIssue
+names   reactions.createForIssueComment reactions.createForPullRequestReviewComment reactions.createForRelease
+names   reactions.deleteForCommitComment reactions.deleteForIssue reactions.deleteForIssueComment
+names   reactions.deleteForPullRequestComment reactions.deleteForRelease reactions.deleteForTeamDiscussion
+names   reactions.deleteForTeamDiscussionComment reactions.listForCommitComment reactions.listForIssue
+names   reactions.listForIssueComment reactions.listForPullRequestReviewComment reactions.listForRelease
+names   repos.acceptInvitation repos.acceptInvitationForAuthenticatedUser repos.addCollaborator
+names   repos.addStatusCheckContexts repos.checkAutomatedSecurityFixes repos.checkCollaborator
+names   repos.checkVulnerabilityAlerts repos.compareCommits repos.compareCommitsWithBasehead repos.createCommitComment
+names   repos.createCommitStatus repos.createDeployKey repos.createDeployment repos.createDeploymentBranchPolicy
+names   repos.createDeploymentProtectionRule repos.createDeploymentStatus repos.createDispatchEvent
+names   repos.createForAuthenticatedUser repos.createFork repos.createOrUpdateEnvironment
+names   repos.createOrUpdateFileContents repos.createRelease repos.createUsingTemplate repos.createWebhook
+names   repos.declineInvitation repos.declineInvitationForAuthenticatedUser repos.deleteAdminBranchProtection
+names   repos.deleteAnEnvironment repos.deleteBranchProtection repos.deleteCommitComment repos.deleteDeployKey
+names   repos.deleteDeployment repos.deleteDeploymentBranchPolicy repos.deleteFile repos.deleteInvitation
+names   repos.deletePullRequestReviewProtection repos.deleteRelease repos.deleteReleaseAsset repos.deleteWebhook
+names   repos.disableAutomatedSecurityFixes repos.disableDeploymentProtectionRule repos.disableVulnerabilityAlerts
+names   repos.downloadArchive repos.downloadTarballArchive repos.downloadZipballArchive
+names   repos.enableAutomatedSecurityFixes repos.enableVulnerabilityAlerts repos.generateReleaseNotes
+names   repos.getAdminBranchProtection repos.getAllDeploymentProtectionRules repos.getAllEnvironments
+names   repos.getAllStatusCheckContexts repos.getAllTopics repos.getAppsWithAccessToProtectedBranch repos.getBranch
+names   repos.getBranchProtection repos.getBranchRules repos.getClones repos.getCodeFrequencyStats
+names   repos.getCollaboratorPermissionLevel repos.getCombinedStatusForRef repos.getCommit
+names   repos.getCommitActivityStats repos.getCommitComment repos.getCommunityProfileMetrics repos.getContent
+names   repos.getContributorsStats repos.getDeployKey repos.getDeployment repos.getDeploymentBranchPolicy
+names   repos.getDeploymentStatus repos.getEnvironment repos.getLatestRelease repos.getParticipationStats
+names   repos.getPullRequestReviewProtection repos.getPunchCardStats repos.getReadme repos.getReadmeInDirectory
+names   repos.getRelease repos.getReleaseAsset repos.getReleaseByTag repos.getStatusChecksProtection
+names   repos.getTeamsWithAccessToProtectedBranch repos.getTopPaths repos.getTopReferrers
+names   repos.getUsersWithAccessToProtectedBranch repos.getViews repos.getWebhook repos.getWebhookConfigForRepo
+names   repos.getWebhookDelivery repos.listActivities repos.listBranches repos.listBranchesForHeadCommit
+names   repos.listCollaborators repos.listCommentsForCommit repos.listCommitCommentsForRepo
+names   repos.listCommitStatusesForRef repos.listCommits repos.listContributors repos.listDeployKeys
+names   repos.listDeploymentBranchPolicies repos.listDeploymentStatuses repos.listDeployments
+names   repos.listForAuthenticatedUser repos.listForOrg repos.listForUser repos.listForks repos.listInvitations
+names   repos.listInvitationsForAuthenticatedUser repos.listLanguages repos.listPublic
+names   repos.listPullRequestsAssociatedWithCommit repos.listReleaseAssets repos.listReleases repos.listTags
+names   repos.listTeams repos.listWebhookDeliveries repos.listWebhooks repos.mergeUpstream repos.pingWebhook
+names   repos.redeliverWebhookDelivery repos.removeCollaborator repos.removeStatusCheckContexts
+names   repos.removeStatusCheckProtection repos.renameBranch repos.replaceAllTopics repos.setAdminBranchProtection
+names   repos.setStatusCheckContexts repos.testPushWebhook repos.updateBranchProtection repos.updateCommitComment
+names   repos.updateDeploymentBranchPolicy repos.updateInvitation repos.updatePullRequestReviewProtection
+names   repos.updateRelease repos.updateReleaseAsset repos.updateStatusCheckPotection
+names   repos.updateStatusCheckProtection repos.updateWebhook repos.updateWebhookConfigForRepo
+names   repos.uploadReleaseAsset search.issuesAndPullRequests teams.getByName teams.listForAuthenticatedUser
+names   users.addEmailForAuthenticatedUser users.checkBlocked users.checkFollowingForUser
+names   users.deleteEmailForAuthenticatedUser users.getAuthenticated users.getById users.getByUsername
+names   users.getContextForUser users.listBlockedByAuthenticatedUser users.listEmailsForAuthenticatedUser
+names   users.listFollowedByAuthenticatedUser users.listFollowersForAuthenticatedUser users.listFollowersForUser
+names   users.listFollowingForUser users.listPublicEmailsForAuthenticatedUser users.listPublicKeysForUser
+names   users.updateAuthenticated

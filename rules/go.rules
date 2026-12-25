@@ -211,14 +211,41 @@ generic WithHTTPClient WithHost
 
 library google cloud
 seen    cloud.google.com/go
-names   AccessSecretVersion AddSecretVersion AsymmetricSign BufferWrite CopierFrom CreateCryptoKey CreateKeyRing
-names   CredentialsFromJSON DefaultTokenSource DeviceAccessToken DeviceAuth FindDefaultCredentials
-names   FindDefaultCredentialsWithParams GetCryptoKey GetKeyRing JWTConfigFromJSON NewIamCredentialsClient
-names   NewKeyManagementClient NewPublisherClient NewRESTClient NewSubscriberClient NewSubscriptionAdminClient
-names   NewTopicAdminClient OnGCE PasswordCredentialsToken ReadWriteTransaction SignedURL
-generic Apply Attrs Bucket Buckets Client ConfigFromJSON CreateSecret CreateSubscription CreateTopic Decrypt
-generic DefaultClient Encrypt Exchange GetSecret Logger NewClient NewRangeReader NewReader NewWriter Object Objects
-generic Policy Publish Receive SQL ServiceAccount SetPolicy Token WithEndpoint
+names   AccessSecretVersion AddSecretVersion AsymmetricDecrypt AsymmetricSign BatchReadOnlyTransaction BatchUpdate
+names   BufferWrite CopierFrom CreateCryptoKey CreateCryptoKeyVersion CreateDatabaseWithRetry CreateHMACKey
+names   CreateKeyRing CreateMetricDescriptor CreateServiceAccountKey CreateTimeSeries CredentialsFromJSON
+names   DefaultTokenSource DeleteDataset DeleteMulti DestroyCryptoKeyVersion DestroySecretVersion DetachSubscription
+names   DeviceAccessToken DeviceAuth DisableSecretVersion DownloadObject EnableSecretVersion ExecuteBatchDml
+names   ExecuteStreamingSql FindDefaultCredentials FindDefaultCredentialsWithParams GenerateIdToken GetCryptoKey
+names   GetCryptoKeyVersion GetDatabaseDdl GetIamPolicy GetKeyRing GetSecretVersion JWTConfigFromJSON
+names   ListCryptoKeyVersions ListCryptoKeys ListDatasets ListHMACKeys ListInstances ListKeyRings ListLogEntries
+names   ListLogs ListSecretVersions ListTimeSeries MacSign MacVerify ModifyAckDeadline ModifyPushConfig
+names   NewIamCredentialsClient NewKeyManagementClient NewPublisherClient NewRESTClient NewSubscriberClient
+names   NewSubscriptionAdminClient NewTopicAdminClient OnGCE PartitionQuery PartitionRead PartitionedUpdate
+names   PasswordCredentialsToken PutMulti ReadOnlyTransaction ReadWriteTransaction RunTransaction SetIamPolicy
+names   SignBlob SignJwt SignedURL StreamGenerateContent StreamingPull StreamingRead TestIamPermissions
+names   UpdateCryptoKey UpdateDatabase UpdateDatabaseDdl UpdateDataset UpdateTopic UploadObject WriteLogEntries
+generic Acknowledge Apply Attrs BatchWrite BeginTransaction Bucket Buckets Client ConfigFromJSON CreateBucket
+generic CreateDatabase CreateDataset CreateInstance CreateSecret CreateServiceAccount CreateSubscription CreateTopic
+generic Decrypt DefaultClient DeleteBucket DeleteInstance DeleteLog DeleteSecret DeleteServiceAccount
+generic DeleteSubscription DeleteTopic DownloadDirectory DropDatabase Encrypt Exchange ExecuteSql GenerateAccessToken
+generic GenerateContent GenerateRandomBytes GetAll GetBucket GetDatabase GetDataset GetInstance GetMulti GetPublicKey
+generic GetSecret GetServiceAccount GetSubscription GetTopic ListBuckets ListDatabases ListMetricDescriptors
+generic ListSecrets ListServiceAccounts ListSubscriptions ListTopicSubscriptions ListTopics Logger NewClient
+generic NewRangeReader NewReader NewWriter Object Objects Policy Predict Publish Pull Receive SQL Seek ServiceAccount
+generic SetPolicy Token UpdateBucket UpdateInstance UpdateSecret UpdateServiceAccount UpdateSubscription Wait
+generic WithEndpoint bucket.Create bucket.Delete bucket.Exists bucket.Get bucket.Metadata bucket.Set bucket.Update
+generic client.Collection client.Delete client.Doc client.Get client.Put client.Run client.Single dataset.Create
+generic dataset.Delete dataset.Exists dataset.Get dataset.Metadata dataset.Set dataset.Update doc.Create doc.Delete
+generic doc.Exists doc.Get doc.Metadata doc.Set doc.Update docRef.Create docRef.Delete docRef.Exists docRef.Get
+generic docRef.Metadata docRef.Set docRef.Update job.Documents job.Read job.Run obj.Create obj.Delete obj.Exists
+generic obj.Get obj.Metadata obj.Set obj.Update object.Create object.Delete object.Exists object.Get object.Metadata
+generic object.Set object.Update q.Documents q.Read q.Run query.Documents query.Read query.Run ref.Create ref.Delete
+generic ref.Exists ref.Get ref.Metadata ref.Set ref.Update sub.Create sub.Delete sub.Exists sub.Get sub.Metadata
+generic sub.Set sub.Update subscription.Create subscription.Delete subscription.Exists subscription.Get
+generic subscription.Metadata subscription.Set subscription.Update table.Create table.Delete table.Exists table.Get
+generic table.Metadata table.Set table.Update topic.Create topic.Delete topic.Exists topic.Get topic.Metadata
+generic topic.Set topic.Update
 
 library github.com/go-sql-driver/mysql  # v1.11.0
 seen    github.com/go-sql-driver/mysql
@@ -348,8 +375,8 @@ library etcd
 seen    go.etcd.io/etcd
 names   AlarmDisarm AlarmList AuthEnable NewKV NewLease RequestProgress RoleAdd RoleGrantPermission UserAdd
 names   UserGrantRole
-generic Client Compact Defragment Delete Deregister Do Grant Index KV KeepAlive Leases NewClient NewWatcher Put Ready
-generic Register Revoke Service Sync Txn Watch
+generic Client Compact Defragment Delete Deregister Do Get Grant Index KV KeepAlive Leases NewClient NewWatcher Put
+generic Ready Register Revoke Service Sync Txn Watch
 
 library gorm
 seen    gorm.io/gorm gorm.io/driver
@@ -470,8 +497,8 @@ seen    helm.sh/helm/v4/pkg/registry helm.sh/helm/v4/pkg/repo
 names   DownloadIndexFile DownloadTo DownloadToCache FindChartInRepoURL IndexDirectory LoadIndexFile LocateChart
 names   NewChartRepository NewGetValues NewHTTPGetter NewIndexFile NewInstall NewOCIGetter NewRollback NewShow
 names   NewUninstall NewUpgrade VerifyChart
-generic All Build Init IsReachable LoadFile Login NewClient NewFile NewGet NewHistory NewTransport Pull Push Resolve
-generic RunWithContext Tags Update
+generic All Build Get Init IsReachable LoadFile Login NewClient NewFile NewGet NewHistory NewTransport Pull Push
+generic Resolve Run RunWithContext Tags Update
 
 library net/rpc
 seen    net/rpc
@@ -494,13 +521,13 @@ generic GetObject ListObjects
 
 library github.com/atotto/clipboard  # v0.1.4
 seen    github.com/atotto/clipboard
-generic WriteAll
+generic ReadAll WriteAll
 
 library github.com/hashicorp/consul/api  # v2.0.0
 seen    github.com/hashicorp/consul/api
 names   DeleteTree LockOpts PassTTL RenewPeriodic RunWithClientAndHclog ServiceDeregister ServiceRegister
-generic Agent Catalog Checks Datacenters Delete Deregister Destroy Health Info KV NewClient Node Put Query Register
-generic Service Services Session Txn
+generic Agent Catalog Checks Datacenters Delete Deregister Destroy Get Health Info KV NewClient Node Put Query
+generic Register Service Services Session Txn
 
 library github.com/pkg/browser  # v0.0.0-20240102092130-5ac0b6a4141c
 seen    github.com/pkg/browser
@@ -509,8 +536,8 @@ generic OpenFile OpenURL
 library sigs.k8s.io/controller-runtime  # v0.25.3
 seen    sigs.k8s.io/controller-runtime
 names   DeleteAllOf GetConfigOrDie IndexField NewWebhookHandler SetupSignalHandler
-generic Apply Complete Delete GetConfig List NewClient Patch Reconcile Register SetLogger Update WaitForCacheSync
-generic Watch
+generic Apply Complete Create Delete Get GetConfig List NewClient Patch Reconcile Register SetLogger Update
+generic WaitForCacheSync Watch
 
 library resty
 seen    github.com/go-resty/resty resty.dev/v3
@@ -814,7 +841,7 @@ generic WithHost
 library github.com/go-zookeeper/zk  # v1.0.4
 seen    github.com/go-zookeeper/zk
 names   AddAuth ChildrenW CreateProtectedEphemeralSequential
-generic Children Connect Exists
+generic Children Connect Create Exists
 
 library github.com/gocolly/colly  # v2.3.0
 seen    github.com/gocolly/colly
@@ -831,7 +858,8 @@ generic Activate WritePacketData
 library database client (by method name)
 names   BeginTx BeginTxx DeleteMany ExecContext FindOneAndUpdate GetContext HGetAll InsertMany InsertOne NamedExec
 names   NamedExecContext PingContext PrepareContext QueryContext QueryRow QueryRowContext QueryRowx QueryRowxContext
-names   Queryx SelectContext SendBatch UpdateMany UpdateOne ZRangeByScore
+names   Queryx SelectContext SendBatch UpdateMany UpdateOne ZRangeByScore db.Exec db.Query db.QueryRow stmt.Exec
+names   stmt.Query stmt.QueryRow tx.Exec tx.Query tx.QueryRow
 
 library network client (by method name)
 names   DialContext PublishWithContext RoundTrip

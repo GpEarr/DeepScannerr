@@ -3,36 +3,37 @@
 
 library Process
 seen    Process *ProcessStartInfo
-names   Process ProcessStartInfo RunAndCaptureText[Async] StartAndForget WaitForExit[Async] WaitForExitStatus[Async]
+names   Process ProcessStartInfo RunAndCaptureText[Async] StartAndForget WaitForExitStatus[Async] WaitForExit[Async]
 generic Start
 
 library System.Net.Http
 seen    System.Net.Http *HttpClient *HttpClientHandler *HttpClientJsonExtensions *HttpContent
 seen    *HttpContentJsonExtensions *HttpMessageInvoker *HttpRequestMessage *IHttpClientFactory *SocketsHttpHandler
 seen    *WebClient *WebRequest
-names   HttpClient HttpRequestMessage WebClient HttpClientHandler SocketsHttpHandler BeginGetRequestStream
-names   BeginGetResponse CreateDefault CreateHttp DeleteFromJsonAsync DownloadData[Async] DownloadDataTaskAsync
-names   DownloadFile[Async] DownloadFileTaskAsync DownloadString[Async] DownloadStringTaskAsync GetByteArrayAsync
-names   GetFromJsonAsync GetFromJsonAsAsyncEnumerable GetRequestStream[Async] GetResponse[Async] GetStreamAsync
-names   GetStringAsync LoadIntoBufferAsync OpenReadTaskAsync OpenWriteAsync OpenWriteTaskAsync PatchAsJsonAsync
-names   PostAsJsonAsync PutAsJsonAsync ReadAsByteArrayAsync ReadAsStream[Async] ReadAsStringAsync ReadFromJsonAsync
-names   ReadFromJsonAsAsyncEnumerable UploadData[Async] UploadDataTaskAsync UploadFile[Async] UploadFileTaskAsync
-names   UploadString[Async] UploadStringTaskAsync UploadValues[Async] UploadValuesTaskAsync
+names   BeginGetRequestStream BeginGetResponse CreateDefault CreateHttp DeleteFromJsonAsync DownloadDataTaskAsync
+names   DownloadData[Async] DownloadFileTaskAsync DownloadFile[Async] DownloadStringTaskAsync DownloadString[Async]
+names   GetByteArrayAsync GetFromJsonAsAsyncEnumerable GetFromJsonAsync GetRequestStream[Async] GetResponse[Async]
+names   GetStreamAsync GetStringAsync HttpClient HttpClientHandler HttpRequestMessage LoadIntoBufferAsync
+names   OpenReadTaskAsync OpenWriteAsync OpenWriteTaskAsync PatchAsJsonAsync PostAsJsonAsync PutAsJsonAsync
+names   ReadAsByteArrayAsync ReadAsStream[Async] ReadAsStringAsync ReadFromJsonAsAsyncEnumerable ReadFromJsonAsync
+names   SocketsHttpHandler UploadDataTaskAsync UploadData[Async] UploadFileTaskAsync UploadFile[Async]
+names   UploadStringTaskAsync UploadString[Async] UploadValuesTaskAsync UploadValues[Async] WebClient
 generic CopyToAsync Create CreateClient DeleteAsync GetAsync OpenRead[Async] OpenWrite PatchAsync PostAsync PutAsync
 generic Send[Async]
 
 library Sockets
 seen    System.Net.Sockets System.Net.WebSockets Dns *DnsResolver *NetworkStream Ping *SmtpClient Socket
 seen    *SocketTaskExtensions *TcpClient *UdpClient *WebSocket
-names   TcpClient UdpClient Socket ClientWebSocket Ping BeginConnect BeginDisconnect BeginGetHostAddresses
-names   BeginGetHostByName BeginGetHostEntry BeginReceive BeginReceiveFrom BeginReceiveMessageFrom BeginResolve
-names   BeginSend BeginSendFile BeginSendTo CancelConnectAsync CloseOutputAsync DropMulticastGroup
-names   GetHostAddresses[Async] GetHostByAddress GetHostByName GetHostEntry[Async] JoinMulticastGroup
-names   ReceiveFrom[Async] ReceiveMessageFrom[Async] ResolveAddresses[Async] ResolveCName[Async] ResolveMx[Async]
-names   ResolveNs[Async] ResolvePtr[Async] ResolveSrv[Async] ResolveTxt[Async] SendFile[Async] SendMailAsync
-names   SendPacketsAsync SendPingAsync SendTo[Async]
+names   BeginConnect BeginDisconnect BeginGetHostAddresses BeginGetHostByName BeginGetHostEntry BeginReceive
+names   BeginReceiveFrom BeginReceiveMessageFrom BeginResolve BeginSend BeginSendFile BeginSendTo CancelConnectAsync
+names   ClientWebSocket CloseOutputAsync DropMulticastGroup GetHostAddresses[Async] GetHostByAddress GetHostByName
+names   GetHostEntry[Async] JoinMulticastGroup Ping ReceiveFrom[Async] ReceiveMessageFrom[Async]
+names   ResolveAddresses[Async] ResolveCName[Async] ResolveMx[Async] ResolveNs[Async] ResolvePtr[Async]
+names   ResolveSrv[Async] ResolveTxt[Async] SendFile[Async] SendMailAsync SendPacketsAsync SendPingAsync SendTo[Async]
+names   Socket TcpClient UdpClient
 generic BeginRead BeginWrite Close[Async] Connect[Async] Disconnect[Async] Flush[Async] GetStream Read[Async]
-generic Receive[Async] Resolve Send[Async] Write[Async]
+generic Receive[Async] Resolve Send[Async] Write[Async] _client.Close _connection.Close _socket.Close client.Close
+generic conn.Close connection.Close socket.Close stream.Close
 
 library System.Data
 seen    System.Data
@@ -73,10 +74,10 @@ library EF Core
 seen    Microsoft.EntityFrameworkCore *DatabaseFacade *DbContext DbSet *EntityFrameworkQueryableExtensions
 seen    *ExecutionStrategyExtensions *IDbContextTransaction *RelationalDatabaseFacadeExtensions
 names   BeginTransactionAsync CanConnect[Async] CloseConnection[Async] CommitTransaction[Async] CreateSavepoint[Async]
-names   EnsureCreated[Async] EnsureDeleted[Async] ExecuteDelete[Async] ExecuteInTransaction[Async] ExecuteSql[Async]
-names   ExecuteSqlInterpolated[Async] ExecuteSqlRaw[Async] ExecuteUpdate[Async] GetAppliedMigrations[Async]
-names   GetPendingMigrations[Async] OpenConnection[Async] ReleaseSavepoint[Async] RollbackToSavepoint[Async]
-names   RollbackTransaction[Async] SaveChanges[Async] UseTransaction[Async]
+names   EnsureCreated[Async] EnsureDeleted[Async] ExecuteDelete[Async] ExecuteInTransaction[Async]
+names   ExecuteSqlInterpolated[Async] ExecuteSqlRaw[Async] ExecuteSql[Async] ExecuteUpdate[Async]
+names   GetAppliedMigrations[Async] GetPendingMigrations[Async] OpenConnection[Async] ReleaseSavepoint[Async]
+names   RollbackToSavepoint[Async] RollbackTransaction[Async] SaveChanges[Async] UseTransaction[Async]
 generic AllAsync AnyAsync AverageAsync BeginTransaction Commit[Async] ContainsAsync CountAsync ElementAtAsync
 generic ElementAtOrDefaultAsync Execute[Async] Find[Async] FirstAsync FirstOrDefaultAsync ForEachAsync LastAsync
 generic LastOrDefaultAsync Load[Async] LongCountAsync MaxAsync MaxByAsync Migrate[Async] MinAsync MinByAsync
@@ -94,9 +95,9 @@ generic RemoveAsync RemoveByPrefixAsync SetAsync SetString TryGet UseMemcached U
 library SqlClient
 seen    Microsoft.Data.SqlClient System.Data.SqlClient SqlBatch *SqlBulkCopy *SqlCommand *SqlConnection *SqlDataReader
 seen    *SqlDependency *SqlTransaction
-names   SqlConnection SqlBulkCopy BeginExecuteNonQuery BeginExecuteReader BeginExecuteXmlReader ChangePassword
-names   EnlistTransaction ExecuteNonQueryAsync ExecuteReaderAsync ExecuteScalarAsync ExecuteXmlReader[Async]
-names   GetSchemaAsync NextResultAsync WriteToServer[Async]
+names   BeginExecuteNonQuery BeginExecuteReader BeginExecuteXmlReader ChangePassword EnlistTransaction
+names   ExecuteNonQueryAsync ExecuteReaderAsync ExecuteScalarAsync ExecuteXmlReader[Async] GetSchemaAsync
+names   NextResultAsync SqlBulkCopy SqlConnection WriteToServer[Async]
 generic BeginTransaction ChangeDatabase Close Commit ExecuteNonQuery ExecuteReader ExecuteScalar GetSchema
 generic GetSchemaTable NextResult Open[Async] Prepare[Async] Read[Async] Rollback Save Start Stop
 
@@ -104,13 +105,13 @@ library Npgsql
 seen    Npgsql *NpgsqlBatch *NpgsqlBinaryExporter *NpgsqlBinaryImporter *NpgsqlCommand *NpgsqlConnection
 seen    *NpgsqlCopyTextReader *NpgsqlCopyTextWriter *NpgsqlDataReader *NpgsqlDataSource *NpgsqlDataSourceBuilder
 seen    *NpgsqlMultiHostDataSource *NpgsqlRawCopyStream *NpgsqlTransaction
-names   NpgsqlConnection NpgsqlDataSourceBuilder BeginBinaryExport[Async] BeginBinaryImport[Async]
-names   BeginRawBinaryCopy[Async] BeginTextExport[Async] BeginTextImport[Async] BeginTransactionAsync
-names   ExecuteNonQueryAsync ExecuteReaderAsync ExecuteScalarAsync GetSchemaAsync GetSchemaTableAsync NextResultAsync
+names   BeginBinaryExport[Async] BeginBinaryImport[Async] BeginRawBinaryCopy[Async] BeginTextExport[Async]
+names   BeginTextImport[Async] BeginTransactionAsync ExecuteNonQueryAsync ExecuteReaderAsync ExecuteScalarAsync
+names   GetSchemaAsync GetSchemaTableAsync NextResultAsync NpgsqlConnection NpgsqlDataSourceBuilder
 names   OpenConnection[Async] ReloadTypes[Async] StartRow[Async] UnprepareAll WriteNullAsync WriteRow[Async]
 generic BeginTransaction ChangeDatabase Close[Async] Commit[Async] Complete[Async] ExecuteNonQuery ExecuteReader
 generic ExecuteScalar Flush[Async] GetSchema GetSchemaTable NextResult Open[Async] Prepare[Async] Read[Async]
-generic Release[Async] Rollback[Async] Save[Async] Skip[Async] Unprepare[Async] Wait[Async] Write[Async] WriteNull
+generic Release[Async] Rollback[Async] Save[Async] Skip[Async] Unprepare[Async] Wait[Async] WriteNull Write[Async]
 
 library Windows Launcher
 seen    Windows.System
@@ -121,70 +122,70 @@ generic LaunchFullTrustProcessForCurrentAppAsync LaunchUriAsync Restart RunToCom
 library StackExchange.Redis
 seen    StackExchange.Redis *ChannelMessageQueue *ConnectionMultiplexer IBatch *IDatabase *IDatabaseAsync IServer
 seen    *ISubscriber *ITransaction *ITransactionAsync *LuaScript
-names   ArrayCount[Async] ArrayDelete[Async] ArrayDeleteRange[Async] ArrayGet[Async] ArrayGetRange[Async]
+names   ArrayCount[Async] ArrayDeleteRange[Async] ArrayDelete[Async] ArrayGetRange[Async] ArrayGet[Async]
 names   ArrayGrep[Async] ArrayInfo[Async] ArrayInsert[Async] ArrayLastItems[Async] ArrayLengthAsync ArrayNext[Async]
 names   ArrayOperation[Async] ArrayRing[Async] ArrayScan[Async] ArraySeek[Async] ArraySet[Async] BlessedKeys[Async]
-names   ClientKill[Async] ClientList[Async] ClusterNodes[Async] ClusterNodesRaw[Async]
+names   ClientKill[Async] ClientList[Async] ClusterNodesRaw[Async] ClusterNodes[Async]
 names   ClusterSlotStatsBySlotRange[Async] ClusterSlotStatsOrderBy[Async] ClusterSlots[Async] CommandCount[Async]
 names   CommandGetKeys[Async] CommandList[Async] ConfigGet[Async] ConfigResetStatistics[Async] ConfigRewrite[Async]
 names   ConfigSet[Async] ConnectGroupAsync DatabaseSize[Async] DebugObject[Async] ExecuteResp[Async]
 names   FlushAllDatabases[Async] FlushDatabase[Async] GeoAdd[Async] GeoDistance[Async] GeoHash[Async]
-names   GeoPosition[Async] GeoRadius[Async] GeoRemove[Async] GeoSearch[Async] GeoSearchAndStore[Async]
+names   GeoPosition[Async] GeoRadius[Async] GeoRemove[Async] GeoSearchAndStore[Async] GeoSearch[Async]
 names   GetSentinelMasterConnection HashDecrement[Async] HashDelete[Async] HashExists[Async] HashFieldExpire[Async]
 names   HashFieldGetAndDelete[Async] HashFieldGetAndSetExpiry[Async] HashFieldGetExpireDateTime[Async]
 names   HashFieldGetLeaseAndDelete[Async] HashFieldGetLeaseAndSetExpiry[Async] HashFieldGetTimeToLive[Async]
-names   HashFieldPersist[Async] HashFieldSetAndSetExpiry[Async] HashGet[Async] HashGetAll[Async] HashGetLease[Async]
+names   HashFieldPersist[Async] HashFieldSetAndSetExpiry[Async] HashGetAll[Async] HashGetLease[Async] HashGet[Async]
 names   HashImport[Async] HashIncrement[Async] HashKeys[Async] HashLength[Async] HashRandomField[Async]
-names   HashRandomFields[Async] HashRandomFieldsWithValues[Async] HashScanAsync HashScanNoValuesAsync HashSet[Async]
+names   HashRandomFieldsWithValues[Async] HashRandomFields[Async] HashScanAsync HashScanNoValuesAsync HashSet[Async]
 names   HashStringLength[Async] HashValues[Async] HotKeysGet[Async] HotKeysReset[Async] HotKeysStart[Async]
 names   HotKeysStop[Async] HyperLogLogAdd[Async] HyperLogLogLength[Async] HyperLogLogMerge[Async]
-names   IdentifyEndpoint[Async] InfoRaw[Async] KeyBless[Async] KeyBlessFlags[Async] KeyCopy[Async] KeyDelete[Async]
-names   KeyDump[Async] KeyEncoding[Async] KeyExists[Async] KeyExpire[Async] KeyExpireTime[Async] KeyFrequency[Async]
+names   IdentifyEndpoint[Async] InfoRaw[Async] KeyBlessFlags[Async] KeyBless[Async] KeyCopy[Async] KeyDelete[Async]
+names   KeyDump[Async] KeyEncoding[Async] KeyExists[Async] KeyExpireTime[Async] KeyExpire[Async] KeyFrequency[Async]
 names   KeyIdleTime[Async] KeyMigrate[Async] KeyMove[Async] KeyPersist[Async] KeyRandom[Async] KeyRefCount[Async]
 names   KeyRename[Async] KeyRestore[Async] KeyTimeToLive[Async] KeyTouch[Async] KeyType[Async] KeyUnbless[Async]
 names   LastSave[Async] LatencyDoctor[Async] LatencyHistory[Async] LatencyLatest[Async] LatencyReset[Async]
 names   ListGetByIndex[Async] ListInsertAfter[Async] ListInsertBefore[Async] ListLeftPop[Async] ListLeftPush[Async]
 names   ListLength[Async] ListMove[Async] ListPosition[Async] ListPositions[Async] ListRange[Async] ListRemove[Async]
-names   ListRightPop[Async] ListRightPopLeftPush[Async] ListRightPush[Async] ListSetByIndex[Async] ListTrim[Async]
+names   ListRightPopLeftPush[Async] ListRightPop[Async] ListRightPush[Async] ListSetByIndex[Async] ListTrim[Async]
 names   LockExtend[Async] LockQuery[Async] LockRelease[Async] LockTake[Async] MakePrimaryAsync
 names   MemoryAllocatorStats[Async] MemoryDoctor[Async] MemoryPurge[Async] MemoryStats[Async]
-names   PublishReconfigure[Async] ReplicaOf[Async] ScriptEvaluate[Async] ScriptEvaluateReadOnly[Async]
-names   ScriptEvaluateReadOnlyResp[Async] ScriptEvaluateResp[Async] ScriptExists[Async] ScriptFlush[Async]
-names   ScriptLoad[Async] SentinelConnect[Async] SentinelFailover[Async] SentinelGetMasterAddressByName[Async]
+names   PublishReconfigure[Async] ReplicaOf[Async] ScriptEvaluateReadOnlyResp[Async] ScriptEvaluateReadOnly[Async]
+names   ScriptEvaluateResp[Async] ScriptEvaluate[Async] ScriptExists[Async] ScriptFlush[Async] ScriptLoad[Async]
+names   SentinelConnect[Async] SentinelFailover[Async] SentinelGetMasterAddressByName[Async]
 names   SentinelGetReplicaAddresses[Async] SentinelGetSentinelAddresses[Async] SentinelMaster[Async]
 names   SentinelMasters[Async] SentinelReplicas[Async] SentinelSentinels[Async] SentinelSlaves[Async] SetAdd[Async]
-names   SetCombine[Async] SetCombineAndStore[Async] SetCombineLength[Async] SetContains[Async]
+names   SetCombineAndStore[Async] SetCombineLength[Async] SetCombine[Async] SetContains[Async]
 names   SetIntersectionLength[Async] SetLengthAsync SetMemberExpire[Async] SetMemberGetExpireDateTime[Async]
 names   SetMemberGetTimeToLive[Async] SetMemberPersist[Async] SetMembers[Async] SetMove[Async] SetPop[Async]
 names   SetRandomMember[Async] SetRandomMembers[Async] SetRemove[Async] SetScanAsync SlaveOf[Async] SlowlogGet[Async]
-names   SlowlogReset[Async] SortAndStore[Async] SortedSetAdd[Async] SortedSetCombine[Async]
-names   SortedSetCombineAndStore[Async] SortedSetCombineWithScores[Async] SortedSetDecrement[Async]
-names   SortedSetIncrement[Async] SortedSetIntersectionLength[Async] SortedSetLength[Async]
-names   SortedSetLengthByValue[Async] SortedSetMove[Async] SortedSetMoveByScore[Async] SortedSetMoveMembers[Async]
-names   SortedSetPop[Async] SortedSetRandomMember[Async] SortedSetRandomMembers[Async]
-names   SortedSetRandomMembersWithScores[Async] SortedSetRangeAndStore[Async] SortedSetRangeByRank[Async]
-names   SortedSetRangeByRankWithScores[Async] SortedSetRangeByScore[Async] SortedSetRangeByScoreWithScores[Async]
-names   SortedSetRangeByValue[Async] SortedSetRank[Async] SortedSetRemove[Async] SortedSetRemoveRangeByRank[Async]
-names   SortedSetRemoveRangeByScore[Async] SortedSetRemoveRangeByValue[Async] SortedSetScanAsync SortedSetScore[Async]
-names   SortedSetScores[Async] SortedSetUpdate[Async] StreamAcknowledge[Async] StreamAcknowledgeAndDelete[Async]
-names   StreamAdd[Async] StreamAutoClaim[Async] StreamAutoClaimIdsOnly[Async] StreamClaim[Async]
-names   StreamClaimIdsOnly[Async] StreamConfigure[Async] StreamConsumerGroupSetPosition[Async]
-names   StreamConsumerInfo[Async] StreamCreateConsumerGroup[Async] StreamDelete[Async] StreamDeleteConsumer[Async]
-names   StreamDeleteConsumerGroup[Async] StreamGroupInfo[Async] StreamInfo[Async] StreamLength[Async]
-names   StreamNegativeAcknowledge[Async] StreamPending[Async] StreamPendingMessages[Async] StreamRange[Async]
-names   StreamRead[Async] StreamReadGroup[Async] StreamTrim[Async] StreamTrimByMinId[Async] StringAppend[Async]
+names   SlowlogReset[Async] SortAndStore[Async] SortedSetAdd[Async] SortedSetCombineAndStore[Async]
+names   SortedSetCombineWithScores[Async] SortedSetCombine[Async] SortedSetDecrement[Async] SortedSetIncrement[Async]
+names   SortedSetIntersectionLength[Async] SortedSetLengthByValue[Async] SortedSetLength[Async]
+names   SortedSetMoveByScore[Async] SortedSetMoveMembers[Async] SortedSetMove[Async] SortedSetPop[Async]
+names   SortedSetRandomMember[Async] SortedSetRandomMembersWithScores[Async] SortedSetRandomMembers[Async]
+names   SortedSetRangeAndStore[Async] SortedSetRangeByRankWithScores[Async] SortedSetRangeByRank[Async]
+names   SortedSetRangeByScoreWithScores[Async] SortedSetRangeByScore[Async] SortedSetRangeByValue[Async]
+names   SortedSetRank[Async] SortedSetRemoveRangeByRank[Async] SortedSetRemoveRangeByScore[Async]
+names   SortedSetRemoveRangeByValue[Async] SortedSetRemove[Async] SortedSetScanAsync SortedSetScore[Async]
+names   SortedSetScores[Async] SortedSetUpdate[Async] StreamAcknowledgeAndDelete[Async] StreamAcknowledge[Async]
+names   StreamAdd[Async] StreamAutoClaimIdsOnly[Async] StreamAutoClaim[Async] StreamClaimIdsOnly[Async]
+names   StreamClaim[Async] StreamConfigure[Async] StreamConsumerGroupSetPosition[Async] StreamConsumerInfo[Async]
+names   StreamCreateConsumerGroup[Async] StreamDeleteConsumerGroup[Async] StreamDeleteConsumer[Async]
+names   StreamDelete[Async] StreamGroupInfo[Async] StreamInfo[Async] StreamLength[Async]
+names   StreamNegativeAcknowledge[Async] StreamPendingMessages[Async] StreamPending[Async] StreamRange[Async]
+names   StreamReadGroup[Async] StreamRead[Async] StreamTrimByMinId[Async] StreamTrim[Async] StringAppend[Async]
 names   StringBitCount[Async] StringBitField[Async] StringBitOperation[Async] StringBitPosition[Async]
-names   StringBitPositions[Async] StringDecrement[Async] StringDelete[Async] StringDigest[Async] StringGet[Async]
-names   StringGetBit[Async] StringGetDelete[Async] StringGetLease[Async] StringGetRange[Async] StringGetSet[Async]
-names   StringGetSetExpiry[Async] StringGetWithExpiry[Async] StringIncrement[Async] StringLength[Async]
-names   StringLongestCommonSubsequence[Async] StringLongestCommonSubsequenceLength[Async]
-names   StringLongestCommonSubsequenceWithMatches[Async] StringSet[Async] StringSetAndGet[Async] StringSetBit[Async]
-names   StringSetRange[Async] SubscriptionChannels[Async] SubscriptionPatternCount[Async]
+names   StringBitPositions[Async] StringDecrement[Async] StringDelete[Async] StringDigest[Async] StringGetBit[Async]
+names   StringGetDelete[Async] StringGetLease[Async] StringGetRange[Async] StringGetSetExpiry[Async]
+names   StringGetSet[Async] StringGetWithExpiry[Async] StringGet[Async] StringIncrement[Async] StringLength[Async]
+names   StringLongestCommonSubsequenceLength[Async] StringLongestCommonSubsequenceWithMatches[Async]
+names   StringLongestCommonSubsequence[Async] StringSetAndGet[Async] StringSetBit[Async] StringSetRange[Async]
+names   StringSet[Async] SubscriptionChannels[Async] SubscriptionPatternCount[Async]
 names   SubscriptionSubscriberCount[Async] SwapDatabases[Async] UnsubscribeAll[Async] VectorSetAdd[Async]
 names   VectorSetContains[Async] VectorSetDimension[Async] VectorSetGetApproximateVector[Async]
-names   VectorSetGetAttributesJson[Async] VectorSetGetLinks[Async] VectorSetGetLinksWithScores[Async]
+names   VectorSetGetAttributesJson[Async] VectorSetGetLinksWithScores[Async] VectorSetGetLinks[Async]
 names   VectorSetInfo[Async] VectorSetLength[Async] VectorSetRandomMember[Async] VectorSetRandomMembers[Async]
-names   VectorSetRange[Async] VectorSetRangeEnumerateAsync VectorSetRemove[Async] VectorSetSetAttributesJson[Async]
+names   VectorSetRangeEnumerateAsync VectorSetRange[Async] VectorSetRemove[Async] VectorSetSetAttributesJson[Async]
 names   VectorSetSimilaritySearch[Async]
 generic ArrayLength Close[Async] Configure[Async] Connect[Async] Echo[Async] Evaluate[Async] Execute[Async]
 generic Info[Async] Keys[Async] Load[Async] Publish[Async] ReadAsync ReauthenticateAsync ReconfigureAsync Role[Async]
@@ -199,31 +200,31 @@ names   EventHubConsumerClient EventHubProducerClient EventProcessorClient GetPa
 names   PeekMessageAsync PeekMessagesAsync QueueClient QueueServiceClient ReadEventsAsync ReceiveMessageAsync
 names   ReceiveMessagesAsync ScheduleMessageAsync ServiceBusAdministrationClient ServiceBusClient StartProcessingAsync
 names   UpdateMessageAsync
-generic ConnectAsync CreateConnection CreateIfNotExistsAsync CreateProcessor CreateReceiver DeleteMessageAsync
+generic ConnectAsync Create CreateConnection CreateIfNotExistsAsync CreateProcessor CreateReceiver DeleteMessageAsync
 generic GetStreamAsync Host Produce PublishAsync Send SendMessageAsync Subscribe UsingAzureServiceBus UsingEventHub
 
 library Dapper
 seen    Dapper
-names   ExecuteReaderAsync ExecuteScalarAsync QueryFirst[Async] QueryFirstOrDefault[Async] QueryMultiple[Async]
-names   QuerySingle[Async] QuerySingleOrDefault[Async] QueryUnbufferedAsync ReadFirst[Async] ReadFirstOrDefault[Async]
+names   ExecuteReaderAsync ExecuteScalarAsync QueryFirstOrDefault[Async] QueryFirst[Async] QueryMultiple[Async]
+names   QuerySingleOrDefault[Async] QuerySingle[Async] QueryUnbufferedAsync ReadFirstOrDefault[Async] ReadFirst[Async]
 names   ReadSingleAsync ReadSingleOrDefault[Async] ReadUnbufferedAsync
-generic Execute[Async] ExecuteReader ExecuteScalar Query[Async] Read[Async] ReadSingle
+generic ExecuteReader ExecuteScalar Execute[Async] Query[Async] ReadSingle Read[Async]
 
 library MailKit
 seen    MailKit *IMailFolderExtensions *IMailTransportExtensions *ISmtpClient *ImapClient *ImapFolder *ImapIdleSession
 seen    *MailFolder *MailService *MailSpool *MailStore *MailTransport *Pop3Client
-names   SmtpClient ImapClient Pop3Client AddAccessRights[Async] AddFlags[Async] AddLabels[Async]
-names   DeleteAllMessages[Async] DeleteMessage[Async] DeleteMessages[Async] DisableNotify[Async] EnableUTF8[Async]
-names   GetAccessControlList[Async] GetAccessRights[Async] GetBodyPart[Async] GetFolder[Async] GetFolders[Async]
-names   GetHeaders[Async] GetLanguages[Async] GetMessage[Async] GetMessageCount[Async] GetMessageHeaders[Async]
-names   GetMessageSize[Async] GetMessageSizes[Async] GetMessageUid[Async] GetMessageUids[Async] GetMessages[Async]
+names   AddAccessRights[Async] AddFlags[Async] AddLabels[Async] DeleteAllMessages[Async] DeleteMessage[Async]
+names   DeleteMessages[Async] DisableNotify[Async] EnableUTF8[Async] GetAccessControlList[Async]
+names   GetAccessRights[Async] GetBodyPart[Async] GetFolder[Async] GetFolders[Async] GetHeaders[Async]
+names   GetLanguages[Async] GetMessageCount[Async] GetMessageHeaders[Async] GetMessageSize[Async]
+names   GetMessageSizes[Async] GetMessageUid[Async] GetMessageUids[Async] GetMessage[Async] GetMessages[Async]
 names   GetMetadataAsync GetMyAccessRights[Async] GetQuota[Async] GetStreamAsync GetStreams[Async] GetSubfolder[Async]
-names   GetSubfolders[Async] MoveToAsync NoOp[Async] ReadChangesAsync RemoveAccess[Async] RemoveAccessRights[Async]
-names   RemoveFlags[Async] RemoveLabels[Async] SetAccessRights[Async] SetFlags[Async] SetLabels[Async]
-names   SetLanguage[Async] SetMetadata[Async] SetQuota[Async] WaitForChanges[Async]
+names   GetSubfolders[Async] ImapClient MoveToAsync NoOp[Async] Pop3Client ReadChangesAsync RemoveAccessRights[Async]
+names   RemoveAccess[Async] RemoveFlags[Async] RemoveLabels[Async] SetAccessRights[Async] SetFlags[Async]
+names   SetLabels[Async] SetLanguage[Async] SetMetadata[Async] SetQuota[Async] SmtpClient WaitForChanges[Async]
 generic Append[Async] Authenticate[Async] Check[Async] Close[Async] Compress[Async] Connect[Async] CopyTo[Async]
-generic Create[Async] Delete[Async] Disconnect[Async] Enable[Async] Expand[Async] Expunge[Async] Fetch[Async]
-generic GetMetadata GetStream Identify[Async] Idle[Async] MoveTo Notify[Async] Open[Async] Rename[Async]
+generic Create Create[Async] Delete[Async] Disconnect[Async] Enable[Async] Expand[Async] Expunge[Async] Fetch[Async]
+generic GetMetadata GetStream Identify[Async] Idle[Async] MoveTo Notify[Async] Open[Async] Rename[Async] Replace
 generic Replace[Async] Reset[Async] Search[Async] Send[Async] Sort[Async] Status[Async] Store[Async] Subscribe[Async]
 generic Thread[Async] Unsubscribe[Async] Verify[Async]
 
@@ -234,22 +235,22 @@ generic GetDevices GetServices
 
 library Azure.Storage.Blobs
 seen    Azure.Storage.Blobs *BlobBaseClient *BlobClient *BlobContainerClient *BlobLeaseClient *BlobServiceClient
-names   BlobServiceClient BlobContainerClient BlobClient BlockBlobClient AppendBlobClient AbortCopyFromUri[Async]
-names   AppendBlock[Async] AppendBlockFromUri[Async] ClearPages[Async] CommitBlockList[Async]
-names   CreateBlobContainer[Async] CreateIfNotExists[Async] CreateSnapshot[Async] DeleteBlob[Async]
-names   DeleteBlobContainer[Async] DeleteBlobIfExists[Async] DeleteIfExists[Async] DeleteImmutabilityPolicy[Async]
+names   AbortCopyFromUri[Async] AppendBlobClient AppendBlockFromUri[Async] AppendBlock[Async] BlobClient
+names   BlobContainerClient BlobServiceClient BlockBlobClient ClearPages[Async] CommitBlockList[Async]
+names   CreateBlobContainer[Async] CreateIfNotExists[Async] CreateSnapshot[Async] DeleteBlobContainer[Async]
+names   DeleteBlobIfExists[Async] DeleteBlob[Async] DeleteIfExists[Async] DeleteImmutabilityPolicy[Async]
 names   DownloadContent[Async] DownloadStreaming[Async] DownloadTo[Async] FindBlobsByTags[Async]
-names   GetAccessPolicy[Async] GetAccountInfo[Async] GetAllPageRanges[Async] GetAllPageRangesDiff[Async]
+names   GetAccessPolicy[Async] GetAccountInfo[Async] GetAllPageRangesDiff[Async] GetAllPageRanges[Async]
 names   GetBlobContainers[Async] GetBlobsAsync GetBlobsByHierarchy[Async] GetBlockList[Async]
-names   GetManagedDiskPageRangesDiff[Async] GetPageRanges[Async] GetPageRangesDiff[Async] GetPropertiesAsync
+names   GetManagedDiskPageRangesDiff[Async] GetPageRangesDiff[Async] GetPageRanges[Async] GetPropertiesAsync
 names   GetStatistics[Async] GetTags[Async] GetUserDelegationKey[Async] OpenWriteAsync SetAccessPolicy[Async]
 names   SetAccessTier[Async] SetHttpHeaders[Async] SetImmutabilityPolicy[Async] SetLegalHold[Async] SetMetadata[Async]
-names   SetProperties[Async] SetTags[Async] StageBlock[Async] StageBlockFromUri[Async] StartCopyFromUri[Async]
+names   SetProperties[Async] SetTags[Async] StageBlockFromUri[Async] StageBlock[Async] StartCopyFromUri[Async]
 names   StartCopyIncremental[Async] SyncCopyFromUri[Async] SyncUploadFromUri[Async] UndeleteBlobContainer[Async]
-names   UpdateSequenceNumber[Async] UploadBlob[Async] UploadPages[Async] UploadPagesFromUri[Async]
-generic Acquire[Async] Break[Async] Change[Async] Create[Async] Delete[Async] Download[Async] Exists[Async] GetBlobs
-generic GetProperties OpenRead[Async] OpenWrite Query[Async] Release[Async] Renew[Async] Resize[Async] Seal[Async]
-generic Undelete[Async] Upload[Async]
+names   UpdateSequenceNumber[Async] UploadBlob[Async] UploadPagesFromUri[Async] UploadPages[Async]
+generic Acquire[Async] Break[Async] Change[Async] Create Create[Async] Delete[Async] Download[Async] Exists[Async]
+generic GetBlobs GetProperties OpenRead[Async] OpenWrite Query[Async] Release[Async] Renew[Async] Resize[Async]
+generic Seal[Async] Undelete[Async] Upload[Async]
 
 library Microsoft.Extensions.Http  # 11.0.1
 seen    Microsoft.Extensions.Http
@@ -410,8 +411,25 @@ generic StartProcess
 
 library Octokit  # 14.0.0
 seen    Octokit
-names   GetAllForRepository GitHubClient
-generic GetAll
+names   CreateInstallationToken GetAllContents GetAllContentsByRef GetAllContributors GetAllForCurrent GetAllForIssue
+names   GetAllForOrg GetAllForRepository GetAllForUser GetAllInstallationsForCurrent GetRateLimits GitHubClient
+names   SearchCode SearchRepo SearchUsers UploadAsset
+generic Blob.Compare Blob.Create Blob.Current Blob.Delete Blob.Edit Blob.Get Blob.Merge Blob.Update Branch.Compare
+generic Branch.Create Branch.Current Branch.Delete Branch.Edit Branch.Get Branch.Merge Branch.Update Comment.Compare
+generic Comment.Create Comment.Current Comment.Delete Comment.Edit Comment.Get Comment.Merge Comment.Update
+generic Commit.Compare Commit.Create Commit.Current Commit.Delete Commit.Edit Commit.Get Commit.Merge Commit.Update
+generic Content.Compare Content.Create Content.Current Content.Delete Content.Edit Content.Get Content.Merge
+generic Content.Update CreateFile DeleteFile GetAll GetAllTags GetArchive GetLatest GetRawContent GetReadme
+generic Issue.Compare Issue.Create Issue.Current Issue.Delete Issue.Edit Issue.Get Issue.Merge Issue.Update
+generic PullRequest.Compare PullRequest.Create PullRequest.Current PullRequest.Delete PullRequest.Edit PullRequest.Get
+generic PullRequest.Merge PullRequest.Update Reference.Compare Reference.Create Reference.Current Reference.Delete
+generic Reference.Edit Reference.Get Reference.Merge Reference.Update Release.Compare Release.Create Release.Current
+generic Release.Delete Release.Edit Release.Get Release.Merge Release.Update Repository.Compare Repository.Create
+generic Repository.Current Repository.Delete Repository.Edit Repository.Get Repository.Merge Repository.Update
+generic SearchIssues Status.Compare Status.Create Status.Current Status.Delete Status.Edit Status.Get Status.Merge
+generic Status.Update Tag.Compare Tag.Create Tag.Current Tag.Delete Tag.Edit Tag.Get Tag.Merge Tag.Update Tree.Compare
+generic Tree.Create Tree.Current Tree.Delete Tree.Edit Tree.Get Tree.Merge Tree.Update UpdateFile User.Compare
+generic User.Create User.Current User.Delete User.Edit User.Get User.Merge User.Update
 
 library Refit  # 18.2.1
 seen    Refit
@@ -594,7 +612,7 @@ generic SubscribeAsync
 library Marten  # 10.7.0
 seen    Marten
 names   AddMarten DirtyTrackedSession LightweightSession MaintenanceDatabase
-generic ApplyAllConfiguredChangesToDatabaseAsync For OpenSession SaveChangesAsync StartAsync
+generic ApplyAllConfiguredChangesToDatabaseAsync Create For OpenSession SaveChangesAsync StartAsync
 
 library MaxMind.GeoIP2  # 6.2.0
 seen    MaxMind.GeoIP2
@@ -625,7 +643,7 @@ names   QueryMultiple QueryMultipleAsync QuerySingleAsync QuerySingleOrDefault Q
 names   QueryUnbuffered QueryUnbufferedAsync UseDb2 UseJet UseOpenGauss UseSnowflake
 generic AllAsync AnyAsync AutoDetect AverageAsync BeginTransaction BeginTransactionAsync BulkDelete BulkDeleteAsync
 generic BulkInsertAsync CanConnect CanConnectAsync CommitTransaction CommitTransactionAsync ContainsAsync CountAsync
-generic CreateIfNotExists ElementAtAsync ElementAtOrDefaultAsync EnsureCreated EnsureCreatedAsync EnsureDeleted
+generic Create CreateIfNotExists ElementAtAsync ElementAtOrDefaultAsync EnsureCreated EnsureCreatedAsync EnsureDeleted
 generic EnsureDeletedAsync Execute ExecuteAsync ExecuteDelete ExecuteDeleteAsync ExecuteReader ExecuteReaderAsync
 generic ExecuteScalar ExecuteScalarAsync ExecuteSql ExecuteSqlAsync ExecuteSqlCommand ExecuteSqlRaw ExecuteSqlRawAsync
 generic ExecuteUpdate ExecuteUpdateAsync FirstAsync FirstOrDefault FirstOrDefaultAsync ForEachAsync FromSql
@@ -680,7 +698,7 @@ names   GetRawTransactionAsync GetTransactionAsync GetUTXOsAsync GetUnusedAsync 
 names   ListInvoices ListPayments OpenChannel PromptPinAsync ScanUTXOSetAsync SendBatchAsync SendPinAsync
 names   SendRawTransactionAsync SendToAddressAsync SignPSBTAsync TestAccessAsync TrackAsync UpdatePSBTAsync
 names   WaitInvoice WaitServerStartedAsync WipeAsync
-generic Bitpay ConnectTo CreateAsync CreateClient CreateInvoice GenerateAsync GetBalance GetInfo GetInvoice
+generic Bitpay ConnectTo Create CreateAsync CreateClient CreateInvoice GenerateAsync GetBalance GetInfo GetInvoice
 generic GetInvoiceAsync GetVersionAsync Listen Pay SendCommand SendCommandAsync SendRequest SetupAsync
 
 library FlaUI

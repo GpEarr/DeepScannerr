@@ -60,7 +60,7 @@ To add a library, add its block: no code changes.
 | Bash, PowerShell, cmd | 100 each | programs and groups of cmdlets, by how many of those projects run them; the end of the cmd list, which few projects use, was chosen by hand |
 | COBOL | 25 | interfaces written by hand: COBOL has no packages, and no project was at hand to rank them |
 
-The names come from the source or the documentation of each library. They were then compared with those projects: a name used only in files that import the library is typical, one used much more there than elsewhere is generic, and one that says nothing (`close`, `copy`) was dropped or kept only with its object (`session.get`). A name that no project used was dropped too, unless the library would have been left without names.
+The names come from the source or the documentation of each library. They were then compared with those projects: a name used only in files that import the library is typical, one used much more there than elsewhere is generic, and one that says nothing (`close`, `copy`) was dropped or kept only with its object (`session.get`, `blob.exists`). A name that no project used was dropped too, unless the library would have been left without names.
 
 After the 100 there are the parts of the standard library that the list left out, such as `std::net`, and blocks without `seen`: functions built into the language (`fetch`) and names that are enough on their own (`executeQuery`).
 
@@ -81,20 +81,20 @@ A sample of open source files was read line by line, and every external call in 
 | | Marked calls | Found | With `--all` |
 |---|---|---|---|
 | Files never used to write the rules, first run | 252 | 171 (68%) | 204 (81%) |
-| The same files, after the fixes below | 252 | 186 (74%) | 218 (87%) |
-| Other files, used to tune the rules | 585 | 496 (85%) | 506 (86%) |
+| The same files, after the fixes below | 252 | 203 (81%) | 229 (91%) |
+| Other files, used to tune the rules | 585 | 497 (85%) | 510 (87%) |
 
-Expect about 70% of the calls on new code, and about 80% with `--all`. The first run showed three general faults, now fixed: in Go a call alone on its line was lost after a line that ended with `)`, Rust had no rules for `std::net`, and PowerShell lost `& $env:TOOL`. The second row is therefore too kind.
+Expect about 70% of the calls on new code, and about 80% with `--all`. The first run showed three general faults, now fixed: in Go a call alone on its line was lost after a line that ended with `)`, Rust had no rules for `std::net`, and PowerShell lost `& $env:TOOL`. Then the names missing from the covered libraries were added, above all for Google Cloud and GitHub. The second row is therefore too kind: it is measured on the files that showed what was missing.
 
 The same files by language, after the fixes:
 
 | | Marked calls | Found | With `--all` |
 |---|---|---|---|
 | C# | 46 | 38 (83%) | 39 (85%) |
-| Go | 42 | 33 (79%) | 40 (95%) |
-| Java | 30 | 12 (40%) | 23 (77%) |
-| JavaScript, TypeScript | 54 | 33 (61%) | 42 (78%) |
-| Python | 38 | 30 (79%) | 34 (89%) |
+| Go | 42 | 37 (88%) | 42 (100%) |
+| Java | 30 | 14 (47%) | 25 (83%) |
+| JavaScript, TypeScript | 54 | 37 (69%) | 46 (85%) |
+| Python | 38 | 37 (97%) | 37 (97%) |
 | Rust | 15 | 15 (100%) | 15 (100%) |
 | PowerShell | 20 | 18 (90%) | 18 (90%) |
 | Bash | 7 | 7 (100%) | 7 (100%) |

@@ -148,12 +148,14 @@ generic setRollbackOnly sign subquery transaction transactionResult unwrap updat
 
 library spring-jdbc  # 7.1.1
 seen    org.springframework.jdbc
-names   BeanPropertyRowMapper DataSourceTransactionManager JdbcTemplate NamedParameterJdbcTemplate
-names   ResourceDatabasePopulator SimpleJdbcCall SimpleJdbcInsert SingleConnectionDataSource batchUpdate
-names   executeAndReturnKey executeAndReturnKeyHolder queryForInt queryForLong queryForRowSet updateAndReturnKey
-generic addScript afterPropertiesSet call create destroy execute executeBatch extractData flush getConnection
-generic getDatabase query queryForList queryForMap queryForObject queryForStream releaseConnection setDataSource sql
-generic unwrap update
+names   BatchSqlUpdate BeanPropertyRowMapper DataSourceTransactionManager DriverManagerDataSource
+names   EmbeddedDatabaseBuilder JdbcTemplate JdbcTransactionManager LazyConnectionDataSourceProxy
+names   NamedParameterJdbcTemplate ResourceDatabasePopulator SimpleDriverDataSource SimpleJdbcCall SimpleJdbcInsert
+names   SingleConnectionDataSource TransactionAwareDataSourceProxy batchUpdate executeAndReturnKey
+names   executeAndReturnKeyHolder executeObject queryForInt queryForLong queryForRowSet updateAndReturnKey
+generic SqlUpdate addScript afterPropertiesSet call create dataSource.setUrl destroy execute executeBatch
+generic executeFunction executeSqlScript extractData findObject flush getConnection getDatabase query queryForList
+generic queryForMap queryForObject queryForStream releaseConnection setDataSource sql unwrap update
 
 library grpc
 seen    io.grpc
@@ -269,8 +271,24 @@ generic Builder ImageRequest JsonObjectRequest StringRequest add followRedirect 
 
 library google cloud
 seen    com.google.cloud com.google.api.client com.google.auth
-names   createScoped getApplicationDefault getRequestMetadata refreshIfExpired
-generic fromStream getCredentials getProjectId handleResponse toBuilder
+names   accessSecretVersion addSecretVersion addSnapshotListener asymmetricDecrypt asymmetricSign createDataset
+names   createScoped createSecret createTimeSeries deleteSecret deleteTable deleteTopic downloadTo
+names   executePartitionedUpdate getApplicationDefault getRequestMetadata getSecretVersion insertAll listCollections
+names   listDatasets listDocuments listSubscriptions listTableData listTables readAllBytes readOnlyTransaction
+names   readRowUsingIndex readWriteTransaction refreshIfExpired signUrl singleUse waitFor writeAtLeastOnce
+names   writeLogEntries
+generic acknowledge bigQuery.create bigQuery.getJob bigQuery.query bigquery.create bigquery.getJob bigquery.query
+generic blob.compose blob.copy blob.create blob.delete blob.exists blob.get blob.list blob.reader blob.update
+generic blob.writer bucket.compose bucket.copy bucket.create bucket.delete bucket.exists bucket.get bucket.list
+generic bucket.reader bucket.update bucket.writer createBucket createFrom createSubscription createTable createTopic
+generic datastore.add datastore.delete datastore.get datastore.put datastore.run datastore.update decrypt
+generic deleteSubscription docRef.create docRef.delete docRef.get docRef.set docRef.update document.create
+generic document.delete document.get document.set document.update documentReference.create documentReference.delete
+generic documentReference.get documentReference.set documentReference.update encrypt executeQuery executeUpdate
+generic fromStream getAll getCredentials getProjectId getQueryResults getTable handleResponse listTopics publish
+generic readRow ref.create ref.delete ref.get ref.set ref.update runTransaction storage.compose storage.copy
+generic storage.create storage.delete storage.exists storage.get storage.list storage.reader storage.update
+generic storage.writer toBuilder
 
 library mail
 seen    javax.mail jakarta.mail
@@ -307,17 +325,18 @@ generic builder create pushAdd pushAll setEndpoint shutdown
 
 library mysql-connector-j  # 26.10.0
 seen    com.mysql.cj com.mysql.jdbc
-names   MysqlDataSource enableStreamingResults
-generic bind commit connect createStatement executeQuery executeUpdate getCatalogs getConnection getMetaData
+names   MysqlConnectionPoolDataSource MysqlDataSource MysqlXADataSource enableStreamingResults
+generic bind commit connect createStatement dataSource.setServerName dataSource.setURL dataSource.setUrl
+generic ds.setServerName ds.setURL ds.setUrl executeQuery executeUpdate getCatalogs getConnection getMetaData
 generic getSession getTable getTables prepareStatement setAutoCommit sort unwrap
 
 library postgresql  # 42.7.15
 seen    org.postgresql
 names   PGSimpleDataSource copyIn copyOut createReplicationSlot dropReplicationSlot forceUpdateStatus getCopyAPI
 names   getReplicationAPI readPending receiveLCR replicationStream
-generic Driver attach commit configure createArrayOf createStatement detach executeQuery executeUpdate free getArray
-generic getBoolean getCatalog getColumnType getConnection getInt getLong getNotifications getObject getPassword
-generic getResultSet getSQLType getTableName getTables getTypeInfo openConnection prepareStatement read
+generic Driver attach commit configure create createArrayOf createStatement detach executeQuery executeUpdate free
+generic getArray getBoolean getCatalog getColumnType getConnection getInt getLong getNotifications getObject
+generic getPassword getResultSet getSQLType getTableName getTables getTypeInfo openConnection prepareStatement read
 generic receiveLCRCallback register rollback setAutoCommit setProcessedLowWatermark setTransactionIsolation setURL
 generic setUrl stop unwrap
 
@@ -420,9 +439,9 @@ library spring-ai
 seen    org.springframework.ai
 names   HttpClientSseClientTransport HttpClientStreamableHttpTransport OpenAiEmbeddingModel StdioClientTransport
 names   WebFluxSseClientTransport chatClientResponse createImage similaritySearch subscribeResource
-generic ChatModel async baseUrl builder call callTool chatResponse dimensions embed endpoint entity execute
+generic ChatModel async baseUrl builder call callTool chatResponse create dimensions embed endpoint entity execute
 generic executeTool generate getBaseUrl getPrompt initialize listPrompts listResourceTemplates listResources listTools
-generic mutate ping readResource setBaseUrl sync transcribe url
+generic mutate ping readResource setBaseUrl stream sync transcribe url
 
 library amqp-client  # 5.39.0
 seen    com.rabbitmq.client com.rabbitmq.tools.jsonrpc com.rabbitmq.utility
@@ -435,13 +454,13 @@ seen    org.apache.curator.framework
 names   ZkClient ZkConnection blockUntilConnected createEphemeral createPersistent creatingParentContainersIfNeeded
 names   creatingParentsIfNeeded deletingChildrenIfNeeded getKVClient getLeaseClient getWatchClient
 names   subscribeChildChanges subscribeDataChanges
-generic KuduClientBuilder builder checkExists connectString createTable delete endpoints forPath getChildren getData
-generic insertRow newClient newSession openTable readData writeData
+generic KuduClientBuilder builder checkExists connectString create createTable delete endpoints forPath getChildren
+generic getData insertRow newClient newSession openTable readData writeData
 
 library jsch  # 2.28.10
 seen    com.jcraft.jsch
 names   JSch addIdentity openChannel setPortForwardingL
-generic connect disconnect getSession read removeAll
+generic connect disconnect getSession put read removeAll
 
 library lettuce-core  # 7.9.0.RELEASE
 seen    io.lettuce.authx io.lettuce.core
@@ -469,7 +488,7 @@ library ojdbc11  # 23.26.4.0.0
 seen    oracle.jdbc oracle.jpub.runtime oracle.net.ano oracle.net.jndi oracle.net.ns oracle.net.nt oracle.net.resolver
 seen    oracle.security.o5logon oracle.sql
 names   OracleDriver OracleJsonFactory addBatch defineColumnType
-generic CHAR NUMBER RAW commit createClob createStatement doubleValue executeBatch executeQuery executeUpdate
+generic CHAR NUMBER RAW commit create createClob createStatement doubleValue executeBatch executeQuery executeUpdate
 generic floatValue getCatalog getConnection getFetchSize getLogWriter getMetaData getObject getSchema getTables
 generic intValue isWrapperFor longValue prepareStatement query rollback setAutoCommit setDate setFetchSize setInt
 generic setLogWriter setLong setObject setString setURL toLocalDateTime unwrap
@@ -487,7 +506,7 @@ library azure sdk
 seen    com.azure com.microsoft.azure
 names   OpenAIClientBuilder getAudioTranscription getChatCompletions getChatCompletionsStream getCompletions
 names   getCompletionsStream getImageGenerations
-generic chat embed endpoint execute generate getBaseUrl getEmbeddings transcribe url
+generic chat create embed endpoint execute generate getBaseUrl getEmbeddings stream transcribe url
 
 library reactor netty
 seen    reactor.netty
@@ -715,7 +734,7 @@ generic setBase setUrl setUrls unbind
 library thrift
 seen    org.apache.thrift
 names   TFramedTransport THttpClient TSocket checkReadBytesAvailable consumeBuffer updateKnownMessageSize
-generic call flush getPort getTransport interrupt newInstance open peek read readAll
+generic call create flush getPort getTransport interrupt newInstance open peek read readAll
 
 library alipay-sdk-java  # 4.40.1120.ALL
 seen    com.alipay.api
@@ -729,7 +748,7 @@ generic doGet doPost getConfig getConfigFile newBuilder withToken
 
 library cxf-rt-frontend-jaxws  # 4.2.5
 seen    org.apache.cxf
-generic publish
+generic create publish
 
 library htmlunit  # 5.10.0
 seen    com.gargoylesoftware.htmlunit org.htmlunit
