@@ -542,9 +542,35 @@ Questo 100% è più debole di quello di Python e npm:
 
 Il controllo indipendente sono 306 chiamate di 89 librerie scritte a memoria prima di guardare gli elenchi (`known_calls.go`, `.rs`, `.java`, `.cs`): prima ne erano riportate 211, con il primo registro 297, ora 306, dopo aver corretto le cause delle nove mancanti. Le cause erano pacchetti omonimi su NuGet (`Stripe` non è `Stripe.net`), un crate che ripubblica altri crate (`kube`), un elenco troppo stretto (Spring Data Redis), un metodo dal nome generico su un tipo non elencato (`Flush` di Kafka in C#) e le chiamate scritte su un testo in C#.
 
-I campioni 5 e 6, già corretti in passato, restano al 99,6% e 99,5%; il settimo resta a 103 su 121. Non c'è ancora una misura su codice mai visto di questi quattro linguaggi.
+I campioni 5 e 6, già corretti in passato, restano al 99,6% e 99,5%; il settimo resta a 103 su 121. Su codice mai visto vale l'ottavo campione, qui sotto.
 
 Il costo: su 27 repository le voci passano da 11.414 a 14.307 (+25%); quasi metà delle nuove viene da tre repository che sono le librerie stesse (`Java-WebSocket`, `NLog`, `golang-migrate`). Nessuna riga riportata prima è andata persa. La precisione non è stata misurata. I tempi di scansione non cambiano in modo misurabile, l'eseguibile passa da 29 a 39 MB.
+
+**Ottavo campione, 32 repository Go, Java, C# e Rust mai visti.** Gli 8 repository successivi per stelle di ognuno dei quattro linguaggi (`benchmarks/external_recall-8.tsv`), 3 file con voci e 3 senza per repository: 192 file, 23.749 righe, estratti con l'eseguibile del commit `b975ce3`. Una sola lettura, divisa fra cinque agenti che non vedevano l'output: nel settimo campione la seconda lettura aveva aggiunto solo punti incerti. «Prima» è l'eseguibile del commit `064328a`, senza il registro di questi linguaggi, sugli stessi file.
+
+| | Punti certi | Prima | Ora |
+|---|---|---|---|
+| Go | 45 | 39 (86,7%) | 42 (93,3%) |
+| Rust | 47 | 44 (93,6%) | 44 (93,6%) |
+| C# | 76 | 69 (90,8%) | 69 (90,8%) |
+| Java | 35 | 19 (54,3%) | 24 (68,6%) |
+| **Totale** | **203** | **171 (84,2%)** | **179 (88,2%)** |
+
+I linguaggi sono quelli del repository, non del file. Ricampionando i repository, l'intervallo al 95% va dall'82% al 94%: i punti dello stesso repository si somigliano. Processi e trasferimenti di file sono trovati tutti (59 su 59), le richieste HTTP 58 su 64, i database 40 su 45, i socket 6 su 12, i servizi cloud 5 su 9. Il tasso pesato sui file di ogni repository è più basso, 69,8%: nei 96 file senza voci ci sono 11 punti persi in 5 file, e quei file ne rappresentano molti altri (6.509 in SeaTunnel). Con 5 soli file questa seconda cifra è molto incerta.
+
+Il registro aggiunge 8 punti, tutti in Go e Java. In C# e Rust non ne aggiunge nessuno: le regole trovavano già ciò che questi file usano. Il 100% misurato sulle librerie non è quindi il tasso su codice reale.
+
+Cause dei 24 persi:
+
+- 5 sono metodi dal nome comune su un oggetto di tipo che DeepScannerr non ricava: `close()` di MaxCompute, `op.Wait()` di Spanner e, due volte, `build()`, che apre una sessione remota. `build` è fra i nomi che `check_typed.py` mette da parte perché di solito crea solo un valore: qui l'esclusione nascondeva una chiamata vera.
+- 4 usano OkGo dentro il suo stesso repository, 1 `gost` nel suo.
+- 3 sono nei test di StackExchange.Redis, dove manca lo `using`: in C# il namespace `StackExchange.Redis.Tests` vede da sé i tipi di `StackExchange.Redis`. Uno dei metodi, `FlushAsync`, manca anche dalla versione letta.
+- 3 chiamano una funzione di un altro file del progetto (`TcpHelper.TestConnectionAsync`). Secondo le istruzioni non andavano segnati; la connessione dentro la funzione è riportata. Il conteggio non è stato corretto: senza di loro sarebbe 179 su 200.
+- 3 leggono o scrivono su una connessione già aperta: `next_line()` di tokio, `req.Write(conn)`.
+- 3 sono destinazioni in configurazione: `COPY --from=ghcr.io/…` in un Dockerfile, un indirizzo con `https\://` in un file `.properties`, `endpoint: "server:10091"`.
+- 1 è `SimpleDriverDataSource` di Spring, 1 l'esecuzione di uno script `dotnet-install.ps1` scaricato alla riga prima.
+
+Nessuna causa è stata corretta: il campione resta una misura su codice mai visto finché non se ne usano i punti persi.
 
 ## Come è stata fatta ogni misura
 

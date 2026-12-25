@@ -1,0 +1,2298 @@
+{
+ "1": [
+  {
+   "start": 17,
+   "end": 17,
+   "category": "database",
+   "what": "q.db.Exec(ctx, placeholder) runs SELECT 1 on PostgreSQL via pgx",
+   "sure": true
+  }
+ ],
+ "2": [
+  {
+   "start": 43,
+   "end": 47,
+   "category": "database",
+   "what": "database.NewDatabaseAdminClient dials the Spanner server gRPC endpoint",
+   "sure": true
+  },
+  {
+   "start": 54,
+   "end": 58,
+   "category": "database",
+   "what": "admin.CreateDatabase RPC creates the test database on Spanner",
+   "sure": true
+  },
+  {
+   "start": 62,
+   "end": 62,
+   "category": "database",
+   "what": "op.Wait polls the long-running CreateDatabase operation",
+   "sure": true
+  },
+  {
+   "start": 67,
+   "end": 67,
+   "category": "database",
+   "what": "admin.DropDatabase RPC drops the test database",
+   "sure": true
+  }
+ ],
+ "3": [
+  {
+   "start": 17,
+   "end": 17,
+   "category": "database",
+   "what": "q.db.ExecContext runs SELECT 1 on the injected DB (sqlite variant, probably embedded)",
+   "sure": false
+  }
+ ],
+ "4": [],
+ "5": [],
+ "6": [],
+ "7": [
+  {
+   "start": 89,
+   "end": 89,
+   "category": "process",
+   "what": "exec.Command builds a child run of the test executable",
+   "sure": true
+  },
+  {
+   "start": 91,
+   "end": 91,
+   "category": "process",
+   "what": "cmd.CombinedOutput starts the child process and waits for it",
+   "sure": true
+  }
+ ],
+ "8": [],
+ "9": [
+  {
+   "start": 165,
+   "end": 165,
+   "category": "process",
+   "what": "exec.Command builds 'unshare --net <test binary>'",
+   "sure": true
+  },
+  {
+   "start": 167,
+   "end": 167,
+   "category": "process",
+   "what": "command.CombinedOutput() runs unshare and the test binary",
+   "sure": true
+  },
+  {
+   "start": 200,
+   "end": 200,
+   "category": "process",
+   "what": "exec.CommandContext runs 'nft -j list table inet renewal_test'",
+   "sure": true
+  }
+ ],
+ "10": [],
+ "11": [
+  {
+   "start": 17,
+   "end": 17,
+   "category": "configuration",
+   "what": "container image reference (templated) to pull from a registry",
+   "sure": false
+  }
+ ],
+ "12": [
+  {
+   "start": 11,
+   "end": 11,
+   "category": "configuration",
+   "what": "container image reference (templated) to pull from a registry",
+   "sure": false
+  }
+ ],
+ "13": [
+  {
+   "start": 60,
+   "end": 62,
+   "category": "http",
+   "what": "rctx.DoAPIStream GETs the source file from the Lark open API (project runtime wrapper around the SDK)",
+   "sure": false
+  }
+ ],
+ "14": [
+  {
+   "start": 76,
+   "end": 76,
+   "category": "process",
+   "what": "exec.Command builds 'go list -deps .'",
+   "sure": true
+  },
+  {
+   "start": 85,
+   "end": 85,
+   "category": "process",
+   "what": "cmd.Output() runs go list (may download modules)",
+   "sure": true
+  }
+ ],
+ "15": [
+  {
+   "start": 43,
+   "end": 47,
+   "category": "http",
+   "what": "github.rest.pulls.get fetches the PR from the GitHub API",
+   "sure": true
+  },
+  {
+   "start": 163,
+   "end": 168,
+   "category": "http",
+   "what": "github.paginate(listJobsForWorkflowRun) lists workflow jobs via the GitHub API",
+   "sure": true
+  }
+ ],
+ "16": [],
+ "17": [
+  {
+   "start": 174,
+   "end": 177,
+   "category": "http",
+   "what": "runtime.CallAPITyped GET reads the calendar event from the Lark open API (project wrapper)",
+   "sure": false
+  },
+  {
+   "start": 194,
+   "end": 195,
+   "category": "http",
+   "what": "runtime.CallAPITyped POST transfers the event organizer on the Lark open API (project wrapper)",
+   "sure": false
+  }
+ ],
+ "18": [],
+ "19": [
+  {
+   "start": 22,
+   "end": 22,
+   "category": "file_transfer",
+   "what": "git fetch origin master:master",
+   "sure": true
+  },
+  {
+   "start": 25,
+   "end": 25,
+   "category": "http",
+   "what": "go install github.com/tjgurwara99/citk@latest downloads the module",
+   "sure": true
+  }
+ ],
+ "20": [
+  {
+   "start": 1,
+   "end": 1,
+   "category": "configuration",
+   "what": "FROM gitpod/workspace-go: base image pulled from Docker Hub",
+   "sure": true
+  }
+ ],
+ "21": [
+  {
+   "start": 20,
+   "end": 20,
+   "category": "http",
+   "what": "go install downloads the godocmd module from GitHub / Go proxy",
+   "sure": true
+  },
+  {
+   "start": 32,
+   "end": 32,
+   "category": "file_transfer",
+   "what": "git push of the updated README to GitHub",
+   "sure": true
+  }
+ ],
+ "22": [],
+ "23": [],
+ "24": [],
+ "25": [
+  {
+   "start": 125,
+   "end": 125,
+   "category": "process",
+   "what": "exec.Command runs 'ip route add' for the tun device",
+   "sure": true
+  },
+  {
+   "start": 141,
+   "end": 141,
+   "category": "process",
+   "what": "exec.Command runs 'ip route add ... via' for the tap device",
+   "sure": true
+  },
+  {
+   "start": 152,
+   "end": 152,
+   "category": "process",
+   "what": "exec.Command runs the given 'ip ...' command",
+   "sure": true
+  }
+ ],
+ "26": [
+  {
+   "start": 23,
+   "end": 23,
+   "category": "socket",
+   "what": "net.ListenUDP opens the unconnected UDP socket used by the client to send",
+   "sure": false
+  },
+  {
+   "start": 31,
+   "end": 31,
+   "category": "socket",
+   "what": "ss.NewSecurePacketConn wraps the UDP socket as a shadowsocks client connection",
+   "sure": false
+  },
+  {
+   "start": 40,
+   "end": 40,
+   "category": "socket",
+   "what": "cc.WriteTo sends the encrypted UDP datagram to the shadowsocks server",
+   "sure": true
+  },
+  {
+   "start": 44,
+   "end": 44,
+   "category": "socket",
+   "what": "cc.ReadFrom receives the UDP reply from the server",
+   "sure": false
+  }
+ ],
+ "27": [
+  {
+   "start": 151,
+   "end": 159,
+   "category": "socket",
+   "what": "gost.Node proxy client for localhost:8443 (SOCKS5 over HTTP/2)",
+   "sure": true
+  },
+  {
+   "start": 191,
+   "end": 191,
+   "category": "socket",
+   "what": "chain.Dial connects to localhost:18888 through the proxy chain",
+   "sure": true
+  },
+  {
+   "start": 198,
+   "end": 198,
+   "category": "http",
+   "what": "http.NewRequest GET http://localhost:18888",
+   "sure": true
+  },
+  {
+   "start": 203,
+   "end": 203,
+   "category": "http",
+   "what": "req.Write(conn) sends the HTTP request over the connection",
+   "sure": true
+  },
+  {
+   "start": 207,
+   "end": 207,
+   "category": "http",
+   "what": "http.ReadResponse reads the HTTP response from the connection",
+   "sure": true
+  }
+ ],
+ "28": [
+  {
+   "start": 32,
+   "end": 42,
+   "category": "socket",
+   "what": "gost chain/client over a QUIC transporter to the forward address faddr",
+   "sure": false
+  }
+ ],
+ "29": [],
+ "30": [],
+ "31": [
+  {
+   "start": 6,
+   "end": 6,
+   "category": "configuration",
+   "what": "base image golang:1.27 pulled from Docker Hub",
+   "sure": false
+  },
+  {
+   "start": 8,
+   "end": 8,
+   "category": "http",
+   "what": "apt-get update downloads package indexes",
+   "sure": true
+  },
+  {
+   "start": 9,
+   "end": 9,
+   "category": "http",
+   "what": "apt-get install downloads packages",
+   "sure": true
+  },
+  {
+   "start": 23,
+   "end": 23,
+   "category": "file_transfer",
+   "what": "make llvm-source fetches the LLVM git sources (target defined in the makefile)",
+   "sure": false
+  }
+ ],
+ "32": [
+  {
+   "start": 13,
+   "end": 13,
+   "category": "file_transfer",
+   "what": "git submodule update --init clones the submodules from their remotes",
+   "sure": true
+  }
+ ],
+ "33": [
+  {
+   "start": 119,
+   "end": 119,
+   "category": "process",
+   "what": "exec.Command builds the external command (tinygo / wasmtime)",
+   "sure": true
+  },
+  {
+   "start": 121,
+   "end": 121,
+   "category": "process",
+   "what": "cmd.CombinedOutput runs tinygo / wasmtime",
+   "sure": true
+  }
+ ],
+ "34": [],
+ "35": [],
+ "36": [],
+ "37": [
+  {
+   "start": 89,
+   "end": 89,
+   "category": "process",
+   "what": "exec.CommandContext xdg-open to open the href",
+   "sure": true
+  },
+  {
+   "start": 91,
+   "end": 91,
+   "category": "process",
+   "what": "cmd.Run() runs xdg-open",
+   "sure": true
+  },
+  {
+   "start": 93,
+   "end": 93,
+   "category": "process",
+   "what": "exec.CommandContext rundll32 to open the href",
+   "sure": true
+  },
+  {
+   "start": 95,
+   "end": 95,
+   "category": "process",
+   "what": "cmd.Run() runs rundll32",
+   "sure": true
+  },
+  {
+   "start": 97,
+   "end": 97,
+   "category": "process",
+   "what": "exec.CommandContext open to open the href",
+   "sure": true
+  },
+  {
+   "start": 99,
+   "end": 99,
+   "category": "process",
+   "what": "cmd.Run() runs open",
+   "sure": true
+  },
+  {
+   "start": 121,
+   "end": 121,
+   "category": "process",
+   "what": "exec.CommandContext builds the plugin shell command",
+   "sure": true
+  },
+  {
+   "start": 129,
+   "end": 129,
+   "category": "process",
+   "what": "cmd.Run() runs the plugin shell command",
+   "sure": true
+  }
+ ],
+ "38": [],
+ "39": [
+  {
+   "start": 89,
+   "end": 89,
+   "category": "process",
+   "what": "exec.Command of the current executable (restart)",
+   "sure": true
+  },
+  {
+   "start": 99,
+   "end": 99,
+   "category": "process",
+   "what": "cmd.Start() starts the new app process",
+   "sure": true
+  },
+  {
+   "start": 115,
+   "end": 115,
+   "category": "http",
+   "what": "Client.Get fetches the latest GitHub release",
+   "sure": true
+  },
+  {
+   "start": 188,
+   "end": 188,
+   "category": "http",
+   "what": "Client.Get downloads the release asset",
+   "sure": true
+  }
+ ],
+ "40": [],
+ "41": [],
+ "42": [],
+ "43": [],
+ "44": [],
+ "45": [],
+ "46": [],
+ "47": [],
+ "48": [],
+ "49": [],
+ "50": [
+  {
+   "start": 46,
+   "end": 46,
+   "category": "http",
+   "what": "client.get(...) sends the GET to httpbin digest-auth URL (AsyncHttpClient)",
+   "sure": true
+  }
+ ],
+ "51": [
+  {
+   "start": 105,
+   "end": 105,
+   "category": "http",
+   "what": "AsyncHttpClient.get downloads a range of the remote file",
+   "sure": true
+  },
+  {
+   "start": 108,
+   "end": 108,
+   "category": "http",
+   "what": "AsyncHttpClient.head queries the remote file size",
+   "sure": true
+  }
+ ],
+ "52": [],
+ "53": [],
+ "54": [],
+ "55": [
+  {
+   "start": 47,
+   "end": 47,
+   "category": "http",
+   "what": "builds the okhttp OPTIONS Request for the url",
+   "sure": true
+  }
+ ],
+ "56": [
+  {
+   "start": 46,
+   "end": 47,
+   "category": "http",
+   "what": "builds the OkHttp DELETE Request for url (request construction, sent elsewhere)",
+   "sure": false
+  }
+ ],
+ "57": [
+  {
+   "start": 46,
+   "end": 47,
+   "category": "http",
+   "what": "builds the OkHttp HEAD request for the url (sent elsewhere)",
+   "sure": false
+  }
+ ],
+ "58": [],
+ "59": [],
+ "60": [
+  {
+   "start": 123,
+   "end": 125,
+   "category": "http",
+   "what": "OkGo.get(apk.url) builds the GET request for the APK download",
+   "sure": true
+  },
+  {
+   "start": 128,
+   "end": 133,
+   "category": "http",
+   "what": "OkDownload.request(...).start() starts downloading the APK",
+   "sure": true
+  },
+  {
+   "start": 196,
+   "end": 198,
+   "category": "http",
+   "what": "OkGo.get(apk.url) builds the GET request for the APK download",
+   "sure": true
+  },
+  {
+   "start": 201,
+   "end": 206,
+   "category": "http",
+   "what": "OkDownload.request(...).start() starts downloading the APK",
+   "sure": true
+  }
+ ],
+ "61": [],
+ "62": [],
+ "63": [],
+ "64": [],
+ "65": [],
+ "66": [],
+ "67": [],
+ "68": [],
+ "69": [
+  {
+   "start": 113,
+   "end": 113,
+   "category": "rpc",
+   "what": "NIOFactory.createRemote(binder) attaches to a remote process file system over Binder IPC",
+   "sure": false
+  }
+ ],
+ "70": [],
+ "71": [],
+ "72": [],
+ "73": [
+  {
+   "start": 25,
+   "end": 25,
+   "category": "database",
+   "what": "SimpleDriverDataSource with the MySQL driver for jdbc:mysql://localhost:3306/spring-reading",
+   "sure": true
+  },
+  {
+   "start": 29,
+   "end": 29,
+   "category": "database",
+   "what": "new JdbcTemplate(dataSource) client object on the MySQL data source",
+   "sure": false
+  },
+  {
+   "start": 33,
+   "end": 49,
+   "category": "database",
+   "what": "transactionTemplate.execute opens a connection and begins/commits a MySQL transaction",
+   "sure": true
+  },
+  {
+   "start": 41,
+   "end": 41,
+   "category": "database",
+   "what": "jdbcTemplate.update inserts into scores",
+   "sure": true
+  }
+ ],
+ "74": [
+  {
+   "start": 14,
+   "end": 14,
+   "category": "database",
+   "what": "new MysqlDataSource() MySQL client object",
+   "sure": true
+  },
+  {
+   "start": 16,
+   "end": 16,
+   "category": "database",
+   "what": "dataSource.setUrl names the MySQL destination localhost:3306",
+   "sure": false
+  },
+  {
+   "start": 22,
+   "end": 22,
+   "category": "database",
+   "what": "dataSource.getConnection() connects to MySQL",
+   "sure": true
+  },
+  {
+   "start": 24,
+   "end": 24,
+   "category": "database",
+   "what": "connection.setAutoCommit(false) opens a transaction on the server",
+   "sure": true
+  },
+  {
+   "start": 28,
+   "end": 28,
+   "category": "database",
+   "what": "connection.prepareStatement for the insert (may be client-side only)",
+   "sure": false
+  },
+  {
+   "start": 32,
+   "end": 32,
+   "category": "database",
+   "what": "statement.executeUpdate() runs the INSERT",
+   "sure": true
+  },
+  {
+   "start": 36,
+   "end": 36,
+   "category": "database",
+   "what": "connection.commit()",
+   "sure": true
+  },
+  {
+   "start": 41,
+   "end": 41,
+   "category": "database",
+   "what": "connection.rollback()",
+   "sure": true
+  }
+ ],
+ "75": [
+  {
+   "start": 13,
+   "end": 13,
+   "category": "database",
+   "what": "new MysqlDataSource() MySQL client object",
+   "sure": true
+  },
+  {
+   "start": 15,
+   "end": 15,
+   "category": "database",
+   "what": "setUrl jdbc:mysql://localhost:3306/spring-reading sets the DB destination",
+   "sure": true
+  },
+  {
+   "start": 22,
+   "end": 22,
+   "category": "database",
+   "what": "dataSource.getConnection() connects to MySQL",
+   "sure": true
+  },
+  {
+   "start": 26,
+   "end": 26,
+   "category": "database",
+   "what": "prepareStatement for SELECT on scores (may be client-side only)",
+   "sure": false
+  },
+  {
+   "start": 28,
+   "end": 28,
+   "category": "database",
+   "what": "statement.executeQuery() runs SELECT * FROM scores",
+   "sure": true
+  }
+ ],
+ "76": [],
+ "77": [],
+ "78": [],
+ "79": [
+  {
+   "start": 38,
+   "end": 38,
+   "category": "http",
+   "what": "WebView.loadUrl injects a script tag whose src url is loaded by the page",
+   "sure": false
+  }
+ ],
+ "80": [],
+ "81": [],
+ "82": [],
+ "83": [
+  {
+   "start": 6,
+   "end": 6,
+   "category": "configuration",
+   "what": "distributionUrl: Gradle download from services.gradle.org",
+   "sure": true
+  }
+ ],
+ "84": [],
+ "85": [
+  {
+   "start": 33,
+   "end": 33,
+   "category": "configuration",
+   "what": "bucket bos://seatunnel-test that the BosFile source reads from",
+   "sure": false
+  },
+  {
+   "start": 36,
+   "end": 36,
+   "category": "configuration",
+   "what": "Baidu BOS endpoint http://bj.bcebos.com",
+   "sure": true
+  }
+ ],
+ "86": [
+  {
+   "start": 30,
+   "end": 30,
+   "category": "configuration",
+   "what": "fs.s3a.endpoint: AWS S3 China endpoint host",
+   "sure": true
+  },
+  {
+   "start": 34,
+   "end": 34,
+   "category": "configuration",
+   "what": "bucket s3a://ws-package read by the S3File source",
+   "sure": true
+  }
+ ],
+ "87": [
+  {
+   "start": 59,
+   "end": 59,
+   "category": "cloud",
+   "what": "MaxCompute table getSchema() loads table metadata from the ODPS service",
+   "sure": false
+  },
+  {
+   "start": 113,
+   "end": 113,
+   "category": "cloud",
+   "what": "recordWriter.write sends a record through the MaxCompute tunnel",
+   "sure": true
+  },
+  {
+   "start": 118,
+   "end": 118,
+   "category": "cloud",
+   "what": "upsertStream.upsert sends a record to MaxCompute",
+   "sure": true
+  },
+  {
+   "start": 123,
+   "end": 123,
+   "category": "cloud",
+   "what": "upsertStream.delete sends a delete to MaxCompute",
+   "sure": true
+  },
+  {
+   "start": 139,
+   "end": 139,
+   "category": "cloud",
+   "what": "recordWriter.close flushes buffered records to MaxCompute",
+   "sure": true
+  },
+  {
+   "start": 145,
+   "end": 145,
+   "category": "cloud",
+   "what": "uploadSession.commit commits the MaxCompute upload session",
+   "sure": true
+  },
+  {
+   "start": 152,
+   "end": 152,
+   "category": "cloud",
+   "what": "upsertStream.close flushes and closes the MaxCompute upsert stream",
+   "sure": true
+  },
+  {
+   "start": 160,
+   "end": 160,
+   "category": "cloud",
+   "what": "upsertSession.commit(true) commits the MaxCompute upsert session",
+   "sure": true
+  },
+  {
+   "start": 162,
+   "end": 162,
+   "category": "cloud",
+   "what": "upsertSession.close closes the MaxCompute session",
+   "sure": false
+  },
+  {
+   "start": 173,
+   "end": 173,
+   "category": "cloud",
+   "what": "buildUpsertStream().build() opens the MaxCompute upsert stream",
+   "sure": false
+  },
+  {
+   "start": 183,
+   "end": 189,
+   "category": "cloud",
+   "what": "tunnel.buildUpsertSession(...).build() creates a remote upsert session (with partition)",
+   "sure": true
+  },
+  {
+   "start": 191,
+   "end": 196,
+   "category": "cloud",
+   "what": "tunnel.buildUpsertSession(...).build() creates a remote upsert session",
+   "sure": true
+  },
+  {
+   "start": 205,
+   "end": 205,
+   "category": "cloud",
+   "what": "uploadSession.openBufferedWriter opens the MaxCompute record writer",
+   "sure": false
+  }
+ ],
+ "88": [
+  {
+   "start": 31,
+   "end": 31,
+   "category": "configuration",
+   "what": "transport output endpoint server:10091",
+   "sure": true
+  }
+ ],
+ "89": [],
+ "90": [
+  {
+   "start": 62,
+   "end": 62,
+   "category": "cloud",
+   "what": "Hadoop FileSystem.exists on the WAL path (cloud object store by runtime config)",
+   "sure": false
+  },
+  {
+   "start": 63,
+   "end": 63,
+   "category": "cloud",
+   "what": "Hadoop FileSystem.open on the WAL file (cloud object store by runtime config)",
+   "sure": false
+  },
+  {
+   "start": 64,
+   "end": 64,
+   "category": "cloud",
+   "what": "reads the whole WAL object from the Hadoop input stream",
+   "sure": false
+  },
+  {
+   "start": 84,
+   "end": 84,
+   "category": "cloud",
+   "what": "Hadoop FileSystem.create of the WAL file (cloud object store by runtime config)",
+   "sure": false
+  },
+  {
+   "start": 94,
+   "end": 94,
+   "category": "cloud",
+   "what": "out.write sends the WAL bytes to the Hadoop output stream",
+   "sure": false
+  }
+ ],
+ "91": [],
+ "92": [],
+ "93": [],
+ "94": [],
+ "95": [],
+ "96": [],
+ "97": [
+  {
+   "start": 21,
+   "end": 21,
+   "category": "process",
+   "what": "& dotnet @arguments runs the dotnet CLI (pack, restore, build, run)",
+   "sure": true
+  },
+  {
+   "start": 278,
+   "end": 278,
+   "category": "configuration",
+   "what": "nuget.org package source URL written into the generated nuget.config",
+   "sure": false
+  },
+  {
+   "start": 296,
+   "end": 296,
+   "category": "configuration",
+   "what": "nuget.org package source URL written into the generated nuget.public.config",
+   "sure": false
+  }
+ ],
+ "98": [],
+ "99": [
+  {
+   "start": 21,
+   "end": 21,
+   "category": "http",
+   "what": "dotnet msbuild -r restores NuGet packages (download)",
+   "sure": false
+  },
+  {
+   "start": 31,
+   "end": 31,
+   "category": "http",
+   "what": "dotnet nuget push uploads packages to api.nuget.org",
+   "sure": true
+  }
+ ],
+ "100": [],
+ "101": [],
+ "102": [],
+ "103": [
+  {
+   "start": 34,
+   "end": 34,
+   "category": "http",
+   "what": "curl downloads usb.ids from www.linux-usb.org",
+   "sure": true
+  }
+ ],
+ "104": [
+  {
+   "start": 172,
+   "end": 181,
+   "category": "process",
+   "what": "ProcessStartInfo naming mc.exe",
+   "sure": false
+  },
+  {
+   "start": 183,
+   "end": 183,
+   "category": "process",
+   "what": "Process.Start runs mc.exe",
+   "sure": true
+  },
+  {
+   "start": 207,
+   "end": 216,
+   "category": "process",
+   "what": "ProcessStartInfo naming rc.exe",
+   "sure": false
+  },
+  {
+   "start": 218,
+   "end": 218,
+   "category": "process",
+   "what": "Process.Start runs rc.exe",
+   "sure": true
+  }
+ ],
+ "105": [],
+ "106": [],
+ "107": [],
+ "108": [],
+ "109": [
+  {
+   "start": 57,
+   "end": 57,
+   "category": "process",
+   "what": "process.Start() runs the given program with redirected output",
+   "sure": true
+  },
+  {
+   "start": 63,
+   "end": 63,
+   "category": "process",
+   "what": "process.Start() runs the given program without redirection",
+   "sure": true
+  },
+  {
+   "start": 83,
+   "end": 83,
+   "category": "process",
+   "what": "Process.Start(uri) opens a settings URI/link with the system handler",
+   "sure": true
+  },
+  {
+   "start": 116,
+   "end": 116,
+   "category": "process",
+   "what": "process.Start() runs cmd.exe /C command",
+   "sure": true
+  },
+  {
+   "start": 170,
+   "end": 170,
+   "category": "process",
+   "what": "process.Start() runs powershell.exe with a plugin script",
+   "sure": true
+  },
+  {
+   "start": 219,
+   "end": 219,
+   "category": "process",
+   "what": "process.Start() runs powershell.exe with a command",
+   "sure": true
+  }
+ ],
+ "110": [
+  {
+   "start": 29,
+   "end": 29,
+   "category": "process",
+   "what": "Process.Start opens the ms-settings:windowsupdate page",
+   "sure": true
+  },
+  {
+   "start": 55,
+   "end": 55,
+   "category": "rpc",
+   "what": "new UpdateSession() COM object of the Windows Update Agent",
+   "sure": false
+  },
+  {
+   "start": 59,
+   "end": 59,
+   "category": "rpc",
+   "what": "updateSearcher.Search queries the Windows Update service",
+   "sure": true
+  },
+  {
+   "start": 76,
+   "end": 76,
+   "category": "http",
+   "what": "WebClient.DownloadString fetches AssemblyInfo.cs from raw.githubusercontent.com",
+   "sure": true
+  },
+  {
+   "start": 97,
+   "end": 97,
+   "category": "process",
+   "what": "Process.Start opens the GitHub page in the browser",
+   "sure": true
+  },
+  {
+   "start": 125,
+   "end": 125,
+   "category": "http",
+   "what": "new WebClient() for the connectivity check",
+   "sure": true
+  },
+  {
+   "start": 126,
+   "end": 126,
+   "category": "http",
+   "what": "WebClient.OpenRead requests clients3.google.com/generate_204",
+   "sure": true
+  }
+ ],
+ "111": [
+  {
+   "start": 48,
+   "end": 48,
+   "category": "process",
+   "what": "Process.Start opens ms-settings:windowsupdate",
+   "sure": true
+  },
+  {
+   "start": 64,
+   "end": 65,
+   "category": "rpc",
+   "what": "creates the Windows Update Agent COM session and searcher",
+   "sure": false
+  },
+  {
+   "start": 68,
+   "end": 68,
+   "category": "rpc",
+   "what": "updateSearcher.Search queries the Windows Update service for pending updates",
+   "sure": true
+  },
+  {
+   "start": 85,
+   "end": 85,
+   "category": "http",
+   "what": "new WebClient().DownloadString fetches AssemblyInfo.cs from raw.githubusercontent.com",
+   "sure": true
+  },
+  {
+   "start": 106,
+   "end": 106,
+   "category": "process",
+   "what": "Process.Start opens the GitHub releases page in the browser",
+   "sure": true
+  },
+  {
+   "start": 130,
+   "end": 130,
+   "category": "http",
+   "what": "new WebClient() constructed for the connectivity check",
+   "sure": true
+  },
+  {
+   "start": 131,
+   "end": 131,
+   "category": "http",
+   "what": "OpenRead of http://clients3.google.com/generate_204",
+   "sure": true
+  }
+ ],
+ "112": [],
+ "113": [],
+ "114": [],
+ "115": [
+  {
+   "start": 67,
+   "end": 67,
+   "category": "http",
+   "what": "dotnet restore downloads NuGet packages",
+   "sure": true
+  },
+  {
+   "start": 98,
+   "end": 98,
+   "category": "http",
+   "what": "dotnet nuget push publishes packages to api.nuget.org",
+   "sure": true
+  },
+  {
+   "start": 108,
+   "end": 109,
+   "category": "http",
+   "what": "gh release create creates the GitHub release and uploads the packages",
+   "sure": true
+  }
+ ],
+ "116": [],
+ "117": [
+  {
+   "start": 33,
+   "end": 33,
+   "category": "http",
+   "what": "dotnet restore downloads NuGet packages",
+   "sure": true
+  },
+  {
+   "start": 66,
+   "end": 66,
+   "category": "http",
+   "what": "dotnet pack does an implicit NuGet restore in a fresh job",
+   "sure": false
+  },
+  {
+   "start": 76,
+   "end": 76,
+   "category": "http",
+   "what": "dotnet nuget push publishes the package to https://api.nuget.org/v3/index.json",
+   "sure": true
+  }
+ ],
+ "118": [],
+ "119": [],
+ "120": [],
+ "121": [],
+ "122": [],
+ "123": [],
+ "124": [],
+ "125": [],
+ "126": [],
+ "127": [
+  {
+   "start": 98,
+   "end": 98,
+   "category": "process",
+   "what": "HyperlinkHelper.OpenUriBySystem opens the quick-start page in the system browser",
+   "sure": true
+  },
+  {
+   "start": 103,
+   "end": 103,
+   "category": "process",
+   "what": "HyperlinkHelper.OpenUriBySystem opens the GitHub issues page in the system browser",
+   "sure": true
+  }
+ ],
+ "128": [
+  {
+   "start": 19,
+   "end": 19,
+   "category": "http",
+   "what": "Invoke-WebRequest downloads the chocolatey install script",
+   "sure": true
+  },
+  {
+   "start": 28,
+   "end": 28,
+   "category": "http",
+   "what": "choco install downloads visualstudio2026community",
+   "sure": true
+  },
+  {
+   "start": 29,
+   "end": 29,
+   "category": "http",
+   "what": "choco install downloads dotnet-9.0-sdk",
+   "sure": true
+  },
+  {
+   "start": 30,
+   "end": 30,
+   "category": "http",
+   "what": "choco install downloads dotnet-10.0-sdk",
+   "sure": true
+  },
+  {
+   "start": 31,
+   "end": 31,
+   "category": "http",
+   "what": "choco install downloads dotnet-11.0-sdk",
+   "sure": true
+  },
+  {
+   "start": 32,
+   "end": 32,
+   "category": "http",
+   "what": "choco install downloads visualstudio2026-workload-manageddesktop",
+   "sure": true
+  },
+  {
+   "start": 33,
+   "end": 33,
+   "category": "http",
+   "what": "choco install downloads visualstudio2026-workload-universal",
+   "sure": true
+  },
+  {
+   "start": 43,
+   "end": 43,
+   "category": "process",
+   "what": "runs MSBuild with /restore to build Ui.csproj",
+   "sure": true
+  },
+  {
+   "start": 59,
+   "end": 59,
+   "category": "process",
+   "what": "runs MSBuild Clean on Ui.csproj",
+   "sure": true
+  }
+ ],
+ "129": [
+  {
+   "start": 65,
+   "end": 65,
+   "category": "http",
+   "what": "Invoke-WebRequest downloads dotnet-install.ps1 from dot.net",
+   "sure": true
+  },
+  {
+   "start": 67,
+   "end": 67,
+   "category": "http",
+   "what": "dotnet-install.ps1 downloads the .NET 11 SDK",
+   "sure": true
+  },
+  {
+   "start": 86,
+   "end": 86,
+   "category": "http",
+   "what": "msbuild /t:Restore downloads NuGet packages",
+   "sure": true
+  },
+  {
+   "start": 104,
+   "end": 104,
+   "category": "http",
+   "what": "dotnet publish (net9) may restore NuGet/runtime packs",
+   "sure": false
+  },
+  {
+   "start": 115,
+   "end": 115,
+   "category": "http",
+   "what": "dotnet publish (net9 self-contained) may restore NuGet/runtime packs",
+   "sure": false
+  },
+  {
+   "start": 126,
+   "end": 126,
+   "category": "http",
+   "what": "dotnet publish (net10) may restore NuGet/runtime packs",
+   "sure": false
+  },
+  {
+   "start": 137,
+   "end": 137,
+   "category": "http",
+   "what": "dotnet publish (net10 self-contained) may restore NuGet/runtime packs",
+   "sure": false
+  },
+  {
+   "start": 151,
+   "end": 151,
+   "category": "http",
+   "what": "dotnet tool install downloads the wix tool from NuGet",
+   "sure": true
+  },
+  {
+   "start": 172,
+   "end": 172,
+   "category": "http",
+   "what": "dotnet publish (net11) may restore NuGet/runtime packs",
+   "sure": false
+  },
+  {
+   "start": 183,
+   "end": 183,
+   "category": "http",
+   "what": "dotnet publish (net11 self-contained) may restore NuGet/runtime packs",
+   "sure": false
+  }
+ ],
+ "130": [],
+ "131": [
+  {
+   "start": 115,
+   "end": 115,
+   "category": "socket",
+   "what": "TcpHelper.TestConnectionAsync tries a TCP connection to the credential address",
+   "sure": true
+  },
+  {
+   "start": 263,
+   "end": 263,
+   "category": "socket",
+   "what": "TcpHelper.TestConnectionAsync tries a TCP connection to the credential address (no UI)",
+   "sure": true
+  },
+  {
+   "start": 363,
+   "end": 363,
+   "category": "socket",
+   "what": "TcpHelper.TestConnectionAsync quick TCP test of the first credential",
+   "sure": true
+  }
+ ],
+ "132": [],
+ "133": [],
+ "134": [
+  {
+   "start": 41,
+   "end": 41,
+   "category": "http",
+   "what": "build.cmd (NUKE) restores NuGet packages / may download the SDK",
+   "sure": false
+  },
+  {
+   "start": 60,
+   "end": 60,
+   "category": "http",
+   "what": "build.cmd (NUKE) restores NuGet packages / may download the SDK",
+   "sure": false
+  }
+ ],
+ "135": [
+  {
+   "start": 37,
+   "end": 37,
+   "category": "process",
+   "what": "runs dotnet --version",
+   "sure": true
+  },
+  {
+   "start": 45,
+   "end": 45,
+   "category": "http",
+   "what": "WebClient.DownloadFile downloads dotnet-install.ps1",
+   "sure": true
+  },
+  {
+   "start": 58,
+   "end": 58,
+   "category": "process",
+   "what": "runs powershell dotnet-install.ps1 by channel (downloads the SDK)",
+   "sure": true
+  },
+  {
+   "start": 60,
+   "end": 60,
+   "category": "process",
+   "what": "runs powershell dotnet-install.ps1 by version (downloads the SDK)",
+   "sure": true
+  },
+  {
+   "start": 66,
+   "end": 66,
+   "category": "process",
+   "what": "runs dotnet.exe --version",
+   "sure": true
+  },
+  {
+   "start": 69,
+   "end": 69,
+   "category": "process",
+   "what": "runs dotnet nuget remove source",
+   "sure": true
+  },
+  {
+   "start": 70,
+   "end": 70,
+   "category": "process",
+   "what": "runs dotnet nuget add source https://f.feedz.io/...",
+   "sure": true
+  },
+  {
+   "start": 73,
+   "end": 73,
+   "category": "process",
+   "what": "runs dotnet build",
+   "sure": true
+  },
+  {
+   "start": 74,
+   "end": 74,
+   "category": "process",
+   "what": "runs dotnet run",
+   "sure": true
+  }
+ ],
+ "136": [],
+ "137": [],
+ "138": [],
+ "139": [
+  {
+   "start": 241,
+   "end": 241,
+   "category": "database",
+   "what": "context.SendAsync sends HIMPORT DISCARD to the Redis server (library-internal send)",
+   "sure": false
+  }
+ ],
+ "140": [
+  {
+   "start": 39,
+   "end": 39,
+   "category": "database",
+   "what": "Create() opens a multiplexer connection to the test Redis server",
+   "sure": false
+  },
+  {
+   "start": 48,
+   "end": 48,
+   "category": "database",
+   "what": "DiscoverServerConfigAsync asks the Redis server its settings",
+   "sure": false
+  },
+  {
+   "start": 64,
+   "end": 64,
+   "category": "database",
+   "what": "Create() opens a multiplexer connection to the test Redis server",
+   "sure": false
+  }
+ ],
+ "141": [
+  {
+   "start": 26,
+   "end": 26,
+   "category": "database",
+   "what": "db.StringSetAsync writes each key to the Redis cluster",
+   "sure": true
+  },
+  {
+   "start": 42,
+   "end": 42,
+   "category": "database",
+   "what": "primary.Keyspace.CountAsync(0) (DBSIZE) on each primary",
+   "sure": true
+  },
+  {
+   "start": 45,
+   "end": 45,
+   "category": "database",
+   "what": "db.Keys.CountAsync() across the cluster",
+   "sure": true
+  },
+  {
+   "start": 49,
+   "end": 49,
+   "category": "database",
+   "what": "db.Keys.CountAsync(DemandReplica) polled on replicas",
+   "sure": true
+  },
+  {
+   "start": 50,
+   "end": 50,
+   "category": "database",
+   "what": "db.Keys.CountAsync(PreferReplica)",
+   "sure": true
+  },
+  {
+   "start": 54,
+   "end": 54,
+   "category": "database",
+   "what": "db.KeyDeleteAsync cleans up keys",
+   "sure": true
+  },
+  {
+   "start": 67,
+   "end": 67,
+   "category": "database",
+   "what": "db.Keys.ScanAsync(...).ToArrayAsync() scans the cluster",
+   "sure": true
+  },
+  {
+   "start": 71,
+   "end": 71,
+   "category": "database",
+   "what": "db.Keys.ScanAsync on replicas, polled",
+   "sure": true
+  },
+  {
+   "start": 75,
+   "end": 75,
+   "category": "database",
+   "what": "db.KeyDeleteAsync cleans up keys",
+   "sure": true
+  },
+  {
+   "start": 87,
+   "end": 87,
+   "category": "database",
+   "what": "db.StringSetAsync writes the lookalike key",
+   "sure": true
+  },
+  {
+   "start": 90,
+   "end": 90,
+   "category": "database",
+   "what": "WithKeyPrefix(root).Keys.ScanAsync().ToArrayAsync()",
+   "sure": true
+  },
+  {
+   "start": 95,
+   "end": 95,
+   "category": "database",
+   "what": "db.KeyDeleteAsync cleans up keys",
+   "sure": true
+  },
+  {
+   "start": 96,
+   "end": 96,
+   "category": "database",
+   "what": "db.KeyDeleteAsync deletes the lookalike key",
+   "sure": true
+  },
+  {
+   "start": 107,
+   "end": 107,
+   "category": "database",
+   "what": "db.StringSetAsync writes hash-tagged keys",
+   "sure": true
+  },
+  {
+   "start": 110,
+   "end": 110,
+   "category": "database",
+   "what": "WithKeyPrefix(root).Keys.ScanAsync().ToArrayAsync() on one shard",
+   "sure": true
+  },
+  {
+   "start": 115,
+   "end": 115,
+   "category": "database",
+   "what": "db.KeyDeleteAsync cleans up keys",
+   "sure": true
+  },
+  {
+   "start": 127,
+   "end": 127,
+   "category": "database",
+   "what": "db.Keys.FlushAsync(DemandReplica), expected to be rejected (probably client-side)",
+   "sure": false
+  },
+  {
+   "start": 129,
+   "end": 129,
+   "category": "database",
+   "what": "db.Keys.FlushAsync() flushes every shard",
+   "sure": true
+  },
+  {
+   "start": 130,
+   "end": 130,
+   "category": "database",
+   "what": "db.Keys.CountAsync() after flush",
+   "sure": true
+  },
+  {
+   "start": 131,
+   "end": 131,
+   "category": "database",
+   "what": "primary.Keyspace.CountAsync(0) on each primary after flush",
+   "sure": true
+  },
+  {
+   "start": 138,
+   "end": 138,
+   "category": "database",
+   "what": "Keys.FlushAsync() without allowAdmin, expected to be rejected (probably client-side)",
+   "sure": false
+  }
+ ],
+ "142": [],
+ "143": [
+  {
+   "start": 22,
+   "end": 22,
+   "category": "database",
+   "what": "Create(...) opens a Redis connection through the Envoy proxy (inherited TestBase helper)",
+   "sure": false
+  },
+  {
+   "start": 28,
+   "end": 28,
+   "category": "database",
+   "what": "db.StringSet writes a Redis key",
+   "sure": true
+  },
+  {
+   "start": 30,
+   "end": 30,
+   "category": "database",
+   "what": "db.StringGet reads a Redis key",
+   "sure": true
+  }
+ ],
+ "144": [],
+ "145": [],
+ "146": [
+  {
+   "start": 24,
+   "end": 24,
+   "category": "configuration",
+   "what": "healthcheck wget to http://127.0.0.1:8080/",
+   "sure": true
+  }
+ ],
+ "147": [
+  {
+   "start": 1,
+   "end": 1,
+   "category": "configuration",
+   "what": "BuildKit frontend image docker/dockerfile:1 pulled from Docker Hub",
+   "sure": false
+  },
+  {
+   "start": 21,
+   "end": 21,
+   "category": "configuration",
+   "what": "base image rust:*-slim-bookworm pulled from Docker Hub",
+   "sure": false
+  },
+  {
+   "start": 29,
+   "end": 29,
+   "category": "http",
+   "what": "apt-get update downloads package indexes",
+   "sure": true
+  },
+  {
+   "start": 30,
+   "end": 30,
+   "category": "http",
+   "what": "apt-get install downloads ca-certificates and curl",
+   "sure": true
+  },
+  {
+   "start": 50,
+   "end": 50,
+   "category": "http",
+   "what": "curl downloads the prebuilt tool archive",
+   "sure": true
+  },
+  {
+   "start": 54,
+   "end": 54,
+   "category": "http",
+   "what": "cargo install downloads the crate and its dependencies",
+   "sure": true
+  },
+  {
+   "start": 59,
+   "end": 59,
+   "category": "configuration",
+   "what": "GitHub release URL of mdbook to download",
+   "sure": true
+  },
+  {
+   "start": 62,
+   "end": 62,
+   "category": "configuration",
+   "what": "GitHub release URL of mdbook-mermaid to download",
+   "sure": true
+  },
+  {
+   "start": 74,
+   "end": 76,
+   "category": "http",
+   "what": "cargo run may download crate dependencies from the registry",
+   "sure": false
+  },
+  {
+   "start": 85,
+   "end": 85,
+   "category": "configuration",
+   "what": "base image nginxinc/nginx-unprivileged pulled from Docker Hub",
+   "sure": false
+  },
+  {
+   "start": 92,
+   "end": 93,
+   "category": "http",
+   "what": "HEALTHCHECK wget to http://127.0.0.1:8080/",
+   "sure": true
+  }
+ ],
+ "148": [
+  {
+   "start": 27,
+   "end": 27,
+   "category": "http",
+   "what": "window.location.reload() requests the page again",
+   "sure": false
+  },
+  {
+   "start": 35,
+   "end": 35,
+   "category": "http",
+   "what": "window.location.reload() requests the page again",
+   "sure": false
+  }
+ ],
+ "149": [
+  {
+   "start": 27,
+   "end": 27,
+   "category": "http",
+   "what": "window.location.reload() re-requests the page",
+   "sure": false
+  },
+  {
+   "start": 35,
+   "end": 35,
+   "category": "http",
+   "what": "window.location.reload() re-requests the page",
+   "sure": false
+  }
+ ],
+ "150": [
+  {
+   "start": 27,
+   "end": 27,
+   "category": "http",
+   "what": "window.location.reload() re-requests the page from its server",
+   "sure": false
+  },
+  {
+   "start": 35,
+   "end": 35,
+   "category": "http",
+   "what": "window.location.reload() re-requests the page from its server",
+   "sure": false
+  }
+ ],
+ "151": [
+  {
+   "start": 33,
+   "end": 33,
+   "category": "process",
+   "what": "Command::new(\"git\") --version checks git is installed",
+   "sure": true
+  },
+  {
+   "start": 55,
+   "end": 58,
+   "category": "file_transfer",
+   "what": "runs git clone of the package repository URL",
+   "sure": true
+  }
+ ],
+ "152": [
+  {
+   "start": 43,
+   "end": 47,
+   "category": "process",
+   "what": "Command::new(\"sh\") runs a loginctl pipeline to get the session type",
+   "sure": true
+  }
+ ],
+ "153": [],
+ "154": [],
+ "155": [],
+ "156": [],
+ "157": [
+  {
+   "start": 93,
+   "end": 93,
+   "category": "http",
+   "what": "fetch(\"/api\") in a syntax-highlighting sample file",
+   "sure": false
+  }
+ ],
+ "158": [
+  {
+   "start": 9,
+   "end": 9,
+   "category": "configuration",
+   "what": "NuGet package source on pkgs.dev.azure.com",
+   "sure": true
+  }
+ ],
+ "159": [
+  {
+   "start": 43,
+   "end": 43,
+   "category": "http",
+   "what": "curl download helper (source tarball, latest-release JSON)",
+   "sure": true
+  },
+  {
+   "start": 45,
+   "end": 45,
+   "category": "http",
+   "what": "wget download helper (source tarball, latest-release JSON)",
+   "sure": true
+  }
+ ],
+ "160": [],
+ "161": [],
+ "162": [],
+ "163": [],
+ "164": [
+  {
+   "start": 14,
+   "end": 14,
+   "category": "socket",
+   "what": "client::connect opens a TCP connection to the mini-redis server",
+   "sure": false
+  },
+  {
+   "start": 17,
+   "end": 17,
+   "category": "socket",
+   "what": "client.set sends SET to the mini-redis server",
+   "sure": false
+  },
+  {
+   "start": 19,
+   "end": 19,
+   "category": "socket",
+   "what": "client.get sends GET to the mini-redis server",
+   "sure": false
+  }
+ ],
+ "165": [],
+ "166": [],
+ "167": [],
+ "168": [],
+ "169": [
+  {
+   "start": 7,
+   "end": 35,
+   "category": "http",
+   "what": "apt-get install downloads packages",
+   "sure": true
+  },
+  {
+   "start": 38,
+   "end": 38,
+   "category": "http",
+   "what": "curl downloads the sasquatch .deb from GitHub",
+   "sure": true
+  }
+ ],
+ "170": [
+  {
+   "start": 2,
+   "end": 2,
+   "category": "configuration",
+   "what": "base image ubuntu:25.04 pulled from a registry",
+   "sure": false
+  },
+  {
+   "start": 7,
+   "end": 7,
+   "category": "configuration",
+   "what": "SASQUATCH_BASE_FILE_URL download base URL on github.com",
+   "sure": true
+  },
+  {
+   "start": 18,
+   "end": 18,
+   "category": "http",
+   "what": "apt-get update downloads package lists",
+   "sure": true
+  },
+  {
+   "start": 19,
+   "end": 19,
+   "category": "http",
+   "what": "apt-get upgrade downloads packages",
+   "sure": true
+  },
+  {
+   "start": 20,
+   "end": 38,
+   "category": "http",
+   "what": "apt-get install downloads build packages",
+   "sure": true
+  },
+  {
+   "start": 39,
+   "end": 39,
+   "category": "http",
+   "what": "curl downloads the sasquatch .deb",
+   "sure": true
+  },
+  {
+   "start": 40,
+   "end": 40,
+   "category": "file_transfer",
+   "what": "git clone dumpifs",
+   "sure": true
+  },
+  {
+   "start": 41,
+   "end": 41,
+   "category": "file_transfer",
+   "what": "git clone lzfse",
+   "sure": true
+  },
+  {
+   "start": 42,
+   "end": 42,
+   "category": "file_transfer",
+   "what": "git clone dmg2img",
+   "sure": true
+  },
+  {
+   "start": 47,
+   "end": 47,
+   "category": "http",
+   "what": "curl downloads the rustup installer",
+   "sure": true
+  },
+  {
+   "start": 49,
+   "end": 49,
+   "category": "http",
+   "what": "cargo build --release downloads crates",
+   "sure": false
+  },
+  {
+   "start": 53,
+   "end": 53,
+   "category": "configuration",
+   "what": "base image ubuntu:25.04 pulled from a registry",
+   "sure": false
+  },
+  {
+   "start": 63,
+   "end": 63,
+   "category": "configuration",
+   "what": "COPY --from image ghcr.io/astral-sh/uv:latest pulled from ghcr.io",
+   "sure": true
+  },
+  {
+   "start": 78,
+   "end": 78,
+   "category": "http",
+   "what": "apt-get update downloads package lists",
+   "sure": true
+  },
+  {
+   "start": 79,
+   "end": 79,
+   "category": "http",
+   "what": "apt-get upgrade downloads packages",
+   "sure": true
+  },
+  {
+   "start": 80,
+   "end": 113,
+   "category": "http",
+   "what": "apt-get install downloads runtime packages",
+   "sure": true
+  },
+  {
+   "start": 116,
+   "end": 116,
+   "category": "http",
+   "what": "uv pip install downloads packages from PyPI and a GitHub repo",
+   "sure": true
+  }
+ ],
+ "171": [
+  {
+   "start": 62,
+   "end": 62,
+   "category": "http",
+   "what": "cargo clippy downloads crate dependencies",
+   "sure": false
+  }
+ ],
+ "172": [],
+ "173": [],
+ "174": [],
+ "175": [
+  {
+   "start": 49,
+   "end": 55,
+   "category": "http",
+   "what": "fetch POST to the captcha vendor API (capsolver / 2captcha)",
+   "sure": true
+  }
+ ],
+ "176": [],
+ "177": [],
+ "178": [],
+ "179": [],
+ "180": [],
+ "181": [
+  {
+   "start": 31,
+   "end": 31,
+   "category": "file_transfer",
+   "what": "git submodule update --remote fetches the submodules",
+   "sure": true
+  },
+  {
+   "start": 45,
+   "end": 45,
+   "category": "file_transfer",
+   "what": "git push origin of the new tag",
+   "sure": true
+  },
+  {
+   "start": 46,
+   "end": 46,
+   "category": "file_transfer",
+   "what": "git push of the release commit",
+   "sure": true
+  }
+ ],
+ "182": [
+  {
+   "start": 11,
+   "end": 14,
+   "category": "database",
+   "what": "diesel insert into local_site",
+   "sure": true
+  },
+  {
+   "start": 20,
+   "end": 23,
+   "category": "database",
+   "what": "diesel update of local_site",
+   "sure": true
+  },
+  {
+   "start": 29,
+   "end": 31,
+   "category": "database",
+   "what": "diesel delete from local_site",
+   "sure": true
+  },
+  {
+   "start": 60,
+   "end": 62,
+   "category": "database",
+   "what": "diesel select first row of local_site (test helper)",
+   "sure": true
+  }
+ ],
+ "183": [
+  {
+   "start": 39,
+   "end": 39,
+   "category": "database",
+   "what": "get_conn(pool) takes a Postgres connection (project helper)",
+   "sure": false
+  },
+  {
+   "start": 40,
+   "end": 44,
+   "category": "database",
+   "what": "diesel load of custom emoji joined with keywords by id",
+   "sure": true
+  },
+  {
+   "start": 56,
+   "end": 56,
+   "category": "database",
+   "what": "get_conn(pool) takes a Postgres connection (project helper)",
+   "sure": false
+  },
+  {
+   "start": 64,
+   "end": 69,
+   "category": "database",
+   "what": "diesel load of the custom emoji list",
+   "sure": true
+  }
+ ],
+ "184": [],
+ "185": [],
+ "186": [
+  {
+   "start": 30,
+   "end": 31,
+   "category": "database",
+   "what": "CommentView::read queries the comment (project DB method)",
+   "sure": false
+  },
+  {
+   "start": 33,
+   "end": 39,
+   "category": "database",
+   "what": "check_community_mod_action checks mod rights through the DB pool (project helper)",
+   "sure": false
+  },
+  {
+   "start": 41,
+   "end": 46,
+   "category": "database",
+   "what": "Comment::update_locked_for_comment_and_children updates comments (project DB method)",
+   "sure": false
+  },
+  {
+   "start": 56,
+   "end": 56,
+   "category": "database",
+   "what": "Modlog::create inserts the modlog row (project DB method)",
+   "sure": false
+  }
+ ],
+ "187": [
+  {
+   "start": 131,
+   "end": 140,
+   "category": "http",
+   "what": "http::download_to GETs /ranged from the local axum test server",
+   "sure": false
+  },
+  {
+   "start": 172,
+   "end": 181,
+   "category": "http",
+   "what": "http::download_to resumes /ranged from the local axum test server",
+   "sure": false
+  },
+  {
+   "start": 207,
+   "end": 216,
+   "category": "http",
+   "what": "http::download_to GETs /ignores-range from the local axum test server",
+   "sure": false
+  },
+  {
+   "start": 236,
+   "end": 245,
+   "category": "http",
+   "what": "http::download_to GETs /missing from the local axum test server",
+   "sure": false
+  },
+  {
+   "start": 276,
+   "end": 285,
+   "category": "http",
+   "what": "http::download_to GETs /flaky with retries from the local axum test server",
+   "sure": false
+  },
+  {
+   "start": 299,
+   "end": 304,
+   "category": "http",
+   "what": "http::get_bytes GETs /ranged from the local axum test server",
+   "sure": false
+  },
+  {
+   "start": 313,
+   "end": 319,
+   "category": "http",
+   "what": "http::get_bytes GETs /forbidden from the local axum test server",
+   "sure": false
+  }
+ ],
+ "188": [
+  {
+   "start": 97,
+   "end": 99,
+   "category": "socket",
+   "what": "UnixStream::connect to the service socket",
+   "sure": true
+  },
+  {
+   "start": 106,
+   "end": 106,
+   "category": "socket",
+   "what": "write_all sends the JSON-RPC request to the service",
+   "sure": true
+  },
+  {
+   "start": 107,
+   "end": 107,
+   "category": "socket",
+   "what": "flush of the service socket",
+   "sure": false
+  },
+  {
+   "start": 109,
+   "end": 113,
+   "category": "socket",
+   "what": "next_line reads the reply from the service",
+   "sure": true
+  },
+  {
+   "start": 193,
+   "end": 193,
+   "category": "socket",
+   "what": "write_all forwards a line to the upstream daemon",
+   "sure": true
+  },
+  {
+   "start": 194,
+   "end": 194,
+   "category": "socket",
+   "what": "flush of the upstream socket",
+   "sure": false
+  },
+  {
+   "start": 214,
+   "end": 216,
+   "category": "socket",
+   "what": "UnixStream::connect to the upstream daemon with timeout",
+   "sure": true
+  },
+  {
+   "start": 231,
+   "end": 231,
+   "category": "socket",
+   "what": "next_line reads replies from the upstream daemon",
+   "sure": true
+  }
+ ],
+ "189": [
+  {
+   "start": 106,
+   "end": 110,
+   "category": "http",
+   "what": "curl downloads the ONNX Runtime tarball from GitHub releases",
+   "sure": true
+  }
+ ],
+ "190": [],
+ "191": [],
+ "192": []
+}

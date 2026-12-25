@@ -17,10 +17,12 @@ Lines that communicate, marked in random files of real repositories by AI agents
 
 | Sample | Places | Reported |
 |---|---:|---:|
-| 54 repositories no correction had looked at | 115 | **87 (75.7%)** |
+| 32 Go, Java, C# and Rust repositories no correction has looked at | 203 | **179 (88.2%)** |
+| 24 Python, JavaScript and TypeScript repositories, before the corrections they led to | 121 | 92 (76.0%) |
+| 54 repositories of nine languages, before the corrections they led to | 115 | 87 (75.7%) |
 | Five earlier samples, which drove the corrections | 741 | 737 (99.5%) |
 
-On code it has never seen, then, about one call in four is still missed. The causes of those 28 misses have since been corrected (114 of 115 are now found), so the next figure for new code needs a new sample. The rate changes a lot between samples: a second one of the same size gave 70 of 99. Method and causes of every miss: [measurements](docs/benchmark.md), in Italian. The built-in catalog has 767 rules, most of them from the 140 most-starred repositories of each language.
+On Go, Java, C# and Rust code it has never seen, then, about one call in eight is still missed; the rate is lower in Java (24 of 35) and changes a lot from one repository to another. For the other languages the last figures on unseen code come before the causes of their misses were corrected and the register of libraries was built: 103 of the 121 and 114 of the 115 are now found, but the next honest figure needs a new sample. Method and causes of every miss: [measurements](docs/benchmark.md), in Italian. The built-in catalog has 767 rules, most of them from the 140 most-starred repositories of each language.
 
 ## What it reads
 
