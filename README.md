@@ -89,40 +89,40 @@ dotnet run --project tests
 
 Files of open source projects were read line by line, and every external call in them was marked, by readers who did not see what the tool finds. The table counts the marked calls that it finds.
 
+| New files, never seen before their measure | Marked calls | Found | With `--all` |
+|---|---|---|---|
+| **The rules and the program of today** | 165 | 136 (82%) | 148 (90%) |
+| Second measure | 211 | 159 (75%) | 178 (84%) |
+| First measure | 310 | 217 (70%) | 228 (74%) |
+
+**On a new project expect about 82%, and about 90% with `--all`.** Each row is of 73 projects with 300 to 5,000 stars, drawn at random, and says what the tool found the first time that it met them. It varies much from project to project: for the first row the plausible range is 68% to 93%, and 79% to 96% with `--all`. It comes from 343 files; 35 of the projects have marked calls.
+
+The program and the rules of the second measure find 125 (76%) of the 165 calls of the first row, and 135 (82%) with `--all`. The difference comes from following the objects from file to file and from the imports (steps 4 and 5) and from completing the names. The price is in the lines: in the same files 792 are reported, 424 before, and 595 (75%) of them are not marked as calls.
+
+Of the 29 calls missed in the first row:
+
+- 15 belong to libraries, programs and functions of the system or the language without rules, and `--all` does not show them;
+- 11 have a name missing from a library that has rules, 9 of them the same one, `assert` of `assert_cmd`: `--all` shows them all;
+- 2 call `fetch` through a variable with another name, and 1 is a program started by a function of the script, which `--all` shows.
+
+So of the 150 calls to what has rules it finds 136 (91%), and 148 (99%) with `--all`.
+
+One of the 73 projects, with minified files of megabytes, filled the memory and stopped the program. This was corrected after the measure, and changed no figure.
+
+The three measures together, by language:
+
 | | Marked calls | Found | With `--all` |
 |---|---|---|---|
-| **New files, never seen before the measure** | 211 | 159 (75%) | 178 (84%) |
-| New files of the measure before | 310 | 217 (70%) | 228 (74%) |
+| JavaScript, TypeScript | 138 | 129 (93%) | 132 (96%) |
+| Python | 137 | 86 (63%) | 89 (65%) |
+| Bash | 133 | 117 (88%) | 124 (93%) |
+| PowerShell | 96 | 69 (72%) | 69 (72%) |
+| Rust | 56 | 24 (43%) | 42 (75%) |
+| Go | 47 | 23 (49%) | 31 (66%) |
+| Java | 46 | 39 (85%) | 40 (87%) |
+| C# | 33 | 25 (76%) | 27 (82%) |
 
-**On a new project expect about 75%, and about 84% with `--all`.** Each row is of 73 projects with 300 to 5,000 stars, drawn at random. It varies much from project to project: for the first row the plausible range is 55% to 90%, and 67% to 96% with `--all`. It comes from 358 files; 37 of the projects have marked calls, and one has 55 of the 211.
-
-Of the 52 calls missed in the first row, 39 belong to libraries and programs without rules, 10 are in files that do not mention the library, 2 go through a function passed as a parameter, and 1 is a name missing from a library that has rules.
-
-After that measure, the objects were followed from file to file (step 4) and from the imports (step 5), and the names of the libraries were completed. The same files say what this changed. They are not new any more, so **these are not figures to expect on a new project**; that needs another measure:
-
-| All the marked files of the 299 projects under 5 MB | Before | After |
-|---|---|---|
-| Found, of 874 marked calls | 695 (80%) | 723 (83%) |
-| With `--all` | 733 (84%) | 738 (84%) |
-| Found, of the 198 in the newest files | 149 (75%) | 161 (81%) |
-| Lines reported in all the projects | 72,555 | 151,787 |
-
-The calls gained are nearly all ones that were only *possible*. The price is twice the lines; in the marked files alone they go from 1,875 to 2,766, for 28 more calls. In the 120 newest projects, the 87 calls still missed belong to libraries and programs without rules, except 2 that go through a function passed as a parameter.
-
-The two rows of new files together, by language, as measured then:
-
-| | Marked calls | Found | With `--all` |
-|---|---|---|---|
-| JavaScript, TypeScript | 113 | 108 (96%) | 111 (98%) |
-| Bash | 113 | 98 (87%) | 104 (92%) |
-| Python | 88 | 40 (45%) | 42 (48%) |
-| PowerShell | 86 | 60 (70%) | 60 (70%) |
-| Rust | 45 | 22 (49%) | 31 (69%) |
-| Go | 36 | 12 (33%) | 20 (56%) |
-| Java | 23 | 22 (96%) | 22 (96%) |
-| C# | 17 | 14 (82%) | 16 (94%) |
-
-Few calls and few projects for each language: read these as an indication. In Python 46 of the 48 calls missed are in two files, each of which uses a library without rules. cmd had no marked calls, and COBOL was not measured.
+Few calls and few projects for each language: read these as an indication. In Python 46 of the 51 calls missed are in two files, each of which uses a library without rules. cmd had no marked calls, and COBOL was not measured.
 
 ## What it does not find
 

@@ -79,10 +79,13 @@ public static class Scanner
                 continue;
             var start = text.LastIndexOf('\n', at.Index) + 1;
             var end = text.IndexOf('\n', at.Index);
-            hits.Add(new(text.AsSpan(0, at.Index).Count('\n') + 1, names, objects, library, found.Groups["start"].Success, text[start..(end < 0 ? text.Length : end)].Trim()));
+            hits.Add(new(text.AsSpan(0, at.Index).Count('\n') + 1, names, objects, library, found.Groups["start"].Success, Short(text.AsSpan()[start..(end < 0 ? text.Length : end)].Trim())));
         }
         return new(name, language, seen, words, hits);
     }
+
+    /// <summary>In a minified file the line is the whole file: keeping it for every call would fill the memory.</summary>
+    static string Short(ReadOnlySpan<char> code) => code.Length > 200 ? $"{code[..200]}..." : code.ToString();
 
     /// <summary>The whole decision: which libraries of the project have this name, and whether that is enough.</summary>
     static Call? Judge(SourceFile file, Hit hit, Dictionary<Library, HashSet<string>> used)
