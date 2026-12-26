@@ -85,33 +85,40 @@ Files of open source projects were read line by line, and every external call in
 
 | | Marked calls | Found | With `--all` |
 |---|---|---|---|
-| New files, first run | 310 | 217 (70%) | 228 (74%) |
-| The same files, after completing the libraries and adding nine | 310 | 252 (81%) | 261 (84%) |
+| **New files, with the rules of today** | 211 | 159 (75%) | 178 (84%) |
+| New files of the measure before, first run | 310 | 217 (70%) | 228 (74%) |
+| The same files, after completing the libraries | 310 | 252 (81%) | 261 (84%) |
 | Older files, whose missing calls were added to the rules | 252 | 234 (93%) | 241 (96%) |
 | Older files, used to tune the rules | 585 | 505 (86%) | 519 (89%) |
 
-**Only the first row says what to expect on a new project: about 70%.** The rules have been completed since, so a new project should do better, but by how much is not known: only other new files can tell. The second row does not, because its missing calls were known.
+**On a new project expect about 75%, and about 84% with `--all`.** Only the first two rows say it: the calls missing in the others were known when the rules were changed. Each of the two is of 73 projects with 300 to 5,000 stars, drawn at random, never used before.
 
-The new files are 334, of 73 projects with 300 to 5,000 stars, drawn at random; 34 of the projects have marked calls. The result varies much from project to project: in the first run the plausible range was 46% to 89%. One project has 65 calls, all found, and one file has 37, all missed.
+It varies much from project to project: for the first row the plausible range is 55% to 90%, and 67% to 96% with `--all`. It comes from 358 files; 37 of the projects have marked calls, and one has 55 of the 211. Without that one it is 69%, and 80% with `--all`.
 
-Of the 58 calls still missed, 37 are the COM calls in that one file. The others belong to libraries without rules, or are functions of the project that wrap a call.
+Completing the libraries, which gained 35 calls in the files where they were missing, gained 2 in the new ones: the rules before found 157 of the 211.
 
-Of the 420 lines now reported in the new files, 157 (37%) are not marked as calls.
+Of the 52 calls missed there:
 
-The new files by language:
+- 39 belong to libraries and programs without rules, 21 of them to one uncommon library;
+- 10 are in files that do not mention the library, for example because another file creates the client: `--all` shows them;
+- 2 go through a function passed as a parameter, and 1 is a name missing from a library that has rules.
 
-| | Marked calls | Found in the first run | Found now |
+Of the 400 lines reported in the new files, 191 (48%) are not marked as calls.
+
+The first two rows together, by language:
+
+| | Marked calls | Found | With `--all` |
 |---|---|---|---|
-| JavaScript, TypeScript | 91 | 89 (98%) | 89 (98%) |
-| Python | 61 | 24 (39%) | 24 (39%) |
-| PowerShell | 55 | 32 (58%) | 52 (95%) |
-| Bash | 38 | 33 (87%) | 37 (97%) |
-| Go | 28 | 12 (43%) | 21 (75%) |
-| Rust | 20 | 11 (55%) | 13 (65%) |
-| Java | 13 | 13 (100%) | 13 (100%) |
-| C# | 4 | 3 (75%) | 3 (75%) |
+| JavaScript, TypeScript | 113 | 108 (96%) | 111 (98%) |
+| Bash | 113 | 98 (87%) | 104 (92%) |
+| Python | 88 | 40 (45%) | 42 (48%) |
+| PowerShell | 86 | 60 (70%) | 60 (70%) |
+| Rust | 45 | 22 (49%) | 31 (69%) |
+| Go | 36 | 12 (33%) | 20 (56%) |
+| Java | 23 | 22 (96%) | 22 (96%) |
+| C# | 17 | 14 (82%) | 16 (94%) |
 
-Few calls and few projects for each language: read these as an indication. Python is all found except for the file of COM calls. cmd had no marked calls, and COBOL was not measured.
+Few calls and few projects for each language: read these as an indication. In Python 46 of the 48 calls missed are in two files, each of which uses a library without rules. cmd had no marked calls, and COBOL was not measured.
 
 ## What it does not find
 
