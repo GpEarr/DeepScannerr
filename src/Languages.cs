@@ -38,12 +38,14 @@ public sealed record Language(string Name, string Extensions, Regex Text, Regex 
         | '[^']*'
         """, Options);
 
-    /// <summary>name( or name&lt;T&gt;( with the word before it ("before") and the object it is called on ("on").</summary>
-    static Regex Call(string open) => new($$"""
+    /// <summary>name( or name&lt;T&gt;( with the word before it ("before") and the object it is called on ("on").
+    /// Or a method given to another function without calling it ("passed"): retry(client.send, x).</summary>
+    static Regex Call(string open, string also = "") => new($$"""
+        {{also}}
         (?: (?<before> (?<!\w)\w+[?*]? | (?<=[\w>\])?])>\?? | \]\?? | \) ) [ \t]+ )?
         (?: (?<!\w)(?<on>[\w$]+) \s* (?:[?!]?\.|::) \s* )*
         (?<![\w$])(?<name>\$` | [$A-Za-z_]\w*) !? \s* (?: (?:::|\.)?<[^;(){}]{0,80}>\s* | \[[^][(){};]{0,60}\](?=\() )?
-        (?: {{open}} )
+        (?: {{open}} | (?<=\.\s*\w+)(?<passed>(?=\s*[,)])) )
         """, Options);
 
     /// <summary>
@@ -55,8 +57,8 @@ public sealed record Language(string Name, string Extensions, Regex Text, Regex 
         | (?<start> (?<= (?:^ | {{start}}) [ \t]* (?:["'](?=[^\s"']+\s))? ) )?
           (?: (?<name>[$&])(?=[ ]?["'$]?[\w{$.\\/-]+[\\/\w}."':]*[ \t]+(?!-(?:eq|ne|[lg][te])\b)["'$@\w/.-])
             | (?<![^\s"'`;|&(){}[\]=,<>@!]) (?:(?:\w:)?[^\s"'`;|&(){}[\]=,<>@!:]*[\\/])?
-              (?<name>[\w+-]+(?:\.(?!(?:exe|cmd|bat|com)\b)[\w+-]+)*)(?:\.(?:exe|cmd|bat|com))?(?=[\s"'`;|&)\]]|$)
-              (?= ["']?(?:[ \t]+["']?(?<next>[\w-]+)[^\s;|&]*){0,8} ) )
+              (?<name>[\w+-]+(?:\.(?!(?:exe|cmd|bat|com)\b)[\w+-]+)*)(?:\.(?:(?<next>exe)|cmd|bat|com))?(?=[\s"'`;|&)\]]|$)
+              (?= ["']?(?:[ \t]+(?:["']?(?<next>[\w-]+))?[^\s;|&]*){0,8} ) )
         """, Options | RegexOptions.IgnoreCase);
 
     /// <summary>C# and Java: after any word but these, name( is a declaration, as in "Task Send(".</summary>
@@ -78,9 +80,10 @@ public sealed record Language(string Name, string Extensions, Regex Text, Regex 
         new("rust", ".rs", SlashText, Call(@"[({] | ::(?=[a-z]\w*\s*(?:::<|\())"), @"(?<!\w)(?:{0})\b",
             new("^(fn|struct|impl|enum|trait|for|mod|union)$"),
             new(@"\buse\s+(?>(?:(?<name>\w+)(?=\s*[,};])|\w+|[^;\w])+); | (?<![\w:])(?<name>[a-z]\w*)(?=::)", Options), @"::(?:\{(?:[^;]*?\b)?)?"),
-        // In JavaScript name(...) { declares a method, name`...` and "new Name;" are calls.
+        // In JavaScript name(...) { declares a method, name`...` and "new Name;" are calls. An assignment to src loads the file, as import(url) does.
         new("javascript", ".js .jsx .mjs .cjs .ts .tsx .mts .cts .vue .svelte", SlashText,
-            Call(@"[(`](?<!\((?=(?:[^()]|\([^()]*\)){0,300}\)\s*(?::\s*\w[^;{}()=]{0,80})?\{)) | (?<=\$`) | (?<=\bnew\s+\w+\s*)(?=[;,)\r\n])"),
+            Call(@"[(`](?<!\((?=(?:[^()]|\([^()]*\)){0,300}\)\s*(?::\s*\w[^;{}()=]{0,80})?\{))(?<!\bimport\((?=\s*[""'`])) | (?<=\$`) | (?<=\bnew\s+\w+\s*)(?=[;,)\r\n])",
+                """(?<on>(?<![\w$])[\w$]+)\.(?: (?<name>src)\s*=(?!=) | setAttribute\(\s*["'](?<name>src)["'] ) |"""),
             """(?:\bfrom|\brequire\s*\(|\bimport\s*\(?)\s*["'`](?:node:|npm:)?(?:{0})(?:[/@][^"'`]*)?["'`]""", new(@"^(function\*?|class)$"),
             new("""\b(?:import|const|let|var)\s+(?>(?:(?<name>[\w$]+)(?=\s*(?:[,}]|=|from\b))|[\w$]+|[\s,{}*:])+)(?:=\s*(?:await\s+)?(?:require|import)\s*\(\s*)?["'`][^"'`\n]+["'`]""", Options)),
         new("python", ".py .pyi", HashText, Call(@"\("), @"^[ \t]*(?:from|import)[ \t]+(?:[^#\r\n]*,[ \t]*)?(?:{0})\b",
@@ -88,7 +91,8 @@ public sealed record Language(string Name, string Extensions, Regex Text, Regex 
             new(@"^[ \t]*(?:from[ \t]+[\w.]+[ \t]+)?import[ \t]+(?>(?:(?:\w+\.)*(?<name>\w+)(?=[ \t]*(?:[,)\r\n]|$))|[\w.]+|[ \t,(]|(?<=[(,][ \t]*)[\r\n]+)+)", Options), @"(?:\.|\s+import\s+(?:[^#;]*?\b)?)"),
         new("bash", ".sh .bash .zsh .ksh", HashText, Word("""
             [;|&(`{!] | \b(?:then|do|else|elif|if|while|until|sudo(?:[ \t]+-\S+)*|exec|time|nohup|env|xargs|command|eval|watch|timeout[ \t]+\S+|-c
-            |\w+=(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"'()`]*))\s
+            |\w+=(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"'()`]*)
+            |\w*(?:run|retry|try|check|exec|cmd|command|assert|expect|quiet|silent)\w*(?:[ \t]+(?:"[^"\r\n]*"|'[^'\r\n]*'|-\S+|\d+))*)\s
             """)),
         new("powershell", ".ps1 .psm1", ShellText, Word("""[;|&({=`] | \b(?:return|else|if)\s""")),
         new("cmd", ".bat .cmd", new(@"(?:^\s*@?|&)\s*(?<comment>(?:rem\b|::)[^\r\n]*)", Options | RegexOptions.IgnoreCase),

@@ -1720,3 +1720,58 @@ names   uploadPart
 
 library Java processes
 names   ProcessBuilder Runtime.exec getRuntime rt.exec runtime.exec
+
+library client of another library (by type name)
+names   *Client
+
+library org.keycloak.admin
+seen    org.keycloak.admin org.keycloak.representations
+names   addComposites addDefaultClientScope addDefaultDefaultClientScope addDefaultGroup
+names   addDefaultOptionalClientScope addExecution addExecutionFlow addFederatedIdentity
+names   addIdentityProvider addMapper addMember addOptionalClientScope addSubGroup addTopLevelGroup
+names   associatedPolicies bruteForceUserStatus clearAdminEvents clearAllBruteForce
+names   clearBruteForceForUser clearCrlCache clearEvents clearKeysCache clearRealmCache clearUserCache
+names   convertClientDescription countByAttribute countEmailVerified createFlow createMapper
+names   createOrUpdateRealmLocalizationTexts deleteComposites deleteFlow deleteRealmLocalizationText
+names   deleteRealmLocalizationTexts deleteRole deleteSession dependentPolicies disableCredentialType
+names   executeActionsEmail exportSettings findAll findByClientId findByName generateAccessToken
+names   generateExampleIdToken generateExampleUserinfo generateNewSecret getAdminEvents getAll
+names   getApplicationSessionCount getAuthenticatorConfig getAuthenticatorConfigDescription
+names   getAuthenticatorProviders getClientAuthenticatorProviders getClientRoleComposites
+names   getClientRotatedSecret getClientSessionStats getClientTypes getConfiguration
+names   getConfiguredUserStorageCredentialTypes getConsents getDefaultClientScopes
+names   getDefaultDefaultClientScopes getDefaultGroups getDefaultOptionalClientScopes getEvents
+names   getExecution getExecutions getFederatedIdentity getFlow getFlows getFormActionProviders
+names   getFormProviders getGroupByPath getGroups getIdentityProviders getInfo getInstallationProvider
+names   getInstallationProviderAsResponse getKeyInfo getKeyMetadata getMapperById getMapperTypes
+names   getMappers getMappersPerProtocol getMembers getMetadata getOfflineSessionCount
+names   getOfflineSessions getOfflineUserSessions getOptionalClientScopes getOrganizations
+names   getPerClientConfigDescription getPermissions getPolicies getProfiles getProviders
+names   getRealmEventsConfig getRealmLocalizationText getRealmLocalizationTexts getRealmRoleComposites
+names   getRealmSpecificLocales getRequiredAction getRequiredActionConfig
+names   getRequiredActionConfigDescription getRequiredActions getRole getRoleComposites
+names   getRoleGroupMembers getRoleUserMembers getScheduledWorkflows getSecret getServiceAccountUser
+names   getSettings getSubGroups getSubcomponentConfig getUnmanagedAttributes
+names   getUnregisteredRequiredActions getUserMembers getUserSessions groupsCount importFrom
+names   importSettings invalidateRotatedSecret inviteExistingUser inviteUser joinGroup
+names   ldapServerCapabilities leaveGroup listAll listAvailable listEffective logoutAll lowerPriority
+names   lowerRequiredActionPriority moveCredentialAfter moveCredentialToFirst newExecutionConfig
+names   partialExport partialImport policyProviders pushRevocation raisePriority
+names   raiseRequiredActionPriority regenerateRegistrationAccessToken registerNode
+names   registerRequiredAction reloadKeys removeAuthenticatorConfig removeCredential
+names   removeDefaultClientScope removeDefaultDefaultClientScope removeDefaultGroup
+names   removeDefaultOptionalClientScope removeExecution removeFederatedIdentity removeImportedUsers
+names   removeMember removeOptionalClientScope removeRequiredAction removeRequiredActionConfig
+names   resetPassword resetPasswordEmail revokeConsent saveRealmLocalizationText searchByAttribute
+names   searchByAttributes searchByEmail searchByFirstName searchByLastName searchByName
+names   searchByUsername searchRoleComposites sendVerifyEmail setCredentialUserLabel setPermissions
+names   subGroup syncMapperData syncUsers testLDAPConnection testNodesAvailable testSMTPConnection
+names   toRepresentation unregisterNode updateAuthenticatorConfig updateClientTypes updateExecutions
+names   updateFlow updatePolicies updateProfiles updateRealmEventsConfig updateRequiredAction
+names   updateRequiredActionConfig updateRole uploadJks uploadJksCertificate Keycloak.getInstance
+generic activate add copy count create credentials deactivate delete evaluate export filter find
+generic generate get groups impersonate list logout members migrate permissions policies query remove
+generic resend resources scopes search unlink update tokenManager
+
+library load from an address (by method name)
+names   *FromUrl *FromURL

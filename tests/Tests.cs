@@ -84,6 +84,6 @@ Console.WriteLine(failures == 0 ? "All tests passed." : $"{failures} tests faile
 return failures == 0 ? 0 : 1;
 
 static IEnumerable<string> Names(Library library) =>
-    library.Typical.Concat(library.Generic).Concat(library.Families.Select(name => name.Replace("*", "X")));
+    library.Typical.Concat(library.Generic).Concat(library.Families.Concat(library.Endings).Select(name => name.Replace("*", "X")));
 
 static string Here([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;

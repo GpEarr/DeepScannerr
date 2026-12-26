@@ -152,7 +152,9 @@ generic load_credentials load_data load_file load_from_definition load_service_m
 generic refresh_credentials refresh_needed request_compression resolve_awaitable resolve_endpoint
 generic resolve_s3express_identity resolve_shape_ref resolve_value retrieve_iam_role_credentials
 generic retrieve_region save_token AWSConnection AWSHTTPConnectionPool AWSHTTPSConnection
-generic AWSHTTPSConnectionPool
+generic AWSHTTPSConnectionPool waiter.wait get_waiter stack.delete load reload wait_until_exists
+generic wait_until_running wait_until_stopped wait_until_terminated wait_until_not_exists objects.all
+generic objects.filter get_available_subresources
 
 library mcp  # 2.4.1
 seen    mcp
@@ -1282,3 +1284,9 @@ names   apply_async basic_consume basic_publish receive_messages send_and_wait s
 
 library HTTP session (by method name)
 names   session.delete session.get session.head session.patch session.post session.put session.request
+
+library client of another library (by type name)
+names   *Client
+
+library load from an address (by method name)
+names   *from_url *from_uri

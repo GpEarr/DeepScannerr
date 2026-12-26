@@ -4,11 +4,12 @@
 library net
 seen    net crypto/tls
 complete
-names   DefaultTransport DialHTTP DialHTTPPath DialIP DialTimeout DialUnix DialWithDialer LookupAddr LookupCNAME
-names   LookupHost LookupIPAddr LookupMX LookupNS LookupNetIP LookupPort NewClientConn NewProxyClientConn
-names   NewRequestWithContext NewSingleHostReverseProxy NewTHttpClient NewTHttpClientWithOptions
-names   NewTHttpClientWithOptionsAndConf NewTSSLSocketConf NewTSocket NewTSocketConf NewTSocketFromAddrConf
-names   NewTSocketTimeout PostForm ResolveIPAddr ResolveTCPAddr ReverseProxy RoundTrip WriteToUDP
+names   DefaultTransport DialHTTP DialHTTPPath DialIP DialTimeout DialUnix DialWithDialer LookupAddr
+names   LookupCNAME LookupHost LookupIPAddr LookupMX LookupNS LookupNetIP LookupPort NewClientConn
+names   NewProxyClientConn NewRequestWithContext NewSingleHostReverseProxy NewTHttpClient
+names   NewTHttpClientWithOptions NewTHttpClientWithOptionsAndConf NewTSSLSocketConf NewTSocket
+names   NewTSocketConf NewTSocketFromAddrConf NewTSocketTimeout PostForm ResolveIPAddr ResolveTCPAddr
+names   ReverseProxy RoundTrip WriteToUDP net.UDPConn net.TCPConn net.Resolver rpc.Request
 generic Client Client.Call Copy CopyBuffer CopyN DefaultClient Dial DialContext DialTCP DialUDP Dialer
 generic Do Get Go Head LookupIP LookupSRV LookupTXT NewClient NewDialer NewRequest Post Read ReadFrom
 generic ReadFromUDP ReadResponse ResolveUDPAddr Write WriteTo caller.Call function.Call obj.Call
@@ -19,9 +20,10 @@ generic WriteMsgIP WriteMsgUDP WriteMsgUnix WriteToIP WriteToUDPAddrPort WriteTo
 library net/http
 seen    net/http
 complete
-names   DefaultTransport DialIP DialTimeout DialWithDialer LookupAddr LookupCNAME LookupHost LookupIPAddr LookupMX
-names   LookupNS LookupNetIP LookupPort NewClientConn NewProxyClientConn NewRequestWithContext
-names   NewSingleHostReverseProxy PostForm ResolveTCPAddr ReverseProxy RoundTrip
+names   DefaultTransport DialIP DialTimeout DialWithDialer LookupAddr LookupCNAME LookupHost
+names   LookupIPAddr LookupMX LookupNS LookupNetIP LookupPort NewClientConn NewProxyClientConn
+names   NewRequestWithContext NewSingleHostReverseProxy PostForm ResolveTCPAddr ReverseProxy RoundTrip
+names   http.Request http.Transport
 generic Client Copy CopyBuffer CopyN DefaultClient Dial DialContext DialTCP DialUDP DialUnix Dialer Do
 generic Get Head LookupIP LookupSRV LookupTXT NewClient NewRequest Post Read ReadFrom ReadFromUDP
 generic ReadResponse ResolveIPAddr ResolveUDPAddr Write WriteTo WriteToUDP Hijack
@@ -1266,3 +1268,14 @@ names   DialContext PublishWithContext RoundTrip
 library cloud client (by method name)
 names   CompleteMultipartUpload CreateMultipartUpload DeleteObject DeleteObjects GetObject HeadObject ListObjectsV2
 names   PutObject UploadPart
+
+library github.com/tcnksm/go-latest
+seen    github.com/tcnksm/go-latest
+names   latest.Check
+generic Fetch Check
+
+library client of another library (by type name)
+names   *Client
+
+library load from an address (by method name)
+names   *FromUrl *FromURL

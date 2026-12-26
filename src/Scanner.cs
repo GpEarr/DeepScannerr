@@ -72,6 +72,8 @@ public static class Scanner
             if (found.Groups["before"] is { Success: true } before && !found.Groups["created"].Success && language.Declaration!.IsMatch(before.Value))
                 continue;
             var at = found.Groups["name"];
+            if (found.Groups["passed"].Success && !(Regex.IsMatch(code[Math.Max(0, found.Index - 80)..found.Index], @"[(,=]\s*$") && (Imports.Communicates(at.Value) || rules.Any(library => library.Seen != null && library.IsTypical(at.Value)))))
+                continue;
             string[] names = [at.Value, found.Groups["on"].Value + "." + at.Value, .. found.Groups["next"].Captures.Select(next => at.Value + " " + next.Value)];
             string[] objects = found.Groups["on"].Success ? [.. found.Groups["on"].Captures.Select(on => on.Value)] : [at.Value];
             var library = objects.Select(name => imported.GetValueOrDefault(name)).FirstOrDefault(library => library != null);
@@ -93,11 +95,11 @@ public static class Scanner
         var candidates = Rules.All[file.Language].Where(library => used.ContainsKey(library) && hit.Names.Any(name => library.Has(name, file.Seen.Contains(library)))).ToList();
         if (candidates.Count == 0)
             return hit.Imported == null ? null : new(file.Name, hit.Line, hit.Imported.Name, Imports.Communicates(hit.Names[0]), hit.Code);
-        var typical = candidates.Where(library => hit.Names.Any(library.Typical.Contains)).ToList();
+        var typical = candidates.Where(library => hit.Names.Any(library.IsTypical)).ToList();
         var shown = candidates.Where(library => library.Seen == null ? hit.Start || typical.Contains(library) : file.Seen.Contains(library) || hit.Objects.Any(used[library].Contains)).ToList();
         var best = shown.Count > 0 ? shown : typical.Count > 0 ? typical : candidates;
         // The best explanation is a library this file mentions, then one of the project, then a name that is enough on its own.
         best = best.GroupBy(library => library.Seen == null ? 2 : file.Seen.Contains(library) ? 0 : 1).MinBy(rank => rank.Key)!.ToList();
-        return new(file.Name, hit.Line, string.Join(", ", best.Select(library => library.Name)), shown.Count + typical.Count > 0, hit.Code);
+        return new(file.Name, hit.Line, string.Join(", ", best.Select(library => library.Name)), shown.Count + typical.Count > 0 || file.Language.Mention != null && Imports.SaysSo(hit.Names[0]), hit.Code);
     }
 }

@@ -13,7 +13,8 @@ namespace DeepScannerr;
 /// <param name="Generic">Names others have too: certain only in a file that mentions the library or, in a script, where a command starts.</param>
 /// <param name="Complete">Its names are all the functions that communicate: other calls on its objects are not reported.</param>
 /// <param name="Families">Generic names with a *, as they are in the rules: List* is every name that starts with List.</param>
-public sealed record Library(string Name, string[] Words, Regex? Seen, HashSet<string> Typical, HashSet<string> Generic, string[] Families, bool Complete)
+/// <param name="Endings">Typical names that start with a *: *Client is every name that ends with Client.</param>
+public sealed record Library(string Name, string[] Words, Regex? Seen, HashSet<string> Typical, HashSet<string> Generic, string[] Families, string[] Endings, bool Complete)
 {
     /// <summary>In a script a * is anything. Elsewhere it starts a new word: Get* is GetObject and not Getenv.</summary>
     readonly Regex family = new($"^(?:{string.Join('|', Families.Select(name =>
@@ -29,9 +30,12 @@ public sealed record Library(string Name, string[] Words, Regex? Seen, HashSet<s
     public bool Covers(string package) =>
         Words.Append(Name).Any(word => Regex.IsMatch(package.Replace('_', '-'), "^" + Regex.Escape(word.Replace('_', '-')).Replace(@"\*", @"[\w-]*") + "(?![\\w-])", RegexOptions.IgnoreCase));
 
+    public bool IsTypical(string name) =>
+        Typical.Contains(name) || Endings.Any(ending => name.EndsWith(ending[1..], StringComparison.Ordinal));
+
     /// <summary>The families are too wide for the files that do not mention the library.</summary>
     public bool Has(string name, bool mentioned) =>
-        Typical.Contains(name) || Generic.Contains(name) || mentioned && Families.Length > 0 && family.IsMatch(name);
+        IsTypical(name) || Generic.Contains(name) || mentioned && Families.Length > 0 && family.IsMatch(name);
 
     // A library is only equal to itself: comparing all its names would be slow.
     public bool Equals(Library? other) => ReferenceEquals(this, other);
@@ -63,9 +67,12 @@ public static class Rules
             var generic = Names("generic");
             string[] families = [.. generic.Where(name => name.Contains('*'))];
             generic.ExceptWith(families);
+            var typical = Names("names");
+            string[] endings = [.. typical.Where(name => name.StartsWith('*'))];
+            typical.ExceptWith(endings);
             var seen = string.Join('|', Words("seen").Select(word => Pattern(language, word)));
             return new Library(lines[0].Split('#')[0].Trim(), [.. Words("seen")], seen == "" ? null : new(language.Mention!.Replace("{0}", seen), RegexOptions.Compiled | RegexOptions.Multiline),
-                Names("names"), generic, families, lines.Contains("complete"));
+                typical, generic, families, endings, lines.Contains("complete"));
         })];
 
     /// <summary>In "seen", *HttpClient stands for every word that ends with HttpClient.</summary>

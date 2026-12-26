@@ -35,6 +35,9 @@ public static class Imports
 
     public static bool Communicates(string name) => Verb.IsMatch(name);
 
+    /// <summary>With other words after the verb the name is enough in a project that uses the library: getObject, but not get.</summary>
+    public static bool SaysSo(string name) => Communicates(name) && Regex.IsMatch(name, "[a-z][A-Z]|[a-z]_[a-z]");
+
     public static Dictionary<string, Library> In(Language language, string code, HashSet<Library> seen)
     {
         var found = new Dictionary<string, Library>();

@@ -317,3 +317,13 @@ generic wsl
 library wuauclt
 generic wuauclt
 
+library PowerShell inside a command
+names   downloadfile, downloadstring, downloaddata, uploadfile, openread, getasync, getstringasync
+names   postasync, net.webclient, system.net.webclient, system.net.http.httpclient, net.http.httpclient
+names   system.net.webrequest, net.webrequest, system.net.webrequest.create, net.webrequest.create
+names   invoke-webrequest, invoke-restmethod, iwr, irm, start-bitstransfer, start-process, install-module
+names   install-package, invoke-expression, iex, invoke-command, diagnostics.process.start
+names   system.diagnostics.process.start
+
+library programs that run others
+names   gsudo, sudo, psexec, psexec64, paexec, nsudo, runas, elevate, advancedrun

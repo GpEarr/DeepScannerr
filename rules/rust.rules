@@ -703,3 +703,14 @@ names   error_for_status send_request
 library cloud client (by method name)
 names   complete_multipart_upload create_multipart_upload delete_object get_object head_object list_objects_v2
 names   put_object upload_part
+
+library client of another library (by type name)
+names   *Client *Client.new *Client.connect *Client.builder *Client.default
+
+library ort
+seen    ort ort_web
+names   commit_from_url create_from_uri_raw create_from_uri
+generic commit_from_file
+
+library load from an address (by method name)
+names   *from_url *from_uri *from_uri_raw

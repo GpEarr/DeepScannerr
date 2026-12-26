@@ -12,7 +12,6 @@ library System.Net.Http
 seen    System.Net.Http *HttpClient *HttpClientHandler *HttpClientJsonExtensions *HttpContent
 seen    *HttpContentJsonExtensions *HttpMessageInvoker *HttpRequestMessage *IHttpClientFactory *SocketsHttpHandler
 seen    *WebClient *WebRequest
-complete
 names   BeginGetRequestStream BeginGetResponse CreateDefault CreateHttp DeleteFromJsonAsync DownloadDataTaskAsync
 names   DownloadData[Async] DownloadFileTaskAsync DownloadFile[Async] DownloadStringTaskAsync DownloadString[Async]
 names   GetByteArrayAsync GetFromJsonAsAsyncEnumerable GetFromJsonAsync GetRequestStream[Async] GetResponse[Async]
@@ -27,7 +26,6 @@ generic Send[Async]
 library Sockets
 seen    System.Net.Sockets System.Net.WebSockets Dns *DnsResolver *NetworkStream Ping *SmtpClient Socket
 seen    *SocketTaskExtensions *TcpClient *UdpClient *WebSocket
-complete
 names   BeginConnect BeginDisconnect BeginGetHostAddresses BeginGetHostByName BeginGetHostEntry BeginReceive
 names   BeginReceiveFrom BeginReceiveMessageFrom BeginResolve BeginSend BeginSendFile BeginSendTo CancelConnectAsync
 names   ClientWebSocket CloseOutputAsync DropMulticastGroup GetHostAddresses[Async] GetHostByAddress GetHostByName
@@ -42,26 +40,29 @@ generic conn.Close connection.Close socket.Close stream.Close
 library System.Data
 seen    System.Data
 complete
-names   AutoDetectAsync BulkInsert BulkUpdate BulkUpdateAsync CanConnectAsync CommitTransaction ExecuteDbDataReader
-names   ExecuteSqlAsync ExecuteSqlCommandAsync ExecuteSqlInterpolated ExecuteSqlInterpolatedAsync ExecuteXmlReader
-names   ExecuteXmlReaderAsync FillSchema GetAppliedMigrations GetAppliedMigrationsAsync GetPendingMigrations
-names   GetPendingMigrationsAsync LongCountAsync QueryFirstAsync QueryFirstOrDefault QueryFirstOrDefaultAsync
-names   QueryMultiple QueryMultipleAsync QuerySingle QuerySingleAsync QuerySingleOrDefault QuerySingleOrDefaultAsync
-names   QueryUnbuffered QueryUnbufferedAsync RollbackTransaction RollbackTransactionAsync SqlBatch SqlBulkCopy
-names   SqlCommand SqlCommandBuilder SqlConnection SqlConnectionStringBuilder SqlDataAdapter UseDb2 UseFirebird UseJet
-names   UseOpenGauss UseSnowflake WriteToServer WriteToServerAsync
+names   AutoDetectAsync BulkInsert BulkUpdate BulkUpdateAsync CanConnectAsync CommitTransaction
+names   ExecuteDbDataReader ExecuteSqlAsync ExecuteSqlCommandAsync ExecuteSqlInterpolated
+names   ExecuteSqlInterpolatedAsync ExecuteXmlReader ExecuteXmlReaderAsync FillSchema
+names   GetAppliedMigrations GetAppliedMigrationsAsync GetPendingMigrations GetPendingMigrationsAsync
+names   LongCountAsync QueryFirstAsync QueryFirstOrDefault QueryFirstOrDefaultAsync QueryMultiple
+names   QueryMultipleAsync QuerySingle QuerySingleAsync QuerySingleOrDefault QuerySingleOrDefaultAsync
+names   QueryUnbuffered QueryUnbufferedAsync RollbackTransaction RollbackTransactionAsync SqlBatch
+names   SqlBulkCopy SqlCommand SqlCommandBuilder SqlConnection SqlConnectionStringBuilder SqlDataAdapter
+names   UseDb2 UseFirebird UseJet UseOpenGauss UseSnowflake WriteToServer WriteToServerAsync UseAzureSql
+names   UseAzureSynapse UseCosmos UseMongoDB UseMySQL UseMySql UseNpgsql UseOracle UseSqlServer
 generic AllAsync Any AnyAsync AutoDetect AverageAsync BeginTransaction BeginTransactionAsync BulkDelete
-generic BulkDeleteAsync BulkInsertAsync CanConnect ChangePassword Commit CommitAsync CommitTransactionAsync
-generic ContainsAsync Count CountAsync CreateCommand CreateConnection CreateIfNotExists ElementAtAsync
-generic ElementAtOrDefaultAsync EnsureCreated EnsureCreatedAsync EnsureDeleted EnsureDeletedAsync Execute ExecuteAsync
-generic ExecuteDelete ExecuteDeleteAsync ExecuteNonQuery ExecuteNonQueryAsync ExecuteReader ExecuteReaderAsync
-generic ExecuteScalar ExecuteScalarAsync ExecuteSql ExecuteSqlCommand ExecuteSqlRaw ExecuteSqlRawAsync ExecuteUpdate
-generic ExecuteUpdateAsync Fill FindAsync First FirstAsync FirstOrDefault FirstOrDefaultAsync ForEachAsync FromSql
-generic FromSqlInterpolated FromSqlRaw GetDataSources GetFactory LastAsync LastOrDefaultAsync LoadAsync MaxAsync
-generic Migrate MigrateAsync MinAsync Open OpenAsync Query QueryAsync QueryFirst Rollback RollbackAsync SaveChanges
-generic SaveChangesAsync Single SingleAsync SingleOrDefault SingleOrDefaultAsync SqlQuery SqlQueryRaw Start Stop
-generic SumAsync ToArray ToArrayAsync ToDictionaryAsync ToHashSetAsync ToList ToListAsync ToLookupAsync Update
-generic UseAzureSql UseAzureSynapse UseCosmos UseMongoDB UseMySQL UseMySql UseNpgsql UseOracle UseSqlServer
+generic BulkDeleteAsync BulkInsertAsync CanConnect ChangePassword Commit CommitAsync
+generic CommitTransactionAsync ContainsAsync Count CountAsync CreateCommand CreateConnection
+generic CreateIfNotExists ElementAtAsync ElementAtOrDefaultAsync EnsureCreated EnsureCreatedAsync
+generic EnsureDeleted EnsureDeletedAsync Execute ExecuteAsync ExecuteDelete ExecuteDeleteAsync
+generic ExecuteNonQuery ExecuteNonQueryAsync ExecuteReader ExecuteReaderAsync ExecuteScalar
+generic ExecuteScalarAsync ExecuteSql ExecuteSqlCommand ExecuteSqlRaw ExecuteSqlRawAsync ExecuteUpdate
+generic ExecuteUpdateAsync Fill FindAsync First FirstAsync FirstOrDefault FirstOrDefaultAsync
+generic ForEachAsync FromSql FromSqlInterpolated FromSqlRaw GetDataSources GetFactory LastAsync
+generic LastOrDefaultAsync LoadAsync MaxAsync Migrate MigrateAsync MinAsync Open OpenAsync Query
+generic QueryAsync QueryFirst Rollback RollbackAsync SaveChanges SaveChangesAsync Single SingleAsync
+generic SingleOrDefault SingleOrDefaultAsync SqlQuery SqlQueryRaw Start Stop SumAsync ToArray
+generic ToArrayAsync ToDictionaryAsync ToHashSetAsync ToList ToListAsync ToLookupAsync Update
 
 library System.Management  # 11.0.1
 seen    System.Management
@@ -275,10 +276,10 @@ library Npgsql.EntityFrameworkCore.PostgreSQL  # 11.0.0
 seen    Npgsql.EntityFrameworkCore.PostgreSQL
 names   BeginBinaryExport BeginBinaryImport BeginRawBinaryCopy BeginTextExport BeginTextImport
 names   BulkInsert BulkUpdate ExecuteDbDataReader ExecuteSqlInterpolated ExecuteXmlReader QueryMultiple
-names   QuerySingleOrDefault QueryUnbuffered
-generic Commit NpgsqlConnectionStringBuilder Rollback UseNpgsql BulkDelete ClickHouseCommand
-generic ClickHouseConnection ExecuteDelete ExecuteNonQuery ExecuteReader ExecuteScalar ExecuteSql
-generic ExecuteSqlCommand ExecuteSqlRaw ExecuteUpdate Migrate QueryFirst QueryFirstOrDefault QuerySingle
+names   QuerySingleOrDefault QueryUnbuffered UseNpgsql
+generic Commit NpgsqlConnectionStringBuilder Rollback BulkDelete ClickHouseCommand ClickHouseConnection
+generic ExecuteDelete ExecuteNonQuery ExecuteReader ExecuteScalar ExecuteSql ExecuteSqlCommand
+generic ExecuteSqlRaw ExecuteUpdate Migrate QueryFirst QueryFirstOrDefault QuerySingle
 generic RollbackTransaction *Connection MySqlDataSource
 
 library OpenID Connect configuration
@@ -294,16 +295,17 @@ generic SendCoreAsync LdapConnection
 
 library Hangfire.Core  # 1.8.25
 seen    Hangfire
-names   BackgroundJobClient BackgroundJobServer ContinueJobWith EnqueuedJobs FetchNextJob GetAllEntriesFromHash
-names   GetJobData GetJobParameter GetRecurringJobIds GetRecurringJobs JobDetails MongoStorage MySqlStorage
-names   PerformContext PersistMessagesWithMySql PersistMessagesWithOracle PostgreSqlStorage ProcessingJobs
-names   RecurringJobManager RedisStorage SetJobParameter SetRangeInHash UseAzureCosmosDbStorage UseMongoStorage
-names   UseMySqlStorage UsePostgreSqlStorage UseRedisStorage UseSqlServerStorage UseStorage
+names   BackgroundJobClient BackgroundJobServer ContinueJobWith EnqueuedJobs FetchNextJob
+names   GetAllEntriesFromHash GetJobData GetJobParameter GetRecurringJobIds GetRecurringJobs JobDetails
+names   MongoStorage MySqlStorage PerformContext PersistMessagesWithMySql PersistMessagesWithOracle
+names   PostgreSqlStorage ProcessingJobs RecurringJobManager RedisStorage SetJobParameter SetRangeInHash
+names   UseAzureCosmosDbStorage UseMongoStorage UseMySqlStorage UsePostgreSqlStorage UseRedisStorage
+names   UseSqlServerStorage UseStorage UseMySql UseOracle UseSqlServer
 generic AddOrUpdate ChangeState Commit Delete Enqueue Job PersistMessagesWithPostgresql
 generic PersistMessagesWithSqlServer RemoveIfExists Requeue Reschedule Schedule ScheduledJobs
-generic SqlServerStorage Trigger TriggerJob UseClustering UseFirebird UseMySql UseMySqlConnector
-generic UseOracle UsePersistentStore UsePostgres UseSqlServer Wait AcquireDistributedJobLock
-generic AcquireDistributedLock Dequeue GetFormValuesAsync Perform
+generic SqlServerStorage Trigger TriggerJob UseClustering UseFirebird UseMySqlConnector
+generic UsePersistentStore UsePostgres Wait AcquireDistributedJobLock AcquireDistributedLock Dequeue
+generic GetFormValuesAsync Perform
 
 library Microsoft.Web.WebView2  # 1.0.4443.33
 seen    Microsoft.Web.WebView2
@@ -336,15 +338,15 @@ names   QueryJobRunStatuses QueryMisfires QuerySchedulers QueryTriggerRunStatuse
 names   RedisStorage RequestInterrupt RescheduleJob ResumeAll ResumeJobGroups ResumeTrigger ReturnJob
 names   ScheduleJobs SchedulerContext StartDelayed TriggerInError TriggersInError UnscheduleJob
 names   UseAzureCosmosDbStorage UseFirebird UseMongoStorage UseMySqlConnector UseMySqlStorage
-names   UsePostgreSqlStorage UseRedisStorage
+names   UsePostgreSqlStorage UseRedisStorage UseMySql UseOracle UseSqlServer
 generic AddJob AddOrUpdate AddQuartz AddTrigger BackgroundJobClient Enqueue GetMetadata GetScheduler
 generic GetTrigger Interrupt JobDataMap PersistMessagesWithPostgresql PersistMessagesWithSqlServer
 generic QueryFireInstances RemoveIfExists Requeue Schedule ScheduleJob Shutdown SqlServerStorage Standby
-generic TriggerJob UseClustering UseMySql UseOracle UsePersistentStore UsePostgres UseSqlServer
-generic UseSqlServerStorage UseStorage directory.Delete AcquireLock AcquireNextTriggers
-generic AcquireNextTriggersAndFireDue DeleteFiredTriggers DeleteJobs DeleteTriggers GenerateInstanceId
-generic InsertFiredTrigger LookupScheduler QueryCalendarNames QueryClusterNodes QueryExecutionStatistics
-generic QueryExecutions QueryJobGroups QueryJobs QueryTriggerGroups QueryTriggers
+generic TriggerJob UseClustering UsePersistentStore UsePostgres UseSqlServerStorage UseStorage
+generic directory.Delete AcquireLock AcquireNextTriggers AcquireNextTriggersAndFireDue
+generic DeleteFiredTriggers DeleteJobs DeleteTriggers GenerateInstanceId InsertFiredTrigger
+generic LookupScheduler QueryCalendarNames QueryClusterNodes QueryExecutionStatistics QueryExecutions
+generic QueryJobGroups QueryJobs QueryTriggerGroups QueryTriggers
 
 library RabbitMQ.Client  # 7.3.1
 seen    RabbitMQ.Client
@@ -842,7 +844,8 @@ names   ExecuteSqlInterpolated[Async] ExecuteWorkInIsolation GetAppliedMigration
 names   GetPendingMigrations[Async] InsertInto ListCustomQuery LongCountAsync PutMany QueryFirstAsync
 names   QueryFirstOrDefaultAsync QueryLoader QueryMultiple[Async] QuerySingleAsync
 names   QuerySingleOrDefault[Async] QuerySkipParameterSpecification QueryTakeParameterSpecification
-names   QueryTranslatorImpl QueryUnbuffered[Async] UseDb2 UseJet UseOpenGauss UseSnowflake
+names   QueryTranslatorImpl QueryUnbuffered[Async] UseDb2 UseJet UseOpenGauss UseSnowflake UseAzureSql
+names   UseAzureSynapse UseCosmos UseMongoDB UseMySQL UseMySql UseNpgsql UseOracle UseSqlServer
 generic AllAsync AnyAsync AutoDetect AverageAsync BeginTransaction[Async] BulkDelete[Async]
 generic BulkInsertAsync CanConnect[Async] CommitTransaction[Async] ContainsAsync CountAsync Create
 generic CreateIfNotExists ElementAtAsync ElementAtOrDefaultAsync EnsureCreated[Async]
@@ -852,8 +855,7 @@ generic ExecuteUpdate[Async] FirstAsync FirstOrDefault[Async] ForEachAsync FromS
 generic FromSqlRaw LastAsync LastOrDefaultAsync MaxAsync Migrate[Async] MinAsync Query[Async] QueryFirst
 generic QueryFirstOrDefault QuerySingle RollbackTransaction[Async] SaveChanges[Async] SingleAsync
 generic SingleOrDefault[Async] SqlQuery SqlQueryRaw SumAsync ToArrayAsync ToDictionaryAsync
-generic ToHashSetAsync ToList[Async] ToLookupAsync UseAzureSql UseAzureSynapse UseCosmos UseFirebird
-generic UseMongoDB UseMySQL UseMySql UseNpgsql UseOracle UseSqlServer BulkOperationCleanupAction Commit
+generic ToHashSetAsync ToList[Async] ToLookupAsync UseFirebird BulkOperationCleanupAction Commit
 generic DeleteRows Disconnect Drop ExecuteActions ExecuteBatch ExecuteList ExecuteNonQuery GetValueAsync
 generic InsertRows InsertSelectDelegate ListFilter PerformExecuteUpdate PerformInsert PerformIterate
 generic PerformList PostUpdate QueryBatch Replicate Rollback
@@ -869,23 +871,26 @@ generic Upload
 
 library System.Data.Entity
 seen    System.Data.Entity
-names   AutoDetectAsync BulkInsert BulkUpdate BulkUpdateAsync ExecuteSqlCommandAsync ExecuteSqlInterpolated
-names   ExecuteSqlInterpolatedAsync GetAppliedMigrations GetAppliedMigrationsAsync GetPendingMigrations
-names   GetPendingMigrationsAsync LongCountAsync QueryFirstAsync QueryFirstOrDefaultAsync QueryMultiple
-names   QueryMultipleAsync QuerySingleAsync QuerySingleOrDefault QuerySingleOrDefaultAsync QueryUnbuffered
-names   QueryUnbufferedAsync UseDb2 UseJet UseOpenGauss UseSnowflake
-generic AllAsync AnyAsync AutoDetect AverageAsync BeginTransaction BeginTransactionAsync BulkDelete BulkDeleteAsync
-generic BulkInsertAsync CanConnect CanConnectAsync CommitTransaction CommitTransactionAsync ContainsAsync CountAsync
-generic CreateConnection CreateIfNotExists ElementAtAsync ElementAtOrDefaultAsync EnsureCreated EnsureCreatedAsync
-generic EnsureDeleted EnsureDeletedAsync Execute ExecuteAsync ExecuteDelete ExecuteDeleteAsync ExecuteReader
-generic ExecuteReaderAsync ExecuteScalar ExecuteScalarAsync ExecuteSql ExecuteSqlAsync ExecuteSqlCommand ExecuteSqlRaw
-generic ExecuteSqlRawAsync ExecuteUpdate ExecuteUpdateAsync Find FirstAsync FirstOrDefault FirstOrDefaultAsync
-generic ForEachAsync FromSql FromSqlInterpolated FromSqlRaw GetFactory LastAsync LastOrDefaultAsync LoadAsync MaxAsync
-generic Migrate MigrateAsync MinAsync Open OpenAsync QueryAsync QueryFirst QueryFirstOrDefault QuerySingle
-generic RollbackTransaction RollbackTransactionAsync SaveChanges SaveChangesAsync SingleAsync SingleOrDefault
-generic SingleOrDefaultAsync SqlQuery SqlQueryRaw SumAsync ToArrayAsync ToDictionaryAsync ToHashSetAsync ToListAsync
-generic ToLookupAsync UseAzureSql UseAzureSynapse UseCosmos UseFirebird UseMongoDB UseMySQL UseMySql UseNpgsql
-generic UseOracle UseSqlServer
+names   AutoDetectAsync BulkInsert BulkUpdate BulkUpdateAsync ExecuteSqlCommandAsync
+names   ExecuteSqlInterpolated ExecuteSqlInterpolatedAsync GetAppliedMigrations
+names   GetAppliedMigrationsAsync GetPendingMigrations GetPendingMigrationsAsync LongCountAsync
+names   QueryFirstAsync QueryFirstOrDefaultAsync QueryMultiple QueryMultipleAsync QuerySingleAsync
+names   QuerySingleOrDefault QuerySingleOrDefaultAsync QueryUnbuffered QueryUnbufferedAsync UseDb2
+names   UseJet UseOpenGauss UseSnowflake UseAzureSql UseAzureSynapse UseCosmos UseMongoDB UseMySQL
+names   UseMySql UseNpgsql UseOracle UseSqlServer
+generic AllAsync AnyAsync AutoDetect AverageAsync BeginTransaction BeginTransactionAsync BulkDelete
+generic BulkDeleteAsync BulkInsertAsync CanConnect CanConnectAsync CommitTransaction
+generic CommitTransactionAsync ContainsAsync CountAsync CreateConnection CreateIfNotExists
+generic ElementAtAsync ElementAtOrDefaultAsync EnsureCreated EnsureCreatedAsync EnsureDeleted
+generic EnsureDeletedAsync Execute ExecuteAsync ExecuteDelete ExecuteDeleteAsync ExecuteReader
+generic ExecuteReaderAsync ExecuteScalar ExecuteScalarAsync ExecuteSql ExecuteSqlAsync ExecuteSqlCommand
+generic ExecuteSqlRaw ExecuteSqlRawAsync ExecuteUpdate ExecuteUpdateAsync Find FirstAsync FirstOrDefault
+generic FirstOrDefaultAsync ForEachAsync FromSql FromSqlInterpolated FromSqlRaw GetFactory LastAsync
+generic LastOrDefaultAsync LoadAsync MaxAsync Migrate MigrateAsync MinAsync Open OpenAsync QueryAsync
+generic QueryFirst QueryFirstOrDefault QuerySingle RollbackTransaction RollbackTransactionAsync
+generic SaveChanges SaveChangesAsync SingleAsync SingleOrDefault SingleOrDefaultAsync SqlQuery
+generic SqlQueryRaw SumAsync ToArrayAsync ToDictionaryAsync ToHashSetAsync ToListAsync ToLookupAsync
+generic UseFirebird
 
 library VaultSharp  # 1.17.5.1
 seen    VaultSharp
@@ -1026,7 +1031,8 @@ names   InsertOrReplace InsertWithDecimalIdentity InsertWithIdentity InsertWithI
 names   InsertWithInt64Identity InsertWithOutputInto QueryFirstAsync QueryFirstOrDefaultAsync
 names   QueryForEachAsync QueryMultiple[Async] QueryProc QueryProcMultiple QuerySingleAsync
 names   QuerySingleOrDefault[Async] QueryToArrayAsync QueryToAsyncEnumerable QueryToListAsync
-names   QueryUnbuffered[Async] RetrieveIdentity UseDb2 UseJet UseOpenGauss UseSnowflake
+names   QueryUnbuffered[Async] RetrieveIdentity UseDb2 UseJet UseOpenGauss UseSnowflake UseAzureSql
+names   UseAzureSynapse UseCosmos UseMongoDB UseMySQL UseMySql UseNpgsql UseOracle UseSqlServer
 generic AllAsync Any[Async] AutoDetect AverageAsync BeginTransaction[Async] BulkDelete[Async]
 generic BulkInsertAsync CanConnect[Async] CommitTransaction[Async] ContainsAsync Count[Async]
 generic CreateIfNotExists ElementAtAsync ElementAtOrDefaultAsync EnsureCreated[Async]
@@ -1036,10 +1042,9 @@ generic First[Async] FirstOrDefault[Async] ForEachAsync FromSql FromSqlInterpola
 generic LastOrDefaultAsync LongCountAsync MaxAsync Migrate[Async] MinAsync QueryAsync QueryFirst
 generic QueryFirstOrDefault QuerySingle RollbackTransaction[Async] SaveChanges[Async] SingleAsync
 generic SingleOrDefaultAsync SqlQuery SqlQueryRaw SumAsync ToArray[Async] ToDictionaryAsync
-generic ToHashSetAsync ToList[Async] ToLookupAsync UseAzureSql UseAzureSynapse UseCosmos UseFirebird
-generic UseMongoDB UseMySQL UseMySql UseNpgsql UseOracle UseSqlServer Commit Drop DropTable
-generic ExecuteBatchAsync ExecuteNonQuery InsertColumnFilter InsertFirst InsertOrUpdate
-generic InsertOrUpdateColumnFilter Rollback Truncate Upsert DataConnection
+generic ToHashSetAsync ToList[Async] ToLookupAsync UseFirebird Commit Drop DropTable ExecuteBatchAsync
+generic ExecuteNonQuery InsertColumnFilter InsertFirst InsertOrUpdate InsertOrUpdateColumnFilter
+generic Rollback Truncate Upsert DataConnection
 
 library MessagePipe  # 2.0.0
 seen    MessagePipe
@@ -1088,25 +1093,21 @@ names   CosmosCache
 
 library System.Net.Mail
 seen    System.Net.Mail *SmtpClient
-complete
 names   SmtpClient SendMailAsync
 generic Send[Async] SendAsyncCancel
 
 library System.IO.Pipes
 seen    System.IO.Pipes *NamedPipeClientStream *NamedPipeServerStream
-complete
 names   NamedPipeClientStream NamedPipeServerStream WaitForConnection[Async]
 generic Connect[Async] CallNamedPipe RunAsClient TransactMessage
 
 library System.Net.Security
 seen    System.Net.Security *SslStream
-complete
 names   SslStream NegotiateStream AuthenticateAsClient[Async] AuthenticateAsServer[Async]
 generic NegotiateClientCertificateAsync ShutdownAsync
 
 library System.Net.Quic
 seen    System.Net.Quic *QuicConnection
-complete
 names   QuicConnection.ConnectAsync OpenOutboundStreamAsync AcceptInboundStreamAsync QuicListener.ListenAsync
 generic AcceptConnectionAsync ReadAsync WriteAsync
 
@@ -1143,3 +1144,9 @@ names   ExecuteSqlInterpolatedAsync ExecuteSqlRawAsync ExecuteUpdateAsync FirstA
 names   HashGetAllAsync InsertManyAsync InsertOneAsync QueryAsync QueryFirstAsync QueryFirstOrDefaultAsync
 names   QueryMultipleAsync QuerySingleAsync QuerySingleOrDefaultAsync ReplaceOneAsync SaveChanges SaveChangesAsync
 names   SingleAsync SingleOrDefaultAsync StringGetAsync StringSetAsync ToArrayAsync ToListAsync UpdateOneAsync
+
+library client of another library (by type name)
+names   *Client
+
+library load from an address (by method name)
+names   *FromUrl *FromURL *FromUrlAsync *FromUriAsync

@@ -1518,7 +1518,7 @@ library browser and Node.js built-ins
 names   EventSource XMLHttpRequest XMLHttpRequest.open XMLHttpRequest.send fetch globalThis.fetch
 names   importScripts navigator.sendBeacon req.open request.open request.send self.fetch window.fetch
 names   xhr.open xhr.send xhttp.open xhttp.send xmlhttp.open xmlhttp.send nativeFetch originalFetch
-names   origFetch realFetch oldFetch globalFetch baseFetch _fetch
+names   origFetch realFetch oldFetch globalFetch baseFetch _fetch src import
 
 library jQuery
 names   $.ajax $.get $.getJSON $.getScript $.post jQuery.ajax jQuery.get jQuery.getJSON jQuery.post
@@ -1722,3 +1722,41 @@ names   users.getContextForUser users.listBlockedByAuthenticatedUser users.listE
 names   users.listFollowedByAuthenticatedUser users.listFollowersForAuthenticatedUser users.listFollowersForUser
 names   users.listFollowingForUser users.listPublicEmailsForAuthenticatedUser users.listPublicKeysForUser
 names   users.updateAuthenticated
+
+library client of another library (by type name)
+names   *Client
+
+library @actions/exec
+seen    @actions/exec
+names   exec.exec exec.getExecOutput getExecOutput
+generic exec
+
+library @actions/http-client
+seen    @actions/http-client
+names   getJson postJson putJson patchJson requestRaw requestRawWithCallback
+generic HttpClient get post put patch del head options request sendStream
+
+library @actions/tool-cache
+seen    @actions/tool-cache
+names   downloadTool getManifestFromRepo
+generic extractTar extractZip extract7z extractXar
+
+library @actions/cache
+seen    @actions/cache
+names   restoreCache saveCache cache.restoreCache cache.saveCache
+
+library @actions/core
+seen    @actions/core
+names   getIDToken
+
+library @actions/attest
+seen    @actions/attest
+names   attestProvenance createStorageRecord
+generic attest
+
+library load from an address (by method name)
+names   *FromUrl *FromURL
+
+library onnxruntime-web
+seen    onnxruntime-web onnxruntime-node onnxruntime-react-native
+names   InferenceSession.create

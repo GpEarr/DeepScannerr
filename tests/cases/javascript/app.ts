@@ -13,3 +13,9 @@ class Store {
   async fetch(url: string): Promise<void> {
   }
 }
+image.src = url; // call: browser and Node.js built-ins
+frame.setAttribute("src", url); // call: browser and Node.js built-ins
+frame.setAttribute("title", url);
+const page = await import(url); // call: browser and Node.js built-ins
+const local = await import("./local");
+if (image.src === url) stop(image.src);

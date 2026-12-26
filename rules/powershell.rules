@@ -721,3 +721,10 @@ generic *-cmvpn*, *-cmupdate*, *-cmsecondary*, *-cmcategory*
 
 library BcContainerHelper cmdlets
 generic *-bccontainer*, *-bcartifact*, *-bcimage*, *-bcauthcontext*, *-bcenvironment*, *-navcontainer*
+
+library any other program (by its .exe)
+generic * exe
+
+library programs that run others
+names   gsudo, sudo, psexec, psexec64, paexec, nsudo, runas, sudo.exe, elevate, hstart, nircmd
+names   advancedrun

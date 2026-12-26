@@ -7,3 +7,8 @@ def save(bucket, doc, settings):
         bucket.reload()  # call: google-cloud
     doc.set({"a": 1})  # call: google-cloud
     settings.set("a", 1)
+
+
+def later(bucket, names):
+    retry(bucket.delete, names)  # call: google-cloud
+    show(bucket.name, names)
