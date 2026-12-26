@@ -337,3 +337,23 @@ generic openvpn
 library opkg
 generic opkg
 
+library buildah
+generic buildah
+
+library crane
+generic crane
+
+library crictl
+generic crictl
+
+library linstor
+generic linstor
+
+library nerdctl
+generic nerdctl
+
+library oras
+generic oras
+
+library regctl
+generic regctl

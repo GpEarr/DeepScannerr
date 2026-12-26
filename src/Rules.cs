@@ -11,8 +11,13 @@ namespace DeepScannerr;
 /// <param name="Seen">Finds the mention that shows a file uses the library. Null when it needs none: programs, functions of the language.</param>
 /// <param name="Typical">Names only this library has: certain in every file of a project that uses it.</param>
 /// <param name="Generic">Names others have too: certain only in a file that mentions the library or, in a script, where a command starts.</param>
-public sealed record Library(string Name, string[] Words, Regex? Seen, HashSet<string> Typical, HashSet<string> Generic)
+/// <param name="Families">Generic names with a *, as they are in the rules: List* is every name that starts with List.</param>
+public sealed record Library(string Name, string[] Words, Regex? Seen, HashSet<string> Typical, HashSet<string> Generic, string[] Families)
 {
+    /// <summary>In a script a * is anything. Elsewhere it starts a new word: Get* is GetObject and not Getenv.</summary>
+    readonly Regex family = new($"^(?:{string.Join('|', Families.Select(name =>
+        Regex.Escape(name).Replace(@"\*", Seen == null ? @"[\w-]*" : @"(?:(?<![a-z])|(?![a-z]))\w*")))})$", Seen == null ? RegexOptions.IgnoreCase : RegexOptions.None);
+
     readonly string[] lastParts = [.. Words.Select(word => Regex.Match(word, @"\w+$").Value)];
 
     /// <summary>Looking first for the last part of the words is much faster than the whole expression alone.</summary>
@@ -21,9 +26,15 @@ public sealed record Library(string Name, string[] Words, Regex? Seen, HashSet<s
 
     /// <summary>Whether a package is this library or a part of it.</summary>
     public bool Covers(string package) =>
-        Words.Append(Name).Any(word => Regex.IsMatch(package.Replace('_', '-'), "^" + Regex.Escape(word.Replace('_', '-')) + "(?![\\w-])", RegexOptions.IgnoreCase));
+        Words.Append(Name).Any(word => Regex.IsMatch(package.Replace('_', '-'), "^" + Regex.Escape(word.Replace('_', '-')).Replace(@"\*", @"[\w-]*") + "(?![\\w-])", RegexOptions.IgnoreCase));
 
-    public bool Has(string name) => Typical.Contains(name) || Generic.Contains(name);
+    /// <summary>The families are too wide for the files that do not mention the library.</summary>
+    public bool Has(string name, bool mentioned) =>
+        Typical.Contains(name) || Generic.Contains(name) || mentioned && Families.Length > 0 && family.IsMatch(name);
+
+    // A library is only equal to itself: comparing all its names would be slow.
+    public bool Equals(Library? other) => ReferenceEquals(this, other);
+    public override int GetHashCode() => Name.GetHashCode();
 }
 
 public static class Rules
@@ -48,9 +59,12 @@ public static class Rules
             IEnumerable<string> Words(string key) => lines.Where(line => line.StartsWith(key + " "))
                 .SelectMany(line => line[key.Length..].Split(script ? ',' : ' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
             HashSet<string> Names(string key) => Words(key).SelectMany(Expand).ToHashSet(script ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+            var generic = Names("generic");
+            string[] families = [.. generic.Where(name => name.Contains('*'))];
+            generic.ExceptWith(families);
             var seen = string.Join('|', Words("seen").Select(word => Pattern(language, word)));
             return new Library(lines[0].Split('#')[0].Trim(), [.. Words("seen")], seen == "" ? null : new(language.Mention!.Replace("{0}", seen), RegexOptions.Compiled | RegexOptions.Multiline),
-                Names("names"), Names("generic"));
+                Names("names"), generic, families);
         })];
 
     /// <summary>In "seen", *HttpClient stands for every word that ends with HttpClient.</summary>

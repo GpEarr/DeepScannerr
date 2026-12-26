@@ -50,17 +50,20 @@ library Dapper                          the name to show, then # the version its
 seen    Dapper                          words that show a file uses it (*Client = any word ending in Client)
 names   QueryFirst[Async]               typical names: QueryFirst and QueryFirstAsync
 generic Query[Async] requests.get       names that other libraries use too, also with the object they are called on
+generic List* *Command                  every name that starts with List or ends in Command
 ```
+
+A name with `*` counts only in the files that mention the library. It is for the interfaces with hundreds or thousands of functions, such as the cloud services, where one line says what thousands of names would: 85 libraries have some.
 
 To add a library, add its block: no code changes.
 
 | Language | Libraries | How they were chosen |
 |---|---|---|
 | C#, Java, Go, Rust, JavaScript and TypeScript, Python | 100 each | the ones that communicate, by how many of about 1,100 open source projects import them |
-| Bash, PowerShell, cmd | 100 each | programs and groups of cmdlets, by how many of those projects run them; the end of the cmd list, which few projects use, was chosen by hand |
+| Bash, PowerShell, cmd | 107, 102, 100 | programs and groups of cmdlets, by how many of those projects run them; the end of the cmd list, which few projects use, was chosen by hand |
 | COBOL | 25 | interfaces written by hand: COBOL has no packages, and no project was at hand to rank them |
 
-The names come from the source or the documentation of each library. They were then compared with those projects: a name used only in files that import the library is typical, one used much more there than elsewhere is generic, and one that says nothing (`close`, `copy`) was dropped or kept only with its object (`session.get`, `blob.exists`). A name that no project used was dropped too, unless the library would have been left without names.
+The names come from the source or the documentation of each library. They were then compared with those projects: a name used only in files that import the library is typical, one used much more there than elsewhere is generic, and one that says nothing (`close`, `copy`) was dropped or kept only with its object (`session.get`, `blob.exists`). Among the names that no project used, those that start with a verb of communication (`send`, `fetch`, `query`, `list`...) and belong to no other library were kept.
 
 Java and JavaScript have 109 and 110 more, after a comment that says so. They were chosen by hand, not by use: the libraries that the measured files showed to be missing, and well-known ones of the same kinds. Every name was looked up in the published package. About 50 are used by none of the local projects, so their names could not be compared with real code.
 
@@ -82,26 +85,29 @@ Files of open source projects were read line by line, and every external call in
 
 | | Marked calls | Found | With `--all` |
 |---|---|---|---|
-| New files, rules not changed since | 310 | 217 (70%) | 228 (74%) |
+| New files, first run | 310 | 217 (70%) | 228 (74%) |
+| The same files, after completing the libraries and adding nine | 310 | 252 (81%) | 261 (84%) |
 | Older files, whose missing calls were added to the rules | 252 | 234 (93%) | 241 (96%) |
-| Older files, used to tune the rules | 585 | 501 (86%) | 515 (88%) |
+| Older files, used to tune the rules | 585 | 505 (86%) | 519 (89%) |
 
-**Only the first row says what to expect on a new project: about 70%.** It comes from 334 files of 73 projects with 300 to 5,000 stars, drawn at random; 34 of the projects have marked calls. It varies much from project to project: the plausible range is 46% to 89%. One project has 65 calls, all found, and one file has 37, all missed. Without these two it is 73%, and 78% with `--all`.
+**Only the first row says what to expect on a new project: about 70%.** The rules have been completed since, so a new project should do better, but by how much is not known: only other new files can tell. The second row does not, because its missing calls were known.
 
-Of the 93 calls missed there, 76 belong to libraries and programs without rules (37 of them are COM calls in that one file), 15 to names missing from libraries that have rules, and 2 to functions of the project that wrap a call. For the libraries with rules, about 94% of the calls are found.
+The new files are 334, of 73 projects with 300 to 5,000 stars, drawn at random; 34 of the projects have marked calls. The result varies much from project to project: in the first run the plausible range was 46% to 89%. One project has 65 calls, all found, and one file has 37, all missed.
 
-Of the 369 lines reported in the new files, 143 (39%) are not marked as calls.
+Of the 58 calls still missed, 37 are the COM calls in that one file. The others belong to libraries without rules, or are functions of the project that wrap a call.
+
+Of the 420 lines now reported in the new files, 157 (37%) are not marked as calls.
 
 The new files by language:
 
-| | Marked calls | Found | With `--all` |
+| | Marked calls | Found in the first run | Found now |
 |---|---|---|---|
-| JavaScript, TypeScript | 91 | 89 (98%) | 91 (100%) |
+| JavaScript, TypeScript | 91 | 89 (98%) | 89 (98%) |
 | Python | 61 | 24 (39%) | 24 (39%) |
-| PowerShell | 55 | 32 (58%) | 32 (58%) |
-| Bash | 38 | 33 (87%) | 36 (95%) |
-| Go | 28 | 12 (43%) | 13 (46%) |
-| Rust | 20 | 11 (55%) | 16 (80%) |
+| PowerShell | 55 | 32 (58%) | 52 (95%) |
+| Bash | 38 | 33 (87%) | 37 (97%) |
+| Go | 28 | 12 (43%) | 21 (75%) |
+| Rust | 20 | 11 (55%) | 13 (65%) |
 | Java | 13 | 13 (100%) | 13 (100%) |
 | C# | 4 | 3 (75%) | 3 (75%) |
 

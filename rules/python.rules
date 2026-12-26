@@ -19,8 +19,8 @@ generic Request build_opener urlopen urlretrieve
 
 library requests  # 2.34.2
 seen    requests
-names   HTTPAdapter HTTPDigestAuth build_response init_poolmanager iter_content merge_environment_settings
-names   proxy_manager_for should_strip_auth
+names   HTTPAdapter HTTPDigestAuth build_response init_poolmanager iter_content list_domains
+names   merge_environment_settings proxy_manager_for should_strip_auth
 generic Request Session channel.close client.close conn.close connection.close delete get get_adapter get_connection
 generic get_dict head iter_lines mount options patch post prepare_request put raise_for_status request
 generic requests.session resolve_redirects send session.close socket.close ws.close
@@ -45,8 +45,9 @@ generic read_sql to_sql
 
 library httpx
 seen    httpx httpx2
-names   ASGITransport AsyncHTTPTransport HTTPTransport aiter_bytes aiter_lines aiter_raw aiter_text async_auth_flow
-names   copy_merge_params copy_with create_ssl_context handle_async_request iter_bytes iter_raw
+names   ASGITransport AsyncHTTPTransport HTTPTransport aiter_bytes aiter_lines aiter_raw aiter_text
+names   async_auth_flow copy_merge_params copy_with create_ssl_context handle_async_request iter_bytes
+names   iter_raw receive_bytes sync_auth_flow
 generic AsyncClient Client Request aclose aread build_request channel.close client.close conn.close connect
 generic connection.close delete get get_list handle_request head iter_lines iter_text multi_items options patch ping
 generic post put query raise_for_status receive_text request send send_bytes send_json send_text session.close
@@ -87,8 +88,13 @@ generic thinking transcriptions translations truncate turns upload uploads usage
 
 library aiohttp  # 3.14.5
 seen    aiohttp
-names   TCPConnector ThreadedResolver UnixConnector add_get add_post add_routes force_close iter_any iter_chunked
-names   send_str ws_connect
+names   TCPConnector ThreadedResolver UnixConnector add_get add_post add_routes fetch_next_part
+names   force_close iter_any iter_chunked receive_bytes receive_str request_info
+names   send_connection_create_end send_connection_create_start send_connection_queued_end
+names   send_connection_queued_start send_connection_reuseconn send_dns_cache_hit send_dns_cache_miss
+names   send_dns_resolvehost_end send_dns_resolvehost_start send_frame send_json_bytes
+names   send_request_chunk_sent send_request_end send_request_exception send_request_headers
+names   send_request_redirect send_request_start send_response_chunk_received send_str ws_connect
 generic ClientSession abort add_callback add_field add_route cleanup connect connector decompress delete drain get
 generic get_client get_encoding head json_response message multipart options patch post prepare put raise_for_status
 generic receive request resources scheme send send_bytes send_json session set_exception setup timeout url write_eof
@@ -108,17 +114,29 @@ seen    boto3 botocore aioboto3 aiobotocore
 names   AioSession add_auth add_client_error generate_presigned_url get_credentials get_frozen_credentials iter_chunks
 names   upload_fileobj
 generic Endpoint Session acquire add_response auth channel.close client client.close conn.close connect
-generic connection.close create_client digest download_file enable endpoint get_object get_paginator get_session
-generic paginate payload prepare publish put_object request resource send session.close socket.close unregister
-generic upload_file urlopen ws.close
+generic connection.close create_client digest download_file enable endpoint get_object get_paginator
+generic get_session paginate payload prepare publish put_object request resource send session.close
+generic socket.close unregister upload_file urlopen ws.close abort_* add_* admin_* allocate_*
+generic associate_* assume_* attach_* authorize_* batch_* cancel_* change_* complete_* copy_* create_*
+generic delete_* deregister_* describe_* detach_* disable_* disassociate_* download_* enable_* execute_*
+generic generate_* get_* head_* invoke_* list_* modify_* publish_* put_* query_* reboot_* receive_*
+generic register_* release_* remove_* restore_* revoke_* run_* send_* start_* stop_* tag_* terminate_*
+generic test_* transact_* untag_* update_* upload_*
 
 library mcp  # 2.4.1
 seen    mcp
-names   MCPServer StdioServerParameters StreamableHTTPSessionManager async_auth_flow can_refresh_token
-names   check_client_capability connect_to_server cors_middleware create_auth_routes create_mcp_http_client
-names   custom_route from_function func_metadata get_client_info list_prompts post_writer read_resource
-names   run_stdio_async send_ping set_client_info set_tokens sse_app sse_client stdio_client streamable_http_app
-names   streamable_http_client
+names   MCPServer StdioServerParameters StreamableHTTPSessionManager async_auth_flow
+names   call_fn_with_arg_validation can_refresh_token check_client_capability connect_to
+names   connect_to_server connect_with_session cors_middleware create_auth_routes create_mcp_http_client
+names   custom_route delete_tokens disconnect_from_server dispatch_input_request
+names   exchange_authorization_code exchange_identity_assertion exchange_refresh_token from_function
+names   func_metadata get_client_info list_prompts list_roots post_writer read_resource request_tokens
+names   request_within_origin run_stdio_async send_discover send_elicit_complete send_log_message
+names   send_ping send_progress_notification send_prompt_list_changed send_raw_request
+names   send_resource_list_changed send_resource_updated send_roots_list_changed send_through
+names   send_tool_list_changed set_client_info set_tokens sse_app sse_client stdio_client
+names   stream_within_origin streamable_http_app streamable_http_client subscribe_resource
+names   sync_auth_flow unsubscribe_resource
 generic Client ClientSession Prompt Resource Server Tool aclose add_tool auth authorize call_tool completion discover
 generic get_client get_prompt get_tokens get_tool handle initialize list_resources list_tools mcp_server read_file
 generic receive refresh report_progress request resource resources response revoke send send_request session terminate
@@ -126,8 +144,10 @@ generic tool tools
 
 library urllib3
 seen    urllib3
-names   HTTPConnectionPool HTTPSConnectionPool PoolManager ProxyManager SOCKSProxyManager connection_from_host
-names   connection_from_url proxy_from_url release_conn
+names   HTTPConnectionPool HTTPSConnectionPool PoolManager ProxyManager SOCKSProxyManager connect_ex
+names   connection_from_host connection_from_url proxy_from_url release_conn request_chunked
+names   request_encode_body request_encode_url submit_close submit_data submit_stream_reset
+names   sync_recv_dgram sync_send_dgram sync_sendmsg_gso
 generic HTTPResponse channel.close client.close conn.close connect connection connection.close create
 generic create_connection fileno getaddrinfo geturl headers new read readline recv release request send session.close
 generic setsockopt settimeout shutdown socket.close stream tell urlopen ws.close
@@ -137,10 +157,12 @@ seen    huggingface_hub
 names   AsyncInferenceClient InferenceClient create_commit create_repo dataset_info delete_repo feature_extraction
 names   from_template get_full_repo_name hf_hub_download list_repo_files metadata_update push_to_hub repo_info
 names   resolve_revision snapshot_download text_generation upload_folder
-generic ModelCard ModelCard.load cat chat_completion commit convert create current disk_usage download env fetch find
-generic flush from_dict from_pretrained get_session get_token head http_get isdir isfile kill launch list_models
-generic listdir login makedirs model_info move pipe processes put read_bytes readlines rename resume save_pretrained
-generic send_telemetry size sizes stat touch tree upload upload_file url whoami write_bytes
+generic ModelCard ModelCard.load cat chat_completion commit convert create current disk_usage download
+generic env fetch find flush from_dict from_pretrained get_session get_token head http_get isdir isfile
+generic kill launch list_models listdir login makedirs model_info move pipe processes put read_bytes
+generic readlines rename resume save_pretrained send_telemetry size sizes stat touch tree upload
+generic upload_file url whoami write_bytes add_* create_* delete_* get_* list_* read_* run_* set_*
+generic update_*
 
 library torch
 seen    torch.distributed torch.hub torch.utils.model_zoo
@@ -150,13 +172,17 @@ generic init_process_group load load_url
 
 library sqlalchemy  # 2.1.10
 seen    sqlalchemy
-names   AsyncAdapt_dbapi_connection AsyncEngine AsyncSession BigInteger DOUBLE_PRECISION LargeBinary SmallInteger
-names   add_columns add_property async_session begin_nested create_async_engine engine_from_config execution_options
-names   from_engine from_statement get_check_constraints get_foreign_keys get_multi_check_constraints
-names   get_multi_foreign_keys get_multi_indexes get_multi_unique_constraints get_pk_constraint get_table_names
-names   get_unique_constraints get_view_names has_schema has_table import_dbapi object_session one_or_none
-names   populate_existing scalar_one scalar_one_or_none scoped_session select_from stream_scalars union_all
-names   with_entities with_for_update yield_per
+names   AsyncAdapt_dbapi_connection AsyncEngine AsyncSession BigInteger DOUBLE_PRECISION LargeBinary
+names   SmallInteger add_columns add_property async_session begin_nested begin_twophase
+names   bulk_insert_mappings bulk_save_objects bulk_update_mappings commit_prepared create_async_engine
+names   drop_all_schema_objects_post_tables drop_all_schema_objects_pre_tables engine_from_config
+names   execute_and_instances execution_options from_engine from_statement get_check_constraints
+names   get_foreign_keys get_multi_check_constraints get_multi_foreign_keys get_multi_indexes
+names   get_multi_unique_constraints get_pk_constraint get_table_names get_unique_constraints
+names   get_view_names has_schema has_table import_dbapi invoke_statement object_session one_or_none
+names   populate_existing post_instrument_class query_expression rollback_prepared scalar_one
+names   scalar_one_or_none scoped_session select_from stream_scalars union_all with_entities
+names   with_for_update yield_per
 generic ARRAY BIGINT BIT BOOLEAN BYTEA Boolean CHAR DATETIME DateTime ENUM Engine Enum Float INTEGER Integer JSON
 generic JSONB Numeric Query Relationship SET Session String TEXT TIMESTAMP TSVECTOR Text UUID Unicode Uuid VARCHAR
 generic VECTOR add_column all and_ begin channel.close client.close coerce commit composite conn.close connect
@@ -168,7 +194,8 @@ generic scalar scalars session session.close session.exec sessionmaker socket.cl
 
 library datasets  # 5.2.0
 seen    datasets
-names   get_dataset_config_names get_dataset_split_names load_dataset_builder push_to_hub
+names   delete_from_hub download_and_extract download_and_prepare get_dataset_config_names
+names   get_dataset_split_names load_dataset_builder push_to_hub
 generic load_dataset
 
 library anthropic  # 2.25.0
@@ -181,13 +208,17 @@ generic tool_result upload usage validate
 
 library playwright  # 1.66.1
 seen    playwright
-names   add_cookies add_init_script add_style_tag async_playwright bring_to_front clear_cookies connect_over_cdp
-names   content_frame drag_to element_handle evaluate_all evaluate_handle expect_download expect_event
-names   expect_file_chooser expose_function frame_locator get_by_alt_text get_by_label get_by_placeholder
-names   get_by_test_id get_by_text get_by_title go_back go_forward is_checked is_navigation_request
-names   launch_persistent_context press_sequentially query_selector query_selector_all scroll_into_view_if_needed
-names   set_checked set_default_timeout set_input_files storage_state sync_playwright to_be_disabled to_be_enabled
-names   to_contain_text to_have_attribute to_have_class to_have_url wait_for_selector wait_for_url
+names   add_cookies add_init_script add_style_tag async_playwright bring_to_front clear_cookies
+names   connectOverCDP connectToWebView connect_over_cdp connect_to_browser connect_to_endpoint
+names   content_frame disconnectFromReusedContext drag_to element_handle evaluate_all evaluate_handle
+names   expect_download expect_event expect_file_chooser expose_function fetchLog fetchResponseBody
+names   fetch_node frame_locator get_by_alt_text get_by_label get_by_placeholder get_by_test_id
+names   get_by_text get_by_title go_back go_forward is_checked is_navigation_request launchBrowser
+names   launchPersistentContext launch_persistent_context launch_timeout press_sequentially queryCount
+names   query_selector query_selector_all requestGC requestPause request_gc request_pause
+names   scroll_into_view_if_needed sendToPage send_message_to_server set_checked set_default_timeout
+names   set_input_files storage_state sync_playwright to_be_disabled to_be_enabled to_contain_text
+names   to_have_attribute to_have_class to_have_url wait_for_selector wait_for_url
 generic abort and_ blur body bounding_box click connect content continue_ cookies dblclick dismiss dispatch
 generic dispatchEvent dispatch_event down drag evaluate expect_request expect_response failure fallback fetch fill
 generic focus frame fulfill get getAttribute get_attribute get_by_role goto handle head hover inner_text input_value
@@ -231,9 +262,12 @@ generic preview query read_file split_text stream stream_chat tool upload
 
 library google-generativeai
 seen    google.generativeai google.genai
-names   GenerativeModel download_media embed_content from_function_call from_function_response from_uri
-names   generate_content generate_content_async generate_content_stream generate_images generate_videos start_chat
-names   upload_to_file_search_store
+names   GenerativeModel delete_environment download_media embed_content from_function_call
+names   from_function_response from_uri generate_content generate_content_async generate_content_stream
+names   generate_images generate_videos invoke_function_from_dict_args_async list_environments
+names   list_executions request_streamed send_client_content send_context_update send_message_async
+names   send_message_stream send_realtime_input send_tool_response start_chat stream_events_async
+names   stream_to_bytes_async stream_to_text_async submit_transcription upload_to_file_search_store
 generic AsyncClient Client Mistral Ollama OpenAI aclose aembedding batches call call_model cancel chat complete
 generic configure count_tokens create credentials decisions delete embed embedding embeddings files from_bytes
 generic from_text generate history import_file interactions list_models models request responses send_message stop
@@ -247,11 +281,14 @@ generic commit connect connect_async connection copy_to execute executemany fetc
 library anyio  # 4.16.0
 seen    anyio
 names   connect_unix create_connected_udp_socket create_tcp_listener create_udp_socket open_process
+names   send_eof
 generic connect_tcp getaddrinfo getnameinfo run_process
 
 library websockets  # 17.4
 seen    websockets
-names   WebSocketApp open_connection open_socket raw_items unix_connect unix_serve
+names   WebSocketApp connect_http_proxy connect_socks_proxy open_connection open_socket put_back
+names   raw_items receive_eof send_binary send_context send_continuation send_eof send_frame
+names   send_outgoing_messages send_pong transfer_data unix_connect unix_serve
 generic Connection abort accept aclose channel.close client.close conn.close connect connection.close connection_lost
 generic create_connection drain emit get_all handler handshake keepalive ping pong recv redirect reject respond route
 generic send send_data send_response send_text sendall serve session.close shutdown socket.close timeout wait_closed
@@ -278,8 +315,10 @@ names   TranslationClient acquire_token_by_authorization_code acquire_token_by_d
 names   acquire_token_by_username_password acquire_token_interactive acquire_token_silent begin_analyze_document
 names   begin_create_or_update delete_blob download_blob from_blob_url from_connection_string from_container_url
 names   from_queue_url get_bearer_token_provider list_blobs query_items read_item set_secret upload_blob upsert_item
-generic ConfidentialClientApplication OpenAIClient acquire_token_for_client create_item get_secret get_token
-generic receive_messages send_messages
+generic ConfidentialClientApplication OpenAIClient acquire_token_for_client create_item get_secret
+generic get_token receive_messages send_messages add_* batch_* cancel_* create_* delete_* describe_*
+generic disable_* download_* enable_* get_* list_* publish_* put_* query_* remove_* search_* send_*
+generic start_* stop_* update_* upload_*
 
 library tensorflow
 seen    tensorflow
@@ -288,15 +327,21 @@ generic copy get_file glob listdir load
 
 library grpcio  # 1.86.1
 seen    grpc
-names   insecure_channel secure_channel unary_stream unary_unary
+names   insecure_channel secure_channel stream_stream stream_unary unary_stream unary_unary
 generic future
 
 library redis  # 8.2.1
 seen    redis
-names   BlockingConnectionPool ConnectionPool RedisCluster StrictRedis UnixDomainSocketConnection client_info
-names   client_list config_get config_set create_redis create_redis_pool ensure_connection from_pool from_url
-names   function_load get_redis_connection make_connection pubsub_channels register_script script_exists script_load
-names   slowlog_get xgroup_create xgroup_destroy xgroup_setid xinfo_groups xinfo_stream
+names   BlockingConnectionPool ConnectionPool RedisCluster StrictRedis UnixDomainSocketConnection
+names   call_with_retry client_info client_list config_get config_set connect_check_health connect_to
+names   create_redis create_redis_pool delete_by_cache_keys delete_by_redis_keys
+names   disconnect_connection_pools disconnect_free_connections disconnect_if_needed dispatch_async
+names   ensure_connection execute_pubsub_method execute_pubsub_run execute_set execute_transaction
+names   from_pool from_url function_load get_redis_connection make_connection pubsub_channels
+names   register_script request_token script_exists script_load send_cluster_commands
+names   send_packed_command slowlog_get subscribe_keyevent subscribe_keyspace subscribe_subkeyevent
+names   subscribe_subkeyspace subscribe_subkeyspaceevent subscribe_subkeyspaceitem xgroup_create
+names   xgroup_destroy xgroup_setid xinfo_groups xinfo_stream
 generic Connection Redis SSLConnection Sentinel aclose acquire append bf bitcount blmove blpop brpop brpoplpush
 generic bzpopmax bzpopmin channel.close client client.close command config conn.close connect connection.close copy
 generic create_connection cursor dbsize decr decrby delete digest discard disconnect eval evalsha execute
@@ -315,17 +360,21 @@ generic zrevrangebyscore zrevrank zscan zscore zunionstore
 
 library selenium  # 4.55.0
 seen    selenium
-names   RemoteConnection RemoteWebDriver WebElement add_auth_handler add_console_message_handler add_cookie
-names   add_event_handler add_experimental_option add_javascript_error_handler add_request_handler connect_over_cdp
-names   continue_request create_user_context default_content delete_all_cookies delete_downloadable_files
-names   element_to_be_clickable execute_async_script execute_cdp_cmd find_element find_elements get_client_windows
-names   get_cookies get_downloadable_files get_realms get_screenshot_as_png get_user_contexts get_window_rect
-names   get_window_size implicitly_wait key_down key_up locate_nodes maximize_window minimize_window move_to_element
-names   parent_frame presence_of_element_located print_page remove_auth_handler remove_console_message_handler
-names   remove_event_handler remove_javascript_error_handler remove_request_handler remove_user_context
-names   select_by_index select_by_value select_by_visible_text send_keys set_capability set_locale_override
-names   set_network_conditions set_page_load_timeout set_script_timeout set_timezone_override set_user_agent_override
-names   set_viewport set_window_rect set_window_size value_of_css_property visibility_of_element_located
+names   RemoteConnection RemoteWebDriver WebElement add_auth_handler add_console_message_handler
+names   add_cookie add_event_handler add_experimental_option add_javascript_error_handler
+names   add_request_handler connect_over_cdp connect_session continue_request create_user_context
+names   default_content delete_all_cookies delete_cookies delete_downloadable_files
+names   delete_network_conditions download_if_needed element_to_be_clickable execute_async_script
+names   execute_cdp_cmd find_element find_elements get_client_windows get_cookies get_downloadable_files
+names   get_realms get_screenshot_as_png get_user_contexts get_window_rect get_window_size
+names   implicitly_wait key_down key_up locate_nodes maximize_window minimize_window move_to_element
+names   parent_frame presence_of_element_located print_page remove_auth_handler
+names   remove_console_message_handler remove_event_handler remove_javascript_error_handler
+names   remove_request_handler remove_user_context select_by_index select_by_value
+names   select_by_visible_text send_cmd send_keys send_keys_to_element send_remote_shutdown_command
+names   set_capability set_locale_override set_network_conditions set_page_load_timeout
+names   set_script_timeout set_timezone_override set_user_agent_override set_viewport set_window_rect
+names   set_window_size value_of_css_property visibility_of_element_located
 generic Log Select Service accept back browser browser.get capabilities.get channel.close click client.close
 generic conn.close connection.close delete_cookie dismiss double_click download_file driver.get end evaluate
 generic execute_script forward frame free_port get_attribute get_cookie get_tree goto input install
@@ -346,15 +395,18 @@ names   create_issue create_issue_comment create_pull create_review get_branches
 names   get_comments get_commit get_commits get_git_ref get_issue get_issue_comments get_issues get_org
 names   get_organization get_pull get_pulls get_rate_limit get_release get_repo get_repos get_sponsors
 names   get_workflow_runs search_code search_issues search_repositories
-generic Github GithubIntegration create_file delete_file edit get_branch get_contents get_files get_installation
-generic get_labels get_releases get_user get_workflow merge update_file
+generic Github GithubIntegration create_file delete_file edit get_branch get_contents get_files
+generic get_installation get_labels get_releases get_user get_workflow merge update_file add_* create_*
+generic delete_* edit_* get_* remove_* request_* search_* set_* update_*
 
 library pymongo  # 4.20.3
 seen    pymongo
-names   AsyncCollection AsyncCursor AsyncMongoClient MongoClient bulk_write create_indexes create_search_index
-names   drop_database drop_search_index estimated_document_count find_one_and_replace find_one_and_update
-names   get_default_database index_information list_database_names list_indexes list_search_indexes server_info
-names   update_search_index
+names   AsyncCollection AsyncCursor AsyncMongoClient MongoClient bulk_write commit_transaction
+names   create_indexes create_search_index download_to_stream download_to_stream_by_name drop_database
+names   drop_indexes drop_search_index estimated_document_count find_one_and_replace find_one_and_update
+names   get_default_database index_information list_database_names list_indexes list_search_indexes
+names   receive_cluster_time request_check request_check_all server_info update_search_index
+names   upload_from_stream upload_from_stream_with_id
 generic aggregate channel.close client client.close collection command conn.close connect connection.close
 generic count_documents create_collection create_index database delete delete_by_name delete_many delete_one distinct
 generic drop drop_collection drop_index fetch find find_one find_one_and_delete get_collection get_database
@@ -369,7 +421,13 @@ generic CrossEncoder
 
 library wandb  # 0.32.0
 seen    wandb
-names   WandbLogger log_artifact log_image log_table use_artifact
+names   WandbLogger commit_for_ref connect_to_service delete_automation download_history_exports
+names   enqueue_run execute_graphql fetch_and_validate_project fetch_org_from_settings_or_entity
+names   launch_add launch_agent launch_config launch_inspect launch_query launch_sagemaker_job
+names   launch_sweep launch_symon launch_vertex_job log_artifact log_image log_table publish_history
+names   publish_partial_history publish_use_artifact pull_docker_image push_to_run_queue
+names   push_to_run_queue_by_name scan_history send_api_request send_api_request_async sync_tensorboard
+names   upload_dataset upsert_artifact upsert_run_queue use_artifact
 generic Api Artifact Audio Image Optimizer Run Table Type Video add_file artifact assign beta call clean clone config
 generic dirty disable download download_artifact enable enabled file files finalize finish from_config from_numpy id
 generic identity image init launch load_file local log log_metrics log_model login metadata offline on_epoch_end
@@ -377,19 +435,26 @@ generic project remote restore save scheduler settings setup state token wandb
 
 library google-auth  # 2.63.7
 seen    google.auth google.oauth2
-names   AnonymousCredentials AuthorizedHttp from_authorized_user_file from_authorized_user_info
+names   AnonymousCredentials AuthorizedHttp call_iam_generate_id_token_endpoint exchange_token
+names   fetch_id_token fetch_id_token_credentials from_authorized_user_file from_authorized_user_info
 names   from_service_account_file from_service_account_info load_credentials_from_file
+names   retrieve_subject_token
 generic Credentials Request before_request content default delete post put refresh request send
 
 library llama-index-core  # 0.14.26
 seen    llama_index.core
-names   BaseEmbedding BaseNode BasePydanticVectorStore ImageNode IndexNode IngestionPipeline LLMMultiSelector
-names   LLMSingleSelector MarkdownNodeParser MockEmbedding NodeWithScore PromptHelper PromptTemplate QueryEngineTool
-names   QueryFusionRetriever RelatedNodeInfo SentenceSplitter SimpleDirectoryReader SimpleDocumentStore SimpleKVStore
-names   SimpleVectorStore StorageContext TextNode TokenTextSplitter VectorIndexRetriever VectorStoreIndex
-names   adelete_nodes aget_nodes as_query_engine as_retriever from_documents from_persist_dir from_persist_path
-names   from_tool from_vector_store get_function_tool get_nodes_from_documents get_response_synthesizer insert_nodes
-names   load_index_from_storage metadata_dict_to_node punkt_tokenizer run_transformations
+names   BaseEmbedding BaseNode BasePydanticVectorStore ImageNode IndexNode IngestionPipeline
+names   LLMMultiSelector LLMSingleSelector MarkdownNodeParser MockEmbedding NodeWithScore PromptHelper
+names   PromptTemplate QueryEngineTool QueryFusionRetriever RelatedNodeInfo SentenceSplitter
+names   SimpleDirectoryReader SimpleDocumentStore SimpleKVStore SimpleVectorStore StorageContext
+names   TextNode TokenTextSplitter VectorIndexRetriever VectorStoreIndex adelete_nodes aget_nodes
+names   as_query_engine as_retriever delete_last_message delete_messages delete_oldest_messages
+names   delete_ref_doc from_documents from_persist_dir from_persist_path from_tool from_vector_store
+names   get_function_tool get_nodes_from_documents get_response_synthesizer insert_datapoint_from_nodes
+names   insert_into_table insert_nodes insert_object list_resources_with_info load_index_from_storage
+names   metadata_dict_to_node punkt_tokenizer put_messages query_engine query_index_for_context
+names   query_knowledge retrieve_from_graph retrieve_with_metadata run_transformations stream_call
+names   stream_structured_predict
 generic ChatMessage Document MockLLM achat aquery asynthesize call call_tool chat delete_nodes example from_defaults
 generic from_dict generate get_index get_node get_nodes get_tokenizer get_tools llm load_data persist predict put
 generic query refresh reset retrieve select stopwords stream truncate
@@ -397,22 +462,24 @@ generic query refresh reset retrieve select stopwords stream truncate
 library docker
 seen    docker
 names   DockerClient exec_run
-generic APIClient Docker build channel.close client.close commit conn.close connect connection.close containers create
-generic delete from_env generate get init list login logs options parse ping port post pull push put recv run send
-generic session.close socket.close stream tag urlopen version volumes ws.close
+generic APIClient Docker build channel.close client.close commit conn.close connect connection.close
+generic containers create delete from_env generate get init list login logs options parse ping port post
+generic pull push put recv run send session.close socket.close stream tag urlopen version volumes
+generic ws.close create_* delete_* get_* import_* list_* remove_*
 
 library django  # 6.1.4
 seen    django
-names   EmailMessage abulk_create aupdate_or_create bulk_update close_old_connections ensure_connection in_bulk
-names   on_commit reset_queries select_for_update send_mass_mail update_or_create
+names   EmailMessage abulk_create aupdate_or_create bulk_update close_old_connections connect_string
+names   ensure_connection execute_from_command_line in_bulk on_commit reset_queries select_for_update
+names   send_mass_mail update_or_create
 generic acount acreate adelete aexists afirst aget aget_or_create alast all asave atomic aupdate bulk_create callproc
 generic cursor cursor.fetchall cursor.fetchone execute executemany get_or_create raw send_mail
 
 library qdrant-client  # 1.21.0
 seen    qdrant_client
 names   AsyncQdrantClient QdrantClient SetPayload collection_exists create_payload_index get_collections query_points
-generic Delete Qdrant Upsert create_collection delete_collection embed get_collection migrate process request retrieve
-generic scroll set_payload upsert
+generic Delete Qdrant Upsert create_collection delete_collection embed get_collection migrate process
+generic request retrieve scroll set_payload upsert create_* delete_* get_* list_* update_*
 
 library google-cloud
 seen    google.cloud
@@ -430,35 +497,40 @@ names   purge_queue put_multi query_and_wait rename_blob restore_blob resume_que
 names   run_aggregation_query search_projects set_iam_policy sign_blob sign_jwt test_iam_permissions text_detection
 names   to_dataframe update_dataset update_storage_class upload_from_file upload_from_filename upload_from_string
 names   write_log_entries
-generic Client acknowledge append_rows batch blob blob.delete blob.exists blob.open blob.patch blob.update bucket
-generic bucket.delete bucket.exists bucket.open bucket.patch bucket.update cancel cancel_job collection.add
-generic collection.get collection_ref.add collection_ref.get collections commit compose connect create_bucket
-generic create_database create_dataset create_document create_index create_job create_queue create_service_account
-generic create_table create_task delete_bucket delete_database delete_dataset delete_document delete_index
-generic delete_model delete_table delete_task detect_intent doc.create doc.delete doc.get doc.set doc.update
-generic doc_ref.create doc_ref.delete doc_ref.get doc_ref.set doc_ref.update document.create document.delete
-generic document.get document.set document.update document_ref.create document_ref.delete document_ref.get
-generic document_ref.set document_ref.update download_to_file emit execute fetch future.result get_all get_database
-generic get_dataset get_document get_field get_index get_job get_model get_project get_queue get_table get_task
-generic import_documents init insert_rows job.result list_buckets list_databases list_datasets list_documents
-generic list_entries list_fields list_indexes list_jobs list_models list_projects list_service_accounts list_tables
-generic list_tasks load_job.result log_text operation.result predict publish pull query query.get query_job.result
-generic read_rows recognize recursive_delete ref.create ref.delete ref.get ref.set ref.update reload renew_lease
-generic rewrite rollback run_query run_task seek setup_logging stream subscribe synthesize_speech to_arrow
-generic transaction.create transaction.delete transaction.get transaction.set transaction.update translate_text
-generic update_document update_field update_table
+generic Client acknowledge append_rows batch blob blob.delete blob.exists blob.open blob.patch
+generic blob.update bucket bucket.delete bucket.exists bucket.open bucket.patch bucket.update cancel
+generic cancel_job collection.add collection.get collection_ref.add collection_ref.get collections
+generic commit compose connect create_bucket create_database create_dataset create_document create_index
+generic create_job create_queue create_service_account create_table create_task delete_bucket
+generic delete_database delete_dataset delete_document delete_index delete_model delete_table
+generic delete_task detect_intent doc.create doc.delete doc.get doc.set doc.update doc_ref.create
+generic doc_ref.delete doc_ref.get doc_ref.set doc_ref.update document.create document.delete
+generic document.get document.set document.update document_ref.create document_ref.delete
+generic document_ref.get document_ref.set document_ref.update download_to_file emit execute fetch
+generic future.result get_all get_database get_dataset get_document get_field get_index get_job
+generic get_model get_project get_queue get_table get_task import_documents init insert_rows job.result
+generic list_buckets list_databases list_datasets list_documents list_entries list_fields list_indexes
+generic list_jobs list_models list_projects list_service_accounts list_tables list_tasks load_job.result
+generic log_text operation.result predict publish pull query query.get query_job.result read_rows
+generic recognize recursive_delete ref.create ref.delete ref.get ref.set ref.update reload renew_lease
+generic rewrite rollback run_query run_task seek setup_logging stream subscribe synthesize_speech
+generic to_arrow transaction.create transaction.delete transaction.get transaction.set
+generic transaction.update translate_text update_document update_field update_table add_* batch_*
+generic create_* delete_* disable_* download_* generate_* get_* list_* load_* post_* query_* read_*
+generic run_* search_* update_* upload_*
 
 library chromadb  # 1.5.9
 seen    chromadb
 names   AsyncHttpClient DefaultEmbeddingFunction EphemeralClient ONNXMiniLM_L6_V2 OpenAIEmbeddingFunction
 names   PersistentClient SentenceTransformerEmbeddingFunction SharedSystemClient clear_system_cache get_max_batch_size
-generic Client Collection DB HttpClient Settings add app batch connect count create create_collection create_index
-generic cursor delete delete_collection embed_query fetchall fetchone get get_collection get_or_create_collection
-generic heartbeat instance limit list_collections modify query reset root search shutdown update upsert version
+generic Client Collection DB HttpClient Settings add app batch connect count create create_collection
+generic create_index cursor delete delete_collection embed_query fetchall fetchone get get_collection
+generic get_or_create_collection heartbeat instance limit list_collections modify query reset root
+generic search shutdown update upsert version create_* delete_* get_* set_* update_*
 
 library gitpython  # 3.2.1
 seen    git
-names   clone_from iter_commits
+names   clone_from delete_remote delete_url iter_commits list_traverse stream_object_data
 generic Commit HEAD Repo add branch checkout clone commit create create_tag diff execute init module push reference
 generic release remote remove rename tag
 
@@ -470,16 +542,23 @@ generic build execute request
 library slack-sdk  # 3.53.0
 seen    slack_sdk
 names   AsyncChatStream AsyncWebClient SocketModeClient WebClient api_call auth_test chat_appendStream
-names   chat_postEphemeral chat_postMessage chat_startStream chat_stopStream conversations_history conversations_info
-names   conversations_list conversations_members conversations_open files_completeUploadExternal
-names   files_getUploadURLExternal files_info files_upload_v2 reactions_add reactions_remove search_messages
-names   send_socket_mode_response users_info users_list users_lookupByEmail
-generic channel.close client.close conn.close connect connection.close conversations_replies disconnect init send
-generic send_message session.close socket.close stop ws.close
+names   chat_postEphemeral chat_postMessage chat_startStream chat_stopStream connect_to_new_endpoint
+names   conversations_history conversations_info conversations_list conversations_members
+names   conversations_open enqueue_message files_completeUploadExternal files_getUploadURLExternal
+names   files_info files_upload_v2 patch_group reactions_add reactions_remove search_messages
+names   send_over_websocket send_socket_mode_response users_info users_list users_lookupByEmail
+generic channel.close client.close conn.close connect connection.close conversations_replies disconnect
+generic init send send_message session.close socket.close stop ws.close admin_* apps_* assistant_*
+generic auth_* bookmarks_* bots_* calls_* canvases_* chat_* conversations_* dialog_* dnd_* emoji_*
+generic files_* oauth_* openid_* pins_* reactions_* reminders_* search_* slackLists_* stars_* team_*
+generic tooling_* usergroups_* users_* views_* workflows_*
 
 library fastmcp-slim  # 4.2.11
 seen    fastmcp
-names   SSETransport StreamableHttpTransport custom_route from_function http_app read_resource
+names   SSETransport StreamableHttpTransport call_sync_fn_in_threadpool call_tool_bulk call_tools_bulk
+names   connect_session custom_route exchange_authorization_code exchange_device_authorization
+names   exchange_identity_assertion exchange_refresh_token exchange_workload_grant fetch_token
+names   from_function http_app list_command list_skills_mcp poll_device_authorization read_resource
 generic Client FastMCP Middleware StdioTransport add_tool authorize call_tool client fastmcp list_tools model_copy
 generic resource server session tool transport
 
@@ -497,7 +576,8 @@ generic autocommit commit connect cursor execute executemany fetchall fetchone n
 
 library opentelemetry exporters
 seen    opentelemetry.exporter
-names   OTLPLogExporter OTLPMetricExporter OTLPSpanExporter
+names   OTLPLogExporter OTLPMetricExporter OTLPSpanExporter delete_from_gateway push_to_gateway
+names   send_list
 generic init
 
 library discord-py  # 2.7.1
@@ -505,8 +585,9 @@ seen    discord
 names   CommandTree MessageReference add_reaction add_roles create_dm create_thread edit_message fetch_channel
 names   fetch_channels fetch_guild fetch_guilds fetch_message fetch_user get_guild get_member get_partial_message
 names   remove_reaction remove_roles to_reference
-generic Client Group Interaction Message cancel channel delete edit get_channel get_command get_message get_user guild
-generic history login message reply run save send send_message start sync typing user
+generic Client Group Interaction Message cancel channel delete edit get_channel get_command get_message
+generic get_user guild history login message reply run save send send_message start sync typing user
+generic add_* create_* delete_* edit_* fetch_* remove_* send_* start_*
 
 library google-api-core  # 2.46.2
 seen    google.api_core
@@ -521,41 +602,62 @@ seen    pymilvus
 names   AddCollectionField AsyncMilvusClient GrpcHandler MilvusClient add_collection_field describe_collection
 names   describe_index get_collection_stats get_server_version list_databases list_indexes load_collection
 names   prepare_index_params query_iterator release_collection rename_collection use_database
-generic Collection Index add_field add_index commit compact connect create_collection create_database create_index
-generic create_schema delete drop drop_collection drop_index flush get has_collection hybrid_search insert limit
-generic list_collections query release search upsert
+generic Collection Index add_field add_index commit compact connect create_collection create_database
+generic create_index create_schema delete drop drop_collection drop_index flush get has_collection
+generic hybrid_search insert limit list_collections query release search upsert add_* create_* delete_*
+generic describe_* drop_* get_* list_* load_* remove_* set_* update_* wait_*
 
 library websocket-client  # 1.9.2
 seen    websocket
-names   WebSocketApp
+names   WebSocketApp send_binary send_frame
 generic WebSocket channel.close client.close conn.close connect connection.close create_connection ping recv send
 generic session.close socket.close ws.close
 
 library kafka
 seen    kafka confluent_kafka aiokafka
-names   AIOKafkaConsumer AIOKafkaProducer AdminClient KafkaAdminClient KafkaConsumer KafkaProducer beginning_offsets
-names   create_topics delete_topics describe_topics end_offsets
+names   AIOKafkaConsumer AIOKafkaProducer AdminClient KafkaAdminClient KafkaConsumer KafkaProducer
+names   begin_abort begin_flush begin_transaction beginning_offsets call_soon_with_future
+names   commit_offsets_async commit_offsets_sync commit_transaction connect_blocking connect_ex
+names   create_topics delete_acls delete_associations delete_consumer_groups delete_group_offsets
+names   delete_groups delete_records delete_subject delete_topics describe_acls describe_cluster
+names   describe_configs describe_consumer_groups describe_features describe_groups describe_log_dirs
+names   describe_metadata_quorum describe_producers describe_topic_partitions describe_topics
+names   describe_transactions describe_user_scram_credentials end_offsets execute_rule
+names   fetch_committed_offsets fetch_committed_offsets_async fetch_records list_config_resources
+names   list_consumer_group_offsets list_group_offsets list_offsets list_partition_offsets
+names   list_partition_reassignments list_transactions poll_expired_connection poll_heartbeat
+names   poll_timeout_expired receive_bytes request_offset_reset request_position_validation
+names   request_rejoin request_update send_and_receive send_assignment send_buffered send_fetches
+names   send_offsets_to_transaction send_pending_requests send_pending_requests_v2 send_records_consumed
 generic Consumer Producer channel.close client.close commit conn.close connect connection.close consume
 generic create_connection flush getmany poll position produce recv send send_and_wait session.close socket
 generic socket.close subscribe topic write ws.close
 
 library alembic  # 1.20.1
 seen    alembic
-names   alter_column autocommit_block batch_alter_table begin_transaction bulk_insert create_check_constraint
-names   create_foreign_key create_primary_key create_table_comment create_unique_constraint drop_column
-names   drop_constraint get_bind inline_literal run_async_migrations run_migrations_online
+names   alter_column autocommit_block batch_alter_table begin_transaction bulk_insert
+names   create_check_constraint create_foreign_key create_primary_key create_table_comment
+names   create_unique_constraint drop_column drop_constraint drop_table_comment get_bind inline_literal
+names   run_async_migrations run_migrations_online
 generic add_column configure create_index create_table current dialect downgrade drop_index drop_table execute
 generic get_context rename_table revision run_async run_migrations stamp upgrade
 
 library asyncpg  # 0.32.0
 seen    asyncpg
-names   create_pool
+names   connect_primary connect_standby create_pool query_logger
 generic acquire commit connect execute executemany fetch fetchmany fetchrow fetchval init query release start stop
 generic terminate transaction
 
 library dashscope  # 2.1.7
 seen    dashscope
-names   QwenTtsRealtime SpeechSynthesizer on_complete on_data streaming_call streaming_complete
+names   QwenTtsRealtime SpeechSynthesizer delete_function_instance delete_phrases delete_vocabulary
+names   list_agent_logs list_deployments list_phrases list_turns list_vocabularies on_complete on_data
+names   put_signed query_all_function_instance_logs query_function_instance_logs query_phrases
+names   query_vocabulary query_voice request_api request_to_respond request_to_respond_prompt
+names   retrieve_item retrieve_version send_audio_data send_audio_frame send_binary
+names   send_with_retry_async streaming_call streaming_complete submit_function_output submit_with_files
+names   sync_call upload_dataset upload_datasets upload_embedding_media upload_local_file
+names   upload_media_value upload_message_media upload_zip_to_oss_and_by_signed_url
 generic AsyncClient Client append_text call channel.close chat client.close commit conn.close connect connection.close
 generic create finish generate get get_model list_models put query retrieve send session.close socket.close stop
 generic stream synthesize update_session ws.close
@@ -567,7 +669,7 @@ generic from_pretrained from_single_file load_lora_weights
 
 library dingtalk-stream  # 0.24.3
 seen    dingtalk_stream
-names   DingTalkStreamClient register_callback_handler
+names   DingTalkStreamClient put_card_data register_callback_handler upload_to_dingtalk
 
 library imaplib / poplib
 seen    imaplib poplib
@@ -587,8 +689,8 @@ generic settings success table tables thread uri user_id uuid
 
 library mem0ai  # 2.2.1
 seen    mem0
-names   AsyncMemory AsyncMemoryClient BaseEmbedderConfig EmbeddingBase LLMBase MemoryClient create_memory_export
-names   delete_col get_memory_export
+names   AsyncMemory AsyncMemoryClient BaseEmbedderConfig EmbeddingBase LLMBase MemoryClient
+names   create_memory_export delete_col get_memory_export list_available_models list_cols
 generic Memory add channel.close client.close conn.close connection.close create delete delete_all embed from_config
 generic generate_response get get_all insert list search session.close socket.close update ws.close
 
@@ -599,7 +701,8 @@ generic Model cast create_model download_model from_pretrained get_model load_mo
 
 library oracledb  # 26.2.0
 seen    oracledb
-names   create_pool
+names   begin_sessionless_transaction create_pool dropIndex fetchArraySize fetch_df_all fetch_df_batches
+names   insertManyAndGet insertOneAndGet listIndexes
 generic acquire callproc commit connect cursor execute executemany fetchall fetchone makedsn rollback setinputsizes
 generic var
 
@@ -611,7 +714,8 @@ generic capture_exception emit get_client get_integration init set_user
 
 library sqlmodel  # 0.0.51
 seen    sqlmodel
-names   AutoString create_async_engine get_foreign_keys get_pk_constraint get_unique_constraints get_view_names
+names   AutoString begin_nested bulk_insert_mappings bulk_save_objects bulk_update_mappings
+names   create_async_engine get_foreign_keys get_pk_constraint get_unique_constraints get_view_names
 names   one_or_none scalar_one scalar_one_or_none stream_scalars
 generic Session all begin commit connect create_all create_engine drop_all exec execute execute_sql fetchall fetchone
 generic first flush get get_columns get_indexes get_one get_schema_names get_table_names has_table inspect mappings
@@ -635,44 +739,56 @@ generic connect get_job_logs init submit_job
 library weaviate
 seen    weaviate
 names   MilvusClient QdrantClient WeaviateAsyncClient WeaviateClient connect_to_custom connect_to_local
-names   connect_to_weaviate_cloud describe_index describe_index_stats from_params list_indexes near_vector open_table
-names   query_points
+names   connect_to_weaviate_cloud describe_index describe_index_stats from_params list_indexes
+names   list_of_vectors near_vector open_table query_points upload_collection
 generic HttpClient Index Pinecone Weaviate api_key connect create_collection delete delete_collection drop_table get
 generic get_or_create_collection has_collection hnsw hybrid_search iterator post scroll set_payload table_names upsert
 
 library youtube-transcript-api
 seen    youtube_transcript_api
 names   YouTubeTranscriptApi convert_url find_generated_transcript find_transcript get_transcript
+names   search_author search_paper
 generic YouTube create fetch search
 
 library aiosqlite  # 0.22.1
 seen    aiosqlite
+names   execute_fetchall execute_insert
 generic commit cursor fetchone rollback
 
 library clickhouse-connect  # 1.14.0
 seen    clickhouse_connect
+names   bulk_insert delete_extra_from_clause drop_clickhouse_dictionary drop_clickhouse_function
+names   drop_clickhouse_index drop_clickhouse_indexes drop_clickhouse_materialized_view
+names   drop_clickhouse_projection drop_clickhouse_projections drop_clickhouse_view drop_column
+names   drop_constraint drop_table_comment execute_data_insert execute_raw_insert execute_raw_query
+names   execute_raw_stream insert_arrow insert_df insert_df_arrow insert_file_async
+names   patch_alembic_version query_arrow query_arrow_stream query_column_block_stream query_df
+names   query_df_arrow query_df_arrow_stream query_df_stream query_np_stream query_row_block_stream
+names   query_rows_stream
 generic channel.close client.close command commit conn.close connect connection.close cursor execute fetchall insert
 generic query session.close socket.close ws.close
 
 library curl-cffi  # 0.17.1
 seen    curl_cffi
-names   AsyncCurl AsyncSession AsyncWebSocket
+names   AsyncCurl AsyncSession AsyncWebSocket list_fingerprints push_curl send_binary send_str
 generic Curl Session WebSocket get head patch perform post put query request stream trace ws_connect
 
 library daytona  # 2.19.0
 seen    daytona
 names   AsyncDaytona DaytonaConfig code_run execute_session_command get_preview_link get_user_home_dir get_work_dir
 names   refresh_data set_autostop_interval set_labels update_secrets wait_for_sandbox_start wait_for_sandbox_stop
-generic Daytona Sandbox archive channel.close client.close conn.close connection.close create create_session delete
-generic download_file env exec fork info key list mcp mkdir post read_bytes recover run run_code session session.close
-generic socket.close start stat stop upload_file write_bytes ws.close
+generic Daytona Sandbox archive channel.close client.close conn.close connection.close create
+generic create_session delete download_file env exec fork info key list mcp mkdir post read_bytes
+generic recover run run_code session session.close socket.close start stat stop upload_file write_bytes
+generic ws.close create_* get_* list_* read_* send_* set_* update_* upload_* wait_*
 
 library elasticsearch  # 9.6.2
 seen    elasticsearch
 names   AsyncElasticsearch close_point_in_time delete_by_query get_mapping open_point_in_time update_by_query
-generic Document Elasticsearch Index bulk channel.close client.close conn.close connection.close count create delete
-generic document embedding exists forcemerge get info init metadata ping put_mapping query refresh rerank scroll
-generic search session.close socket.close update ws.close
+generic Document Elasticsearch Index bulk channel.close client.close conn.close connection.close count
+generic create delete document embedding exists forcemerge get info init metadata ping put_mapping query
+generic refresh rerank scroll search session.close socket.close update ws.close create_* delete_* get_*
+generic post_* put_* query_* start_* stop_* sync_* update_*
 
 library gevent  # 26.9.0
 seen    gevent
@@ -680,34 +796,45 @@ generic Popen create_connection getaddrinfo gethostbyname
 
 library lancedb  # 0.42.1
 seen    lancedb
-names   AsyncConnection AsyncTable add_columns bypass_vector_index checkout_latest connect_namespace create_fts_index
-names   distance_type open_table
+names   AsyncConnection AsyncTable add_columns begin_version bypass_vector_index checkout_latest
+names   connect_catalog connect_catalog_async connect_namespace create_fts_index delete_acl
+names   delete_role_binding describe_property_graph describe_query describe_storage_integration
+names   describe_view distance_type drop_all_tables drop_function drop_function_async
+names   drop_materialized_view drop_materialized_view_async drop_property_graph drop_secret
+names   drop_storage_integration drop_table_async drop_view drop_view_async execute_merge_insert
+names   execute_query_async execute_to_reader execute_to_reader_sync fetch_blob_files fetch_blob_ranges
+names   fetch_blobs list_gpu_classes list_indices list_materialized_views list_property_graphs
+names   list_role_bindings list_secrets list_storage_integrations list_transactions list_views
+names   open_table scan_batches scan_in_order search_effort
 generic Table checkout client connect connect_async count_rows create create_index create_table drop_table execute get
 generic limit nprobes offset optimize order_by query rerank schema search select table table_names text to_arrow
 generic to_list to_table vector vector_search where
 
 library locust  # 2.48.0
 seen    locust
-names   FastHttpSession FastHttpUser HttpSession HttpUser
+names   FastHttpSession FastHttpUser HttpSession HttpUser connect_srv download_locustfile_from_master
+names   download_locustfile_from_url list_database_names retrieve_locustfiles_from_master send_to_client
 generic get post quit rest send_message
 
 library mlx-lm  # 0.32.2
 seen    mlx_lm
-names   push_to_hub
+names   push_to_hub upload_to_hub
 generic convert load
 
 library neo4j  # 6.4.1
 seen    neo4j
+names   begin_transaction consume_chain fetch_routing_info fetch_routing_table receive_into_buffer
 names   verify_connectivity
 generic driver execute_write run session
 
 library pexpect  # 4.9.0
 seen    pexpect
-names   PopenSpawn
+names   PopenSpawn insert_abs put_abs sync_original_prompt
 generic Command isatty run send sendline spawn write
 
 library pymysql  # 1.2.4
 seen    pymysql
+names   insert_id
 generic channel.close client.close commit conn.close connect connection.close cursor execute fetchall fetchone query
 generic read rollback session.close socket.close ws.close
 
@@ -721,8 +848,9 @@ seen    telegram
 names   ApplicationBuilder HTTPXRequest InlineKeyboardMarkup add_error_handler base_file_url de_json do_api_request
 names   do_request download_to_drive edit_message_text edit_reply_markup get_updates_request reply_text
 names   send_chat_action send_document send_message_draft set_message_reaction set_my_commands start_webhook
-generic Bot add_handler answer base_url bot builder get_file get_me initialize request send_message shutdown
-generic start_polling token
+generic Bot add_handler answer base_url bot builder get_file get_me initialize request send_message
+generic shutdown start_polling token add_* answer_* ban_* create_* delete_* edit_* forward_* get_* pin_*
+generic remove_* run_* send_* set_* unpin_* update_*
 
 library pywin32  # 312
 seen    win32api win32com win32process
@@ -730,12 +858,13 @@ generic Dispatch Process
 
 library pyzmq  # 27.3.0
 seen    zmq
-names   recv_json recv_multipart recv_pyobj recv_string send_multipart send_pyobj send_string
+names   connect_ctrl connect_in connect_mon connect_out recv_json recv_multipart recv_pyobj recv_string
+names   send_multipart send_pyobj send_serialized send_string
 generic Context connect destroy getsockopt is_alive poll send_json setsockopt socket subscribe
 
 library celery
 seen    celery
-names   AsyncResult
+names   AsyncResult send_multipart send_pyobj send_string
 generic Celery Client Connection Queue apply_async callback connect delay enqueue failed get multiple publish ready
 generic revoke send_task subscribe successful
 
@@ -764,19 +893,20 @@ generic bind connect getFile open_file putFile register_session retrieveFile
 
 library paho-mqtt
 seen    paho.mqtt
-names   loop_misc loop_read loop_start tls_set
+names   connect_srv loop_misc loop_read loop_start send_multipart send_pyobj send_string tls_set
 generic Client Queue connect disconnect failed publish subscribe
 
 library paramiko
 seen    paramiko
-names   SSHClient exec_command from_private_key from_private_key_file get_transport invoke_shell open_sftp
+names   SSHClient exec_command from_private_key from_private_key_file get_transport invoke_shell
+names   open_sftp send_command_timing send_config_set
 generic Session Transport channel.close chmod chown client.close conn.close connect connection.close fileno flush
 generic from_file generate get listdir lookup lstat mkdir normalize open open_session put read readline remove rename
 generic rmdir seek session.close socket.close stat write ws.close
 
 library voyageai
 seen    voyageai
-names   APIRequestor
+names   APIRequestor request_raw send_message_stream submit_transcription
 generic AsyncClient Client embed
 
 # The rest of the standard library, written by hand from its documentation.

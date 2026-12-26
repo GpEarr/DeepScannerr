@@ -18,10 +18,11 @@ generic resolveAny reverse send write
 
 library playwright
 seen    playwright playwright-core @playwright/test
-names   allHeaders allInnerTexts ariaSnapshot browserType connectOverCDP contentFrame dragTo elementHandle
-names   executablePath exposeFunction fastForward frameLocator grantPermissions isNavigationRequest launchServer
-names   newBrowserCDPSession postDataBuffer routeWebSocket serviceWorkers setFixedTime setOffline storageState
-names   unrouteAll wsEndpoint
+names   allHeaders allInnerTexts ariaSnapshot browserType connectOverCDP contentFrame dragTo
+names   elementHandle executablePath exposeFunction fastForward frameLocator grantPermissions
+names   isNavigationRequest launchServer newBrowserCDPSession pingNoReply postDataBuffer requestGC
+names   requestPause routeWebSocket serviceWorkers setFixedTime setOffline storageState unrouteAll
+names   wsEndpoint
 generic $eval addCookies addInitScript addScriptTag addStyleTag allTextContents blur boundingBox bringToFront browser
 generic callTool check clearCookies connect connectToServer context contexts continue cookies count dblclick
 generic defineConfig delete description detach dismiss dispatchEvent down drag dragAndDrop emulateMedia evaluate
@@ -55,15 +56,17 @@ generic socket.close terminate webSocket.close websocket.close ws.close
 
 library @modelcontextprotocol
 seen    @modelcontextprotocol
-names   HttpClientTransport McpServer SSEClientTransport SSEServerTransport StdioClientTransport StdioServerTransport
-names   StreamableHTTPClientTransport StreamableHTTPServerTransport WebSocketClientTransport
-names   WebStandardStreamableHTTPServerTransport clientInformation codeVerifier createLinkedPair
-names   discoverAuthorizationServerMetadata discoverOAuthMetadata discoverOAuthProtectedResourceMetadata
-names   discoveryState exchangeAuthorization finishAuth getInstructions getServerCapabilities getServerVersion
+names   HttpClientTransport McpServer SSEClientTransport SSEServerTransport StdioClientTransport
+names   StdioServerTransport StreamableHTTPClientTransport StreamableHTTPServerTransport
+names   WebSocketClientTransport WebStandardStreamableHTTPServerTransport callToolStream
+names   clientInformation codeVerifier createLinkedPair discoverAuthorizationServerMetadata
+names   discoverOAuthMetadata discoverOAuthProtectedResourceMetadata discoveryState
+names   exchangeAuthorization finishAuth getInstructions getServerCapabilities getServerVersion
 names   handlePostMessage invalidateCredentials listResourceTemplates listRoots redirectToAuthorization
-names   refreshAuthorization registerPrompt saveClientInformation saveCodeVerifier saveDiscoveryState
-names   sendLoggingMessage sendRootsListChanged sendToolListChanged startAuthorization subscribeResource
-names   terminateSession unsubscribeResource
+names   refreshAuthorization registerPrompt requestTaskStore saveClientInformation saveCodeVerifier
+names   saveDiscoveryState sendLoggingMessage sendPromptListChanged sendResourceListChanged
+names   sendResourceUpdated sendRootsListChanged sendToolListChanged startAuthorization
+names   subscribeResource terminateSession unsubscribeResource
 generic Client Server auth authorize callTool cancel cancelTask cleanup code complete connect discover end enqueue
 generic expand fetchFn fetchToken getClient getPrompt getTask getTaskResult handleRequest input listPrompts
 generic listResources listTasks listTools listen notification onclose onmessage ping prompt readMessage readResource
@@ -72,10 +75,12 @@ generic setNotificationHandler setRequestHandler state token tokens tool validat
 
 library electron  # 45.8.2
 seen    electron
-names   askForMediaAccess capturePage checkForUpdatesAndNotify clearAuthCache clearStorageData decryptStringAsync
-names   downloadURL encryptStringAsync executeJavaScriptInIsolatedWorld flushStore forceReloadProxyConfig
-names   hookWindowMessage isAsyncEncryptionAvailable loadExtension loadURL printToPDF sendInputEvent setFeedURL
-names   setVisualZoomLevelLimits trashItem
+names   askForMediaAccess beginFrameSubscription capturePage checkForUpdatesAndNotify clearAuthCache
+names   clearStorageData decryptStringAsync downloadURL encryptStringAsync
+names   executeJavaScriptInIsolatedWorld flushStore forceReloadProxyConfig hookWindowMessage
+names   isAsyncEncryptionAvailable listWordsInSpellCheckerDictionary loadExtension loadURL printToPDF
+names   sendInputEvent sendSharedTexture sendToFrame setFeedURL setVisualZoomLevelLimits
+names   subscribeLocalNotification subscribeNotification subscribeWorkspaceNotification trashItem
 generic checkForUpdates clearCache closeAllConnections downloadUpdate executeJavaScript fetch fork getCacheSize
 generic getFileIcon getSources getType handle invoke loadFile openExternal openPath prompt readText relaunch release
 generic request resolveHost resolveProxy restore send sendCommand setProxy show showMessageBox showOpenDialog
@@ -97,14 +102,18 @@ generic $` execa pipe
 library @octokit
 seen    @octokit octokit @actions/github
 names   getOctokit
-generic Anthropic AzureOpenAI Octokit OpenAI PostHog Stripe auth capture captureException countTokens create
-generic getContainer getFeatureFlag graphql identify init isFeatureEnabled list paginate plugin put request retrieve
-generic stream transcribe twilio
+generic Anthropic AzureOpenAI Octokit OpenAI PostHog Stripe auth capture captureException countTokens
+generic create getContainer getFeatureFlag graphql identify init isFeatureEnabled list paginate plugin
+generic put request retrieve stream transcribe twilio add* batch* cancel* create* delete* describe*
+generic disable* download* enable* get* list* publish* put* query* read* remove* search* send* start*
+generic stop* update* upload*
 
 library puppeteer
 seen    puppeteer puppeteer-core
-names   CdpCDPSession TargetManager evaluateOnNewDocument executablePath exposeFunction sendCharacter setBypassCSP
-names   waitForTarget
+names   CdpCDPSession TargetManager connectBidiOverCdp connectTab deleteMatchingCookies
+names   enqueueInterceptAction evaluateOnNewDocument executablePath exposeFunction fetchExtensions
+names   launchPWA launchServer queryAXTree queryOne requestExtraInfo requestIdsForClient sendCharacter
+names   setBypassCSP transferHandle waitForTarget
 generic $eval Puppeteer abort addScriptTag args authenticate boundingBox bringToFront channel.close click client.close
 generic closeBrowser conn.close connect connection.close content continue cookies create createBrowserContext
 generic createCDPSession createWriteStream delete deleteCookie disconnect down dragAndDrop drop end evaluate
@@ -124,10 +133,17 @@ names   SNSClient SQSClient SSMClient STSClient SecretsManager SecretsManagerCli
 names   batchWriteItem completeMultipartUpload createMultipartUpload createPresignedPost defaultProvider fromEnv
 names   fromIni fromNodeProviderChain fromSSO getCallerIdentity getParametersByPath getSecretValue headBucket
 names   listObjectsV2 putItem putMetricData putRecord putRecords sendMessageBatch sendRawEmail uploadPart
-generic EC2 Kinesis Lambda S3 SES SNS SQS STS Upload batchWrite copyObject createReadStream createTransport
-generic credentials default deleteItem deleteMessage deleteObject deleteObjects destroy done fetchAuthSession forRoot
-generic from getObject getParameter getParameters getSignedUrl getUser headObject listObjects promise put putObject
-generic query receiveMessage request send sendEmail sendMessage sign signIn token updateItem upload
+generic EC2 Kinesis Lambda S3 SES SNS SQS STS Upload batchWrite copyObject createReadStream
+generic createTransport credentials default deleteItem deleteMessage deleteObject deleteObjects destroy
+generic done fetchAuthSession forRoot from getObject getParameter getParameters getSignedUrl getUser
+generic headObject listObjects promise put putObject query receiveMessage request send sendEmail
+generic sendMessage sign signIn token updateItem upload *Command accept* add* allocate* assign*
+generic associate* attach* batch* cancel* change* check* complete* confirm* copy* create* delete*
+generic deregister* describe* detach* detect* disable* disassociate* enable* execute* export* generate*
+generic get* import* invoke* list* merge* modify* move* paginate* post* publish* put* query* reboot*
+generic register* reject* release* remove* replace* request* reset* restore* retrieve* revoke* rotate*
+generic run* search* send* start* stop* submit* tag* terminate* transfer* unassign* untag* update*
+generic upload* wait* waitUntil*
 
 library node-fetch  # 3.3.2
 seen    node-fetch
@@ -151,8 +167,9 @@ generic values
 
 library @tauri-apps
 seen    @tauri-apps
-names   addPluginListener appCacheDir appConfigDir appDataDir appLogDir emitTo getBundleType getIdentifier
-names   onDragDropEvent onMoved onResized outerPosition outerSize resourceDir setIgnoreCursorEvents setMenuOnLeftClick
+names   addPluginListener appCacheDir appConfigDir appDataDir appLogDir downloadDir emitTo
+names   fetchDataStoreIdentifiers fetchProfileIdentifiers getBundleType getIdentifier onDragDropEvent
+names   onMoved onResized outerPosition outerSize resourceDir setIgnoreCursorEvents setMenuOnLeftClick
 names   toggleMaximize
 generic Command addListener center check checkPermissions checkUpdate connect create delete disconnect download
 generic downloadAndInstall execute fetch get getById getClient getName getVersion hide homeDir install installUpdate
@@ -182,11 +199,14 @@ generic connect default destroy
 
 library ai  # 7.1.20
 seen    ai
-names   DefaultChatTransport HttpChatTransport createAmazonBedrock createAnthropic createAzure createCohere
-names   createDeepSeek createFireworks createGateway createGoogleGenerativeAI createGroq createMistral createOllama
-names   createOpenAI createOpenAICompatible createOpenRouter createPerplexity createTogetherAI createVertex createXai
-names   embedMany experimental_generateImage experimental_generateSpeech experimental_transcribe readUIMessageStream
-names   reconnectToStream safeValidateUIMessages sendMessages simulateReadableStream toUIMessageStream
+names   DefaultChatTransport HttpChatTransport callCompletionApi connectRealtime createAmazonBedrock
+names   createAnthropic createAzure createCohere createDeepSeek createFireworks createGateway
+names   createGoogleGenerativeAI createGroq createMistral createOllama createOpenAI
+names   createOpenAICompatible createOpenRouter createPerplexity createTogetherAI createVertex createXai
+names   embedMany executeLanguageModelCall experimental_generateImage experimental_generateSpeech
+names   experimental_transcribe fetchRealtimeSetup listBatches readUIMessageStream reconnectToStream
+names   safeValidateUIMessages sendAutomaticallyWhen sendMessages simulateReadableStream
+names   streamLanguageModelCall toUIMessageStream
 generic channel.close client.close conn.close connection.close consumeStream convertToModelMessages embed generate
 generic generateImage generateObject generateSpeech generateText regenerate rerank send sendMessage session.close
 generic socket.close stop stream streamObject streamText transcribe ws.close
@@ -203,17 +223,22 @@ generic withResponse write
 
 library electron-updater  # 6.8.11
 seen    electron-updater
-names   checkForUpdatesAndNotify loadURL setFeedURL updateElectronApp
+names   beginFileCopy beginRangeDownload checkForUpdatesAndNotify downloadDifferential loadURL
+names   setFeedURL spawnLog spawnSyncLog updateElectronApp
 generic checkForUpdates downloadURL downloadUpdate fetch fork handle install openExternal openPath quit quitAndInstall
 generic relaunch resolveHost start whenReady
 
 library @ai-sdk
 seen    @ai-sdk
-names   DefaultChatTransport chatModel createAmazonBedrock createAnthropic createAzure createCohere createDeepSeek
-names   createFireworks createGateway createGatewayProvider createGoogleGenerativeAI createGroq createMCPClient
-names   createMistral createOllama createOpenAI createOpenAICompatible createOpenRouter createPerplexity
-names   createTogetherAI createVertex createXai doGenerate doStream experimental_generateImage
-names   experimental_generateSpeech experimental_transcribe imageModel languageModel toolsFromDefinitions
+names   DefaultChatTransport callToolInternal chatModel createAmazonBedrock createAnthropic createAzure
+names   createCohere createDeepSeek createFireworks createGateway createGatewayProvider
+names   createGoogleGenerativeAI createGroq createMCPClient createMistral createOllama createOpenAI
+names   createOpenAICompatible createOpenRouter createPerplexity createTogetherAI createVertex createXai
+names   deleteFromApi doGenerate doStream experimental_generateImage experimental_generateSpeech
+names   experimental_transcribe fetchHttpStream fetchServerSentEvents fetchUntrustedUrl
+names   fetchWithValidatedEndpoint imageModel languageModel listPromptsInternal
+names   listResourceTemplatesInternal listResourcesInternal postFormDataToApi postJsonToApi
+names   postMultipartStreamToApi postToApi sendCancellationNotification toolsFromDefinitions
 generic anthropic chat conversation embed embedMany generateImage generateObject generateSpeech generateText listTools
 generic openai rerank responses sendMessage stream streamObject streamText tools transcribe useChat
 
@@ -237,6 +262,10 @@ generic compile connect createReadStream createTransport send sendMail stream ve
 library openai  # 7.82.1
 seen    openai
 names   AzureOpenAI chatCompletion createCharacter createChatCompletion createVariation
+names   downloadRecording executeWithStatus listRateLimits pollAssistantRun pollVectorStoreFile
+names   pollVectorStoreFileBatch pollWithResponse requestAPIList sendResponseCreate submitToolOutputs
+names   submitToolOutputsAndPoll submitToolOutputsStream uploadAgentFile uploadAndPoll
+names   uploadAndPollVectorStoreFileBatch
 generic OpenAI abort chunk complete content count create delete downloadContent edit execute fail generate
 generic getCharacter images isBuffer message post put reject remix request resume retrieve search stream tools update
 
@@ -246,9 +275,10 @@ generic fork
 
 library mongodb  # 8.0.0
 seen    mongodb
-names   ClientEncryption ClientSession FindCursor MongoClient abortTransaction createDataKey createSearchIndex
-names   createSearchIndexes dropIndexes dropSearchIndex ensureIndexes findAndModify findByIdAndDelete
-names   findByIdAndRemove findOneAndRemove listDatabases listSearchIndexes syncIndexes updateSearchIndex withSession
+names   ClientEncryption ClientSession FindCursor MongoClient abortTransaction createDataKey
+names   createSearchIndex createSearchIndexes dropIndexes dropSearchIndex ensureIndexes fetchBatch
+names   findAndModify findByIdAndDelete findByIdAndRemove findOneAndRemove listDatabases
+names   listSearchIndexes receiveResponse syncIndexes updateSearchIndex withSession
 generic Collection Db Mongoose admin aggregate buildInfo bulkSave bulkWrite channel.close cleanup client.close clone
 generic collection collections command commitTransaction conn.close connect connection.close count countDocuments
 generic create createCollection createConnection createIndex createIndexes db deleteMany deleteOne distinct drop
@@ -272,8 +302,8 @@ generic abort end fetch isDirectory isFile kill lines nothrow quiet retry sleep 
 library @langchain
 seen    @langchain langchain
 names   AzureChatOpenAI ChatAnthropic ChatGoogleGenerativeAI ChatGroq ChatOllama ChatOpenAI
-names   GoogleGenerativeAIEmbeddings OllamaEmbeddings OpenAIEmbeddings bindTools chatCompletion embedDocuments
-names   embedQuery withStructuredOutput
+names   GoogleGenerativeAIEmbeddings OllamaEmbeddings OpenAIEmbeddings bindTools chatCompletion
+names   consumeCallback embedDocuments embedQuery streamLog withStructuredOutput
 generic OpenAI batch call generate invoke listFiles load stream streamEvents
 
 library posthog
@@ -300,7 +330,9 @@ generic spawn spawnSync
 
 library ioredis  # 6.2.0
 seen    ioredis
-names   createCluster hDel hGet hGetAll hSet lPop lPush lRange mGet pSubscribe rPop rPush sAdd sIsMember sMembers sRem
+names   callBuffer commitHandoff connectToSentinel consumeAllowedSend createCluster
+names   executeOfflineCommands executeWithAutoPipelining hDel hGet hGetAll hSet lPop lPush lRange mGet
+names   pSubscribe pingBuffer rPop rPush sAdd sIsMember sMembers sRem scanBuffer scanBufferStream
 names   script_load setEx setNX xRead zAdd zRange zRem
 generic Cluster Redis bitcount connect createClient dbsize debug decr default del disconnect duplicate eval evalsha
 generic exec exists expire expireAt expireat flushall flushdb geoadd get getbit getdel getex getset handleError hdel
@@ -332,7 +364,8 @@ generic getConnection promise query release rollback
 
 library simple-git  # 4.3.0
 seen    simple-git
-names   branchLocal checkIsRepo checkoutBranch
+names   branchLocal checkIsRepo checkoutBranch deleteLocalBranch deleteLocalBranches listConfig
+names   listRemote
 generic addRemote branch checkout clone commit exec fetch getRemotes init pull push raw remote revparse rm status
 
 library socket.io-client  # 4.8.4
@@ -349,9 +382,13 @@ generic HttpClient HttpRequest delete get head jsonp patch post put
 
 library @grpc/grpc-js  # 1.14.7
 seen    @grpc/grpc-js
-names   bindAsync createConnectTransport createFromGoogleCredential createFromMetadataGenerator createGrpcTransport
-names   createGrpcWebTransport createInsecure createSsl forceShutdown makeBidiStreamRequest makeClientStreamRequest
-names   makeGenericClientConstructor makeServerStreamRequest makeUnaryRequest tryShutdown
+names   bindAsync createConnectTransport createFromGoogleCredential createFromMetadataGenerator
+names   createGrpcTransport createGrpcWebTransport createInsecure createSsl
+names   deleteApplicationUtilizationMetric deleteCpuUtilizationMetric deleteEpsMetric deleteMissing
+names   deleteQpsMetric deleteUtilizationMetric forceShutdown makeBidiStreamRequest
+names   makeClientStreamRequest makeGenericClientConstructor makeServerStreamRequest makeUnaryRequest
+names   putUtilizationMetric receiveMetadata receiveTrailers requestReresolution sendMessageWithContext
+names   sendMetadata streamCoreMetrics tryShutdown
 generic Client Server addService cancel connect createChannel end getChannel stop waitForReady
 
 library electron-devtools-installer  # 4.0.0
@@ -372,7 +409,8 @@ library @azure
 seen    @azure
 names   BlobServiceClient ClientAssertionCredential DefaultAzureCredential beforeCacheAccess createIfNotExists
 names   fromConnectionString getBlockBlobClient getContainerClient getUserDelegationKey uploadData
-generic connect getToken query upload user
+generic connect getToken query upload user *Client add* create* delete* fetch* generate* get* list*
+generic read* remove* send* update* upload*
 
 library @supabase
 seen    @supabase
@@ -385,11 +423,12 @@ library firebase
 seen    firebase firebase-admin
 names   getFirestore getMessaging initializeApp sendEach sendEachForMulticast sendMulticast sendNotifications
 names   sendPushNotificationsAsync signInWithPopup
-generic collection createToken delete doc get getDoc getStorage sendNotification
+generic collection createToken delete doc get getDoc getStorage sendNotification create* delete*
+generic execute* generate* invoke* list* release* send* set* update*
 
 library @libsql/client  # 0.18.0
 seen    @libsql/client
-names   executeMultiple
+names   executeHranaBatch executeMultiple
 generic Connection ConnectionPool Database batch commit connect createClient createPool default execute getConnection
 generic migrate query rollback transaction
 
@@ -405,12 +444,14 @@ generic symmetricDecrypt symmetricEncrypt twoFactor validateAuthorizationCode va
 library stripe  # 23.4.0
 seen    stripe
 names   constructEvent voidInvoice
-generic Stripe cancel capture create del list pay retrieve
+generic Stripe cancel capture create del list pay retrieve create* delete* list* retrieve* update*
 
 library vscode-languageclient  # 12.0.0
 seen    vscode-languageclient
-names   LanguageClient asPosition asRange asTextDocumentIdentifier asUri fillClientCapabilities handleFailedRequest
-names   registerFeature registerProposedFeatures
+names   LanguageClient asPosition asRange asTextDocumentIdentifier asUri dropPendingOpenNotification
+names   fillClientCapabilities handleFailedRequest registerFeature registerProposedFeatures
+names   sendDidChangeNotebookDocument sendDidCloseNotebookDocument sendDidOpenNotebookDocument
+names   sendDidSaveNotebookDocument sendPendingFullTextDocumentChanges sendPendingOpenNotifications
 generic getState initialize onNotification onRequest restart sendNotification sendRequest start stop trace
 
 library @microsoft/signalr  # 11.0.0
@@ -426,7 +467,7 @@ generic EventSource fetchEventSource
 
 library google-auth-library  # 11.4.1
 seen    google-auth-library
-names   GoogleAuth
+names   GoogleAuth requestAsync retrieveResponseFromExecutable retrieveSubjectToken
 generic fetch generateAuthUrl getAccessToken getClient getProjectId getToken refreshAccessToken refreshToken
 generic setCredentials
 
@@ -442,7 +483,9 @@ generic create getProviders getSession getToken session signIn signOut
 
 library openid-client  # 6.9.1
 seen    openid-client
-names   authorizationCodeGrant calculatePKCECodeChallenge implicitAuthentication refreshTokenGrant tokenRevocation
+names   authorizationCodeGrant calculatePKCECodeChallenge fetchProtectedResource implicitAuthentication
+names   pollBackchannelAuthenticationGrant pollDeviceAuthorizationGrant refreshTokenGrant
+names   tokenRevocation
 generic authenticate discovery fetchUserInfo
 
 library request  # 2.88.2
@@ -471,19 +514,23 @@ generic complete countTokens create generateContent getAccessToken
 
 library @smithy
 seen    @smithy
-names   BedrockAgentRuntimeClient BedrockClient BedrockRuntimeClient CloudFormationClient CloudWatch CloudWatchClient
-names   CloudWatchLogsClient CognitoIdentityProviderClient DocumentClient DynamoDB DynamoDBClient EC2Client ECRClient
-names   ECSClient EventBridgeClient KMSClient KinesisClient LambdaClient NodeHttpHandler SESClient SESv2Client
-names   SFNClient SNSClient SQSClient SSMClient STSClient SecretsManager SecretsManagerClient assumeRole
-names   batchWriteItem createPresignedPost defaultProvider fromEnv fromNodeProviderChain fromSSO getCallerIdentity
-names   getParametersByPath getSecretValue listObjectsV2 putItem putMetricData putRecord putRecords sendMessageBatch
-names   sendRawEmail
+names   BedrockAgentRuntimeClient BedrockClient BedrockRuntimeClient CloudFormationClient CloudWatch
+names   CloudWatchClient CloudWatchLogsClient CognitoIdentityProviderClient DocumentClient DynamoDB
+names   DynamoDBClient EC2Client ECRClient ECSClient EventBridgeClient KMSClient KinesisClient
+names   LambdaClient NodeHttpHandler SESClient SESv2Client SFNClient SNSClient SQSClient SSMClient
+names   STSClient SecretsManager SecretsManagerClient assumeRole batchWriteItem createPresignedPost
+names   defaultProvider fromEnv fromNodeProviderChain fromSSO getCallerIdentity getParametersByPath
+names   getSecretValue listObjectsV2 putItem putMetricData putRecord putRecords sendMessageBatch
+names   sendRawEmail streamCollector
 generic EC2 Kinesis Lambda S3 S3Client SES SNS SQS STS Upload connect createMultipartUpload deleteItem deleteMessage
 generic deleteObject destroy fetchAuthSession from fromIni getObject getParameter getParameters getSignedUrl handle
 generic headObject listObjects promise putObject receiveMessage send sendEmail sendMessage signIn updateItem
 
 library mssql
 seen    mssql tedious
+names   beginPayload commitPayload connectInParallel connectInSequence connectOnPort execBulkLoad
+names   execSql execSqlBatch rollbackPayload sendFedAuthTokenMessage sendInParallel sendInitialSql
+names   sendLogin7Packet sendPreLogin
 generic Connection ConnectionPool Database batch connect createClient createPool execute getConnection query
 
 library proxy servers
@@ -493,8 +540,8 @@ generic connect listen web ws
 
 library @apollo/client  # 4.3.12
 seen    @apollo/client
-names   ApolloClient GraphQLClient HttpLink batchRequests createHttpLink reFetchObservableQueries useBackgroundQuery
-names   useLoadableQuery
+names   ApolloClient GraphQLClient HttpLink batchRequests consumeQueue createHttpLink enqueueRequest
+names   reFetchObservableQueries useBackgroundQuery useLoadableQuery
 generic Client createClient forward query rawRequest refetchQueries request subscribe useLazyQuery useMutation
 generic useQuery useSubscription useSuspenseQuery
 
@@ -530,6 +577,7 @@ generic zremrangebyscore zrevrange zscan zscore
 
 library @vscode/test-electron  # 4.0.0
 seen    @vscode/test-electron
+names   downloadAndUnzipVSCode fetchInsiderVersions fetchStableVersions fetchTargetInferredVersion
 generic download runTests
 
 library discord.js  # 14.29.0
@@ -537,21 +585,25 @@ seen    discord.js
 names   awaitMessageComponent awaitMessages awaitModalSubmit awaitReactions broadcastEval bulkBan createDM deferReply
 names   deferUpdate editReply endPoll fetchInvites fetchMessage fetchPins fetchReply fetchWebhook fetchWebhooks
 names   lockPermissions sendSoundboardSound sendTyping
-generic Client addRole ban bulkDelete channels.set commands.set create createInvite createWebhook crosspost delete
-generic deleteReply deleteWebhook edit editMessage emojis.set fetch fetchAuditLogs fetchMe fetchOwner followUp forward
-generic join kick leave login permissionOverwrites.set pin prune react removeRole reply respond rest.get rest.patch
-generic rest.post rest.put roles.add roles.remove roles.set send setArchived setAvatar setDescription setLocked
-generic setName setNickname setParent setPermissions setPosition setPositions setTopic setUsername showModal
-generic startThread threads.set timeout unban unpin
+generic Client addRole ban bulkDelete channels.set commands.set create createInvite createWebhook
+generic crosspost delete deleteReply deleteWebhook edit editMessage emojis.set fetch fetchAuditLogs
+generic fetchMe fetchOwner followUp forward join kick leave login permissionOverwrites.set pin prune
+generic react removeRole reply respond rest.get rest.patch rest.post rest.put roles.add roles.remove
+generic roles.set send setArchived setAvatar setDescription setLocked setName setNickname setParent
+generic setPermissions setPosition setPositions setTopic setUsername showModal startThread threads.set
+generic timeout unban unpin delete* edit* fetch*
 
 library googleapis  # 191.0.0
 seen    googleapis
 names   GoogleAuth OAuth2 youtubeAnalytics
-generic JWT admin analytics analyticsdata androidpublisher batchGet batchUpdate businessprofileperformance calendar
-generic chat cloudresourcemanager compute create delete docs drive forms get getProfile getToken gmail iam import
-generic insert list modify mybusinessaccountmanagement mybusinessbusinessinformation oauth2 patch people query
-generic refreshAccessToken revokeToken searchconsole send sheets slides storage tasks trash update watch webmasters
-generic youtube
+generic JWT admin analytics analyticsdata androidpublisher batchGet batchUpdate
+generic businessprofileperformance calendar chat cloudresourcemanager compute create delete docs drive
+generic forms get getProfile getToken gmail iam import insert list modify mybusinessaccountmanagement
+generic mybusinessbusinessinformation oauth2 patch people query refreshAccessToken revokeToken
+generic searchconsole send sheets slides storage tasks trash update watch webmasters youtube add*
+generic analyze* batch* bulk* cancel* change* check* complete* compute* create* delete* disable* enable*
+generic execute* export* fetch* find* generate* get* import* list* modify* move* query* remove* replace*
+generic request* reset* retrieve* run* search* send* start* stop* stream* submit* update* upload*
 
 library graphql-request  # 7.4.0
 seen    graphql-request
@@ -566,7 +618,8 @@ generic createClient send subscribe
 
 library mongodb-memory-server  # 12.1.0
 seen    mongodb-memory-server
-names   MongoInstance MongoMemoryReplSet MongoMemoryServer ReplSet waitUntilRunning
+names   MongoInstance MongoMemoryReplSet MongoMemoryServer ReplSet postInstallEnsureBinary
+names   waitUntilRunning
 generic Server Sharded create discover ensureInstance exec getPath getUri instances purge start stop
 
 library ofetch  # 1.5.1
@@ -590,6 +643,8 @@ generic subscribe
 
 library got
 seen    got
+names   callFallbackRequest publishError publishRedirect publishRequestCreate publishRequestStart
+names   publishResponseEnd publishResponseStart publishRetry
 generic create extend
 
 library kafkajs
@@ -632,11 +687,13 @@ generic $` $sync exec execa launch run spawn x
 
 library ssh2
 seen    ssh2 ssh2-sftp-client
-names   OpenSSHAgent getIdentities
+names   OpenSSHAgent downloadDir downloadTo downloadToDir getIdentities listRemote uploadDir uploadFrom
+names   uploadFromDir
 generic Client connect end exec get list mkdir push put sftp
 
 library stompjs
 seen    @stomp/stompjs
+names   publishAsync subscribeAsync
 generic Client activate connect deactivate publish subscribe
 
 library @actions/artifact  # 6.3.1
@@ -653,7 +710,7 @@ generic createClient defineConfig
 
 library @hocuspocus/provider  # 4.11.0
 seen    @hocuspocus/provider
-names   HocuspocusProvider
+names   HocuspocusProvider receiveStateless sendStateless
 generic connect destroy disconnect
 
 library @huggingface/transformers  # 4.3.2
@@ -819,10 +876,12 @@ seen    @google-cloud
 names   CloudTasksClient ImageAnnotatorClient SecretManagerServiceClient SpeechClient TextToSpeechClient
 names   accessSecretVersion addSecretVersion createQueryJob createResumableUpload getBuckets getQueryResults
 names   labelDetection longRunningRecognize makePublic publishJSON synthesizeSpeech textDetection
-generic BigQuery Datastore Firestore Logging PubSub Storage add createBucket createDataset createReadStream
-generic createSecret createSubscription createTable createTask createTopic createWriteStream delete download exists
-generic get getFiles getMetadata getRows getSecret getSignedUrl insert onSnapshot publishMessage query recognize
-generic runQuery runTransaction save set setMetadata update upload
+generic BigQuery Datastore Firestore Logging PubSub Storage add createBucket createDataset
+generic createReadStream createSecret createSubscription createTable createTask createTopic
+generic createWriteStream delete download exists get getFiles getMetadata getRows getSecret getSignedUrl
+generic insert onSnapshot publishMessage query recognize runQuery runTransaction save set setMetadata
+generic update upload add* batch* cancel* create* delete* describe* disable* download* enable* get*
+generic list* publish* put* query* remove* search* send* start* stop* update* upload*
 
 library ali-oss  # 6.23.0
 seen    ali-oss
@@ -1083,7 +1142,7 @@ names   listNamespacedCustomObject listNamespacedDeployment listNamespacedPod li
 names   loadFromCluster makeApiClient patchNamespacedCustomObject patchNamespacedDeployment readNamespacedConfigMap
 names   readNamespacedDeployment readNamespacedPod readNamespacedPodLog readNamespacedSecret
 names   replaceNamespacedDeployment
-generic createNamespace watch
+generic createNamespace watch *ForAllNamespaces* *Namespaced*
 
 library webdriverio  # 10.2.0
 seen    webdriverio @wdio

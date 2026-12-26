@@ -106,6 +106,9 @@ names   connect-azaccount, connect-azuread, connect-azurermaccount, connect-ciss
 names   connect-ippssession, connect-mggraph, connect-microsoftteams, connect-msolservice, connect-pnponline
 names   connect-sposervice, connect-viserver, get-azaccesstoken, initialize-awsdefaultconfiguration
 names   login-azaccount, set-awscredential, set-azcontext
+generic *-az*, *-aad*, *-azuread*, *-entra*, *-mg*, *-msol*, *-spo*, *-pnp*, *-exo*, *-intune*
+generic *-csteams*, *-csonline*, *-cstenant*, *-s3*, *-ec2*, *-ecs*, *-ecr*, *-iam*, *-ssm*, *-sts*
+generic *-cfnstack*, *-lmfunction*, *-r53*, *-rds*
 
 library docker
 generic docker
@@ -179,6 +182,9 @@ names   system.management.managementscope, test-computersecurechannel, test-dscc
 names   test-vhd, unregister-scheduledtask, unregister-storagesubsystem, update-dscconfiguration
 names   update-storagepool, update-vmversion, write-eventlog
 generic wmi, wmiclass, wmisearcher
+generic *-vm*, *-smb*, *-netfirewall*, *-netip*, *-netadapter*, *-netroute*, *-netnat*, *-dsc*
+generic *-scheduledtask*, *-printer*, sc config, sc create, sc delete, sc failure
+generic sc query, sc qc, sc sdset, sc start, sc stop
 
 library az
 generic az
@@ -316,6 +322,13 @@ names   system.directoryservices.directorysearcher, system.directoryservices.dir
 names   system.directoryservices.directorysearcher.findone, system.directoryservices.protocols
 names   system.directoryservices.protocols.ldapconnection
 names   system.directoryservices.protocols.ldapdirectoryidentifier, unlock-adaccount
+generic *-adaccount*, *-adauthenticationpolicy*, *-adcentralaccess*, *-adclaim*, *-adcomputer*
+generic *-addccloning*, *-addefaultdomain*, *-addirectory*, *-addomain*, *-adfinegrained*, *-adforest*
+generic *-adgroup*, *-adobject*, *-adoptionalfeature*, *-adorganizationalunit*, *-adprincipal*
+generic *-adreplication*, *-adresource*, *-adrootdse*, *-adserviceaccount*, *-adtrust*, *-aduser*
+generic *-dnsserver*, *-dhcpserver*, *-gpinheritance*, *-gplink*, *-gpo*, *-gppermission*
+generic *-gpregistry*, *-gppref*, dsacls, dsadd, dsget, dsmod, dsquery, dsrm, csvde, ldifde, dcdiag
+generic netdom, nltest, repadmin, setspn, gpmc, gpupdate
 
 library openssl
 generic openssl
@@ -335,6 +348,7 @@ generic taskkill
 library SQL Server cmdlets
 names   backup-sqldatabase, connect-dbainstance, invoke-dbaquery, invoke-sqlcmd, invoke-sqlcmd2, redis-cli
 names   restore-sqldatabase
+generic *-dba*, *-sql*
 
 library mysql
 generic mysql
@@ -487,6 +501,8 @@ names   select-azuresubscription, select-mgprofile, set-adminauditlogconfig, set
 names   set-casmailbox, set-defaultawsregion, set-mailbox, set-organizationconfig, set-remotedomain, set-team
 names   set-teamchannel, set-teampicture, set-transportrule, show-azurecurrentuser, start-compliancesearch
 names   update-msgraphenvironment, use-azuresigntool
+generic *-mailbox*, *-distributiongroup*, *-unifiedgroup*, *-transportrule*, *-team*
+generic *-tenantallowblocklist*, *-compliance*, *-quarantine*, *-vmhost*, *-datastore*
 
 library conda
 generic conda
@@ -614,6 +630,7 @@ names   set-clusterfaultdomainxml, set-clusterownernode, set-clusterparameter, s
 names   start-clustergroup, start-clusternode, start-clusterperformancehistory, stop-clustergroup
 names   stop-clusterperformancehistory, suspend-clusternode, suspend-clusterresource, test-cluster
 names   unregister-clusteredscheduledtask, update-clusterfunctionallevel, update-clusternetworknameresource
+generic *-cluster*
 
 library Active Directory / AD DS deployment and AD CS cmdlets
 names   add-addsreadonlydomaincontrolleraccount, add-adfinegrainedpasswordpolicysubject, add-adfsfarmnode
@@ -632,6 +649,7 @@ names   remove-catemplate, restore-adobject, set-addefaultdomainpasswordpolicy, 
 names   set-adforest, set-adforestmode, set-adorganizationalunit, set-adreplicationsite, set-adreplicationsitelink
 names   set-adreplicationsubnet, sync-adobject, test-addsdomaincontrollerinstallation, test-adserviceaccount
 names   uninstall-addsdomaincontroller
+generic *-adds*, *-adfs*, *-adcsenrollment*, *-kdsrootkey*
 
 library Exchange Web Services and SMTP
 names   autodiscoverurl, bindtoitems, expandgroup, findappointments, findfolders, finditems, getdelegates
@@ -653,9 +671,11 @@ names   invoke-sshstreamshellcommand, new-sftpitem, new-sftpsession, new-sshdyna
 names   new-sshlocalportforward, new-sshremoteportforward, new-sshsession, new-sshshellstream, new-sshtrustedhost
 names   remove-sftpitem, remove-sftpsession, remove-sshsession, rename-sftpfile, set-scpfile, set-scpfolder
 names   set-scpitem, set-sftpcontent, set-sftpfile, set-sftpitem, start-sshportforward, test-sftppath
+generic *-sshsession*, *-sftp*, *-scp*
 
 library System Center VMM and SCOM cmdlets
 names   get-scservice, get-scvmmserver, get-vmmserver, new-scservice, remove-scservice, set-scservice
+generic *-scvirtual*, *-scvm*, *-schost*, *-sclibrary*, *-sccloud*, *-scom*
 
 library WSUS / Windows Update and WinGet modules
 names   add-wsuscomputer, add-wuservicemanager, approve-wsusupdate, deny-wsusupdate, find-wingetpackage
@@ -664,6 +684,7 @@ names   get-wsusupdate, get-wuapiversion, get-wuhistory, get-wuinstall, get-wuin
 names   install-wingetpackage, invoke-wsusservercleanup, invoke-wuinstall, repair-wingetpackagemanager
 names   save-mscatalogupdate, set-wsusclassification, set-wsusproduct, set-wsusserversynchronization
 names   uninstall-wingetpackage, update-wingetpackage, update-wumodule
+generic *-wsus*, *-wingetpackage*
 
 library iSCSI cmdlets
 names   add-iscsivirtualdisktargetmapping, connect-iscsitarget, disconnect-iscsitarget, get-iscsiservertarget
@@ -671,15 +692,31 @@ names   get-iscsisession, get-iscsitarget, get-iscsivirtualdisk, new-iscsiserver
 names   new-iscsivirtualdisk, register-iscsisession, remove-iscsiservertarget, remove-iscsivirtualdisk
 names   set-iscsiservertarget, update-iscsitarget, update-iscsitargetportal
 generic iscsicli
+generic *-iscsi*
 
 library COM objects
 generic new-object -com, new-object -comobject
 
 library DFS Namespaces and Replication cmdlets
 names   sync-dfsreplicationgroup, update-dfsrconfigurationfromad
+generic *-dfsn*, *-dfsr*
 
 library VirusTotal API
 names   get-virusreport, get-virusscan, get-vtdomainreport, get-vtfilereport, get-vtipreport, get-vtreport
 names   get-vturlreport, invoke-virusscan, invoke-vtrescan, invoke-vtscan, new-virusscan, submit-vtfile
 names   submit-vturl
 
+library Configuration Manager (SCCM) cmdlets
+generic *-cmsoftware*, *-cmclient*, *-cmcompliance*, *-cmcollection*, *-cmdevice*, *-cmapplication*
+generic *-cmtask*, *-cmdeployment*, *-cmglobal*, *-cmuser*, *-cmsite*, *-cmcloud*, *-cmconfiguration*
+generic *-cmcertificate*, *-cmbaseline*, *-cmsecurity*, *-cmwindows*, *-cmdriver*, *-cmdistribution*
+generic *-cmboundary*, *-cmstatus*, *-cmoperating*, *-cmpackage*, *-cmmigration*, *-cmexchange*
+generic *-cmasset*, *-cmobject*, *-cmalert*, *-cmscript*, *-cmquery*, *-cmendpoint*, *-cmantimalware*
+generic *-cmwireless*, *-cmenrollment*, *-cmdetection*, *-cmprogram*, *-cmmanagement*, *-cmwdac*
+generic *-cmsetting*, *-cmorchestration*, *-cmemail*, *-cmdatabase*, *-cmcontent*, *-cmcomputer*
+generic *-cmactive*, *-cmaccess*, *-cmservice*, *-cmreporting*, *-cmremote*, *-cmphased*
+generic *-cmmaintenance*, *-cmhardware*, *-cmfolder*, *-cmboot*, *-cmadministrative*, *-cmaccount*
+generic *-cmvpn*, *-cmupdate*, *-cmsecondary*, *-cmcategory*
+
+library BcContainerHelper cmdlets
+generic *-bccontainer*, *-bcartifact*, *-bcimage*, *-bcauthcontext*, *-bcenvironment*, *-navcontainer*

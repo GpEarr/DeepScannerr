@@ -56,6 +56,7 @@ public static class Scanner
         var rules = Rules.All[language];
         var code = language.Text.Replace(text, found =>
             found.Groups["comment"].Success ? Regex.Replace(found.Value, @"[^\r\n]", " ") : found.Value);
+        var seen = rules.Where(library => library.IsMentionedIn(code)).ToHashSet();
         var hits = new List<Hit>();
         foreach (Match found in language.Use.Matches(code))
         {
@@ -63,19 +64,19 @@ public static class Scanner
                 continue;
             var at = found.Groups["name"];
             string[] names = [at.Value, found.Groups["on"].Value + "." + at.Value, .. found.Groups["next"].Captures.Select(next => at.Value + " " + next.Value)];
-            if (!rules.Any(library => names.Any(library.Has)))
+            if (!rules.Any(library => names.Any(name => library.Has(name, seen.Contains(library)))))
                 continue;
             var start = text.LastIndexOf('\n', at.Index) + 1;
             var end = text.IndexOf('\n', at.Index);
             hits.Add(new(text.AsSpan(0, at.Index).Count('\n') + 1, names, found.Groups["start"].Success, text[start..(end < 0 ? text.Length : end)].Trim()));
         }
-        return new(name, language, [.. rules.Where(library => library.IsMentionedIn(code))], hits);
+        return new(name, language, seen, hits);
     }
 
     /// <summary>The whole decision: which libraries of the project have this name, and whether that is enough.</summary>
     static Call? Judge(SourceFile file, Hit hit, HashSet<Library> used)
     {
-        var candidates = Rules.All[file.Language].Where(library => used.Contains(library) && hit.Names.Any(library.Has)).ToList();
+        var candidates = Rules.All[file.Language].Where(library => used.Contains(library) && hit.Names.Any(name => library.Has(name, file.Seen.Contains(library)))).ToList();
         if (candidates.Count == 0)
             return null;
         var typical = candidates.Where(library => hit.Names.Any(library.Typical.Contains)).ToList();

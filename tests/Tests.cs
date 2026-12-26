@@ -52,7 +52,7 @@ foreach (var (language, libraries) in Rules.All)
             "javascript" => $"import x from \"{word}\";",
             _ => $"use {word};",
         };
-        var uses = library.Typical.Concat(library.Generic).Select(name =>
+        var uses = Names(library).Select(name =>
             language.Name == "cobol" ? name.Contains(' ') ? $"EXEC {name} X END-EXEC" : $"CALL '{name}' USING X"
             : name is "&" or "$" ? $"{name} $tool file"
             : script ? $"{name} x\n$x.{name}(y)"
@@ -68,7 +68,7 @@ foreach (var (language, libraries) in Rules.All)
     {
         var lines = found[$"{number}{language.Extensions.Split(' ')[0]}"]
             .Where(call => library.Seen == null || call.Libraries.Split(", ").Contains(library.Name)).Select(call => call.Line).ToHashSet();
-        foreach (var (name, index) in library.Typical.Concat(library.Generic).Select((name, index) => (name, index)))
+        foreach (var (name, index) in Names(library).Select((name, index) => (name, index)))
             Check(lines.Contains(index + 2), $"{language.Name}, {library.Name}: {name}");
     }
     folder.Delete(recursive: true);
@@ -82,5 +82,8 @@ foreach (var reference in references)
 Console.WriteLine($"{folders.Length} case folders, {names} names in {Rules.All.Values.Sum(libraries => libraries.Count)} libraries of {Rules.All.Count} languages, program linked to: {string.Join(", ", references)}");
 Console.WriteLine(failures == 0 ? "All tests passed." : $"{failures} tests failed.");
 return failures == 0 ? 0 : 1;
+
+static IEnumerable<string> Names(Library library) =>
+    library.Typical.Concat(library.Generic).Concat(library.Families.Select(name => name.Replace("*", "X")));
 
 static string Here([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
