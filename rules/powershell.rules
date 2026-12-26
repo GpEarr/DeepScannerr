@@ -6,6 +6,7 @@ generic &
 
 library process cmdlets
 names   diagnostics.process, diagnostics.process.start, diagnostics.processstartinfo, invoke-item
+names   invoke-expression, iex
 names   invoke-ssmcommand, new-scheduledtaskaction, new-service, reflection.assembly.loadfile
 names   register-scheduledtask, start-job, start-process, system.diagnostics.process
 names   system.diagnostics.process.start, system.diagnostics.processstartinfo, system.reflection.assembly.loadfrom

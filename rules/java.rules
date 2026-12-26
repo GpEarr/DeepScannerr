@@ -38,10 +38,12 @@ generic receive send accept bind finishConnect read write
 
 library apache httpclient 4
 seen    org.apache.http
-names   CloseableHttpClient DefaultHttpClient DeleteMethod HttpDelete HttpGet HttpHead HttpHost HttpOptions HttpPatch
-names   HttpPost HttpPut HttpTrace HttpUriRequestBase PutMethod createMinimal createSystem executeOpen
-generic Delete Get GetMethod HttpClientBuilder InetSocketAddress Post PostMethod Put build bulk connect create
-generic createDefault custom delete doExecute execute forPath get index newClient post put run search
+names   CloseableHttpClient DefaultHttpClient DeleteMethod HttpDelete HttpGet HttpHead HttpHost
+names   HttpOptions HttpPatch HttpPost HttpPut HttpTrace HttpUriRequestBase PutMethod createMinimal
+names   createSystem executeOpen
+generic Delete Get GetMethod HttpClientBuilder InetSocketAddress Post PostMethod Put build bulk connect
+generic create createDefault custom delete doExecute execute forPath get index newClient post put run
+generic search MemcachedClient
 
 library okhttp
 seen    okhttp3 com.squareup.okhttp
@@ -71,8 +73,8 @@ names   exchangeForBodilessEntity exchangeForBodilessEntityMono exchangeForBody 
 names   exchangeForBodyMono exchangeForEntity exchangeForEntityFlux exchangeForEntityMono
 names   exchangeForHeaders exchangeForHeadersMono exchangeForMono exchangeForRequiredValue
 names   headForHeaders optionsForAllow patchForObject postForEntity postForLocation postForObject
-generic ReactorClientHttpConnector body connect create delete doFilter exchange execute getBody getStatusCode put
-generic retrieve
+generic ReactorClientHttpConnector body connect create delete doFilter exchange execute getBody
+generic getStatusCode put retrieve RestClient
 
 library java.rmi / javax.naming
 seen    java.rmi javax.naming javax.management.remote
@@ -90,10 +92,10 @@ names   doReturningWork dropMappedObjects executeActions executeAndExtractReturn
 names   executeReturningWork executeWork fetchAttribute getPrimaryKeys insertMultiple
 names   retrieveTransactionManager retrieveUserTransaction truncateMappedObjects uniqueResult
 names   upsertMultiple
-generic Stoppable begin beginTransaction commit configure create createQuery createStatement data.get delete doWork
-generic execute executeBatch executeQuery executeUpdate f.get fetch getConnection getCurrentSession ids.get insert
-generic load merge prepareStatement properties.get props.get refresh registerSynchronization remove rollback root.get
-generic session.get unwrap update
+generic Stoppable begin beginTransaction commit configure create createQuery createStatement data.get
+generic delete doWork execute executeBatch executeQuery executeUpdate f.get fetch getConnection
+generic getCurrentSession ids.get insert load merge prepareStatement properties.get props.get refresh
+generic registerSynchronization remove rollback root.get session.get unwrap update LogicalConnection
 
 library java.net.http
 seen    java.net.http
@@ -154,9 +156,9 @@ generic generateInternalKubeConfigYaml
 library jax-rs
 seen    javax.ws.rs jakarta.ws.rs
 names   ContainerResponseFilter abortWith
-generic connect delete get getEntity head invoke newBuilder newClient path post prepareGet preparePost proceed
-generic property put queryParam readFrom register removeProperty request resolveTemplate send setEntity stop submit
-generic target writeTo
+generic connect delete get getEntity head invoke newBuilder newClient path post prepareGet preparePost
+generic proceed property put queryParam readFrom register removeProperty request resolveTemplate send
+generic setEntity stop submit target writeTo Client
 
 library persistence api
 seen    javax.persistence jakarta.persistence
@@ -166,13 +168,14 @@ names   createEntityManagerFactory createNamedQuery createNamedStoredProcedureQu
 names   createSQLQuery createSelectionQuery createStoredProcedureQuery doReturningWork fetchAny
 names   fetchArray fetchCount fetchExists fetchGroups fetchInto fetchLazy fetchMap fetchOne
 names   fetchOptional fetchSet fetchSingle fetchValue getSingleResult selectCursor selectMap setLockMode
-generic Cache Query batch begin beginTransaction buildSessionFactory commit configure create createCriteria
-generic createMutationQuery createQuery delete deleteFrom detach disjunction distinct doWork entity equal execute
-generic executeUpdate fetch fetchStream find flush ge get getCurrentSession getIdentifier getReference getResultList
-generic getTransaction greaterThan greaterThanOrEqualTo groupBy gt in insertInto isActive isOpen le lessThan
-generic lessThanOrEqualTo like literal load lower merge not notEqual on openSession orderBy otherwise parameter
-generic persist refresh remove rollback save saveOrUpdate select selectCount selectFrom selectList selectOne
-generic setRollbackOnly sign subquery transaction transactionResult unwrap update where
+generic Cache Query batch begin beginTransaction buildSessionFactory commit configure create
+generic createCriteria createMutationQuery createQuery delete deleteFrom detach disjunction distinct
+generic doWork entity equal execute executeUpdate fetch fetchStream find flush ge get getCurrentSession
+generic getIdentifier getReference getResultList getTransaction greaterThan greaterThanOrEqualTo groupBy
+generic gt in insertInto isActive isOpen le lessThan lessThanOrEqualTo like literal load lower merge not
+generic notEqual on openSession orderBy otherwise parameter persist refresh remove rollback save
+generic saveOrUpdate select selectCount selectFrom selectList selectOne setRollbackOnly sign subquery
+generic transaction transactionResult unwrap update where ConnectionConsumer
 
 library spring-jdbc  # 7.1.1
 seen    org.springframework.jdbc
@@ -187,7 +190,7 @@ names   updateAndReturnKey
 generic SqlUpdate addScript afterPropertiesSet call create dataSource.setUrl destroy execute
 generic executeBatch executeFunction executeSqlScript extractData findObject flush getConnection
 generic getDatabase query queryForList queryForMap queryForObject queryForStream releaseConnection
-generic setDataSource sql unwrap update commit getTransaction rollback
+generic setDataSource sql unwrap update commit getTransaction rollback DelegatingDataSource
 
 library grpc
 seen    io.grpc
@@ -222,7 +225,8 @@ generic partitions pause paused payload poll position principal readNextAsync re
 generic reconsumeLater record remaining resourceName resourceType schemas seek seekAsync send sendAsync
 generic serviceUrl start state subscribe subscribeAsync tenants topic topicName topics unsubscribe valid
 generic version wakeup whenComplete acquireLoginManager disconnect fetchNodes listGroups
-generic listPartitionReassignments login retrieve sendAndReceive transferFrom
+generic listPartitionReassignments login retrieve sendAndReceive transferFrom KafkaAdminClient
+generic KafkaClient NetworkClient ShareConsumer
 
 library spring-data-redis  # 4.2.1
 seen    org.springframework.data.redis
@@ -258,7 +262,8 @@ generic strLen stream time touch translateExceptionIfPossible ttl type unwatch u
 generic xAdd xClaim xDel xGroup xInfo xLen xPending xRange xRead xReadGroup xRevRange xTrim zCount zDiff
 generic zDiffStore zIncrBy zInter zInterStore zLexCount zMScore zPopMax zPopMin zRandMember zRange
 generic zRangeByLex zRangeByScore zRangeStore zRank zRem zRemRangeByLex zRemRangeByRank zRemRangeByScore
-generic zRevRange zRevRangeByLex zRevRangeByScore zRevRank zScan zScore zUnion zUnionStore
+generic zRevRange zRevRangeByLex zRevRangeByScore zRevRank zScan zScore zUnion zUnionStore *Connection
+generic XInfoConsumer
 
 library druid
 seen    com.alibaba.druid
@@ -271,6 +276,7 @@ complete
 names   HikariDataSource HikariPool executeLargeBatch executeLargeUpdate resumePool softEvictConnections
 names   suspendPool
 generic commit createStatement executeQuery executeUpdate getConnection prepareStatement stop unwrap
+generic DriverDataSource HikariProxyConnection ProxyConnection
 
 library jedis  # 8.1.0
 seen    redis.clients.jedis
@@ -301,7 +307,8 @@ generic randomKey read remove renamenx restore role rpushx save sdiffStore selec
 generic shutdown sintercard slaveof smismember sort spublish ssubscribe start stop sunsubscribe swapDB
 generic time type write xautoclaim xclaim xdel xpending xreadGroup xrevrange xtrim zdiff zdiffStore
 generic zdiffstore zinter zinterstore zlexcount zmpop zmscore zpopmax zpopmin zrandmember zrangeByLex
-generic zrangestore zremrangeByLex zrevrangeByLex zunion zunionstore
+generic zrangestore zremrangeByLex zrevrangeByLex zunion zunionstore CacheConnection Connection
+generic ConnectionPool
 
 library apache httpclient 5
 seen    org.apache.hc
@@ -317,6 +324,10 @@ generic Delete Get GetMethod HttpClientBuilder PoolingHttpClientConnectionManage
 generic addCookie available build cancelled connect create createDefault custom delete doExecute execute
 generic flush get getContent getDefault getInputStream getOutputStream head options post proceed produce
 generic put trace acquireEndpoint connectSocket consume enqueue patch requestSession upgrade upgradeTls
+generic BasicPushProducer DefaultBHttpClientConnection DefaultBHttpServerConnection
+generic DefaultManagedAsyncClientConnection DefaultManagedHttpClientConnection
+generic InflatingAsyncDataConsumer InflatingBrotliDataConsumer InflatingGzipDataConsumer
+generic InflatingZstdDataConsumer MinimalHttpClient ProxyClient
 
 library mongodb driver
 seen    com.mongodb
@@ -387,7 +398,7 @@ generic Provider SendGrid addProvider connect delete getContent getContentType g
 generic getDefaultInstance getFileName getFolder getFrom getInputStream getInstance getPassword
 generic getRecipients getStore getSubject getUsername open send sendAsync sendMail sendMessage
 generic setContent setFileName setHost setHostName setText testConnection writeTo attachFile fetch
-generic renameTo reply requestPasswordAuthentication
+generic renameTo reply requestPasswordAuthentication ByteArrayDataSource
 
 library elasticsearch
 seen    org.elasticsearch co.elastic.clients
@@ -402,7 +413,7 @@ generic connect consume consumeContent findFieldStructure findMessageStructure f
 generic migrateToDataStream migrateToDataTiers moveToStep ping publishAddress removeBlock
 generic requestContentionsCount requestCount requestSizeBytes resolveCluster submit
 generic submitDeleteByQueryTask submitReindexTask submitUpdateByQueryTask translate upgradeJobSnapshot
-generic upgradeTransforms
+generic upgradeTransforms *Client QuadConsumer TriConsumer
 
 library spring-cloud-commons  # 5.1.1
 seen    org.springframework.cloud.client.circuitbreaker.httpservice org.springframework.cloud.client.discovery
@@ -416,7 +427,7 @@ library spring-messaging  # 7.1.1
 seen    org.springframework.messaging
 names   ReactorNettyTcpStompClient WebSocketStompClient convertAndSendToUser receiveAndConvert
 generic connect connectAsync getPayload send subscribe disconnect receive sendAndReceive sendInternal
-generic unsubscribe
+generic unsubscribe ReactorNettyTcpClient ReactorNettyTcpConnection
 
 library opentelemetry exporters
 seen    io.opentelemetry.exporter
@@ -436,7 +447,10 @@ generic getMetaData getSession getTable getTables prepareStatement setAutoCommit
 generic dropCollection execSQL executeBatch executeStatement fetchAll generateQueryCommentBlock
 generic insertRow invokeCleanupListeners invokeListeners invokeQueryInterceptorsPost
 generic invokeQueryInterceptorsPre lookupSrvRecords patch performTlsHandshake ping postInitialization
-generic postProcess rollback rollbackTo send sendCommand truncate
+generic postProcess rollback rollbackTo send sendCommand truncate AuthenticationKerberosClient
+generic AuthenticationOciClient AuthenticationOpenidConnectClient AuthenticationWebAuthnClient Client
+generic LoadBalancedMySQLConnection MultiHostMySQLConnection MysqlPooledConnection MysqlXAConnection
+generic NativeSocketConnection ReplicationMySQLConnection ScramShaSaslClient SuspendableXAConnection
 
 library postgresql  # 42.7.15
 seen    org.postgresql
@@ -452,7 +466,7 @@ generic getNotifications getObject getPassword getResultSet getSQLType getTableN
 generic getTypeInfo openConnection prepareStatement read receiveLCRCallback register rollback
 generic setAutoCommit setProcessedLowWatermark setTransactionIsolation setURL setUrl stop unwrap connect
 generic deleteRow deregister executeBatch fetch insertRow purgeTimerTasks putAll receive send sendStream
-generic truncate
+generic truncate PGPooledConnection PGPoolingDataSource PGXAConnection PgConnection SSPIClient
 
 library spring-amqp  # 4.2.1
 seen    org.springframework.amqp
@@ -465,6 +479,7 @@ names   executeInTransaction partitionsFor publishConsumerPausedEvent publishCon
 names   retrieveQueryableStore seekToBeginning sendDefault sendOffsetsToTransaction
 generic acknowledge createProducer deleteTopics receive seek seekToEnd send nack
 generic postProcessAfterInitialization postProcessBeforeInitialization sendAndReceive
+generic AggregatingReplyingKafkaTemplate ReplyingKafkaTemplate RoutingKafkaTemplate
 
 library glide
 seen    com.bumptech.glide
@@ -492,17 +507,20 @@ names   sendGoAwayFrame setInterface
 generic destroy invoke connect disconnect enqueue lookup migrateToApplicationFirstInvoker
 generic migrateToForceApplicationInvoker migrateToForceInterfaceInvoker post postDestroy
 generic postProcessAfterInitialization reconnect reply send sendMessage subscribe unsubscribe
+generic AutoSwitchConnectionClient Client Curator5ZookeeperClient GrizzlyClient HeaderExchangeClient
+generic Http1TripleClient MinaClient NettyClient NettyConnectionClient NettyHttp3ConnectionClient
+generic ZookeeperClient
 
 library feign-core  # 13.20
 seen    feign
 names   newWebSocket queryLine requestUriTemplate
 generic Builder OkHttpClient build builder enqueue get header newCall target url requestBody
-generic requestCharset
+generic requestCharset DefaultAsyncClient DefaultClient
 
 library jsoup  # 1.24.1
 seen    org.jsoup
 complete
-generic get post
+generic get post Connection
 
 library rocketmq-client-java  # 5.2.2
 seen    apache.rocketmq.v2 com.github.luben.zstd net.javacrumbs.futureconverter.guavacommon
@@ -512,7 +530,8 @@ names   ZstdOutputStreamNoFinalizer fetchMessageImmediately queryRoute reconnect
 names   syncAllLiteSubscription syncSettings unsubscribeLite
 generic available compress flush onError read release ack ackMessage commit consume drop pullMessage
 generic queryAssignment queryOffset receive receiveMessage reconnect rollback send sendMessage subscribe
-generic sync syncLiteSubscription unsubscribe
+generic sync syncLiteSubscription unsubscribe LitePushConsumer LiteSimpleConsumer Producer PushConsumer
+generic SimpleConsumer
 
 library spring-data-jpa  # 4.2.1
 seen    org.springframework.data.jpa
@@ -530,7 +549,8 @@ names   exchangeUnbind exchangeUnbindNoWait queueBind queueDeclare receiveAndCon
 names   rollbackAll rollbackOnExceptionIfNecessary
 generic Exchange Queue createChannel createConnection getConnectionFactory getPort getUsername receive
 generic send setMessageListener setPassword setUsername deleteQueue purgeQueue revoke
-generic rollbackIfNecessary sendAndReceive
+generic rollbackIfNecessary sendAndReceive AsyncRabbitTemplate BatchingRabbitTemplate
+generic BlockingQueueConsumer Connection SimpleConnection
 
 library zookeeper  # 3.10.0
 seen    org.apache.zookeeper
@@ -553,7 +573,8 @@ generic exists expire flush getACL getChildren getConfig getConnectionInfo getDa
 generic getInputStream loadKeyStore loadTrustStore multi offer peek poll process reconfigure run setData
 generic shutdown startup stop sync takeSnapshot transaction truncate unregister askOracle deleteNode
 generic exec execCommand lookupSrvRecords ping purge sendCommand sendSync sendUrgentData
-generic terminateConnection terminateSession upgrade
+generic terminateConnection terminateSession upgrade CommandClient ControllableConnection
+generic ZooKeeperSaslClient
 
 library cassandra driver
 seen    com.datastax
@@ -563,7 +584,7 @@ names   programmaticBuilder queryByVectorId requestSizeInBytes
 generic Cluster.builder InetSocketAddress WeaviateClient batch bind connect create createServerlessIndex
 generic data deleteByIds deleteMany execute executeAsync feed getAddress getCollection getHost
 generic getIndexConnection getMetadata graphQL insertMany insertOne one prepare put queryByVector
-generic remaining run transform upsert bulk executeReactive translate
+generic remaining run transform upsert bulk executeReactive translate MemcachedClient
 
 library rocketmq
 seen    org.apache.rocketmq
@@ -583,7 +604,8 @@ generic ChatModel async baseUrl builder call callTool chatResponse create dimens
 generic entity execute executeTool generate getBaseUrl getPrompt initialize listPrompts
 generic listResourceTemplates listResources listTools mutate ping readResource setBaseUrl stream sync
 generic transcribe url chat chatCompletionEntity chatCompletionStream chatCompletionStreamRaw
-generic deleteModel embedAll generateImage generateSpeechFromText listModels
+generic deleteModel embedAll generateImage generateSpeechFromText listModels SpringAiAnthropicHttpClient
+generic SpringAiOpenAiHttpClient
 
 library amqp-client  # 5.39.0
 seen    com.rabbitmq.client com.rabbitmq.tools.jsonrpc com.rabbitmq.utility
@@ -592,7 +614,8 @@ names   deleteRecordedConsumer disconnectChannel enqueueAsyncRpc enqueueRpc exch
 names   exchangeBindNoWait exchangeDeclare exchangeDeclareNoWait exchangeDeclarePassive exchangeDelete
 names   exchangeDeleteNoWait exchangeUnbind exchangeUnbindNoWait queueBind queueDeclare useSslProtocol
 generic createChannel getAddress getPassword getPort getUsername newConnection setPassword setUri
-generic setUsername poll publish terminateMainloop
+generic setUsername poll publish terminateMainloop AMQConnection AutorecoveringConnection Connection
+generic DefaultConsumer JsonRpcClient RecordedConsumer RpcClient
 
 library curator-framework  # 5.9.0
 seen    org.apache.curator.framework
@@ -635,7 +658,7 @@ generic slaveof smismember smove sort spublish ssubscribe start stream sunionsto
 generic type unsubscribe write xautoclaim xclaim xdel xpending xrevrange xtrim zdiff zdiffstore zinter
 generic zinterstore zlexcount zmpop zmscore zpopmax zpopmin zrandmember zrangebylex zrangebyscore
 generic zrangestore zrem zremrangebylex zremrangebyrank zrevrangebylex zrevrangebyscore zrevrank zunion
-generic zunionstore
+generic zunionstore StatefulConnection Subscriber
 
 library nimbus-jose-jwt  # 10.11.1
 seen    com.nimbusds.jose.jwk com.nimbusds.jose.mint com.nimbusds.jose.proc com.nimbusds.jose.util
@@ -660,6 +683,8 @@ generic setAutoCommit setDate setFetchSize setInt setLogWriter setLong setObject
 generic toLocalDateTime unwrap ackJMSNotification acquireCloseableLock acquireLock
 generic attachServerConnection connect deleteRow dequeue detachServerConnection disconnect enqueue
 generic insertRow putBytes reconnect reconnectIfRequired send sendBatch sendPing subscribe truncate
+generic BabelfishConnection LogicalConnection NSTunnelConnection OracleConnection OracleOCIConnection
+generic OracleOCIConnectionPool OraclePooledConnection T2CConnection
 
 library spring-boot-jdbc  # 4.2.1
 seen    org.springframework.boot.jdbc
@@ -688,7 +713,7 @@ names   sendWebsocket
 generic baseUrl channel configuration configure connect create handle headers host maxConnections
 generic newConnection option path port post prepare protocol readTimeout remoteAddress responseTimeout
 generic route runOn secure send sendForm subscribe then uri websocket wiretap acquire patch receive
-generic requestId sendClose sendNotFound sendObject sendRedirect
+generic requestId sendClose sendNotFound sendObject sendRedirect HttpClient TcpClient UdpClient
 
 library websocket api
 seen    javax.websocket jakarta.websocket
@@ -701,13 +726,13 @@ seen    com.auth0
 generic fetch headers delete* list* update* bulkUpdate createById createPublicKey
 generic createPublicWrappingKey createTicket deploy exchangeCode exchangeCodeWithVerifier exchangeMfaOob
 generic exchangeMfaOtp exchangeMfaRecoveryCode exchangePasswordlessOtp exchangeToken import_ login patch
-generic pushNotification requestToken revoke revokeAccess revokeToken rollback subscribe
+generic pushNotification requestToken revoke revokeAccess revokeToken rollback subscribe *Client
 
 library jetty-client  # 12.1.16
 seen    org.eclipse.jetty.client
 names   exchangeTerminated exchangeTerminating putAuthenticationFactory
 generic FORM GET HttpClient POST connect destroy send acquire associate disassociate putCookie
-generic requestComplete
+generic requestComplete Connection ConnectionPool ValidatingConnectionPool
 
 library maven-resolver-api  # 2.0.27
 seen    org.eclipse.aether
@@ -750,12 +775,14 @@ generic pollLast pollLastEntry psubscribe publishMany pull push put putAll putFi
 generic read readBatchedAsync readRandomAsync readRoundRobinAsync register remove renamenx resolve
 generic restore restoreAfterFlush restoreAndReplace rollback run save search send ssubscribe start stop
 generic stream subscribeQueue swapdb time transfer unsubscribe write writeAllAsync writeAllVoidAsync
-generic writeBatchedAsync writeRoundRobinAsync
+generic writeBatchedAsync writeRoundRobinAsync ArrayEntryIteratorConsumer ArrayEntryRxIteratorConsumer
+generic IteratorConsumer RedisConnection RedisPubSubConnection RxIteratorConsumer
 
 library spring-cloud-openfeign-core  # 5.1.1
 seen    org.springframework.cloud.openfeign
 names   EnableFeignClients FeignClient FeignClientBuilder
-generic choose forType getInstances reserve send
+generic choose forType getInstances reserve send FeignBlockingLoadBalancerClient
+generic RetryableFeignBlockingLoadBalancerClient
 
 library jms
 seen    javax.jms jakarta.jms
@@ -764,12 +791,12 @@ names   createTextMessage exchangeDeclare exchangeDelete receiveAndConvert recei
 names   receiveBodyNoWait receiveNoWait setBrokerURL
 generic createConnection createConsumer createContext createProducer createQueue createSession getQueue
 generic getSession getText receive send setMessageListener commit publish rollback sendAndReceive
-generic unsubscribe
+generic unsubscribe Connection ConnectionConsumer JMSConsumer MessageConsumer MessageProducer
 
 library nacos
 seen    com.alibaba.nacos
-names   createConfigService createMaintainService createNamingService deregisterInstance getAllInstances publishConfig
-names   selectInstances selectOneHealthyInstance
+names   createConfigService createMaintainService createNamingService deregisterInstance getAllInstances
+names   publishConfig selectInstances selectOneHealthyInstance
 generic addListener createAiService getConfig getNamespace registerInstance removeConfig removeListener
 generic shutDown subscribe unsubscribe add* batch* create* delete* deregister* find* list* publish*
 generic query* register* remove* search* update* acquireProtocolNeutralClient connectToServer
@@ -779,7 +806,9 @@ generic postFile postForm postJson putForm putJson requestFuture requestOnce req
 generic subscribeAgent subscribeAgentCard subscribeAgentSpec subscribeAgentWatch subscribeAndNotify
 generic subscribeMcpServer subscribePrompt subscribeSkill subscribeTypes unsubscribeAgent
 generic unsubscribeAgentCard unsubscribeAgentSpec unsubscribeAgentWatch unsubscribeMcpServer
-generic unsubscribePrompt unsubscribeSkill uploadAgentSpecFromZip uploadSkillFromZip
+generic unsubscribePrompt unsubscribeSkill uploadAgentSpecFromZip uploadSkillFromZip AiGrpcClient
+generic ConfigTransportClient DefaultPublisher DefaultSharePublisher GrpcClient GrpcClusterClient
+generic GrpcConnection GrpcSdkClient LockClient LockGrpcClient RpcClient SmartSubscriber Subscriber
 
 library aliyun-sdk-oss  # 3.18.5
 seen    com.aliyun.oss
@@ -790,7 +819,7 @@ generic deleteObject deleteObjects downloadFile endpoint getCredentials getObjec
 generic listBuckets listObjects listObjectsV2 listParts putObject read selectObject shutdown uploadFile
 generic uploadPart add* create* delete* get* list* put* upload* describeRegions fetch
 generic generateVodPlaylist removeSection renameObject restoreObject send sendRequestCore
-generic upgradeUdfApplication
+generic upgradeUdfApplication DefaultServiceClient OSSEncryptionClient TimeoutServiceClient
 
 library commons-net  # 3.13.0
 seen    org.apache.commons.net
@@ -804,6 +833,7 @@ names   retrieveMessage retrieveMessageTop sendAYT sendFile sendMessageData send
 names   sendShortMessageData sendSimpleMessage sendSiteCommand sendSubnegotiation
 generic connect deleteFile disconnect getTime listFiles login logout rename setFileType deleteMessage
 generic fetch listActive listDirectories post receive send sendCommand sendData subscribe unsubscribe
+generic *Client
 
 library eureka-client  # 2.0.6
 seen    com.netflix.appinfo com.netflix.discovery
@@ -813,14 +843,16 @@ names   SessionedEurekaHttpClient deleteStatusOverride fetchRegistry getApplicat
 names   getInstancesById getInstancesByVipAddress getInstancesByVipAddressAndAppName
 names   getNextServerFromEureka getSecureVip getVip sendHeartBeat statusUpdate
 generic cancel getApplication getApplications getDelta getHostName getInstance register
-generic registerEventListener shutdown connectSocket requestPoolEntry
+generic registerEventListener shutdown connectSocket requestPoolEntry MetricsCollectingEurekaHttpClient
+generic NamedConnectionPool
 
 library mssql-jdbc  # 13.6.3.jre11
 seen    com.microsoft.sqlserver.jdbc
 names   SQLServerDriver executeLargeBatch executeLargeUpdate
 generic executeQuery getConnection getLong getMetaData getObject prepareStatement setBytes setNString
 generic setString setURL unwrap wasNull commit connect deleteRow deregister executeBatch executeUpdate
-generic insertRow rollback truncate
+generic insertRow rollback truncate SQLServerConnection SQLServerDataSource SQLServerPooledConnection
+generic SQLServerXAConnection
 
 library spring-jms  # 7.1.1
 seen    org.springframework.jms
@@ -851,6 +883,7 @@ generic TextContent async body builder call callTool capabilities delete descrip
 generic getPrompt initialize listPrompts listResourceTemplates listResources listTools ping prompt read
 generic readResource readValue stop sync title tool tools uri writeValueAsBytes writeValueAsString
 generic completion completionRefTypes connect exchange listRoots sendAsync sendMessage sendNotification
+generic McpAsyncClient McpSyncClient
 
 library pulsar
 seen    org.apache.pulsar.client
@@ -883,7 +916,9 @@ generic deleteSegment deleteSubscription deleteTenant deleteTopicPolicies downlo
 generic exchangeClientCredentials listScalableTopics lookupPartitionedTopic lookupTopic
 generic migrateToScalable revokePermissionOnSubscription revokePermissionOnTopics revokePermissions
 generic revokePermissionsOnNamespace terminatePartitionedTopic terminateSegment terminateTopic truncate
-generic unsubscribeNamespace unsubscribeNamespaceBundle upload uploadFunction
+generic unsubscribeNamespace unsubscribeNamespaceBundle upload uploadFunction ConnectionPool
+generic FrameworkHttpClient HttpClient PulsarClient TokenClient TransactionBufferClient
+generic TransactionCoordinatorClient
 
 library selenium
 seen    org.openqa.selenium
@@ -899,13 +934,17 @@ names   sendWireFormat syncSendPacket uploadStream
 generic createConnection createConsumer createContext createProducer createQueue createSession getText
 generic receive send setMessageListener stop backup commit connect deleteFile dequeue deregisterFunction
 generic enqueue enqueueFirst lookup lookupLink publish reconnect rename rollback unsubscribe upload
-generic uploadFile
+generic uploadFile ActiveMQConnection ActiveMQConnectionConsumer ActiveMQConsumer
+generic ActiveMQMessageConsumer ActiveMQMessageProducer AdvisoryConsumer
 
 library commons-dbcp2  # 2.14.0
 seen    org.apache.commons.dbcp2
 names   executeLargeBatch executeLargeUpdate postRegister
 generic BasicDataSource createStatement executeQuery getConnection prepareStatement unwrap commit
 generic connect deleteRow executeBatch executeUpdate insertRow postDeregister rollback
+generic DelegatingConnection InstanceKeyDataSource ManagedConnection PerUserPoolDataSource
+generic PoolableConnection PoolableManagedConnection PoolingConnection PoolingDataSource
+generic SharedPoolDataSource
 
 library flyway-core  # 13.15.0
 seen    org.flywaydb.core
@@ -924,6 +963,7 @@ names   getOrCreateHazelcastInstance getReliableTopic getReplicatedMap getRingbu
 names   invokeOnTarget newHazelcastClient newHazelcastInstance submitJob submitLightJob
 generic ClientConfig Config destroy getExecutorService getMap getQueue getSet getSql groupingBy shutdown
 generic commit listResources poll post restoreFromSnapshot rollback send translate watch
+generic HazelcastDataConnection JdbcDataConnection RestClient TcpClientConnection ThrowingConsumer
 
 library javax.mail  # 1.6.2
 seen    com.sun.mail.auth com.sun.mail.handlers com.sun.mail.iap com.sun.mail.imap com.sun.mail.pop3 com.sun.mail.smtp
@@ -934,14 +974,14 @@ names   listRights listSubscribed
 generic connect getDefaultInstance getHeader getInstance getMessages getSubject send sendMessage
 generic setContent setFileName setText attachFile disconnect fetch generateSequence login logout
 generic postConstruct publish rename renameTo reply requestPasswordAuthentication sendUrgentData
-generic subscribe unsubscribe watch
+generic subscribe unsubscribe watch ByteArrayDataSource OAuth2SaslClient
 
 library jetcd-core  # 0.8.8
 seen    io.etcd.jetcd
 names   ZkClient ZkConnection createPersistent getKVClient getLeaseClient getWatchClient listAlarms
 names   listMember requestProgress subscribeChildChanges subscribeDataChanges
 generic KuduClientBuilder builder connectString createEphemeral createTable delete endpoints grant host
-generic insertRow keepAlive newClient newSession openTable readData watch writeData commit revoke
+generic insertRow keepAlive newClient newSession openTable readData watch writeData commit revoke Client
 
 library oauth2-oidc-sdk  # 11.39.1
 seen    com.nimbusds.oauth2.sdk com.nimbusds.openid.connect.sdk
@@ -957,7 +997,9 @@ library vertx-core  # 5.2.5
 seen    io.vertx.core
 names   deleteBlocking deleteRecursiveBlocking sendFile sendHead truncateBlocking
 generic connect create end handle handleMessage listen localAddress onClose remoteAddress ping upgrade
-generic upgradeToSsl
+generic upgradeToSsl Http1ClientConnection Http1ServerConnection Http2MultiplexClientConnection
+generic Http2MultiplexConnection Http2MultiplexServerConnection Http2UpgradeClientConnection
+generic Http3ClientConnection Http3Connection Http3ServerConnection VertxConnection
 
 library firebase
 seen    com.google.firebase
@@ -967,7 +1009,7 @@ generic generateSignInWithEmailLink publishTemplateAsync purgeAllWrites purgeOut
 generic resolveDeferredValueMerge resolveDeferredValueSnapshot resolveDeferredValueTree
 generic revokeRefreshTokens rollbackAsync sendAll sendEach sendEachForMulticast sendMulticast
 generic submitCallable subscribeToTopic subscribeToTopicLegacy unsubscribeFromTopic
-generic unsubscribeFromTopicLegacy
+generic unsubscribeFromTopicLegacy PersistentConnection
 
 library r2dbc
 seen    io.r2dbc
@@ -975,7 +1017,8 @@ names   H2ConnectionFactory PostgresqlConnectionFactory R2dbcEntityTemplate inCo
 names   inConnectionMany rollbackTransactionToSavepoint
 generic ConnectionPool beginTransaction builder create createBatch createStatement execute fetch flatMap
 generic getDatabaseClient parse row.get sql connect exchange lookupTypes postAllocate
-generic rollbackTransaction send
+generic rollbackTransaction send Client Connection MssqlConnection PostgresqlConnection
+generic PostgresqlReplicationConnection ReactorNettyClient
 
 library retrofit
 seen    retrofit2
@@ -1001,18 +1044,21 @@ seen    org.apache.thrift
 names   TFramedTransport THttpClient TSocket checkReadBytesAvailable consumeBuffer invokeOneWay
 names   updateKnownMessageSize
 generic call create flush getPort getTransport interrupt newInstance open peek read readAll fetch
+generic TNonblockingMultiFetchClient
 
 library alipay-sdk-java  # 4.40.1120.ALL
 seen    com.alipay.api
 names   DefaultAlipayClient certificateExecute pageExecute parseAppSyncResult sdkExecute
 generic execute setOptions batch connect connectBlocking fetch reconnect reconnectBlocking send
-generic sendFragmentedFrame sendFrame sendMessage sendPing syncInvoke
+generic sendFragmentedFrame sendFrame sendMessage sendPing syncInvoke AlipayMobilePublicMultiMediaClient
+generic AlipayMsgClient AliyunKMSClient AliyunRpcClient CompatibleUrlConnClient WebSocketClient
 
 library apollo-client  # 2.5.0
 seen    com.ctrip.framework.apollo
 names   ApolloOpenApiClient ConfigServiceLocator RemoteConfigRepository getAppConfig withPortalUrl
 generic doGet doPost getConfig getConfigFile newBuilder withToken postProcessAfterInitialization
-generic postProcessBeforeInitialization postProcessEnvironment
+generic postProcessBeforeInitialization postProcessEnvironment DefaultHttpClient
+generic RandomConfigServiceLoadBalancerClient
 
 library cxf-rt-frontend-jaxws  # 4.2.5
 seen    org.apache.cxf
@@ -1031,8 +1077,9 @@ names   fetchAnyMap fetchArray fetchArrays fetchGroups fetchInto fetchLazy fetch
 names   fetchOne fetchOneArray fetchOneInto fetchOneMap fetchOptional fetchOptionalArray
 names   fetchOptionalInto fetchOptionalMap fetchSet fetchSingle fetchSingleArray fetchSingleInto
 names   fetchSingleMap fetchStreamInto fetchValues
-generic DefaultConfiguration delete execute executeUpdate fetch fetchStream get merge refresh transaction
-generic transactionResult update using
+generic DefaultConfiguration delete execute executeUpdate fetch fetchStream get merge refresh
+generic transaction transactionResult update using BatchedConnection DefaultConnection JDBC41Connection
+generic LoggingConnection SingleConnectionDataSource
 
 library liquibase-core  # 5.0.5
 seen    liquibase
@@ -1041,7 +1088,9 @@ names   bulkFetch bulkFetchQuery dropAll dropDatabaseObjects executeRollbackStat
 names   executeWithLiquibaseClassloader findCorrectDatabaseImplementation initializeDatabase
 names   listUnexpectedChangeSets listUnrunChangeSets postUpdateLog queryDatabaseChangeLogTable
 names   queryForInt queryForLong setDefaultSchemaName
-generic JdbcConnection Liquibase baseline clean dataSource migrate prepareStatement repair rollback update
+generic JdbcConnection Liquibase baseline clean dataSource migrate prepareStatement repair rollback
+generic update DatabaseConnection DerbyConnection HsqlConnection OfflineConnection
+generic SnowflakeJdbcConnection
 
 # Libraries added by hand after the first 100. Every name was looked up in the published packages.
 

@@ -80,7 +80,7 @@ generic prompt readMessage readResource registerClient registerResource register
 generic result saveTokens send setLoggingLevel setNotificationHandler setRequestHandler state token
 generic tokens tool validate writeHead dequeue dequeueAll exchangeAuthorizationCode exchangeJwtAuthGrant
 generic exchangeRefreshToken generateDpopKeyPair requestJwtAuthorizationGrant requestStream revokeToken
-generic sendNotification subscribe
+generic sendNotification subscribe SkillsClient
 
 library electron  # 45.8.2
 seen    electron
@@ -98,12 +98,13 @@ generic showSaveDialog start whenReady writeText
 
 library undici  # 8.14.1
 seen    undici
-names   EnvHttpProxyAgent MockAgent ProxyAgent Socks5ProxyAgent buildConnector disableNetConnect getGlobalDispatcher
-names   setGlobalDispatcher
+names   EnvHttpProxyAgent MockAgent ProxyAgent Socks5ProxyAgent buildConnector disableNetConnect
+names   getGlobalDispatcher setGlobalDispatcher
 generic Agent Client Dispatcher Pool WebSocket _ws.close abort agent.close arrayBuffer bytes calls
 generic client.close clone compose connect delete destroy dispatcher.close dump fetch formData getAll
 generic intercept lookup persist pick pool.close put reply request send socket.close stream
 generic webSocket.close websocket.close ws.close deleteSnapshot drop replyContentLength upgrade
+generic H2CClient
 
 library execa  # 10.2.1
 seen    execa
@@ -118,7 +119,7 @@ generic create getContainer getFeatureFlag graphql identify init isFeatureEnable
 generic put request retrieve stream transcribe twilio add* batch* cancel* create* delete* describe*
 generic disable* download* enable* get* list* publish* put* query* read* remove* search* send* start*
 generic stop* update* upload* captureMessage edit fetchWrapper patchNamespacedCustomObject
-generic patchNamespacedDeployment postMessage receive
+generic patchNamespacedDeployment postMessage receive WebClient
 
 library puppeteer
 seen    puppeteer puppeteer-core
@@ -138,17 +139,20 @@ generic timeout up url userAgent version viewport wait waitForFunction waitForNa
 generic waitForNetworkIdle waitForSelector wheel worker ws.close acquire attachExistingTargets
 generic attachServiceWorkerTarget captureHeapSnapshot captureScreenshot connectOverCDP fetchPostData
 generic invokeTool navigate navigateTo patch performActions postData postTask queryAll queryObjects
-generic querySelector querySelectorAll subscribe sync terminate terminateAll uploadFile
+generic querySelector querySelectorAll subscribe sync terminate terminateAll uploadFile BidiConnection
+generic Connection
 
 library @aws-sdk
 seen    @aws-sdk aws-sdk
-names   BedrockAgentRuntimeClient BedrockClient BedrockRuntimeClient CloudFormationClient CloudWatch CloudWatchClient
-names   CloudWatchLogsClient CognitoIdentityProviderClient DocumentClient DynamoDB DynamoDBClient EC2Client ECRClient
-names   ECSClient EventBridgeClient KMSClient KinesisClient LambdaClient S3Client SESClient SESv2Client SFNClient
-names   SNSClient SQSClient SSMClient STSClient SecretsManager SecretsManagerClient abortMultipartUpload assumeRole
-names   batchWriteItem completeMultipartUpload createMultipartUpload createPresignedPost defaultProvider fromEnv
-names   fromIni fromNodeProviderChain fromSSO getCallerIdentity getParametersByPath getSecretValue headBucket
-names   listObjectsV2 putItem putMetricData putRecord putRecords sendMessageBatch sendRawEmail uploadPart
+names   BedrockAgentRuntimeClient BedrockClient BedrockRuntimeClient CloudFormationClient CloudWatch
+names   CloudWatchClient CloudWatchLogsClient CognitoIdentityProviderClient DocumentClient DynamoDB
+names   DynamoDBClient EC2Client ECRClient ECSClient EventBridgeClient KMSClient KinesisClient
+names   LambdaClient S3Client SESClient SESv2Client SFNClient SNSClient SQSClient SSMClient STSClient
+names   SecretsManager SecretsManagerClient abortMultipartUpload assumeRole batchWriteItem
+names   completeMultipartUpload createMultipartUpload createPresignedPost defaultProvider fromEnv
+names   fromIni fromNodeProviderChain fromSSO getCallerIdentity getParametersByPath getSecretValue
+names   headBucket listObjectsV2 putItem putMetricData putRecord putRecords sendMessageBatch
+names   sendRawEmail uploadPart
 generic EC2 Kinesis Lambda S3 SES SNS SQS STS Upload batchWrite copyObject createReadStream
 generic createTransport credentials default deleteItem deleteMessage deleteObject deleteObjects destroy
 generic done fetchAuthSession forRoot from getObject getParameter getParameters getSignedUrl getUser
@@ -172,7 +176,7 @@ generic resolvePromise rollbackApplication rollbackInstanceRefresh rollbackStack
 generic rollbackTransaction scan subscribe subscribeToDataset syncDeploymentJob syncResource
 generic synthesizeSpeech translateDocument translatePinData translateText unsubscribe
 generic unsubscribeFromDataset upgradeDomain upgradeElasticsearchDomain upgradeLensReview
-generic upgradeReviewTemplateLensReview
+generic upgradeReviewTemplateLensReview SMTPClient ServerClient SmtpClient WorkSpacesThinClient
 
 library node-fetch  # 3.3.2
 seen    node-fetch
@@ -190,7 +194,8 @@ generic listIngressForAllNamespaces listNamespace listNamespacedCustomObject lis
 generic listNamespacedIngress listNamespacedPod listNamespacedService listNode listPodForAllNamespaces
 generic listServiceForAllNamespaces patch patchNamespacedCustomObject patchNamespacedDeployment poll
 generic post postMessage requestDataIntegration retrieve send sendEnvelope sendFeedback sendMetric
-generic sendRendererStart sendScope sendSession sendStructuredLog upload uploadV2
+generic sendRendererStart sendScope sendSession sendStructuredLog upload uploadV2 BrowserClient Client
+generic ServerRuntimeClient WebClient
 
 library bun
 seen    bun bun:sqlite
@@ -272,7 +277,7 @@ generic listNamespacedIngress listNamespacedPod listNamespacedService listNode l
 generic listServiceForAllNamespaces listSessionSummaries listSessions listSubagents listSubkeys patch
 generic patchNamespacedCustomObject patchNamespacedDeployment pollForWork pollHostRequests post
 generic pushMessages reconnectMcpServer reconnectSession reconnectTransport rename renameSession
-generic requestAPIList restoreMissing spawnClaudeCodeProcess syncIfDue uploadV2
+generic requestAPIList restoreMissing spawnClaudeCodeProcess syncIfDue uploadV2 WebClient
 
 library electron-updater  # 6.8.11
 seen    electron-updater
@@ -297,12 +302,13 @@ generic generateText listTools openai rerank responses sendMessage stream stream
 generic transcribe useChat completion completionModel connect connectToWebSocket downloadBlob
 generic executeTool fetchWithValidatedRedirects generateAuthToken generateId listPrompts
 generic listResourceTemplates listResources listSubscriptions requestOnce send subscribe unsubscribe
-generic uploadSkill
+generic uploadSkill ChatClient
 
 library @prisma
 seen    @prisma
-names   $executeRawUnsafe $queryRaw $queryRawUnsafe AtpAgent BskyAgent ComputeClient NeynarAPIClient OAuth2 PrismaPg
-names   createManagementApiClient fetchBulkUsers publishCast readReplicas uploadBlob withAccelerate
+names   $executeRawUnsafe $queryRaw $queryRawUnsafe AtpAgent BskyAgent ComputeClient NeynarAPIClient
+names   OAuth2 PrismaPg createManagementApiClient fetchBulkUsers publishCast readReplicas uploadBlob
+names   withAccelerate
 generic $connect $disconnect $executeRaw $transaction Client DataSource Kysely MssqlDialect MysqlDialect
 generic PostgresDialect PrismaClient Sequelize aggregate authenticate bulkCreate check clean collections
 generic connect count create createClient createConnection createMany default deleteFrom deleteMany
@@ -316,13 +322,13 @@ generic dispatchEngineSpans executeRaw executeScript listAppDeployments listApps
 generic listEnvironmentVariables listProjectApps listProjects logout lookupUserByCustodyAddress queryRaw
 generic queryRequired queryRequiredSingle querySingle querySync replicate requestArgsToMiddlewareArgs
 generic requestBatch requestTransaction rollback rollbackToSavepoint searchClient sync uploadArtifact
-generic uploadAsJson
+generic uploadAsJson ApprovalClient InternalApiClient LangfuseClient UmamiClient
 
 library nodemailer  # 11.1.0
 seen    nodemailer
 names   createTestAccount
 generic compile connect createReadStream createTransport send sendMail stream verify generateToken login
-generic sendCommand
+generic sendCommand SMTPConnection
 
 library openai  # 7.82.1
 seen    openai
@@ -334,7 +340,7 @@ names   uploadAndPollVectorStoreFileBatch
 generic OpenAI abort chunk complete content count create delete downloadContent edit execute fail
 generic generate getCharacter images isBuffer message post put reject remix request resume retrieve
 generic search stream tools update click connect download embeddings listFiles listItems patch poll
-generic receive screenshot send sendRaw upload
+generic receive screenshot send sendRaw upload WebRTCConnection
 
 library cluster
 seen    cluster
@@ -375,7 +381,8 @@ seen    @langchain langchain
 names   AzureChatOpenAI ChatAnthropic ChatGoogleGenerativeAI ChatGroq ChatOllama ChatOpenAI
 names   GoogleGenerativeAIEmbeddings OllamaEmbeddings OpenAIEmbeddings bindTools chatCompletion
 names   consumeCallback embedDocuments embedQuery streamLog withStructuredOutput
-generic OpenAI batch call generate invoke listFiles load stream streamEvents
+generic OpenAI batch call generate invoke listFiles load stream streamEvents ChromaClient CloudClient
+generic CohereClient InferenceClient LowLevelRTClient QdrantClient RTClient
 
 library posthog
 seen    posthog-js posthog-node
@@ -393,6 +400,7 @@ generic listNamespacedCustomObject listNamespacedDeployment listNamespacedIngres
 generic listNamespacedService listNode listPodForAllNamespaces listServiceForAllNamespaces
 generic patchNamespacedCustomObject patchNamespacedDeployment postMessage requestRestoreLink
 generic restoreFromToken restoreFromUrlToken send sendImmediate sendMessage subscribe upload uploadV2
+generic MetricsClient WebClient
 
 library redis
 seen    redis @redis/client
@@ -437,6 +445,7 @@ generic spublish ssubscribe stop sunionstore sunsubscribe swapdb sync time type 
 generic xautoclaim xclaim xdel xgroup xinfo xpending xrevrange xtrim zdiff zdiffstore zinter zinterstore
 generic zlexcount zmpop zmscore zpopmax zpopmin zrandmember zrangebylex zrangebyscore zrangestore
 generic zremrangebylex zremrangebyrank zrevrangebylex zrevrangebyscore zrevrank zunion zunionstore
+generic ShardedSubscriber
 
 library cypress  # 16.7.0
 seen    cypress
@@ -457,7 +466,7 @@ generic transaction update updateMany updateOne watch withTransaction listSearch
 library mysql2  # 3.27.0
 seen    mysql2
 generic Pool beginTransaction commit connect createConnection createPool createPoolCluster destroy end
-generic execute getConnection promise query release rollback ping
+generic execute getConnection promise query release rollback ping Connection PoolConnection
 
 library simple-git  # 4.3.0
 seen    simple-git
@@ -508,8 +517,9 @@ generic fetch json
 
 library @azure
 seen    @azure
-names   BlobServiceClient ClientAssertionCredential DefaultAzureCredential beforeCacheAccess createIfNotExists
-names   fromConnectionString getBlockBlobClient getContainerClient getUserDelegationKey uploadData
+names   BlobServiceClient ClientAssertionCredential DefaultAzureCredential beforeCacheAccess
+names   createIfNotExists fromConnectionString getBlockBlobClient getContainerClient
+names   getUserDelegationKey uploadData
 generic connect getToken query upload user *Client add* create* delete* fetch* generate* get* list*
 generic read* remove* send* update* upload* acquireLease acquireToken acquireTokenByClientCredential
 generic acquireTokenByCode acquireTokenByDeviceCode acquireTokenByRefreshToken
@@ -520,20 +530,21 @@ generic dequeue download downloadToFile enqueue execFile executeBatchOperations 
 generic findBlobsByTags insertEntity logout moveFirstElementToTheEnd patch poll pollUntilDone produce
 generic queryEntities queryEntitiesWithPartitionAndRowKey queryFeed queryPartitionKeyRanges receiveBatch
 generic receiveMessages rename requestCollectionRoutingMap resolveServiceEndpoint submitBatch
-generic submitTransaction subscribe upsert upsertEntity
+generic submitTransaction subscribe upsert upsertEntity DocumentProducer
 
 library @supabase
 seen    @supabase
-names   createBrowserClient createServerClient exchangeCodeForSession resetPasswordForEmail signInWithOAuth
-names   signInWithPassword
+names   createBrowserClient createServerClient exchangeCodeForSession resetPasswordForEmail
+names   signInWithOAuth signInWithPassword
 generic channel create createClient download getSession getUser insert refreshSession rpc setSession
 generic signOut signUp subscribe updateUser verifyOtp bulk connect deleteChunks disconnect emit
-generic fetchTranscript publish send sendStateless upload
+generic fetchTranscript publish send sendStateless upload AuthClient Client ElevenLabsClient
+generic FunctionsClient GoTrueClient PostgrestClient RealtimeClient StorageClient SupabaseClient
 
 library firebase
 seen    firebase firebase-admin
-names   getFirestore getMessaging initializeApp sendEach sendEachForMulticast sendMulticast sendNotifications
-names   sendPushNotificationsAsync signInWithPopup
+names   getFirestore getMessaging initializeApp sendEach sendEachForMulticast sendMulticast
+names   sendNotifications sendPushNotificationsAsync signInWithPopup
 generic collection createToken delete doc get getDoc getStorage sendNotification create* delete*
 generic execute* generate* invoke* list* release* send* set* update* connect downloadAccount
 generic embedContent enqueue exchangeToken fetchIdToken fetchPublicKeys findProjectId
@@ -541,13 +552,15 @@ generic findServiceAccountEmail insertMany poll pollOperationWithExponentialBack
 generic pollRemoteOperationWithExponentialBackoff publish publishMessage publishModel publishTemplate
 generic publishToEventarcApi removeApp revokeRefreshTokens rollback subscribeToTopic
 generic subscribeToTopicLegacy unsubscribeFromTopic unsubscribeFromTopicLegacy upload uploadAccount
-generic upsert upsertMany
+generic upsert upsertMany AuthorizedHttp2Client AuthorizedHttpClient Http2Client HttpClient
+generic IdentityPoolClient OAuth2Client SecretManagerServiceClient SecurityRulesApiClient
 
 library @libsql/client  # 0.18.0
 seen    @libsql/client
 names   executeHranaBatch executeMultiple
 generic Connection ConnectionPool Database batch commit connect createClient createPool default execute
-generic getConnection migrate query rollback transaction acquire acquireSync reconnect sync
+generic getConnection migrate query rollback transaction acquire acquireSync reconnect sync HttpClient
+generic Sqlite3Client WsClient
 
 library better-auth  # 1.7.32
 seen    better-auth
@@ -567,7 +580,7 @@ seen    stripe
 names   constructEvent voidInvoice
 generic Stripe cancel capture create del list pay retrieve create* delete* list* retrieve* update*
 generic attachPayment disconnect fetchRelatedObject migrate ping post removeLines resolveBaseAddress
-generic sendInvoice sendMicrodeposits submit submitCard subscribe unsubscribe
+generic sendInvoice sendMicrodeposits submit submitCard subscribe unsubscribe FetchHttpClient HttpClient
 
 library vscode-languageclient  # 12.0.0
 seen    vscode-languageclient
@@ -582,7 +595,8 @@ library @microsoft/signalr  # 11.0.0
 seen    @microsoft/signalr
 names   configureLogging
 generic HubConnectionBuilder build connect invoke onclose onreconnected onreconnecting start stop
-generic withAutomaticReconnect withUrl post send sendMessage subscribe
+generic withAutomaticReconnect withUrl post send sendMessage subscribe AccessTokenHttpClient
+generic DefaultHttpClient FetchHttpClient HttpClient HubConnection XhrHttpClient
 
 library event-source-polyfill  # 1.0.31
 seen    event-source-polyfill
@@ -596,7 +610,9 @@ generic fetch generateAuthUrl getAccessToken getClient getProjectId getToken ref
 generic refreshToken setCredentials exchangeToken fetchIdToken generateCodeVerifier
 generic generateCodeVerifierAsync getApplicationDefaultAsync getCredentialsAsync
 generic getFederatedSignonCertsAsync getIapPublicKeysAsync getProjectIdAsync refreshAccessTokenAsync
-generic revokeCredentials revokeToken
+generic revokeCredentials revokeToken AuthClient AwsClient DownscopedClient
+generic ExternalAccountAuthorizedUserClient ExternalAccountClient GdchClient IdTokenClient
+generic IdentityPoolClient OAuth2Client PassThroughClient PluggableAuthClient UserRefreshClient
 
 library hls.js  # 1.7.5
 seen    hls.js
@@ -647,7 +663,7 @@ generic dropIndexes dropIndices dropPrimaryKey dropTable dropUniqueConstraint dr
 generic dropView executeAndHydrateRaw executeCountQuery executeEntitiesAndRawResults executeExistsQuery
 generic executeFindAndCount executeMemoryDownSql executeMemoryUpSql executeMigration
 generic executePendingMigrations executeSet insertExecutedMigration insertMany insertMigration insertOne
-generic listDatabases ping rename renameCollection renameTable rollbackTransaction
+generic listDatabases ping rename renameCollection renameTable rollbackTransaction MongoClient
 
 library @google/generative-ai
 seen    @google/genai @google/generative-ai
@@ -660,7 +676,9 @@ generic generateContentWithContinuation generateImages generateImagesInternal ge
 generic generateVideosInternal listEnvironments listExecutions listInternal ping publishMessage receive
 generic requestStream send sendClientContent sendContextUpdate sendInitial sendMessage sendMessageStream
 generic upload uploadFile uploadFileFromPathInternal uploadFileToFileSearchStore uploadToFileSearchStore
-generic uploadToFileSearchStoreInternal
+generic uploadToFileSearchStoreInternal ApiClient Client ElevenLabsClient HTTPClient IdentityPoolClient
+generic InteractionBaseConnection InteractionWebRTCConnection InteractionWebSocketConnection
+generic OAuth2Client SecretManagerServiceClient
 
 library @smithy
 seen    @smithy
@@ -675,7 +693,7 @@ names   sendRawEmail streamCollector
 generic EC2 Kinesis Lambda S3 S3Client SES SNS SQS STS Upload connect createMultipartUpload deleteItem
 generic deleteMessage deleteObject destroy fetchAuthSession from fromIni getObject getParameter
 generic getParameters getSignedUrl handle headObject listObjects promise putObject receiveMessage send
-generic sendEmail sendMessage signIn updateItem acquireInitialRetryToken poll
+generic sendEmail sendMessage signIn updateItem acquireInitialRetryToken poll Client
 
 library mssql
 seen    mssql tedious
@@ -719,8 +737,8 @@ generic streamObject streamText transcribe completion
 
 library @upstash/redis  # 1.41.1
 seen    @upstash/redis
-names   hDel hGet hGetAll hSet lPop lPush lRange mGet pSubscribe rPop rPush sAdd sIsMember sMembers sRem script_load
-names   setEx setNX xRead zAdd zRange zRem
+names   hDel hGet hGetAll hSet lPop lPush lRange mGet pSubscribe rPop rPush sAdd sIsMember sMembers sRem
+names   script_load setEx setNX xRead zAdd zRange zRem
 generic Cluster Redis bitcount createClient createCluster dbsize decr del evalsha exec expire expireAt
 generic expireat flushall flushdb geoadd get getbit getdel getex getset hdel hexists hget hgetall
 generic hincrby hkeys hlen hscan hset hsetnx hvals incr incrBy incrbyfloat lindex llen lpop lpush lrange
@@ -735,7 +753,7 @@ generic lpushx msetnx pexpireat pfmerge psetex publish query randomkey rename re
 generic sdiffstore search setex setnx setrange sintercard sinterstore smismember smove subscribe
 generic sunionstore time type unsubscribe watch xautoclaim xclaim xdel xgroup xinfo xpending xrevrange
 generic xtrim zdiffstore zinterstore zlexcount zmscore zpopmax zpopmin zremrangebylex zremrangebyrank
-generic zrevrank zunion zunionstore
+generic zrevrank zunion zunionstore Subscriber
 
 library @vscode/test-electron  # 4.0.0
 seen    @vscode/test-electron
@@ -744,9 +762,9 @@ generic download runTests
 
 library discord.js  # 14.29.0
 seen    discord.js
-names   awaitMessageComponent awaitMessages awaitModalSubmit awaitReactions broadcastEval bulkBan createDM deferReply
-names   deferUpdate editReply endPoll fetchInvites fetchMessage fetchPins fetchReply fetchWebhook fetchWebhooks
-names   lockPermissions sendSoundboardSound sendTyping
+names   awaitMessageComponent awaitMessages awaitModalSubmit awaitReactions broadcastEval bulkBan
+names   createDM deferReply deferUpdate editReply endPoll fetchInvites fetchMessage fetchPins fetchReply
+names   fetchWebhook fetchWebhooks lockPermissions sendSoundboardSound sendTyping
 generic Client addRole ban bulkDelete channels.set commands.set create createInvite createWebhook
 generic crosspost delete deleteReply deleteWebhook edit editMessage emojis.set fetch fetchAuditLogs
 generic fetchMe fetchOwner followUp forward join kick leave login permissionOverwrites.set pin prune
@@ -756,6 +774,7 @@ generic setPermissions setPosition setPositions setTopic setUsername showModal s
 generic timeout unban unpin delete* edit* fetch* bulkCreate consume createGuild createStageInstance
 generic createTemplate disconnect launchActivity removeAll removeAttachments resolveFile resolveFiles
 generic searchMessages sendPremiumRequired sendSlackMessage spawn sync updateTargetUsers upsert
+generic WebhookClient
 
 library googleapis  # 191.0.0
 seen    googleapis
@@ -821,7 +840,7 @@ library @neondatabase/serverless
 seen    @neondatabase/serverless
 names   createVercelClient createVercelPool manyOrNone oneOrNone
 generic Client Pool connect createClient createPool default getUser many neon query sql task tx
-generic updateUser exchangeCodeForSession fetchTranscript
+generic updateUser exchangeCodeForSession fetchTranscript ElevenLabsClient
 
 library @nestjs/microservices
 seen    @nestjs/microservices @nestjs/axios
@@ -833,7 +852,7 @@ library got
 seen    got
 names   callFallbackRequest publishError publishRedirect publishRequestCreate publishRequestStart
 names   publishResponseEnd publishResponseStart publishRetry
-generic create extend connect fetch patch post upgrade
+generic create extend connect fetch patch post upgrade Client H2CClient
 
 library kafkajs
 seen    kafkajs
@@ -852,7 +871,7 @@ generic insert insertInto knex migrate select selectFrom updateMany updateTable 
 
 library ky
 seen    ky
-generic create delete extend fetch get post put raw connect patch upgrade
+generic create delete extend fetch get post put raw connect patch upgrade Client H2CClient
 
 library kysely
 seen    kysely
@@ -879,18 +898,18 @@ library ssh2
 seen    ssh2 ssh2-sftp-client
 names   OpenSSHAgent downloadDir downloadTo downloadToDir getIdentities listRemote uploadDir uploadFrom
 names   uploadFromDir
-generic Client connect end exec get list mkdir push put sftp execCommand fetch putFile rename
+generic Client connect end exec get list mkdir push put sftp execCommand fetch putFile rename SftpClient
 
 library stompjs
 seen    @stomp/stompjs
 names   publishAsync subscribeAsync
 generic Client activate connect deactivate publish subscribe ack commit connectAsync disconnect nack
-generic send unsubscribe
+generic send unsubscribe CompatClient
 
 library @actions/artifact  # 6.3.1
 seen    @actions/artifact
 names   uploadArtifact
-generic deleteArtifact downloadArtifact listArtifacts
+generic deleteArtifact downloadArtifact listArtifacts DefaultArtifactClient
 
 library @changesets/get-github-info  # 1.0.1
 seen    @changesets/get-github-info
@@ -1496,9 +1515,10 @@ generic yf.quote yf.search
 # Not libraries to install: built into the language or its programs, or names that are enough on their own.
 
 library browser and Node.js built-ins
-names   EventSource XMLHttpRequest XMLHttpRequest.open XMLHttpRequest.send fetch globalThis.fetch importScripts
-names   navigator.sendBeacon req.open request.open request.send self.fetch window.fetch xhr.open xhr.send xhttp.open
-names   xhttp.send xmlhttp.open xmlhttp.send
+names   EventSource XMLHttpRequest XMLHttpRequest.open XMLHttpRequest.send fetch globalThis.fetch
+names   importScripts navigator.sendBeacon req.open request.open request.send self.fetch window.fetch
+names   xhr.open xhr.send xhttp.open xhttp.send xmlhttp.open xmlhttp.send nativeFetch originalFetch
+names   origFetch realFetch oldFetch globalFetch baseFetch _fetch
 
 library jQuery
 names   $.ajax $.get $.getJSON $.getScript $.post jQuery.ajax jQuery.get jQuery.getJSON jQuery.post

@@ -91,7 +91,7 @@ Files of open source projects were read line by line, and every external call in
 
 | New files, never seen before their measure | Marked calls | Found | With `--all` |
 |---|---|---|---|
-| **The rules and the program of today** | 165 | 136 (82%) | 148 (90%) |
+| **Third measure** | 165 | 136 (82%) | 148 (90%) |
 | Second measure | 211 | 159 (75%) | 178 (84%) |
 | First measure | 310 | 217 (70%) | 228 (74%) |
 
@@ -99,13 +99,15 @@ Files of open source projects were read line by line, and every external call in
 
 The program and the rules of the second measure find 125 (76%) of the 165 calls of the first row, and 135 (82%) with `--all`. The difference comes from following the objects from file to file and from the imports (steps 4 and 5) and from completing the names. The price is in the lines: in the same files 792 are reported, 424 before, and 595 (75%) of them are not marked as calls.
 
-Of the 29 calls missed in the first row:
+Of the 29 calls missed in the third measure:
 
 - 15 belong to libraries, programs and functions of the system or the language without rules, and `--all` does not show them;
 - 11 have a name missing from a library that has rules, 9 of them the same one, `assert` of `assert_cmd`: `--all` shows them all;
 - 2 call `fetch` through a variable with another name, and 1 is a program started by a function of the script, which `--all` shows.
 
-So of the 150 calls to what has rules it finds 136 (91%), and 148 (99%) with `--all`.
+So of the 150 calls to what has rules it found 136 (91%), and 148 (99%) with `--all`.
+
+After it, those names were added, and with them the names of the same kind that the other libraries lacked: about 700, nearly all classes that open a connection, such as `SQLServerDataSource`. The same files now give 151 of 165 (92%), and the older ones, 874 calls, 724 instead of 723. **These files are not new any more: 92% is not the figure to expect on a new project.** The gain there will be smaller.
 
 One of the 73 projects, with minified files of megabytes, filled the memory and stopped the program. This was corrected after the measure, and changed no figure.
 

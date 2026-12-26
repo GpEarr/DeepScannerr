@@ -5,6 +5,7 @@ library Process
 seen    Process *ProcessStartInfo
 complete
 names   Process ProcessStartInfo RunAndCaptureText[Async] StartAndForget WaitForExitStatus[Async] WaitForExit[Async]
+names   CreateProcess CreateProcessAsUser CreateProcessWithLogonW CreateProcessWithTokenW ShellExecute ShellExecuteEx WinExec
 generic Start CloseMainWindow Kill WaitForInputIdle
 
 library System.Net.Http
@@ -200,11 +201,12 @@ generic Save[Async] SetLength Shutdown Sort[Async] Subscribe[Async] Time[Async] 
 library Azure SDK
 seen    Azure.Messaging Azure.Identity Azure.Security Azure.Data Azure.Core Azure.AI Azure.Storage.Queues
 seen    Azure.Storage.Files Azure.ResourceManager
-names   AbandonMessageAsync CancelScheduledMessageAsync CompleteMessageAsync CreateBatchAsync CreateQueueAsync
-names   CreateSender CreateSessionProcessor CreateTopicsAsync DeadLetterMessageAsync EventHubBufferedProducerClient
-names   EventHubConsumerClient EventHubProducerClient EventProcessorClient GetPartitionIdsAsync PartitionReceiver
-names   PeekMessageAsync PeekMessagesAsync QueueClient QueueServiceClient ReadEventsAsync ReceiveMessageAsync
-names   ReceiveMessagesAsync ScheduleMessageAsync ServiceBusAdministrationClient ServiceBusClient StartProcessingAsync
+names   AbandonMessageAsync CancelScheduledMessageAsync CompleteMessageAsync CreateBatchAsync
+names   CreateQueueAsync CreateSender CreateSessionProcessor CreateTopicsAsync DeadLetterMessageAsync
+names   EventHubBufferedProducerClient EventHubConsumerClient EventHubProducerClient
+names   EventProcessorClient GetPartitionIdsAsync PartitionReceiver PeekMessageAsync PeekMessagesAsync
+names   QueueClient QueueServiceClient ReadEventsAsync ReceiveMessageAsync ReceiveMessagesAsync
+names   ScheduleMessageAsync ServiceBusAdministrationClient ServiceBusClient StartProcessingAsync
 names   UpdateMessageAsync
 generic ConnectAsync Create CreateConnection CreateIfNotExistsAsync CreateProcessor CreateReceiver
 generic DeleteMessageAsync GetStreamAsync Host Produce[Async] Send SendMessageAsync Subscribe[Async]
@@ -212,7 +214,7 @@ generic UsingAzureServiceBus UsingEventHub *Client Analyze*Async Create*Async De
 generic Get*Client List*Async Receive*Async Send*Async Start*Async Update*Async Commit Consume[Async]
 generic CreateBus CreateConsumer CreateDurableConsumer CreateModel CreateProducer CreateSession
 generic DisconnectAsync EnqueueAsync ExchangeDeclare[Async] FetchAsync Publish[Async]
-generic ReadEventsFromPartitionAsync UnsubscribeAsync
+generic ReadEventsFromPartitionAsync UnsubscribeAsync NatsConnection
 
 library Dapper
 seen    Dapper
@@ -277,7 +279,7 @@ names   QuerySingleOrDefault QueryUnbuffered
 generic Commit NpgsqlConnectionStringBuilder Rollback UseNpgsql BulkDelete ClickHouseCommand
 generic ClickHouseConnection ExecuteDelete ExecuteNonQuery ExecuteReader ExecuteScalar ExecuteSql
 generic ExecuteSqlCommand ExecuteSqlRaw ExecuteUpdate Migrate QueryFirst QueryFirstOrDefault QuerySingle
-generic RollbackTransaction
+generic RollbackTransaction *Connection MySqlDataSource
 
 library OpenID Connect configuration
 seen    Microsoft.IdentityModel.Protocols
@@ -288,7 +290,7 @@ library Microsoft.AspNetCore.SignalR.Client  # 11.0.1
 seen    Microsoft.AspNetCore.SignalR.Client
 names   HubConnectionBuilder StreamAsChannelAsync
 generic Configure ConnectAsync InvokeAsync StartAsync StreamAsync WithUrl InvokeCoreAsync InvokeMethod
-generic SendCoreAsync
+generic SendCoreAsync LdapConnection
 
 library Hangfire.Core  # 1.8.25
 seen    Hangfire
@@ -317,6 +319,7 @@ seen    MySqlConnector
 names   MySqlCommand MySqlConnection MySqlConnectionStringBuilder
 generic AddWithValue BeginTransaction ClearPool Commit CreateCommand CreateConnection CreateParameter
 generic ExecuteNonQuery ExecuteScalar GetDateTime GetFloat GetInt32 Open Rollback ExecuteReader Ping
+generic MySqlDataSource
 
 library Quartz  # 4.10.1
 seen    Quartz
@@ -350,7 +353,7 @@ names   BasicPublishAsync BasicQosAsync BasicRejectAsync ExchangeBindAsync Excha
 names   ExchangeDeclarePassiveAsync ExchangeDeleteAsync ExchangeUnbindAsync QueueBindAsync
 names   QueueDeclareAsync QueueDeclarePassiveAsync QueueDeleteAsync QueuePurgeAsync
 generic ConnectAsync ConnectionFactory CreateChannelAsync CreateConnectionAsync GetCredentialsAsync
-generic GetNextPublishSequenceNumberAsync
+generic GetNextPublishSequenceNumberAsync AsyncDefaultBasicConsumer
 
 library Testcontainers  # 4.17.0
 seen    DotNet.Testcontainers
@@ -382,7 +385,8 @@ generic EmbedContentAsync GenerateContentStreamAsync GenerateContent[Async] Gene
 generic GenerateEmbeddingsAsync GenerateImagesAsync GenerateTextAsync GetChatMessageContentAsync
 generic GetChatMessageContentsAsync GetEmbeddingsAsync GetImageContentsAsync
 generic GetStreamingTextContentsAsync GetTextContentAsync GetTextContentsAsync InvokePromptAsync
-generic ReplicateClient RunStreamingAsync StartConversationAsync
+generic ReplicateClient RunStreamingAsync StartConversationAsync Client CohereClient EmbeddingClient
+generic GroqClient HuggingFaceClient MistralClient TogetherClient
 
 library Microsoft.VisualBasic Shell
 seen    Microsoft.VisualBasic
@@ -399,8 +403,9 @@ names   ChangeDirectory CreateShellStream KeyboardInteractiveAuthenticationMetho
 names   PasswordAuthenticationMethod PasswordConnectionInfo PrivateKeyAuthenticationMethod
 names   PrivateKeyConnectionInfo PrivateKeyFile ScpClient SendCloseRpc SendKeepAlive SendReceiveRpc
 names   SftpClient SshClient
-generic Connect CreateCommand CreateDirectory CreateShell DeleteDirectory DeleteFile Disconnect Download DownloadFile
-generic Execute Exists Flush GetAttributes Open RenameFile RunCommand Upload UploadFile
+generic Connect CreateCommand CreateDirectory CreateShell DeleteDirectory DeleteFile Disconnect Download
+generic DownloadFile Execute Exists Flush GetAttributes Open RenameFile RunCommand Upload UploadFile
+generic NetConfClient
 
 library TaskScheduler  # 2.12.2
 seen    Microsoft.Win32.TaskScheduler
@@ -426,7 +431,8 @@ generic DropDatabase ExecuteWriteAsync FindOneAndDelete[Async] FindOneAndReplace
 generic FindOneAndUpdate[Async] InsertMany[Async] InsertOne[Async] ListCollectionNamesAsync
 generic ListDatabaseNamesAsync ListRemove OpenPointInTimeAsync PingAsync Publish[Async]
 generic ReadManyItemsAsync RunCommandAsync StartSessionAsync Subscribe[Async] UpdateByQueryAsync
-generic UpdateMany[Async] UpdateOne[Async] Watch[Async]
+generic UpdateMany[Async] UpdateOne[Async] Watch[Async] CSRedisClient DocumentClient ElasticClient
+generic ElasticsearchClient MongoClient RedisClient
 
 library Microsoft.Identity.Client  # 4.94.0
 seen    Microsoft.Identity.Client
@@ -486,17 +492,18 @@ generic InsertMany ListSetFieldDefinitionsExtensions Lookup Rename RenameCollect
 
 library Nuke.Common  # 10.1.0
 seen    Nuke.Common
-names   AddLoggers DockerRun DotNet DotNetPublish DotNetRestore DotNetTest EnableNoBuild EnableNoRestore NpmInstall
-names   SetLoggers SetOutputDirectory SetProject SetProjectFile SetTargetPath SetVerbosity
+names   AddLoggers DockerRun DotNet DotNetPublish DotNetRestore DotNetTest EnableNoBuild EnableNoRestore
+names   NpmInstall SetLoggers SetOutputDirectory SetProject SetProjectFile SetTargetPath SetVerbosity
 generic AddProperty DotNetBuild DotNetNuGetPush DotNetPack SetApiKey SetConfiguration SetProperty
 generic SetSource SetVersion StartProcess PushArtifact SendDiscordMessage SendGitterMessage
-generic SendMastodonMessage SendOrUpdateSlackMessage SendSlackMessage SendTeamsMessage SendTweet
+generic SendMastodonMessage SendOrUpdateSlackMessage SendSlackMessage SendTeamsMessage SendTweet *Client
+generic ResetConnection
 
 library Octokit  # 14.0.0
 seen    Octokit
-names   CreateInstallationToken GetAllContents GetAllContentsByRef GetAllContributors GetAllForCurrent GetAllForIssue
-names   GetAllForOrg GetAllForRepository GetAllForUser GetAllInstallationsForCurrent GetRateLimits GitHubClient
-names   SearchCode SearchRepo SearchUsers UploadAsset
+names   CreateInstallationToken GetAllContents GetAllContentsByRef GetAllContributors GetAllForCurrent
+names   GetAllForIssue GetAllForOrg GetAllForRepository GetAllForUser GetAllInstallationsForCurrent
+names   GetRateLimits GitHubClient SearchCode SearchRepo SearchUsers UploadAsset
 generic Blob.Compare Blob.Create Blob.Current Blob.Delete Blob.Edit Blob.Get Blob.Merge Blob.Update
 generic Branch.Compare Branch.Create Branch.Current Branch.Delete Branch.Edit Branch.Get Branch.Merge
 generic Branch.Update Comment.Compare Comment.Create Comment.Current Comment.Delete Comment.Edit
@@ -520,7 +527,7 @@ generic DownloadArtifact GenerateReleaseNotes Invite Patch Ping Post
 generic PullRequestReviewCommentReactionsClient PullRequestReviewCommentsClient
 generic PullRequestReviewRequestsClient PullRequestReviewsClient PullRequests PullRequestsClient Rename
 generic RenameBranch RequestPageBuild RestoreForActiveUser RestoreForOrg RestoreForUser
-generic RevokeApplicationAuthentication Send Submit Transfer
+generic RevokeApplicationAuthentication Send Submit Transfer *Client ApiConnection Connection
 
 library Refit  # 18.2.1
 seen    Refit
@@ -539,14 +546,14 @@ library Sentry  # 7.1.0
 seen    Sentry
 names   AddBreadcrumb CaptureEvent CaptureException ConfigureScope EnqueueEnvelope SendEnvelopeAsync
 generic Flush Init SetTag CaptureCheckIn CaptureEnvelope CaptureFeedback CaptureSession
-generic CaptureTransaction PushScope WaitForNetworkOnlineAsync
+generic CaptureTransaction PushScope WaitForNetworkOnlineAsync SentryClient
 
 library SMBLibrary  # 1.5.8.1
 seen    SMBLibrary Utilities
 names   CreateShellStream QueryDirectory RenameFile SMB2Client SetFileInformation TreeConnect
 generic ChangeDirectory CloseFile Connect CreateCommand CreateFile CreateShell DeleteDirectory
 generic DeleteFile Disconnect Download Exists Login Logoff ReadFile Upload WriteFile Enqueue ListShares
-generic TerminateConnection
+generic TerminateConnection NTLMAuthenticationClient NameServiceClient SMB1Client
 
 library Confluent.Kafka  # 2.16.0
 seen    Confluent.Kafka
@@ -598,7 +605,7 @@ generic DownloadResourcePluginProvider DownloadResourceV2FeedProvider DownloadRe
 generic GetArchiveHashAsync GetJObjectAsync GetNuspecReaderAsync GetNuspecReaderFromNupkgAsync
 generic GetOrCreateAsync GetPackageHashAsync GetPackagesPageAsync GetPluginAsync
 generic GetPrimarySignatureAsync GetSearchPageAsync GetVulnerabilityDataAsync GetVulnerabilityFilesAsync
-generic SendAsync
+generic SendAsync Connection
 
 library RestSharp  # 114.1.0
 seen    RestSharp
@@ -623,9 +630,10 @@ generic WatchNameOwnerAsync WatchPropertiesChangedAsync WatchSignalAsync
 
 library DiscordRichPresence  # 1.143.0
 seen    DiscordRPC
-names   ClearPresence DiscordRpcClient RespondSpectate SetPresence SubscribeTo UpdateLargeAsset UpdateParty
-names   UpdateSecrets UpdateSmallAsset UpdateStartTime
+names   ClearPresence DiscordRpcClient RespondSpectate SetPresence SubscribeTo UpdateLargeAsset
+names   UpdateParty UpdateSecrets UpdateSmallAsset UpdateStartTime
 generic Initialize UpdateButtons UpdateDetails UpdateState Connect Subscribe Unsubscribe
+generic ManagedNamedPipeClient
 
 library Docker.DotNet  # 3.125.15
 seen    Docker.DotNet Microsoft.Net.Http.Client
@@ -643,7 +651,7 @@ library KubernetesClient  # 21.0.41
 seen    k8s
 generic Kubernetes Connect* Create* Delete* Get* List* Load* Patch* Read* Replace* Update* Watch*
 generic ExecTokenProvider ExecuteExternalCommand RunAndTryToHoldLeadershipForeverAsync
-generic RunUntilLeadershipLostAsync
+generic RunUntilLeadershipLostAsync *Client
 
 library LiteDB  # 5.0.21
 seen    LiteDB
@@ -693,8 +701,8 @@ generic RequestHeaderXForwardedProtoTransform RequestHeadersAllowedTransform Sen
 library Elasticsearch
 seen    Elastic.Clients.Elasticsearch Elastic.Transport Nest
 names   BulkAsync CloudNodePool DeleteByQueryAsync DistributedTransport ElasticsearchClient
-names   ElasticsearchClientSettings HttpRequestInvoker IndexManyAsync PutMappingAsync SingleNodePool SniffingNodePool
-names   StaticNodePool StickyNodePool UpdateByQueryAsync
+names   ElasticsearchClientSettings HttpRequestInvoker IndexManyAsync PutMappingAsync SingleNodePool
+names   SniffingNodePool StaticNodePool StickyNodePool UpdateByQueryAsync
 generic CountAsync CreateAsync DeleteAsync DeleteMany[Async] Distinct ExistsAsync GetAsync GetSettings
 generic Index[Async] Indices Node Query Refresh Request[Async] SearchAsync TransportConfiguration *Async
 generic Bulk* Create* Delete* Execute* Find* Get* List* Open* Post* Put* Query* Read* Search* Start*
@@ -702,7 +710,7 @@ generic Stop* Update* ChatCompletionUnified CloneApiKey Completion Connect Conne
 generic DropCollection DropDatabase Ingest InsertMany InsertOne LookupQueryVectorBuilderDescriptor
 generic MigrateToDataStream MigrateToDataTiers MoveToStep Ping ProduceHeaderValue Publish RemoveAt
 generic RemoveBlock RequestResponseConverter ResolveCluster Submit SubmitAsyncQuery Subscribe Translate
-generic UpgradeJobSnapshot UpgradeTransforms Watch
+generic UpgradeJobSnapshot UpgradeTransforms Watch *Client DefaultMetaHeaderProducer
 
 library IdentityModel
 seen    IdentityModel Duende.IdentityModel
@@ -717,14 +725,14 @@ names   RequestTokenExchangeTokenAsync RequestTokenRawAsync RevokeTokenAsync Set
 names   SignOutInteractivelyAsync
 generic AuthenticateWithDeviceAsync AuthenticateWithRefreshTokenAsync ChallengeUsingDeviceAsync
 generic GetUserInfoAsync LoginAsync LogoutAsync ProcessResponseAsync RefreshTokenAsync RequestTokenAsync
-generic UseSystemNetHttp RegisterClientAsync
+generic UseSystemNetHttp RegisterClientAsync IntrospectionClient TokenClient
 
 library Microsoft.ServiceFabric
 seen    Microsoft.ServiceFabric
 names   ActorProxyFactory CreateActorProxy CreateServiceProxy FabricClient GetApplicationListAsync
 names   GetPartitionListAsync GetServiceListAsync InvokeWithRetry RegisterActorAsync
 names   RegisterServiceAsync RequestResponseAsync ServicePartitionResolver ServiceProxyFactory
-generic Create GetDefault ResolveAsync BackupAsync GetClientAsync
+generic Create GetDefault ResolveAsync BackupAsync GetClientAsync ServicePartitionClient
 
 library Anthropic  # 13.25.0
 seen    Anthropic
@@ -809,19 +817,21 @@ seen    Microsoft.Graph
 names   CreateFromDiscriminatorValue GetAsSharedWithMeGetResponseAsync LargeFileUploadTask
 generic DeleteAsync GetAsync PostAsync PutAsync UploadAsync *Async CreatePageIterator ExchangeAdmin
 generic ExchangeRestoreSession LoginPage RemoveBatchRequestStepWithId SearchBucket SearchHitsContainer
-generic UploadSession
+generic UploadSession CloudPcOnPremisesConnection ExternalConnection NetworkConnection VerifiedPublisher
 
 library MonoTorrent  # 3.0.2
 seen    MonoTorrent
-names   AddPeerAsync AddStreamingAsync AnnounceAsync ClientEngine ScrapeAsync StartAllAsync TrackerManager
+names   AddPeerAsync AddStreamingAsync AnnounceAsync ClientEngine ScrapeAsync StartAllAsync
+names   TrackerManager
 generic DownloadMetadataAsync ConnectAsync GetPeersAsync LoadFastResumeAsync ReceiveAsync
 generic RegisterMappingAsync SaveFastResumeAsync SaveNodesAsync SendAsync StopAllAsync
+generic HttpTrackerConnection SocketPeerConnection UdpTrackerConnection
 
 library MySql.Data  # 26.10.0
 seen    MySql.Data.MySqlClient MySqlX.XDevAPI Mysqlx.Crud
 names   BeginExecuteNonQuery BeginExecuteReader ExecuteDataset MySqlCommand MySqlConnection RollbackTo
 generic BeginTransaction Commit CreateCommand ExecuteNonQuery ExecuteReader ExecuteScalar Load Open
-generic DropCollection ExecuteDataRow Patch Ping Rollback
+generic DropCollection ExecuteDataRow Patch Ping Rollback Client
 
 library NHibernate  # 5.7.1
 seen    NHibernate
@@ -892,20 +902,23 @@ generic SignCertificateAsync SignDataAsync UpdateEntityByIdAsync
 
 library BTCPayServer
 seen    BTCPayServer.Client BTCPayServer.Hwi
-names   AuthorizeClient BTCPayServerClient BroadcastAsync CancelReservationAsync CliTransport CreateInvoiceAsync
-names   CreateLightningClient CreatePSBTAsync CreateWebsocketNotificationSessionAsync DisplayAddressAsync
-names   EnsureHwiInstalled EnumerateDevicesAsync EnumerateEntriesAsync FetchInformation GenerateWalletAsync
-names   GetDepositAddress GetFeeRateAsync GetMempoolEntryAsync GetNewAddressAsync GetPayment GetRatesAsync
-names   GetRawTransactionAsync GetTransactionAsync GetUTXOsAsync GetUnusedAsync GetXPubAsync HwiClient ListChannels
-names   ListInvoices ListPayments OpenChannel PromptPinAsync ScanUTXOSetAsync SendBatchAsync SendPinAsync
-names   SendRawTransactionAsync SendToAddressAsync SignPSBTAsync TestAccessAsync TrackAsync UpdatePSBTAsync
-names   WaitInvoice WaitServerStartedAsync WipeAsync
+names   AuthorizeClient BTCPayServerClient BroadcastAsync CancelReservationAsync CliTransport
+names   CreateInvoiceAsync CreateLightningClient CreatePSBTAsync CreateWebsocketNotificationSessionAsync
+names   DisplayAddressAsync EnsureHwiInstalled EnumerateDevicesAsync EnumerateEntriesAsync
+names   FetchInformation GenerateWalletAsync GetDepositAddress GetFeeRateAsync GetMempoolEntryAsync
+names   GetNewAddressAsync GetPayment GetRatesAsync GetRawTransactionAsync GetTransactionAsync
+names   GetUTXOsAsync GetUnusedAsync GetXPubAsync HwiClient ListChannels ListInvoices ListPayments
+names   OpenChannel PromptPinAsync ScanUTXOSetAsync SendBatchAsync SendPinAsync SendRawTransactionAsync
+names   SendToAddressAsync SignPSBTAsync TestAccessAsync TrackAsync UpdatePSBTAsync WaitInvoice
+names   WaitServerStartedAsync WipeAsync
 generic Bitpay ConnectTo Create[Async] CreateClient CreateInvoice GenerateAsync GetBalance GetInfo
 generic GetInvoice[Async] GetVersionAsync Listen Pay SendCommand[Async] SendRequest SetupAsync Create*
 generic Delete* Get* Remove* Send* Update* Connect ConnectToLightningNode
 generic FetchPayRequestViaInternetIdentifier GenerateOnChainWallet ImportAddressAsync ListUnspentAsync
 generic PatchOnChainWalletTransaction RevokeAPIKey ScanRPCCapabilitiesAsync SignMessageAsync
-generic UploadAppItemImage UploadCurrentUserProfilePicture UploadFile UploadStoreLogo
+generic UploadAppItemImage UploadCurrentUserProfilePicture UploadFile UploadStoreLogo CLightningClient
+generic EclairLightningClient ExplorerClient HwiDeviceClient LndClient LndHubLightningClient
+generic PhoenixdLightningClient RPCClient SuspendSubscriber UnsuspendSubscriber
 
 library FlaUI
 seen    FlaUI
@@ -922,7 +935,7 @@ names   BeginPrepare BoundStatement ConnectAndCreateDefaultKeyspaceIfNotExists D
 names   DeleteKeyspaceIfExists ExecuteConditional ExecuteGraph ExecutePaged GetAvailableWithoutFetching
 names   RowSet SetAutoPage SetConsistencyLevel SetPageSize SetSerialConsistencyLevel SimpleStatement
 generic Bind Builder Batch Commit Connect ExecuteNonQuery ExecuteScalar Fetch FetchMoreResults FetchPage
-generic GetQueryTraceAsync InsertIfNotExists Rollback Translate
+generic GetQueryTraceAsync InsertIfNotExists Rollback Translate CqlConnection
 
 library CliWrap  # 3.12.0
 seen    CliWrap
@@ -948,7 +961,7 @@ generic GetOrderBooksAsync GetOrderDetailsAsync GetOrderDetailsWebSocketAsync Ge
 generic GetPredictedFundingRateAsync GetRecentOrderAsync GetRecentTradesAsync GetTickerAsync
 generic GetTickersWebSocketAsync GetTradesWebSocketAsync GetUserDataWebSocketAsync
 generic GetUserTransactionsAsync GetWithdrawHistoryAsync PerformBuyAsync PerformSellAsync ReceiveAsync
-generic Send SendMessageAsync WaitToProceedAsync WriteAllAsync
+generic Send SendMessageAsync WaitToProceedAsync WriteAllAsync SignalrSocketConnection
 
 library ElectronNET.API  # 23.6.2
 seen    ElectronNET
@@ -1026,19 +1039,22 @@ generic SingleOrDefaultAsync SqlQuery SqlQueryRaw SumAsync ToArray[Async] ToDict
 generic ToHashSetAsync ToList[Async] ToLookupAsync UseAzureSql UseAzureSynapse UseCosmos UseFirebird
 generic UseMongoDB UseMySQL UseMySql UseNpgsql UseOracle UseSqlServer Commit Drop DropTable
 generic ExecuteBatchAsync ExecuteNonQuery InsertColumnFilter InsertFirst InsertOrUpdate
-generic InsertOrUpdateColumnFilter Rollback Truncate Upsert
+generic InsertOrUpdateColumnFilter Rollback Truncate Upsert DataConnection
 
 library MessagePipe  # 2.0.0
 seen    MessagePipe
 names   AddNamedPipeInterprocess AddTcpInterprocess AddTcpInterprocessUds AddUdpInterprocess
 names   AddUdpInterprocessUds InvokeAllAsync InvokeAllLazyAsync
-generic InvokeAsync Publish[Async] Subscribe[Async]
+generic InvokeAsync Publish[Async] Subscribe[Async] InMemoryDistributedPublisher
+generic InMemoryDistributedSubscriber NamedPipeDistributedPublisher NamedPipeDistributedSubscriber
+generic TcpDistributedPublisher TcpDistributedSubscriber UdpDistributedPublisher
+generic UdpDistributedSubscriber
 
 library Microsoft.AspNet.SignalR.Client  # 2.4.3
 seen    Microsoft.AspNet.SignalR
-names   AutoTransport CreateHubProxy DefaultHttpClient HubConnection LongPollingTransport ServerSentEventsTransport
-names   WebSocketTransport
-generic Connection Invoke Send Start Stop Disconnect PerformConnect Post Subscribe
+names   AutoTransport CreateHubProxy DefaultHttpClient HubConnection LongPollingTransport
+names   ServerSentEventsTransport WebSocketTransport
+generic Connection Invoke Send Start Stop Disconnect PerformConnect Post Subscribe ObservableConnection
 
 library PuppeteerSharp  # 26.3.0
 seen    PuppeteerSharp
