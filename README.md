@@ -78,30 +78,34 @@ dotnet run --project tests
 
 ## Measured
 
-A sample of open source files was read line by line, and every external call in them was marked, before running the tool on them. The table counts the marked calls that it finds.
+Files of open source projects were read line by line, and every external call in them was marked, by readers who did not see what the tool finds. The table counts the marked calls that it finds.
 
 | | Marked calls | Found | With `--all` |
 |---|---|---|---|
-| Files never used to write the rules, first run | 252 | 171 (68%) | 204 (81%) |
-| The same files, after the fixes below | 252 | 234 (93%) | 241 (96%) |
-| Other files, used to tune the rules | 585 | 501 (86%) | 515 (88%) |
+| New files, rules not changed since | 310 | 217 (70%) | 228 (74%) |
+| Older files, whose missing calls were added to the rules | 252 | 234 (93%) | 241 (96%) |
+| Older files, used to tune the rules | 585 | 501 (86%) | 515 (88%) |
 
-Expect about 70% of the calls on new code, and about 80% with `--all`. The first run showed three general faults, now fixed: in Go a call alone on its line was lost after a line that ended with `)`, Rust had no rules for `std::net`, and PowerShell lost `& $env:TOOL`. Then the names missing from the covered libraries were added, above all for Google Cloud and GitHub, and more than 100 libraries each for Java and JavaScript, including all those that these files use. The second row is therefore far too kind: it is measured on the files that showed what was missing. On the other files the same libraries added 4 calls.
+**Only the first row says what to expect on a new project: about 70%.** It comes from 334 files of 73 projects with 300 to 5,000 stars, drawn at random; 34 of the projects have marked calls. It varies much from project to project: the plausible range is 46% to 89%. One project has 65 calls, all found, and one file has 37, all missed. Without these two it is 73%, and 78% with `--all`.
 
-The same files by language, after the fixes:
+Of the 93 calls missed there, 76 belong to libraries and programs without rules (37 of them are COM calls in that one file), 15 to names missing from libraries that have rules, and 2 to functions of the project that wrap a call. For the libraries with rules, about 94% of the calls are found.
+
+Of the 369 lines reported in the new files, 143 (39%) are not marked as calls.
+
+The new files by language:
 
 | | Marked calls | Found | With `--all` |
 |---|---|---|---|
-| C# | 46 | 38 (83%) | 39 (85%) |
-| Go | 42 | 37 (88%) | 42 (100%) |
-| Java | 30 | 30 (100%) | 30 (100%) |
-| JavaScript, TypeScript | 54 | 52 (96%) | 53 (98%) |
-| Python | 38 | 37 (97%) | 37 (97%) |
-| Rust | 15 | 15 (100%) | 15 (100%) |
-| PowerShell | 20 | 18 (90%) | 18 (90%) |
-| Bash | 7 | 7 (100%) | 7 (100%) |
+| JavaScript, TypeScript | 91 | 89 (98%) | 91 (100%) |
+| Python | 61 | 24 (39%) | 24 (39%) |
+| PowerShell | 55 | 32 (58%) | 32 (58%) |
+| Bash | 38 | 33 (87%) | 36 (95%) |
+| Go | 28 | 12 (43%) | 13 (46%) |
+| Rust | 20 | 11 (55%) | 16 (80%) |
+| Java | 13 | 13 (100%) | 13 (100%) |
+| C# | 4 | 3 (75%) | 3 (75%) |
 
-Few calls for each language: read these as an indication. cmd and COBOL were not measured. Most of what is missing belongs to libraries without rules, or to functions of the project that wrap a call.
+Few calls and few projects for each language: read these as an indication. Python is all found except for the file of COM calls. cmd had no marked calls, and COBOL was not measured.
 
 ## What it does not find
 
