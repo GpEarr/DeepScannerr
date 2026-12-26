@@ -54,7 +54,7 @@ foreach (var (language, libraries) in Rules.All)
         };
         var uses = Names(library).Select(name =>
             language.Name == "cobol" ? name.Contains(' ') ? $"EXEC {name} X END-EXEC" : $"CALL '{name}' USING X"
-            : name is "&" or "$" ? $"{name} $tool file"
+            : script && name is ("&" or "$") ? $"{name} $tool file"
             : script ? $"{name} x\n$x.{name}(y)"
             : name.Contains('.') ? $"{name}(y);" : $"x.{name}(y);").ToList();
         var file = $"{number}{language.Extensions.Split(' ')[0]}";

@@ -9,8 +9,9 @@ namespace DeepScannerr;
 /// <param name="Use">Finds the names used (group "name") and what is around them: see <see cref="Call"/> and <see cref="Word"/>.</param>
 /// <param name="Mention">How a file mentions a library; {0} is one of the words of its rule. Null for scripts, whose programs need no import.</param>
 /// <param name="Declaration">Recognizes, from the word before a name, that the name is declared there and not called.</param>
+/// <param name="Import">An import, or any other mention of a library, and the names it gives to the file (group "name").</param>
 /// <param name="LastDot">Other ways to write the last separator of a module: "from google.cloud import storage".</param>
-public sealed record Language(string Name, string Extensions, Regex Text, Regex Use, string? Mention = null, Regex? Declaration = null, string? LastDot = null)
+public sealed record Language(string Name, string Extensions, Regex Text, Regex Use, string? Mention = null, Regex? Declaration = null, Regex? Import = null, string? LastDot = null)
 {
     const RegexOptions Options = RegexOptions.Compiled | RegexOptions.IgnorePatternWhitespace | RegexOptions.Multiline | RegexOptions.CultureInvariant;
 
@@ -68,17 +69,23 @@ public sealed record Language(string Name, string Extensions, Regex Text, Regex 
     [
         // "created": in C#, HttpClient client = new();
         new("csharp", ".cs .razor .cshtml .csproj .props", SlashText,
-            Call(@"[({] | (?<created>(?<=\s)\w+\s*(?:\{[^{}]*\}\s*)?=\s*new\s*\()"), @"\b(?:{0})\b", TypeBefore),
-        new("java", ".java", SlashText, Call(@"\("), @"^[ \t]*import\s+(?:static\s+)?(?:{0})\b", TypeBefore),
-        new("go", ".go", SlashText, Call(@"[({]"), """^[ \t]*(?:import[ \t]+)?(?:[\w.]+[ \t]+)?"(?:{0})(?:/[^"\s]*)?"[ \t\r]*$""", new(@"^(func|\))$")),
+            Call(@"[({] | (?<created>(?<=\s)\w+\s*(?:\{[^{}]*\}\s*)?=\s*new\s*\()"), @"\b(?:{0})\b", TypeBefore,
+            new(@"\b(?<name>[A-Z]\w*)\b", Options)),
+        new("java", ".java", SlashText, Call(@"\("), @"^[ \t]*import\s+(?:static\s+)?(?:{0})\b", TypeBefore,
+            new(@"^[ \t]*import\s+(?:static\s+)?[\w.]+\.(?<name>\w+)\s*;", Options)),
+        new("go", ".go", SlashText, Call(@"[({]"), """^[ \t]*(?:import[ \t]+)?(?:[\w.]+[ \t]+)?"(?:{0})(?:/[^"\s]*)?"[ \t\r]*$""", new(@"^(func|\))$"),
+            new("""^[ \t]*(?:import[ \t]+)?(?:(?<name>\w+)[ \t]+"[^"\s]+"|"(?:[^"\s]*/)?(?:go-)?(?<name>\w+?)(?:-go)?(?:[./]v\d+)?")[ \t\r]*$""", Options)),
         new("rust", ".rs", SlashText, Call(@"[({] | ::(?=[a-z]\w*\s*(?:::<|\())"), @"(?<!\w)(?:{0})\b",
-            new("^(fn|struct|impl|enum|trait|for|mod|union)$"), @"::(?:\{(?:[^;]*?\b)?)?"),
+            new("^(fn|struct|impl|enum|trait|for|mod|union)$"),
+            new(@"\buse\s+(?>(?:(?<name>\w+)(?=\s*[,};])|\w+|[^;\w])+); | (?<![\w:])(?<name>[a-z]\w*)(?=::)", Options), @"::(?:\{(?:[^;]*?\b)?)?"),
         // In JavaScript name(...) { declares a method, name`...` and "new Name;" are calls.
         new("javascript", ".js .jsx .mjs .cjs .ts .tsx .mts .cts .vue .svelte", SlashText,
             Call(@"[(`](?<!\((?=(?:[^()]|\([^()]*\)){0,300}\)\s*(?::\s*\w[^;{}()=]{0,80})?\{)) | (?<=\$`) | (?<=\bnew\s+\w+\s*)(?=[;,)\r\n])"),
-            """(?:\bfrom|\brequire\s*\(|\bimport\s*\(?)\s*["'`](?:node:|npm:)?(?:{0})(?:[/@][^"'`]*)?["'`]""", new(@"^(function\*?|class)$")),
+            """(?:\bfrom|\brequire\s*\(|\bimport\s*\(?)\s*["'`](?:node:|npm:)?(?:{0})(?:[/@][^"'`]*)?["'`]""", new(@"^(function\*?|class)$"),
+            new("""\b(?:import|const|let|var)\s+(?>(?:(?<name>[\w$]+)(?=\s*(?:[,}]|=|from\b))|[\w$]+|[\s,{}*:])+)(?:=\s*(?:await\s+)?(?:require|import)\s*\(\s*)?["'`][^"'`\n]+["'`]""", Options)),
         new("python", ".py .pyi", HashText, Call(@"\("), @"^[ \t]*(?:from|import)[ \t]+(?:[^#\r\n]*,[ \t]*)?(?:{0})\b",
-            new("^(def|class)$"), @"(?:\.|\s+import\s+(?:[^#;]*?\b)?)"),
+            new("^(def|class)$"),
+            new(@"^[ \t]*(?:from[ \t]+[\w.]+[ \t]+)?import[ \t]+(?>(?:(?:\w+\.)*(?<name>\w+)(?=[ \t]*(?:[,)\r\n]|$))|[\w.]+|[ \t,(]|(?<=[(,][ \t]*)[\r\n]+)+)", Options), @"(?:\.|\s+import\s+(?:[^#;]*?\b)?)"),
         new("bash", ".sh .bash .zsh .ksh", HashText, Word("""
             [;|&(`{!] | \b(?:then|do|else|elif|if|while|until|sudo(?:[ \t]+-\S+)*|exec|time|nohup|env|xargs|command|eval|watch|timeout[ \t]+\S+|-c
             |\w+=(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"'()`]*))\s

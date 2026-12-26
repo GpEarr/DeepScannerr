@@ -3,45 +3,55 @@
 
 library net
 seen    net crypto/tls
+complete
 names   DefaultTransport DialHTTP DialHTTPPath DialIP DialTimeout DialUnix DialWithDialer LookupAddr LookupCNAME
 names   LookupHost LookupIPAddr LookupMX LookupNS LookupNetIP LookupPort NewClientConn NewProxyClientConn
 names   NewRequestWithContext NewSingleHostReverseProxy NewTHttpClient NewTHttpClientWithOptions
 names   NewTHttpClientWithOptionsAndConf NewTSSLSocketConf NewTSocket NewTSocketConf NewTSocketFromAddrConf
 names   NewTSocketTimeout PostForm ResolveIPAddr ResolveTCPAddr ReverseProxy RoundTrip WriteToUDP
-generic Client Client.Call Copy CopyBuffer CopyN DefaultClient Dial DialContext DialTCP DialUDP Dialer Do Get Go Head
-generic LookupIP LookupSRV LookupTXT NewClient NewDialer NewRequest Post Read ReadFrom ReadFromUDP ReadResponse
-generic ResolveUDPAddr Write WriteTo caller.Call function.Call obj.Call procFreeMibTable.Call r.Call
+generic Client Client.Call Copy CopyBuffer CopyN DefaultClient Dial DialContext DialTCP DialUDP Dialer
+generic Do Get Go Head LookupIP LookupSRV LookupTXT NewClient NewDialer NewRequest Post Read ReadFrom
+generic ReadFromUDP ReadResponse ResolveUDPAddr Write WriteTo caller.Call function.Call obj.Call
+generic procFreeMibTable.Call r.Call Accept AcceptTCP AcceptUnix DialMulticastUDP ListenMulticastUDP
+generic ReadFromIP ReadFromUDPAddrPort ReadFromUnix ReadMsgIP ReadMsgUDP ReadMsgUnix WriteBuffers
+generic WriteMsgIP WriteMsgUDP WriteMsgUnix WriteToIP WriteToUDPAddrPort WriteToUnix
 
 library net/http
 seen    net/http
+complete
 names   DefaultTransport DialIP DialTimeout DialWithDialer LookupAddr LookupCNAME LookupHost LookupIPAddr LookupMX
 names   LookupNS LookupNetIP LookupPort NewClientConn NewProxyClientConn NewRequestWithContext
 names   NewSingleHostReverseProxy PostForm ResolveTCPAddr ReverseProxy RoundTrip
-generic Client Copy CopyBuffer CopyN DefaultClient Dial DialContext DialTCP DialUDP DialUnix Dialer Do Get Head
-generic LookupIP LookupSRV LookupTXT NewClient NewRequest Post Read ReadFrom ReadFromUDP ReadResponse ResolveIPAddr
-generic ResolveUDPAddr Write WriteTo WriteToUDP
+generic Client Copy CopyBuffer CopyN DefaultClient Dial DialContext DialTCP DialUDP DialUnix Dialer Do
+generic Get Head LookupIP LookupSRV LookupTXT NewClient NewRequest Post Read ReadFrom ReadFromUDP
+generic ReadResponse ResolveIPAddr ResolveUDPAddr Write WriteTo WriteToUDP Hijack
 
 library os/exec
 seen    os/exec
+complete
 names   ForkExec StartProcess
 generic Cmd CombinedOutput Command CommandContext Exec Output Run Start StderrPipe StdinPipe StdoutPipe Wait
 
 library syscall
 seen    syscall golang.org/x/sys/unix
+complete
 names   ForkExec StartProcess
-generic Exec
+generic Exec Accept Accept4 Connect CreateProcess CreateProcessAsUser Execve Recvfrom Recvmsg Sendfile
+generic Sendmsg SendmsgN Sendto Socket Socketpair
 
 library database/sql
 seen    database/sql
+complete
 names   BeginTxx MustBegin MustBeginTx MustConnectContext MustExecContext MustOpen NamedExecContext NamedQuery
 names   NamedQueryContext NewDb OpenDB PrepareContext PrepareNamed PrepareNamedContext PreparexContext
 names   QueryRowxContext QueryxContext StmtContext
-generic Begin BeginTx Beginx Commit Conn Connect ConnectContext Exec ExecContext Get GetContext MustConnect MustExec
-generic NamedExec Open Ping PingContext Prepare Preparex Query QueryContext QueryRow QueryRowContext QueryRowx Queryx
-generic Rollback Select SelectContext
+generic Begin BeginTx Beginx Commit Conn Connect ConnectContext Exec ExecContext Get GetContext
+generic MustConnect MustExec NamedExec Open Ping PingContext Prepare Preparex Query QueryContext
+generic QueryRow QueryRowContext QueryRowx Queryx Rollback Select SelectContext Next NextResultSet Scan
 
 library google.golang.org/grpc  # v1.86.0
 seen    google.golang.org/grpc
+complete
 names   AppendToOutgoingContext DialOption EmptyCall FetchClientStatus FromIncomingContext
 names   FromOutgoingContext FullDuplexCall GetRequestMetadata HalfDuplexCall HandleRPC KeepaliveParams
 names   KeyMaterial NewApplicationDefault NewBinaryTieredBufferPool NewBuilderWithScheme NewClientConn
@@ -59,6 +69,7 @@ generic Serve ServerHandshake ServerOption SetTrailer Shutdown StartServer Updat
 
 library golang.org/x/net  # v0.65.0
 seen    golang.org/x/net/http2 golang.org/x/net/icmp golang.org/x/net/proxy golang.org/x/net/websocket
+complete
 names   ConfigureServer ConfigureTransport FromEnvironmentUsing FromURL NewClientConn NewFramer ReadFrame
 names   ReadFrameForHeader RoundTrip SOCKS5 WriteContinuation WriteData WriteGoAway WriteHeaders WritePing
 names   WriteRSTStream WriteSettings WriteSettingsAck WriteWindowUpdate
@@ -72,11 +83,13 @@ names   AccessSecretVersion AddSecretVersion AsymmetricSign ConfigFromJSON Crede
 names   DefaultTokenSource DeviceAccessToken DeviceAuth FindDefaultCredentials FindDefaultCredentialsWithParams
 names   JWTConfigFromJSON NewKeyManagementClient NewPublisherClient NewRESTClient NewSubscriberClient
 names   NewSubscriptionAdminClient NewTopicAdminClient PasswordCredentialsToken
-generic Attrs Buckets Client CreateSecret CreateSubscription CreateTopic Decrypt Encrypt Exchange GetSecret NewClient
-generic NewRangeReader NewReader NewService NewWriter Objects Publish Token WithEndpoint
+generic Attrs Buckets Client CreateSecret CreateSubscription CreateTopic Decrypt Encrypt Exchange
+generic GetSecret NewClient NewRangeReader NewReader NewService NewWriter Objects Publish Token
+generic WithEndpoint Receive
 
 library golang.org/x/crypto  # v0.62.0
 seen    golang.org/x/crypto/acme golang.org/x/crypto/ssh
+complete
 names   AuthorizeOrder CreateOrderCert ForwardToAgent GetAuthorization GetReg HandleChannelOpen ManageAsync ManageSync
 names   NewACMEIssuer NewCertSigner NewClientConn NewOrder NewSignerFromKey ObtainCert ObtainCertSync
 names   ObtainCertificate RegisterWithExternalAccountBinding RenewCert RenewCertSync RequestAgentForwarding RequestPty
@@ -140,10 +153,19 @@ generic UpdateAccessKey UpdateAssumeRolePolicy UpdateItem UpdateUser Upload Uplo
 generic Associate* Attach* Batch* Cancel* Copy* Create* Delete* Deregister* Describe* Detach* Disable*
 generic Disassociate* Enable* Export* Generate* Get* Import* Invoke* List* Merge* Modify* New*Client*
 generic New*Paginator New*Waiter Put* Read* Register* Reject* Remove* Replace* Reset* Restore* Send*
-generic Start* Stop* Tag* Untag* Update* Upload* Write*
+generic Start* Stop* Tag* Untag* Update* Upload* Write* AcquireRole ConnectCustomKeyStore
+generic DisconnectCustomKeyStore ExecuteStatement ExecuteTransaction MoveAddressToVpc
+generic MoveByoipCidrToIpam MoveCapacityReservationInstances PostCommentForComparedCommit
+generic PostCommentReply PublishBatch PurgeQueue RebootInstances ReplicateKey ReplicateSecretToRegions
+generic RequestSpotFleet RequestSpotInstances ResolveAuthSchemes RetrieveBearerToken
+generic RevokeClientVpnIngress RevokeGrant RevokeSecurityGroupEgress RevokeSecurityGroupIngress Scan
+generic SearchLocalGatewayRoutes SearchTransitGatewayMulticastGroups SearchTransitGatewayRoutes
+generic SearchVectors Subscribe TerminateClientVpnConnections TerminateInstances TerminateSession
+generic Unsubscribe
 
 library opentelemetry exporters
 seen    go.opentelemetry.io/otel/exporters
+complete
 names   NewUnstarted WithEndpointURL
 generic ForceFlush NewClient Ping Shutdown Start WithEndpoint
 
@@ -159,7 +181,28 @@ generic NewService NewWriter Objects Publish Receive Rename Search Token Upload 
 generic Analyze* Attach* Batch* Bulk* Cancel* Change* Check* Complete* Compute* Create* Delete* Detach*
 generic Disable* Enable* Execute* Export* Fetch* Find* Generate* Get* Import* List* Modify* Move* Patch*
 generic Query* Read* Remove* Replace* Request* Retrieve* Rotate* Run* Search* Send* Start* Stop* Stream*
-generic Submit* Update* Upload*
+generic Submit* Update* Upload* AcquireAccessToken AcquireShare AcquireSsrsLease Answer AnswerQuery
+generic Backup ChatAiAssistant CloneItems CloneRules Commit Consume CopyApp
+generic CopyOtherContactToMyContactsGroup CopyRules CopyTo Deploy DeployFlow DeployModel
+generic DeployPublisherModel DescribeConversionWorkspaceRevisions DescribeDatabaseEntities Download
+generic DownloadAccount DownloadInstallScript DownloadRecreateInstallScript DropDatabase DropRowRange
+generic ExchangeAppAttestAssertion ExchangeAppAttestAttestation ExchangeAuthCode ExchangeCustomToken
+generic ExchangeDebugToken ExchangeDeviceCheckToken ExchangePlayIntegrityToken
+generic ExchangeRecaptchaEnterpriseToken ExchangeRecaptchaToken ExchangeRecaptchaV3Token Ingest
+generic IngestContextReferences InsertAll InsertCuepoint Launch Lookup LookupConfiguredServicePerimeter
+generic LookupContext LookupEntity LookupEntry LookupEntryLinks LookupEnvironmentHistory
+generic LookupHeatmapTile LookupInvoiceCurrency LookupKey LookupOffer LookupRuntimeProjectAttachment
+generic LookupServiceProjectAttachment Migrate MigrateManagementVms MigrateOrganization MigratePrices
+generic PerformDiskShrink PerformMaintenance PerformMaintenanceQueuedResource Poll PollAirflowCommand
+generic PublishBatch PublishXunitXmlFiles PullBatch PullNotificationSet Purge PurgeIdentityMappings
+generic PushCredentials Reboot Reply ResolveAuthorization ResolveConflict ResolveGitOpsConflicts
+generic RestoreBackup RestoreFromCloudSQL RestoreVolume RestoreVolumeSnapshot Revoke RevokeAuthorization
+generic RevokeDeviceAccess RevokeSessions RevokeToken Rollback RollbackFunctionUpgradeTraffic
+generic RollbackTarget Subscribe SubscribeClients Sync SyncVolumeLicenses SyncWorkspaceRefs Synthesize
+generic SynthesizeLongAudio Terminate Transfer TransferEntitlements TransferEntitlementsToGoogle
+generic TransferOwnership Translate TranslateDocument TranslateText TruncateLog Unsubscribe
+generic UnsubscribeClients Upgrade UpgradeAppliance UpgradeEdition UpgradeInternal UpgradeSystem Upsert
+generic UpsertDatapoints UpsertExamples Watch
 
 library github.com/jackc/pgx  # v5.13.0
 seen    github.com/jackc/pgx
@@ -168,8 +211,10 @@ names   ExecPrepared LargeObjects NewConnectionConfig OpenDB OpenDBFromPool PgCo
 names   ReceiveStartupMessage RegisterConnConfig ScanColumn ScanNetipPrefix SendBatch SendBind
 names   SendDeallocate SendDescribe SendExecute SendParse SendPipelineSync SendPrepare SendQuery
 names   SendQueryPrepared SendSync SendUnbufferedEncodedCopyData SyncConn WaitForNotification
-generic Acquire Begin BeginTx Commit Conn Connect CopyFrom Exec ExecContext NetworkAddress New NewBackend
-generic NewWithConfig ParseConfig ParseURL Ping Prepare Query QueryContext QueryRow Release Rollback TypeMap
+generic Acquire Begin BeginTx Commit Conn Connect CopyFrom Exec ExecContext NetworkAddress New
+generic NewBackend NewWithConfig ParseConfig ParseURL Ping Prepare Query QueryContext QueryRow Release
+generic Rollback TypeMap ExecStatement Receive ReceiveMessage Scan Send SendClose SendQueryStatement
+generic Sync Watch
 
 library k8s.io/client-go  # v0.38.0
 seen    k8s.io/client-go
@@ -193,17 +238,21 @@ names   ServerGroups ServerGroupsAndResources ServerPreferredResources ServerRes
 names   SetTransform ShutDownWithDrain StreamWithContext SubjectAccessReviews TLSConfigFor TokenReviews
 names   TransportFor TypedInformer UnversionedRESTClientFor UpdateScale ValidatingWebhookConfigurations
 names   WaitForCacheSyncWithContext WriteToFile
-generic AddEventHandler Apply Apps Bind Body ByIndex Client Client.Create Client.Get ClientConfig ConfigMaps Core
-generic CreateToken CronJobs DaemonSets Delete DeleteCollection Deployments Dial DialContext Discovery Do EachListItem
-generic Enabled Endpoints Eventf ForResource GetLogs GetRateLimiter GetScale GetStore GroupVersionKind HomeDir
-generic Informer Ingresses Internal Jobs Leases List ListAll Lister MutatingWebhookConfigurations Namespace Namespaces
-generic NewClient NewCluster NewDiscoveryClient NewForConfig NewInformer NewSharedInformerFactory NewStore
-generic NewTransport Node Nodes Patch Paths Pods Post RESTClient ReplicaSets Resource Resource.Get ResultChan Roles
-generic Secrets ServerVersion ServiceAccounts Services ShutDown Start StatefulSets Storage StorageClasses Stream
-generic TransportConfig Update UpdateStatus WaitFor WaitForCacheSync Watch
+generic AddEventHandler Apply Apps Bind Body ByIndex Client Client.Create Client.Get ClientConfig
+generic ConfigMaps Core CreateToken CronJobs DaemonSets Delete DeleteCollection Deployments Dial
+generic DialContext Discovery Do EachListItem Enabled Endpoints Eventf ForResource GetLogs
+generic GetRateLimiter GetScale GetStore GroupVersionKind HomeDir Informer Ingresses Internal Jobs
+generic Leases List ListAll Lister MutatingWebhookConfigurations Namespace Namespaces NewClient
+generic NewCluster NewDiscoveryClient NewForConfig NewInformer NewSharedInformerFactory NewStore
+generic NewTransport Node Nodes Patch Paths Pods Post RESTClient ReplicaSets Resource Resource.Get
+generic ResultChan Roles Secrets ServerVersion ServiceAccounts Services ShutDown Start StatefulSets
+generic Storage StorageClasses Stream TransportConfig Update UpdateStatus WaitFor WaitForCacheSync Watch
+generic Batch GenerateSelfSignedCertKey GenerateSelfSignedCertKeyWithFixtures Migrate
+generic PatchWithEventNamespace RequestCertificate Rollback
 
 library github.com/lib/pq  # v1.12.3
 seen    github.com/lib/pq
+complete
 names   ExecSimpleQuery NewConnectorConfig
 generic Connect Dial Driver NewConnector NewListener NotificationChannel Open Ping
 
@@ -267,7 +316,18 @@ generic subscription.Update table.Create table.Delete table.Exists table.Get tab
 generic table.Update topic.Create topic.Delete topic.Exists topic.Get topic.Metadata topic.Set
 generic topic.Update Add* Batch* Cancel* Copy* Create* Delete* Disable* Enable* Execute* Export*
 generic Generate* Get* Import* List* New*Client* Patch* Query* Read* Remove* Restore* Search* Set*
-generic Start* Stop* Stream* Update* Write*
+generic Start* Stop* Stream* Update* Write* AskContexts AttachDisk AttachNetworkEndpoints BulkInsert
+generic BulkSetLabels ChatCompletions CloneRules Commit Deploy DeployIndexOperation DeployModel
+generic DeployModelOperation DeployOperation DeployPublisherModel DeployPublisherModelOperation
+generic DetachDisk DetachNetworkEndpoints EmbedContent FetchCacheUpdate FetchExamples FetchFeatureValues
+generic FindNeighbors Login LookupStudy MoveDisk MoveInstance MoveInstanceOperation PerformMaintenance
+generic Ping Poll PurgeArtifacts PurgeArtifactsOperation PurgeContexts PurgeContextsOperation
+generic PurgeExecutions PurgeExecutionsOperation RebootPersistentResource
+generic RebootPersistentResourceOperation Recv RenameFolder RenameFolderOperation RequestRemovePeering
+generic RetrieveContexts RetrieveMemories Rollback Send SendDiagnosticInterrupt
+generic SendNotificationChannelVerificationCode Subscribe SyncFeatureView UpgradeNotebookRuntime
+generic UpgradeNotebookRuntimeOperation UploadModel UploadModelOperation UploadRagFile
+generic UploadServiceAccountKey UpsertDatapoints UpsertExamples
 
 library github.com/go-sql-driver/mysql  # v1.11.0
 seen    github.com/go-sql-driver/mysql
@@ -290,13 +350,22 @@ names   XGroupCreate XGroupCreateMkStream XInfoConsumers XInfoGroups XInfoStream
 names   XRangeN XRead XReadGroup XTrimMaxLen ZAdd ZAddNX ZCard ZCount ZIncrBy ZRange ZRangeByLex
 names   ZRangeByScore ZRangeByScoreWithScores ZRangeWithScores ZRank ZRem ZRemRangeByRank
 names   ZRemRangeByScore ZRevRange ZRevRank ZScan ZScore
-generic AddHook Allow BRPopLPush BZPopMin Channel ClientInfo ClientOption ClusterOptions Cmd CreateDatabase Decr Del
-generic Dial DialURL Digest Discard Do DoWithTimeout Eval EvalRO Exec Exists Expire FlushAll Get GetHandler GetRange
-generic GetSet Incr Int64 Int64Slice IsClosed Item Iterator Keys LPushX LSet MSetNX NewClient NewClusterClient NewCmd
-generic NewIntCmd NewSliceCmd NewStatusCmd NewStringCmd NewStringSliceCmd Options PTTL ParseURL Persist Ping Pipeline
-generic Pipelined Publish RPushX ReadOnly Receive ReceiveMessage RemoteAddr SMove Scan Select Set SetArgs SetNX
-generic SetRange Shutdown StringSlice Subscribe TTL Touch Unlink Unsubscribe Val Vals Watch XGroupDestroy XRevRange
-generic ZPopMax ZPopMin ZRevRangeByScore
+generic AddHook Allow BRPopLPush BZPopMin Channel ClientInfo ClientOption ClusterOptions Cmd
+generic CreateDatabase Decr Del Dial DialURL Digest Discard Do DoWithTimeout Eval EvalRO Exec Exists
+generic Expire FlushAll Get GetHandler GetRange GetSet Incr Int64 Int64Slice IsClosed Item Iterator Keys
+generic LPushX LSet MSetNX NewClient NewClusterClient NewCmd NewIntCmd NewSliceCmd NewStatusCmd
+generic NewStringCmd NewStringSliceCmd Options PTTL ParseURL Persist Ping Pipeline Pipelined Publish
+generic RPushX ReadOnly Receive ReceiveMessage RemoteAddr SMove Scan Select Set SetArgs SetNX SetRange
+generic Shutdown StringSlice Subscribe TTL Touch Unlink Unsubscribe Val Vals Watch XGroupDestroy
+generic XRevRange ZPopMax ZPopMin ZRevRangeByScore Append Auth BLMPop BZMPop BZPopMax BackupAbort
+generic BackupCleanup BackupList BackupSeal BackupStart BgRewriteAOF BgSave BitField Clone Copy
+generic DeleteDatabase Dump Echo Enable Execute ExecuteCommand ExecuteSequence ExpireTime FCall Failover
+generic GeoDist GeoHash GeoRadiusByMember GeoSearchStore HExpire HPExpire HPTTL HPersist HRandField
+generic HStrLen HTTL Info LCS LMPop LastSave ListActions Load Migrate Move PUnsubscribe Remove Rename
+generic RenameNX Restore RestoreNetwork RestoreReplace Run SDiffStore SInterCard SInterStore SMIsMember
+generic SUnionStore SUnsubscribe Save SetEx SlaveOf Sort Start Stop Submit SwapDB Time Type Unwatch Wait
+generic ZDiff ZDiffStore ZInter ZInterStore ZLexCount ZMPop ZMScore ZRandMember ZRangeStore
+generic ZRemRangeByLex ZRevRangeByLex ZUnion ZUnionStore
 
 library github.com/miekg/dns  # v1.1.74
 seen    github.com/miekg/dns
@@ -324,7 +393,116 @@ generic Begin* Cancel* Change* Check* Complete* Copy* Create* Delete* Describe* 
 generic Download* Enable* Execute* Export* Fetch* Find* Generate* Get* Import* Invoke* List* Load*
 generic Merge* Move* New*Client* New*Pager Patch* Post* Publish* Put* Query* Read* Reboot* Recognize*
 generic Register* Remove* Replace* Reset* Restore* Retrieve* Revoke* Rotate* Run* Save* Send* Set*
-generic Start* Stop* Submit* Sync* Tag* Transfer* Update* Upload* Wait*
+generic Start* Stop* Submit* Sync* Tag* Transfer* Update* Upload* Wait* Acquire AcquireLease
+generic AcquirePreparer AcquireResponder AcquireSender AttachPreparer AttachResponder AttachSender
+generic Backup BackupCertificate BackupCertificatePreparer BackupCertificateResponder
+generic BackupCertificateSender BackupKey BackupKeyPreparer BackupKeyResponder BackupKeySender BackupNow
+generic BackupNowPreparer BackupNowResponder BackupNowSender BackupPartition BackupPartitionPreparer
+generic BackupPartitionResponder BackupPartitionSender BackupPreparer BackupResponder BackupSecret
+generic BackupSecretPreparer BackupSecretResponder BackupSecretSender BackupSender BackupSite
+generic BackupSitePreparer BackupSiteResponder BackupSiteSender BackupSiteSlot BackupSiteSlotPreparer
+generic BackupSiteSlotResponder BackupSiteSlotSender BackupSlot BackupSlotPreparer BackupSlotResponder
+generic BackupSlotSender BackupStorageAccount BackupStorageAccountPreparer BackupStorageAccountResponder
+generic BackupStorageAccountSender BulkRemove BulkRemovePreparer BulkRemoveResponder BulkRemoveSender
+generic Capture CapturePreparer CaptureResponder CaptureRole CaptureSender ClonePreparer CloneResponder
+generic CloneSender Commit Connect ConnectPreparer ConnectResponder ConnectSender Deploy DeployPreparer
+generic DeployResponder DeploySender DeployServicePackageToNode DeployServicePackageToNodePreparer
+generic DeployServicePackageToNodeResponder DeployServicePackageToNodeSender Disconnect
+generic DisconnectActiveSessions DisconnectActiveSessionsComplete DisconnectActiveSessionsPreparer
+generic DisconnectActiveSessionsResponder DisconnectActiveSessionsSender DisconnectP2sVpnConnections
+generic DisconnectP2sVpnConnectionsPreparer DisconnectP2sVpnConnectionsResponder
+generic DisconnectP2sVpnConnectionsSender DisconnectPreparer DisconnectResponder DisconnectSender
+generic DisconnectVirtualNetworkGatewayVpnConnections
+generic DisconnectVirtualNetworkGatewayVpnConnectionsPreparer
+generic DisconnectVirtualNetworkGatewayVpnConnectionsResponder
+generic DisconnectVirtualNetworkGatewayVpnConnectionsSender Identify IdentifyPreparer IdentifyResponder
+generic IdentifySender InsertEntity InsertEntityPreparer InsertEntityResponder InsertEntitySender
+generic InsertOrMerge InsertOrReplace Invite InvitePreparer InviteResponder InviteSender LaunchExec
+generic LaunchExecPreparer LaunchExecResponder LaunchExecSender Migrate
+generic MigrateCassandraKeyspaceToAutoscale MigrateCassandraKeyspaceToAutoscalePreparer
+generic MigrateCassandraKeyspaceToAutoscaleResponder MigrateCassandraKeyspaceToAutoscaleSender
+generic MigrateCassandraKeyspaceToManualThroughput MigrateCassandraKeyspaceToManualThroughputPreparer
+generic MigrateCassandraKeyspaceToManualThroughputResponder
+generic MigrateCassandraKeyspaceToManualThroughputSender MigrateCassandraTableToAutoscale
+generic MigrateCassandraTableToAutoscalePreparer MigrateCassandraTableToAutoscaleResponder
+generic MigrateCassandraTableToAutoscaleSender MigrateCassandraTableToManualThroughput
+generic MigrateCassandraTableToManualThroughputPreparer MigrateCassandraTableToManualThroughputResponder
+generic MigrateCassandraTableToManualThroughputSender MigrateCassandraViewToAutoscale
+generic MigrateCassandraViewToAutoscalePreparer MigrateCassandraViewToAutoscaleResponder
+generic MigrateCassandraViewToAutoscaleSender MigrateCassandraViewToManualThroughput
+generic MigrateCassandraViewToManualThroughputPreparer MigrateCassandraViewToManualThroughputResponder
+generic MigrateCassandraViewToManualThroughputSender MigrateGremlinDatabaseToAutoscale
+generic MigrateGremlinDatabaseToAutoscalePreparer MigrateGremlinDatabaseToAutoscaleResponder
+generic MigrateGremlinDatabaseToAutoscaleSender MigrateGremlinDatabaseToManualThroughput
+generic MigrateGremlinDatabaseToManualThroughputPreparer
+generic MigrateGremlinDatabaseToManualThroughputResponder MigrateGremlinDatabaseToManualThroughputSender
+generic MigrateGremlinGraphToAutoscale MigrateGremlinGraphToAutoscalePreparer
+generic MigrateGremlinGraphToAutoscaleResponder MigrateGremlinGraphToAutoscaleSender
+generic MigrateGremlinGraphToManualThroughput MigrateGremlinGraphToManualThroughputPreparer
+generic MigrateGremlinGraphToManualThroughputResponder MigrateGremlinGraphToManualThroughputSender
+generic MigrateMongoDBCollectionToAutoscale MigrateMongoDBCollectionToAutoscalePreparer
+generic MigrateMongoDBCollectionToAutoscaleResponder MigrateMongoDBCollectionToAutoscaleSender
+generic MigrateMongoDBCollectionToManualThroughput MigrateMongoDBCollectionToManualThroughputPreparer
+generic MigrateMongoDBCollectionToManualThroughputResponder
+generic MigrateMongoDBCollectionToManualThroughputSender MigrateMongoDBDatabaseToAutoscale
+generic MigrateMongoDBDatabaseToAutoscalePreparer MigrateMongoDBDatabaseToAutoscaleResponder
+generic MigrateMongoDBDatabaseToAutoscaleSender MigrateMongoDBDatabaseToManualThroughput
+generic MigrateMongoDBDatabaseToManualThroughputPreparer
+generic MigrateMongoDBDatabaseToManualThroughputResponder MigrateMongoDBDatabaseToManualThroughputSender
+generic MigrateMySQL MigrateMySQLPreparer MigrateMySQLResponder MigrateMySQLSender MigratePreparer
+generic MigrateResponder MigrateSQLContainerToAutoscale MigrateSQLContainerToAutoscalePreparer
+generic MigrateSQLContainerToAutoscaleResponder MigrateSQLContainerToAutoscaleSender
+generic MigrateSQLContainerToManualThroughput MigrateSQLContainerToManualThroughputPreparer
+generic MigrateSQLContainerToManualThroughputResponder MigrateSQLContainerToManualThroughputSender
+generic MigrateSQLDatabaseToAutoscale MigrateSQLDatabaseToAutoscalePreparer
+generic MigrateSQLDatabaseToAutoscaleResponder MigrateSQLDatabaseToAutoscaleSender
+generic MigrateSQLDatabaseToManualThroughput MigrateSQLDatabaseToManualThroughputPreparer
+generic MigrateSQLDatabaseToManualThroughputResponder MigrateSQLDatabaseToManualThroughputSender
+generic MigrateSender MigrateStorage MigrateStoragePreparer MigrateStorageResponder MigrateStorageSender
+generic MigrateTableToAutoscale MigrateTableToAutoscalePreparer MigrateTableToAutoscaleResponder
+generic MigrateTableToAutoscaleSender MigrateTableToManualThroughput
+generic MigrateTableToManualThroughputPreparer MigrateTableToManualThroughputResponder
+generic MigrateTableToManualThroughputSender MigrateToAad MigrateToAadPreparer MigrateToAadResponder
+generic MigrateToAadSender MigrateToIPBased POST POSTPreparer POSTResponder POSTSender
+generic PerformConnectivityCheckAsync PerformConnectivityCheckAsyncPreparer
+generic PerformConnectivityCheckAsyncResponder PerformConnectivityCheckAsyncSender PerformMaintenance
+generic PerformMaintenancePreparer PerformMaintenanceResponder PerformMaintenanceSender Ping
+generic PingPreparer PingResponder PingSender Poll PollUntilDone Purge PurgeContent PurgeContentPreparer
+generic PurgeContentResponder PurgeContentSender PurgeDeleted PurgeDeletedCertificate
+generic PurgeDeletedCertificatePreparer PurgeDeletedCertificateResponder PurgeDeletedCertificateSender
+generic PurgeDeletedKey PurgeDeletedKeyPreparer PurgeDeletedKeyResponder PurgeDeletedKeySender
+generic PurgeDeletedPreparer PurgeDeletedResponder PurgeDeletedSecret PurgeDeletedSecretPreparer
+generic PurgeDeletedSecretResponder PurgeDeletedSecretSender PurgeDeletedSender
+generic PurgeDeletedStorageAccount PurgeDeletedStorageAccountPreparer
+generic PurgeDeletedStorageAccountResponder PurgeDeletedStorageAccountSender PurgePreparer
+generic PurgeResponder PurgeSender Reconnect ReconnectPreparer ReconnectResponder ReconnectSender Rename
+generic RenameDataFlow RenameDataFlowPreparer RenameDataFlowResponder RenameDataFlowSender RenameDataset
+generic RenameDatasetPreparer RenameDatasetResponder RenameDatasetSender RenameLinkedService
+generic RenameLinkedServicePreparer RenameLinkedServiceResponder RenameLinkedServiceSender
+generic RenameNotebook RenameNotebookPreparer RenameNotebookResponder RenameNotebookSender
+generic RenamePipeline RenamePipelinePreparer RenamePipelineResponder RenamePipelineSender
+generic RenamePreparer RenameResponder RenameSQLScript RenameSQLScriptPreparer RenameSQLScriptResponder
+generic RenameSQLScriptSender RenameSender RenameSparkJobDefinition RenameSparkJobDefinitionPreparer
+generic RenameSparkJobDefinitionResponder RenameSparkJobDefinitionSender RequestRepair
+generic RequestRepairPreparer RequestRepairResponder RequestRepairSender ResolveDependencies
+generic ResolveDependenciesPreparer ResolveDependenciesResponder ResolveDependenciesSender
+generic ResolveHealthErrors ResolveHealthErrorsPreparer ResolveHealthErrorsResponder
+generic ResolveHealthErrorsSender ResolvePreparer ResolveResponder ResolveSender ResolveService
+generic ResolveServicePreparer ResolveServiceResponder ResolveServiceSender RollbackApplicationUpgrade
+generic RollbackApplicationUpgradePreparer RollbackApplicationUpgradeResponder
+generic RollbackApplicationUpgradeSender RollbackClusterUpgrade RollbackClusterUpgradePreparer
+generic RollbackClusterUpgradeResponder RollbackClusterUpgradeSender SearchComplete SearchPreparer
+generic SearchResponder SearchSender SubscribeToEventsPreparer SubscribeToEventsResponder
+generic SubscribeToEventsSender SubscribeTriggerToEventsPreparer SubscribeTriggerToEventsResponder
+generic SubscribeTriggerToEventsSender Terminate TerminatePreparer TerminateResponder TerminateSender
+generic Translate TranslatePreparer TranslateResponder TranslateSender UnsubscribeFromEventsPreparer
+generic UnsubscribeFromEventsResponder UnsubscribeFromEventsSender UnsubscribeTriggerFromEventsPreparer
+generic UnsubscribeTriggerFromEventsResponder UnsubscribeTriggerFromEventsSender Upgrade
+generic UpgradeDataWarehouse UpgradeDataWarehousePreparer UpgradeDataWarehouseResponder
+generic UpgradeDataWarehouseSender UpgradeFirmware UpgradeFirmwarePreparer UpgradeFirmwareResponder
+generic UpgradeFirmwareSender UpgradeNodeImageVersionPreparer UpgradeNodeImageVersionResponder
+generic UpgradeNodeImageVersionSender UpgradeOS UpgradeOSPreparer UpgradeOSResponder UpgradeOSSender
+generic UpgradePreparer UpgradeResponder UpgradeSender
 
 library go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp  # v0.73.0
 seen    go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp
@@ -351,7 +529,12 @@ generic Client Commits Create CreateFile Delete DeleteFile Edit Get GetBranch Ge
 generic GetRef GetRepository GetTree Issues Issues.Update Labels List ListBranches ListCommits ListFiles
 generic ListLabels ListReleases ListRepos ListTags ListUserRepos Merge NewClient NewRequest Render
 generic Repositories Unstar UpdateFile UpdateRef Users Add* Check* Create* Delete* Disable* Download*
-generic Edit* Enable* List* Remove* Replace* Set* Update*
+generic Edit* Enable* List* Remove* Replace* Set* Update* AttachCodeSecurityConfigurationToRepositories
+generic BulkAddTeamMembers BulkRemoveTeamMembers DetachCodeSecurityConfigurationsFromRepositories
+generic FetchSBOM GenerateReleaseNotes GenerateSBOM NewEnterpriseClient PingHook Publish RenameBranch
+generic RenameOrg RequestCVE RequestPageBuild RestorePackage Revoke RevokeInstallationToken SubmitReview
+generic Subscribe Transfer Unsubscribe UploadLicense UploadReleaseAsset UploadReleaseAssetFromRelease
+generic UploadSarif
 
 library github.com/modelcontextprotocol/go-sdk  # v1.9.1
 seen    github.com/modelcontextprotocol/go-sdk
@@ -360,18 +543,21 @@ names   NewAuthorizationCodeHandler NewInMemoryTransports NewOAuthStreamableHttp
 names   NewSSEMCPClient NewStdioMCPClient NewStreamableHTTPHandler NewStreamableHttpClient
 names   SSEClientTransport StreamableClientTransport
 generic Connect ListResources ListTools NewClient NewClientSession ReadResource ServeHTTP Tools
+generic PerformOIDCLogin Ping Subscribe Unsubscribe
 
 library github.com/Microsoft/go-winio  # v0.6.4
 seen    github.com/Microsoft/go-winio
 names   DialPipe DialPipeAccess DialPipeAccessImpLevel DialPipeContext EnableProcessPrivileges ListenPipe
-generic Accept Dial
+generic Accept Dial AttachVhd AttachVirtualDisk DetachVhd DetachVirtualDisk Disconnect LookupNameBySid
 
 library net/smtp
 seen    net/smtp
+complete
 names   DialIP DialWithDialer LookupAddr LookupCNAME LookupIPAddr LookupMX LookupNS LookupNetIP LookupPort
 names   ResolveTCPAddr
-generic Copy CopyBuffer CopyN Dial DialContext DialTCP DialTimeout DialUDP DialUnix Dialer LookupHost LookupIP
-generic LookupSRV LookupTXT Read ReadFrom ReadFromUDP ResolveIPAddr ResolveUDPAddr Write WriteTo WriteToUDP
+generic Copy CopyBuffer CopyN Dial DialContext DialTCP DialTimeout DialUDP DialUnix Dialer LookupHost
+generic LookupIP LookupSRV LookupTXT Read ReadFrom ReadFromUDP ResolveIPAddr ResolveUDPAddr Write
+generic WriteTo WriteToUDP Auth Data Extension Hello Mail Noop Quit Rcpt Reset SendMail StartTLS Verify
 
 library github.com/coreos/go-oidc  # v3.22.0
 seen    github.com/coreos/go-oidc
@@ -384,12 +570,16 @@ names   AbortTransaction ApplyURI BulkWrite CountDocuments CreateOne DownloadToS
 names   DownloadToStreamByName DropOne DropWithKey EstimatedDocumentCount ExecuteExhaust FindOne
 names   FindOneAndDelete FindOneAndReplace FindOneAndUpdate InsertMany ListCollectionSpecifications
 names   ListDatabaseNames ListSpecifications ReplaceOne UploadFromStream UploadFromStreamWithID
-generic Aggregate All Client Collection CommitTransaction Connect CreateCollection CreateMany Database DeleteMany
-generic DeleteOne Dial Disconnect Distinct Drop EndSession Find Finish Indexes InsertOne NewClient NewPool Ping
-generic RunCommand StartSession StartTransaction UpdateByID UpdateMany UpdateOne Watch
+generic Aggregate All Client Collection CommitTransaction Connect CreateCollection CreateMany Database
+generic DeleteMany DeleteOne Dial Disconnect Distinct Drop EndSession Find Finish Indexes InsertOne
+generic NewClient NewPool Ping RunCommand StartSession StartTransaction UpdateByID UpdateMany UpdateOne
+generic Watch ConnectServer DeleteKey DropAll ListCollectionNames ListCollections ListDatabases
+generic LookupDecoder LookupEncoder LookupTypeMapEntry PinToCursor PinToTransaction Rename Retrieve
+generic SearchIndexes Subscribe UnpinFromCursor UnpinFromTransaction Unsubscribe
 
 library go/packages
 seen    golang.org/x/tools/go/packages
+complete
 generic Command Execute Start
 
 library github.com/go-git/go-git  # v6.0.0-beta.2
@@ -397,24 +587,29 @@ seen    github.com/go-git/go-git
 names   CommitObject CommitObjects DeleteLooseObject DeleteOldObjectPackAndIndex DeleteReflog
 names   FetchContext FetchPack ListContext PatchContext PlainClone PlainCloneContext PlainInit PlainOpen
 names   PullContext ReceivePack SendPack SetReference UploadPack
-generic Clean ClientConfig Clone CloneContext Commit DialContext Fetch Files ForEach Head Match NewRemote NewScanner
-generic NewStorage Open Pull Push PushContext Reference Remove Repository ResolveRevision SetConfig Submodule Tree
+generic Clean ClientConfig Clone CloneContext Commit DialContext Fetch Files ForEach Head Match
+generic NewRemote NewScanner NewStorage Open Pull Push PushContext Reference Remove Repository
+generic ResolveRevision SetConfig Submodule Tree Checkout Connect DeleteBranch DeleteObject DeleteRemote
+generic DeleteTag Patch Rollback UploadArchive
 
 library github.com/pkg/sftp  # v2.0.0-alpha2
 seen    github.com/pkg/sftp
 names   NewClientPipe RequestSubsystem StatVFS
-generic Chmod Chown Chtimes Create Mkdir MkdirAll NewClient NewSession Open OpenFile ReadDir ReadLink Remove Rename
-generic Seek Serve Stat StderrPipe StdinPipe StdoutPipe Symlink Truncate
+generic Chmod Chown Chtimes Create Mkdir MkdirAll NewClient NewSession Open OpenFile ReadDir ReadLink
+generic Remove Rename Seek Serve Stat StderrPipe StdinPipe StdoutPipe Symlink Truncate Sync
 
 library etcd
 seen    go.etcd.io/etcd
 names   AlarmDisarm AlarmList AuthEnable NewKV NewLease RequestProgress RoleAdd RoleGrantPermission
 names   SyncBase UserAdd UserGrantRole
-generic Client Compact Defragment Delete Deregister Do Get Grant Index KV KeepAlive Leases NewClient NewWatcher Put
-generic Ready Register Revoke Service Sync Txn Watch
+generic Client Compact Defragment Delete Deregister Do Get Grant Index KV KeepAlive Leases NewClient
+generic NewWatcher Put Ready Register Revoke Service Sync Txn Watch Bulk DeleteAll DeleteEndpoint
+generic Dequeue Enqueue Exec ExecuteBatch ExecuteBatchCAS ExecuteQuery ExecuteRead ExecuteWrite Perform
+generic Ping QueryAPI SyncUpdates
 
 library gorm
 seen    gorm.io/gorm gorm.io/driver
+complete
 names   CreateInBatches CreateTables DropTables DumpAll FindInBatches FirstOrCreate FirstOrInit
 names   NewEngineGroup NewEngineWithDialectAndDriver NewEngineWithParams OpenDB PrepareContext
 names   RollbackTo UpdateColumns
@@ -471,7 +666,21 @@ generic Complete* Confirm* Copy* Create* Delete* Deregister* Describe* Detach* D
 generic Disassociate* Enable* Execute* Export* Generate* Get* Import* Invoke* List* Merge* Modify*
 generic New*Client* Post* Publish* Put* Query* Reboot* Register* Reject* Release* Remove* Replace*
 generic Request* Reset* Restore* Retrieve* Revoke* Rotate* Run* Search* Send* Start* Stop* Submit* Tag*
-generic Terminate* Transfer* Unassign* Untag* Update* Upload* Wait*
+generic Terminate* Transfer* Unassign* Untag* Update* Upload* Wait* BulkPublish Chat ChatSync
+generic CloneBackend CloneReceiptRuleSet CloneStack ConnectAppAuthorization ConnectCustomKeyStore
+generic ConnectDirectory DeploySystemInstance DeployWorkspaceApplications DisconnectCustomKeyStore
+generic DisconnectFromService DisconnectParticipant DisconnectRecoveryInstance DisconnectSourceServer
+generic DisconnectUser DownloadDBLogFilePortion DownloadDefaultKeyPair DownloadWithIterator
+generic ExchangeCodeForToken InviteAccountToOrganization InviteMembers InviteUsers LaunchApp Logout
+generic LogoutUser LookupDeveloperIdentity MigrateWorkspace MoveAccount MoveAddressToVpc
+generic MoveByoipCidrToIpam MoveReplicationTask Ping PollForActivityTask PollForDecisionTask PollForJobs
+generic PollForTask PollForThirdPartyJobs PurgeQueue PushDomain ReplicateInstance ReplicateKey
+generic ReplicateSecretToRegions ResolveAlias ResolveAppVersionResources ResolveCase
+generic ResolveComponentCandidates ResolveCustomer ResolveEndpoint RollbackApplication
+generic RollbackInstanceRefresh RollbackStack RollbackStage RollbackTransaction Scan Subscribe
+generic SubscribeToDataset SubscribeToShard SyncDeploymentJob SyncResource SynthesizeSpeech
+generic TranslateDocument TranslatePinData Unsubscribe UnsubscribeFromDataset UpgradeDomain
+generic UpgradeElasticsearchDomain UpgradeLensReview UpgradeReviewTemplateLensReview
 
 library github.com/coreos/go-systemd  # v0.0.0-20191104093116-d3cd4ed1dbcf
 seen    github.com/coreos/go-systemd
@@ -482,22 +691,24 @@ names   NewSystemdConnection NewUserConnection PullRaw PullTar RestartUnit SdNot
 names   StartUnit StartUnitContext StopUnit StopUnitContext SubscribeUnits SubscribeUnitsCustom
 names   SystemBus SystemBusPrivate
 generic Call CallWithContext ConnectSessionBus Dial Listeners NewConnection NewWithContext SessionBus
+generic Connect ListImages ListSessions ListUsers Send Subscribe TerminateMachine Unsubscribe
 
 library github.com/go-ldap/ldap  # v3.4.15
 seen    github.com/go-ldap/ldap
 names   DialTLS DialURL DialWithDialer ExternalBind MD5Bind ModifyDN ModifyWithResult NTLMBind PasswordModify
 names   SearchAsync SearchWithPaging SimpleBind UnauthenticatedBind
-generic Bind Del Dial Extended Modify NewConn Search StartTLS WhoAmI wg.Add
+generic Bind Del Dial Extended Modify NewConn Search StartTLS WhoAmI wg.Add DeleteSecContext
 
 library github.com/google/go-containerregistry  # v0.22.1
 seen    github.com/google/go-containerregistry
 names   CatalogPage ConfigName DefaultKeychain ImageFromPath ImageIndex NewPusher WriteIndex WriteLayer WriteToFile
-generic Append Catalog Compressed Config ConfigFile Copy Delete Descriptor Digest Exists Export Fetch Get Head Image
-generic Index Keychain Layer Layers List ListTags Manifest MediaType NewPuller NewRepository Pull Push Referrers Save
-generic Tag Uncompressed Upload Walk Write
+generic Append Catalog Compressed Config ConfigFile Copy Delete Descriptor Digest Exists Export Fetch
+generic Get Head Image Index Keychain Layer Layers List ListTags Manifest MediaType NewPuller
+generic NewRepository Pull Push Referrers Save Tag Uncompressed Upload Walk Write Exchange Ping
 
 library github.com/jmoiron/sqlx  # v1.4.0
 seen    github.com/jmoiron/sqlx
+complete
 names   BeginTxx MustBegin MustBeginTx MustConnectContext MustExecContext MustOpen NamedExecContext NamedQuery
 names   NamedQueryContext NewDb OpenDB PrepareContext PrepareNamed PrepareNamedContext PreparexContext
 names   QueryRowxContext QueryxContext StmtContext
@@ -509,8 +720,8 @@ library github.com/quic-go/quic-go  # v0.67.0
 seen    github.com/quic-go/quic-go
 names   DialAddr OpenStreamSync OpenUniStream OpenUniStreamSync ReceiveDatagram SendDatagram
 generic Accept AcceptStream Client CloseWithError Dial DialAddrEarly DialEarly ListenAddr ListenAndServe
-generic ListenAndServeTLS OpenStream RoundTrip RoundTripOpt Serve SetDeadline SetReadDeadline SetWriteDeadline
-generic Shutdown Transport
+generic ListenAndServeTLS OpenStream RoundTrip RoundTripOpt Serve SetDeadline SetReadDeadline
+generic SetWriteDeadline Shutdown Transport GenerateLeafCert GenerateTLSConfigWithLongCertChain
 
 library github.com/coder/websocket  # v1.8.17
 seen    github.com/coder/websocket
@@ -523,8 +734,8 @@ names   AddMatchSignal ConnectBusDirect ConnectSystemBus ConnectUnix GetUnitProp
 names   ListUnits NewSystemConnection NewSystemConnectionContext NewSystemdConnection NewUserConnection
 names   RequestName RestartUnit SdNotify SessionBus SessionBusPrivate StartUnit StartUnitContext
 names   StopUnit SystemBus SystemBusPrivate
-generic Auth Call CallWithContext Connect ConnectSessionBus Dial Export GetProperty Hello NewWithContext Object
-generic StopUnitContext
+generic Auth Call CallWithContext Connect ConnectSessionBus Dial Export GetProperty Hello NewWithContext
+generic Object StopUnitContext Emit Send
 
 library github.com/hashicorp/go-retryablehttp  # v0.7.8
 seen    github.com/hashicorp/go-retryablehttp
@@ -534,7 +745,8 @@ generic Do FromRequest Get Head NewClient NewRequest Post
 library github.com/testcontainers/testcontainers-go  # v0.45.0
 seen    github.com/testcontainers/testcontainers-go
 names   GenericContainer MappedPort PortEndpoint PullImageWithOpts TerminateContainer
-generic ConnectionString CreateNetwork Exec Host NewDockerProvider NewPool Run RunWithOptions Start Terminate
+generic ConnectionString CreateNetwork Exec Host NewDockerProvider NewPool Run RunWithOptions Start
+generic Terminate Connect ListImages Ping PullImage
 
 library helm.sh/helm  # v4.3.3
 seen    helm.sh/helm/v3/pkg/action helm.sh/helm/v3/pkg/downloader helm.sh/helm/v3/pkg/getter helm.sh/helm/v3/pkg/kube
@@ -544,28 +756,31 @@ seen    helm.sh/helm/v4/pkg/registry helm.sh/helm/v4/pkg/repo
 names   DownloadIndexFile DownloadTo DownloadToCache FindChartInRepoURL IndexDirectory LoadIndexFile LocateChart
 names   NewChartRepository NewGetValues NewHTTPGetter NewIndexFile NewInstall NewOCIGetter NewRollback NewShow
 names   NewUninstall NewUpgrade VerifyChart
-generic All Build Get Init IsReachable LoadFile Login NewClient NewFile NewGet NewHistory NewTransport Pull Push
-generic Resolve Run RunWithContext Tags Update
+generic All Build Get Init IsReachable LoadFile Login NewClient NewFile NewGet NewHistory NewTransport
+generic Pull Push Resolve Run RunWithContext Tags Update Logout
 
 library net/rpc
 seen    net/rpc
+complete
 names   DialHTTP DialHTTPPath DialIP DialWithDialer LookupAddr LookupCNAME LookupIPAddr LookupMX LookupNS LookupNetIP
 names   LookupPort NewTHttpClient NewTHttpClientWithOptions NewTHttpClientWithOptionsAndConf NewTSSLSocketConf
 names   NewTSocket NewTSocketConf NewTSocketFromAddrConf NewTSocketTimeout ResolveTCPAddr
-generic Call CopyBuffer CopyN Dial DialContext DialTCP DialTimeout DialUDP DialUnix Dialer LookupHost LookupIP
-generic LookupSRV LookupTXT NewClient Read ReadFrom ReadFromUDP ResolveIPAddr ResolveUDPAddr WriteTo WriteToUDP
+generic Call CopyBuffer CopyN Dial DialContext DialTCP DialTimeout DialUDP DialUnix Dialer LookupHost
+generic LookupIP LookupSRV LookupTXT NewClient Read ReadFrom ReadFromUDP ResolveIPAddr ResolveUDPAddr
+generic WriteTo WriteToUDP Go
 
 library oras.land/oras-go  # v3.0.0-rc.3
 seen    oras.land/oras-go
 names   CopyGraph ExtendedCopy ExtendedCopyGraph FetchBytes FetchReference NewStoreFromDocker PushBytes
 names   PushBytesWithAlgorithm PushReference PutSignature RoundTrip TagBytes TagBytesN TagN
-generic Blobs Copy Delete Fetch FetchAll Login Logout Manifests Mount NewCache NewClient NewRegistry NewRepository
-generic NewTransport Ping Push PushManifest Referrers Repositories Repository Resolve Tag Tags
+generic Blobs Copy Delete Fetch FetchAll Login Logout Manifests Mount NewCache NewClient NewRegistry
+generic NewRepository NewTransport Ping Push PushManifest Referrers Repositories Repository Resolve Tag
+generic Tags FetchToken
 
 library github.com/aliyun/aliyun-oss-go-sdk  # v3.0.0-dev
 seen    github.com/aliyun/aliyun-oss-go-sdk
 names   InvokeOperation
-generic GetObject ListObjects
+generic GetObject ListObjects ListBuckets
 
 library github.com/atotto/clipboard  # v0.1.4
 seen    github.com/atotto/clipboard
@@ -575,7 +790,9 @@ library github.com/hashicorp/consul/api  # v2.0.0
 seen    github.com/hashicorp/consul/api
 names   DeleteTree LockOpts PassTTL RenewPeriodic RunWithClientAndHclog ServiceDeregister ServiceRegister
 generic Agent Catalog Checks Datacenters Delete Deregister Destroy Get Health Info KV NewClient Node Put
-generic Query Register Service Services Session Txn Update*
+generic Query Register Service Services Session Txn Update* Acquire Connect ConnectAuthorize
+generic ConnectCALeaf ConnectCARoots ConnectMultipleTags CreateNoChecks DeleteCAS GenerateToken Login
+generic Logout
 
 library github.com/pkg/browser  # v0.0.0-20240102092130-5ac0b6a4141c
 seen    github.com/pkg/browser
@@ -590,48 +807,65 @@ generic WaitForCacheSync Watch
 library resty
 seen    github.com/go-resty/resty resty.dev/v3
 names   EndBytes EndStruct
-generic Client Delete Do DoDeadline DoRedirects DoTimeout Execute Fetch Get GetDeadline GetTimeout Head HostClient New
-generic NewRequest Patch Post Put SetContext
+generic Client Delete Do DoDeadline DoRedirects DoTimeout Execute Fetch Get GetDeadline GetTimeout Head
+generic HostClient New NewRequest Patch Post Put SetContext Send
 
 library github.com/ClickHouse/clickhouse-go  # v2.53.0
 seen    github.com/ClickHouse/clickhouse-go
 names   InsertFormat PrepareBatch QueryFormat ScanStruct
-generic Exec Open OpenDB Ping Query QueryRow Select Send
+generic Exec Open OpenDB Ping Query QueryRow Select Send DropDatabase Scan
 
 library github.com/containerd/containerd  # v2.4.4
 seen    github.com/containerd/containerd
 names   ContentStore FetchByDigest FetchReferrers FetchTokenWithOAuth ImageService ImageStatus
 names   ListStatuses LoadContainer NewDockerAuthorizer NewWithConn PushContent SnapshotService
-generic Abort AddResource Apply Commit ContainerStats Dial Fetch Fetcher Image Kill Manifest Mount New NewClient
-generic NewContainer NewResolver NewTask Platform Prepare Process Publish Pull PullImage Push Pusher RemoveImage
-generic RuntimeInfo Subscribe Transfer
+generic Abort AddResource Apply Commit ContainerStats Dial Fetch Fetcher Image Kill Manifest Mount New
+generic NewClient NewContainer NewResolver NewTask Platform Prepare Process Publish Pull PullImage Push
+generic Pusher RemoveImage RuntimeInfo Subscribe Transfer Acquire AttachLoopDevice Connect DeleteDevice
+generic DeleteResource DetachLoopDevice Emit Exec ExecSync FetchToken Forward ListContainers ListImages
+generic ListResources Lookup Sync Truncate
 
 library github.com/elastic/go-elasticsearch  # v9.6.0
 seen    github.com/elastic/go-elasticsearch
 names   NewTypedClient
 generic Bulk Count Do Health Index Info NewClient Perform Ping Query Search Create* Delete* Get* List*
-generic Post* Put* Query* Start* Stop* Sync* Update*
+generic Post* Put* Query* Start* Stop* Sync* Update* AckWatch BulkDeleteRole BulkPutRole
+generic BulkUpdateApiKeys ChatCompletionUnified CloneApiKey Completion ExecuteLifecycle ExecuteRetention
+generic ExecuteWatch FindFieldStructure FindMessageStructure FindStructure Ingest MigrateToDataStream
+generic MigrateToDataTiers MoveToStep RemoveBlock ResolveCluster SearchMvt SearchShards SearchTemplate
+generic Submit Translate UpgradeJobSnapshot UpgradeTransforms
 
 library github.com/go-redis/redis  # v9.24.1
 seen    github.com/go-redis/redis
 names   DecrBy DoCache DoContext DoMulti ExecuteCluster ExpireAt ExpireNX FTSearch JSONGet JSONSet
 names   NewFailoverClient NewUniversalClient PExpire PExpireAt PSubscribe PostHook ReceiveContext
 names   SSubscribe SetEX XAck XAdd XClaim XGroupCreateMkStream XReadGroup
-generic BLMove BLPop BRPop BRPopLPush BZPopMin BitCount ClientList ClientOption ClusterOptions ConfigGet ConfigSet
-generic DBSize Decr Del Dial DialURL Do DoWithTimeout Eval EvalRO EvalSha EvalShaRO Exists Expire FlushAll FlushDB
-generic GeoAdd GeoRadius GeoSearch Get GetBit GetDel GetEx GetRange GetSet HDel HExists HGet HGetAll HIncrBy
-generic HIncrByFloat HKeys HLen HMGet HMSet HScan HSet HSetNX HVals Incr IncrBy IncrByFloat LIndex LInsert LLen LMove
-generic LPop LPos LPush LPushX LRange LRem LSet LTrim MGet MSet MSetNX NewClient NewClusterClient Options PFAdd
-generic PFCount PTTL ParseURL Persist Ping Pipeline Pipelined PubSubChannels PubSubNumSub Publish RPop RPopLPush RPush
-generic RPushX RandomKey ReceiveMessage SAdd SCard SDiff SInter SIsMember SMembers SMove SPop SPopN SPublish
-generic SRandMember SRem SScan SUnion ScriptExists ScriptLoad Set SetArgs SetBit SetNX SetRange SetXX StrLen Subscribe
-generic TTL TxPipeline TxPipelined Unlink Watch XAutoClaim XDel XGroupCreate XGroupDestroy XInfoGroups XInfoStream
-generic XLen XPending XRange XRead XRevRange XTrimMaxLen ZAdd ZAddNX ZCard ZCount ZIncrBy ZPopMax ZPopMin ZRange
-generic ZRangeByScore ZRangeWithScores ZRank ZRem ZRemRangeByRank ZRemRangeByScore ZRevRange ZRevRangeByScore ZRevRank
-generic ZScan ZScore
+generic BLMove BLPop BRPop BRPopLPush BZPopMin BitCount ClientList ClientOption ClusterOptions ConfigGet
+generic ConfigSet DBSize Decr Del Dial DialURL Do DoWithTimeout Eval EvalRO EvalSha EvalShaRO Exists
+generic Expire FlushAll FlushDB GeoAdd GeoRadius GeoSearch Get GetBit GetDel GetEx GetRange GetSet HDel
+generic HExists HGet HGetAll HIncrBy HIncrByFloat HKeys HLen HMGet HMSet HScan HSet HSetNX HVals Incr
+generic IncrBy IncrByFloat LIndex LInsert LLen LMove LPop LPos LPush LPushX LRange LRem LSet LTrim MGet
+generic MSet MSetNX NewClient NewClusterClient Options PFAdd PFCount PTTL ParseURL Persist Ping Pipeline
+generic Pipelined PubSubChannels PubSubNumSub Publish RPop RPopLPush RPush RPushX RandomKey
+generic ReceiveMessage SAdd SCard SDiff SInter SIsMember SMembers SMove SPop SPopN SPublish SRandMember
+generic SRem SScan SUnion ScriptExists ScriptLoad Set SetArgs SetBit SetNX SetRange SetXX StrLen
+generic Subscribe TTL TxPipeline TxPipelined Unlink Watch XAutoClaim XDel XGroupCreate XGroupDestroy
+generic XInfoGroups XInfoStream XLen XPending XRange XRead XRevRange XTrimMaxLen ZAdd ZAddNX ZCard
+generic ZCount ZIncrBy ZPopMax ZPopMin ZRange ZRangeByScore ZRangeWithScores ZRank ZRem ZRemRangeByRank
+generic ZRemRangeByScore ZRevRange ZRevRangeByScore ZRevRank ZScan ZScore Append Auth BLMPop BZMPop
+generic BZPopMax BackupAbort BackupCleanup BackupList BackupSeal BackupStart BgRewriteAOF BgSave
+generic BitField BitPos Clone Copy DeleteDatabase Dump Echo Enable Exec Execute ExecuteCommand
+generic ExecuteSequence ExpireTime FCall Failover GeoDist GeoHash GeoPos GeoRadiusByMember
+generic GeoSearchStore HExpire HPExpire HPTTL HPersist HRandField HStrLen HTTL Info Keys LCS LMPop
+generic LastSave ListActions Load Migrate Move PFMerge PUnsubscribe Receive Remove Rename RenameNX
+generic Restore RestoreNetwork RestoreReplace Run SDiffStore SInterCard SInterStore SMIsMember
+generic SUnionStore SUnsubscribe Save Scan Select SetEx Shutdown SlaveOf Sort Start Stop Submit SwapDB
+generic Time Touch Type Unsubscribe Unwatch Wait ZDiff ZDiffStore ZInter ZInterStore ZLexCount ZMPop
+generic ZMScore ZRandMember ZRangeByLex ZRangeStore ZRemRangeByLex ZRevRangeByLex ZUnion ZUnionStore
 
 library github.com/golang-migrate/migrate  # v4.20.1
 seen    github.com/golang-migrate/migrate
+complete
 names   ApplyVersion DownContext DownTo DownToContext EnsureDBVersion EnsureDBVersionContext ExecMax ExecMaxContext
 names   GetDBVersion GetDBVersionContext NewWithDatabaseInstance NewWithInstance NewWithSourceInstance PlanMigration
 names   RedoContext RollbackLast RollbackTo StatusContext UpByOne UpByOneContext UpContext UpTo UpToContext
@@ -642,18 +876,20 @@ library github.com/gomodule/redigo  # v1.9.3
 seen    github.com/gomodule/redigo
 names   DialURL DoCache DoContext DoMulti ExpireAt ExpireNX FTSearch JSONGet JSONSet NewUniversalClient
 names   PExpire PExpireAt PSubscribe ReceiveContext SSubscribe SendHash SetEX
-generic BLMove BLPop BRPop BRPopLPush BZPopMin BitCount ClientList ClientOption ClusterOptions ConfigGet ConfigSet
-generic DBSize Decr DecrBy Dial Do DoWithTimeout Eval EvalRO EvalSha EvalShaRO Expire FlushAll FlushDB GeoAdd
-generic GeoRadius GeoSearch Get GetBit GetDel GetEx GetRange GetSet HDel HExists HGet HGetAll HIncrBy HIncrByFloat
-generic HKeys HLen HMGet HMSet HScan HSet HSetNX HVals Incr IncrBy IncrByFloat LIndex LInsert LLen LMove LPop LPos
-generic LPush LPushX LRange LRem LSet LTrim MGet MSet MSetNX NewClient NewClusterClient NewFailoverClient PFAdd
-generic PFCount PTTL ParseURL Persist Ping Pipeline Pipelined PubSubChannels PubSubNumSub RPop RPopLPush RPush RPushX
-generic RandomKey ReceiveMessage SAdd SCard SDiff SInter SIsMember SMembers SMove SPop SPopN SPublish SRandMember SRem
-generic SScan SUnion Scan ScriptExists ScriptLoad Send SetArgs SetBit SetNX SetRange SetXX StrLen TTL TxPipeline
-generic TxPipelined Unlink Watch XAck XAdd XAutoClaim XClaim XDel XGroupCreate XGroupCreateMkStream XGroupDestroy
-generic XInfoGroups XInfoStream XLen XPending XRange XRead XReadGroup XRevRange XTrimMaxLen ZAdd ZAddNX ZCard ZCount
-generic ZIncrBy ZPopMax ZPopMin ZRange ZRangeByScore ZRangeWithScores ZRank ZRem ZRemRangeByRank ZRemRangeByScore
-generic ZRevRange ZRevRangeByScore ZRevRank ZScan ZScore
+generic BLMove BLPop BRPop BRPopLPush BZPopMin BitCount ClientList ClientOption ClusterOptions ConfigGet
+generic ConfigSet DBSize Decr DecrBy Dial Do DoWithTimeout Eval EvalRO EvalSha EvalShaRO Expire FlushAll
+generic FlushDB GeoAdd GeoRadius GeoSearch Get GetBit GetDel GetEx GetRange GetSet HDel HExists HGet
+generic HGetAll HIncrBy HIncrByFloat HKeys HLen HMGet HMSet HScan HSet HSetNX HVals Incr IncrBy
+generic IncrByFloat LIndex LInsert LLen LMove LPop LPos LPush LPushX LRange LRem LSet LTrim MGet MSet
+generic MSetNX NewClient NewClusterClient NewFailoverClient PFAdd PFCount PTTL ParseURL Persist Ping
+generic Pipeline Pipelined PubSubChannels PubSubNumSub RPop RPopLPush RPush RPushX RandomKey
+generic ReceiveMessage SAdd SCard SDiff SInter SIsMember SMembers SMove SPop SPopN SPublish SRandMember
+generic SRem SScan SUnion Scan ScriptExists ScriptLoad Send SetArgs SetBit SetNX SetRange SetXX StrLen
+generic TTL TxPipeline TxPipelined Unlink Watch XAck XAdd XAutoClaim XClaim XDel XGroupCreate
+generic XGroupCreateMkStream XGroupDestroy XInfoGroups XInfoStream XLen XPending XRange XRead XReadGroup
+generic XRevRange XTrimMaxLen ZAdd ZAddNX ZCard ZCount ZIncrBy ZPopMax ZPopMin ZRange ZRangeByScore
+generic ZRangeWithScores ZRank ZRem ZRemRangeByRank ZRemRangeByScore ZRevRange ZRevRangeByScore ZRevRank
+generic ZScan ZScore Publish Receive Subscribe Unsubscribe
 
 library github.com/kardianos/service  # v1.3.0
 seen    github.com/kardianos/service
@@ -667,8 +903,9 @@ names   DeleteKeyValue DeleteMsg DeleteObjectStore DeleteStream FetchBatch Fetch
 names   FetchNoWait FlushTimeout ListConsumers ListKeysFiltered ListStreams NewMsg NextMsg ObjectStore
 names   PublishAsyncComplete PublishMsg PullSubscribe PushConsumer QueueSubscribe QueueSubscribeSync
 names   RequestMsg StreamInfo StreamNameBySubject StreamNames SubscribeSync UpdateStream UserCredentials
-generic Ack Conn Connect Consume Consumer Drain Fetch Flush JetStream KeyValue LastError Messages Msg Nak Publish
-generic Request Stream Subscribe Unsubscribe Watch
+generic Ack Conn Connect Consume Consumer Drain Fetch Flush JetStream KeyValue LastError Messages Msg
+generic Nak Publish Request Stream Subscribe Unsubscribe Watch AckSync ListKeys Purge PurgeDeletes
+generic PurgeStream PutBytes PutFile UnpinConsumer
 
 library github.com/ory/dockertest  # v4.0.1
 seen    github.com/ory/dockertest
@@ -693,14 +930,16 @@ generic Run RunWith Start
 library github.com/tencentyun/cos-go-sdk-v5  # v0.7.77
 seen    github.com/tencentyun/cos-go-sdk-v5
 names   GetPresignedURL
-generic Head NewClient Create* Delete* Describe* Get* List* Post* Put* Update*
+generic Head NewClient Create* Delete* Describe* Get* List* Post* Put* Update* CopyPart Download
+generic DownloadWorker GenerateQRcode GenerateQRcodeToFile QueryVectors RenameObject SearchImage Upload
+generic UploadPart UploadWithPicOperations UploadWorker
 
 library go-mssqldb
 seen    github.com/microsoft/go-mssqldb github.com/denisenkom/go-mssqldb
 names   ListenerPing NewConnectorConfig OpenDB PrepareContext
-generic Begin BeginTx Commit DialContext Exec ExecContext Listen NewConnector NewListener NotificationChannel Open
-generic ParseDSN ParseURL Ping PingContext Prepare Query QueryContext QueryRow QueryRowContext RegisterDialContext
-generic Rollback
+generic Begin BeginTx Commit DialContext Exec ExecContext Listen NewConnector NewListener
+generic NotificationChannel Open ParseDSN ParseURL Ping PingContext Prepare Query QueryContext QueryRow
+generic QueryRowContext RegisterDialContext Rollback Connect
 
 library github.com/aliyun/alibaba-cloud-sdk-go  # v1.63.107
 seen    github.com/aliyun/alibaba-cloud-sdk-go
@@ -711,7 +950,42 @@ generic Disable* Disassociate* Download* Edit* Enable* Execute* Export* Fetch* F
 generic Import* Invoke* List* Load* Merge* Modify* Move* New*Client* Open* Post* Publish* Put* Query*
 generic Reboot* Recognize* Register* Reject* Release* Remove* Replace* Reset* Restore* Revoke* Run*
 generic Save* Search* Send* Set* Start* Stop* Submit* Sync* Tag* Terminate* Transfer* Translate* Update*
-generic Upload*
+generic Upload* AnswerCall AuthenticateSig BanLiveMessageGroup Chat ClickToDial CloneDBInstance
+generic CloneExperiment CloneExperimentGroup CloneFlow CloneFlowJob CloneLaboratory CloneParameterGroup
+generic ClonePolicyGroup CloneSentinelRuleFromAhas CloneTrafficControlTask ConnectDatabase
+generic ConnectKmsInstance ConnectRouterInterface ConsumeMediaResourcePackage ConsumeResPacks DeployApi
+generic DeployApp DeployApplication DeployApplicationGroup DeployCacheDisk DeployConfiguration
+generic DeployDISyncTask DeployFile DeployGateway DeployInstanceSDG DeployK8sApplication DeploySDG
+generic DeployService DeployServiceInstance DisconnectDesktopSessions DispatchGameSlot DropDatabase
+generic DropPartition DropTable ExecContainerCommand ExecDatamask ExecJob ExecStrategy GotoPreset
+generic IdentifyCode InsertApplication InsertCluster InsertClusterMember InsertCustom InsertDeployGroup
+generic InsertDevopsMember InsertDevopsUser InsertInstance InsertK8sApplication InsertMaterial
+generic InsertOrUpdateRegion InsertPipelineMember InsertProjectMembers InsertRole InsertScoreForApi
+generic InsertServiceGroup InsertSubScoreForApi InsertSwimmingLane InsertSwimmingLaneGroup InsertTags
+generic InsertTmMonitorRule InsertTradeIntentionUser InviteAccountToResourceDirectory InviteMembers
+generic InviteUser KickLiveMessageGroupUser KickOutClients KickSta LaunchAppraise LaunchAuthentication
+generic LaunchShortMessageAppraise LaunchSurvey LoginInstance LookupTmchNotice LookupWmInfoMapping
+generic MigrateAvailableZone MigrateConnectionToOtherZone MigrateDBCluster MigrateDBInstance
+generic MigrateDesktops MigrateEcu MigrateImageProtocol MigrateMarket MigrateToOtherZone
+generic ProduceEditingProjectVideo ProduceInstance PullActionData PullCreateTask PullRpaModel
+generic PullServices PullTask PurgeCluster PurgeDBInstanceLog PurgeInstance PushAllExperiment
+generic PushApplicationData PushBind PushBroadcast PushDocument PushExperimentTask PushExtraTradeDetail
+generic PushIntervention PushInterventionDictionaryEntries PushMessageToAndroid PushMessageToiOS
+generic PushMeteringData PushMultiple PushNoticeToAndroid PushNoticeToiOS PushReport PushResourceRule
+generic PushRpaTask PushRpaTaskDetail PushSimple PushSipAgentGroup PushSpeech PushTemplate
+generic PushTradeDetail PushUnBind PushUserAnalyzerEntries ReceiveDBInstance RenameAlbum RenameDbfs
+generic RenameFace RenamePlaybookNode ReplyTicket RequestDecision RequestTableQA RequestTableQAOnline
+generic ResolveAndRouteServiceInCen Retrieve RetrieveCall RetrieveDomain RetrieveFace
+generic RollbackApplication RollbackChangeOrder RollbackCurrentProjectNode RollbackGtmRecoveryPlan
+generic RollbackQuaraFile RollbackScript RollbackSuspEventQuaraFile RollbackVnInstance Subscribe
+generic SubscribeBillToOSS SubscribeTopic Unsubscribe UnsubscribeBillToOSS UnsubscribeTopic
+generic UpgradeAICInstanceImage UpgradeAP UpgradeAPGroup UpgradeApplication UpgradeBackupPlan
+generic UpgradeCluster UpgradeClusterAddons UpgradeDBInstance UpgradeDBInstanceMajorVersionPrecheck
+generic UpgradeFabricChaincode UpgradeFileSystem UpgradeGateway UpgradeHiStoreInstance UpgradeInstance
+generic UpgradeLindormInstance UpgradeMultiZoneCluster UpgradePostPayOrder UpgradePrePayOrder
+generic UpgradeRenderingDevicesHostOS UpgradeRenderingDevicesImage UpgradeResourcePackage
+generic UpgradeServiceInstance UpgradeSmartAccessGateway UpgradeSmartAccessGatewaySoftware
+generic UpsertCollectionData
 
 library github.com/elazarl/goproxy  # v1.9.5
 seen    github.com/elazarl/goproxy
@@ -722,7 +996,8 @@ library github.com/gocql/gocql  # v2.2.0
 seen    github.com/gocql/gocql
 names   AwaitSchemaAgreement ConnectAddressAndPort ExecCASContext ExecuteBatch ExecuteBatchCAS ScanCAS
 names   ScanCASContext StreamContext
-generic Batch CreateSession Exec Iter MapExecuteBatchCAS MapScan MapScanCAS NewBatch Query
+generic Batch CreateSession Exec Iter MapExecuteBatchCAS MapScan MapScanCAS NewBatch Query ExecCAS
+generic ExecContext LookupIP Scan
 
 library github.com/hashicorp/go-cleanhttp  # v0.5.2
 seen    github.com/hashicorp/go-cleanhttp
@@ -731,7 +1006,7 @@ names   PrintablePathCheckHandler
 library github.com/hashicorp/go-plugin  # v1.8.0
 seen    github.com/hashicorp/go-plugin
 names   AcceptAndServe CleanupClients
-generic Client Dial Dispense Kill NewClient Protocol Serve Start
+generic Client Dial Dispense Kill NewClient Protocol Serve Start Ping
 
 library github.com/hashicorp/raft  # v1.8.0
 seen    github.com/hashicorp/raft
@@ -740,12 +1015,13 @@ names   LeadershipTransferToServer NewHTTPTransporter NewInmemSnapshotStore NewI
 names   NewNetworkTransport NewNetworkTransportWithConfig NewNetworkTransportWithLogger NewRaft
 names   NewTCPTransportWithConfig NewTCPTransportWithLogger NewTLSTransport RemoveServer RequestPreVote
 names   RequestVote VerifyLeader
-generic Accept Apply ApplyLog Barrier Cancel Do GetConfiguration LastIndex NewServer NewTCPTransport Restore Snapshot
+generic Accept Apply ApplyLog Barrier Cancel Do GetConfiguration LastIndex NewServer NewTCPTransport
+generic Restore Snapshot DeleteRange
 
 library github.com/jlaffaye/ftp  # v0.2.4
 seen    github.com/jlaffaye/ftp
 names   ChangeDir CurrentDir DialTimeout NameList RemoveDir RemoveDirRecur RetrFrom StorFrom
-generic Dial FileSize GetEntry Login MakeDir NoOp Quit Rename Retr Stor
+generic Dial FileSize GetEntry Login MakeDir NoOp Quit Rename Retr Stor Connect Logout
 
 library github.com/oracle/oci-go-sdk  # v24.3.0+incompatible
 seen    github.com/oracle/oci-go-sdk
@@ -753,7 +1029,15 @@ names   AbortMultipartUpload CommitMultipartUpload CreateMultipartUpload HeadObj
 names   NewObjectStorageClientWithConfigurationProvider NewRawConfigurationProvider TenancyOCID
 generic CreateBucket DeleteBucket DeleteObject GetNamespace GetObject ListObjects PutObject UploadPart
 generic Add* Attach* Bulk* Cancel* Change* Create* Delete* Detach* Export* Generate* Get* Import* List*
-generic New*Client* Put* Remove* Restore* Start* Stop* Terminate* Update* Upload*
+generic New*Client* Put* Remove* Restore* Start* Stop* Terminate* Update* Upload* BackupKey BackupVault
+generic CaptureConsoleHistory ConnectLocalPeeringGateways ConnectRemotePeeringConnections
+generic CopyBootVolumeBackup CopyObject CopyVolumeBackup DeployPlugins
+generic DeregisterAutonomousDatabaseDataSafe DownloadExadataInfrastructureConfigFile
+generic DownloadVmClusterNetworkConfigFile InvokeFunction LaunchAutonomousExadataInfrastructure
+generic LaunchDbSystem LaunchInstance LaunchInstanceConfiguration MigrateApplication MoveCompartment
+generic PatchDomainRecords PatchRRSet PatchZoneRecords PostMetricData PublishMessage PurgeStorageData
+generic RenameObject RequestSummarizedConfigurations RequestSummarizedUsages SearchCriteria SearchLogs
+generic SearchResources SearchSoftwarePackages UpsertAssociations UpsertLabel UpsertParser UpsertSource
 
 library github.com/pion/ice  # v5.0.0-rc.11
 seen    github.com/pion/ice
@@ -762,6 +1046,7 @@ generic Dial NewAgent
 
 library github.com/pressly/goose  # v3.30.2
 seen    github.com/pressly/goose
+complete
 names   ApplyVersion DownContext DownTo DownToContext EnsureDBVersion EnsureDBVersionContext ExecMax
 names   ExecMaxContext GetDBVersion GetDBVersionContext ListManaged ListMigrations
 names   NewWithDatabaseInstance NewWithInstance NewWithSourceInstance PlanMigration RedoContext
@@ -773,7 +1058,7 @@ library github.com/rabbitmq/amqp091-go  # v1.17.0
 seen    github.com/rabbitmq/amqp091-go
 names   ExchangeBind ExchangeDeclare ExchangeDeclarePassive ExchangeDelete ExchangeUnbind NotifyClose
 names   PublishWithContext PublishWithDeferredConfirm QueueBind QueueDeclare
-generic Ack Channel Consume Dial DialConfig DialTLS Nack Publish
+generic Ack Channel Consume Dial DialConfig DialTLS Nack Publish Reconnect
 
 library github.com/shurcooL/githubv4  # v0.0.0-20260209031235-2402fdf4a9ed
 seen    github.com/shurcooL/githubv4
@@ -792,13 +1077,21 @@ generic CreateFile CreateIssue CreateRelease CurrentUser DeleteFile Get GetBranc
 generic GetLatestRelease GetProject ListBranches ListCommits ListMergeRequests ListProjects ListReleases
 generic ListTags ListTree NewClient UpdateFile Add* Approve* Cancel* Create* Delete* Disable* Download*
 generic Edit* Get* Import* List* Remove* Reset* Retrieve* Revoke* Rotate* Set* Update* Upload*
+generic AttachSecurityScanProfile BanUser BulkUpdateSecurityAttributes DetachSecurityScanProfile
+generic GenerateChangelogData MoveIssue PostCommitComment PublishAllDraftNotes PublishDraftNote
+generic PublishPackageFile PurgeGroupDependencyProxy QueryRaw RequestGroupAccess RequestProjectAccess
+generic ResolveMergeRequestDiscussion RestoreGroup RestoreProject Scan SearchGroup SearchNamespace
+generic SubscribeToGroupLabel SubscribeToIssue SubscribeToLabel SubscribeWorkItemSavedView
+generic SyncGroupWithLDAP TransferGroup TransferProject TransferSubGroup UnsubscribeFromGroupLabel
+generic UnsubscribeFromIssue UnsubscribeFromLabel UnsubscribeWorkItemSavedView
 
 library fasthttp
 seen    github.com/valyala/fasthttp
 names   BodyWriteTo DoDeadline DoRedirects DoTimeout EndBytes EndStruct GetDeadline HostClient
 names   NewFastHTTPHandler PostBody SendFileLiteral
-generic Body C Client CopyTo Dial Do Execute Fetch Flush Get GetTimeout Head New NewListener NewRequest NewWriter Post
-generic Put Send Serve ShutdownWithContext Trace
+generic Body C Client CopyTo Dial Do Execute Fetch Flush Get GetTimeout Head New NewListener NewRequest
+generic NewWriter Post Put Send Serve ShutdownWithContext Trace AcquireConn LookupIPAddr Patch Ping
+generic SendFile
 
 library kafka-go
 seen    github.com/segmentio/kafka-go
@@ -806,9 +1099,11 @@ names   CommitMessages ConsumePartition CreateTopics DeleteACLs DeleteTopics Des
 names   DescribeClientQuotas DescribeUserScramCredentials DialLeader ListPartitionReassignments ListRe
 names   NewAsyncProducer NewClusterAdmin NewSyncProducer ReadPartitions ReaderConfig SubscribeTopics
 names   WriteMessages WriterConfig
-generic Brokers Consume Controller CreateTopic DeleteTopic Dial DialContext FetchMessage NewAdminClient NewClient
-generic NewConsumer NewConsumerGroup NewProducer NewReader NewWriter Poll Produce ReadMessage SeedBrokers SendMessage
-generic SendMessages Subscribe TCP Writer
+generic Brokers Consume Controller CreateTopic DeleteTopic Dial DialContext FetchMessage NewAdminClient
+generic NewClient NewConsumer NewConsumerGroup NewProducer NewReader NewWriter Poll Produce ReadMessage
+generic SeedBrokers SendMessage SendMessages Subscribe TCP Writer DeleteGroups DescribeConfigs
+generic DescribeGroups Fetch ListGroups ListOffsets LookupBrokerIPAddr LookupHost LookupLeader
+generic LookupPartition LookupPartitions SyncGroup
 
 library mcp-go
 seen    github.com/mark3labs/mcp-go
@@ -817,14 +1112,17 @@ names   ListResourceTemplatesByPage ListResourcesByPage ListRoots ListTasksByPag
 names   NewOAuthStreamableHttpClient NewSSEMCPClient NewSSEServer NewStdioMCPClient
 names   NewStreamableHTTPServer NewStreamableHttpClient RequestElicitation RequestRoots RequestSampling
 names   RequestURLElicitation SSEClientTransport SendElicitationComplete StreamableClientTransport
-generic Connect Initialize ListResources ListTools NewClientSession NewMCPServer ReadResource ServeHTTP Shutdown
+generic Connect Initialize ListResources ListTools NewClientSession NewMCPServer ReadResource ServeHTTP
+generic Shutdown ListTasks Ping PurgeSession SendLogMessageToClient SendNotification
+generic SendNotificationToClient Subscribe Unsubscribe
 
 library minio-go
 seen    github.com/minio/minio-go
 names   BucketExists ListBucketPolicies ListIncompleteUploads ListObjectParts MakeBucket PutBucketPolicy
 names   PutEncryptedObject PutObjectPart PutObjectPartWithMetadata PutObjectStreaming
 names   PutObjectWithMetadata PutObjectWithProgress PutObjectWithSize RemoveObject
-generic GetObject ListBuckets ListObjects PutObject StatObject
+generic GetObject ListBuckets ListObjects PutObject StatObject ListMultipartUploads ListObjectsV2
+generic PresignedGetObject PresignedHeadObject PresignedPostPolicy PresignedPutObject Retrieve
 
 library sarama
 seen    github.com/Shopify/sarama github.com/IBM/sarama
@@ -835,19 +1133,32 @@ names   DescribeTransactions DescribeUserScramCredentials DialLeader ListAcls Li
 names   ListConsumerGroupOffsetsBatch ListPartitionReassignments ListTransactions NewAsyncProducer
 names   NewClusterAdmin NewConsumerGroup NewSyncProducer ReaderConfig SendMessageContext SendMessages
 names   SendMessagesContext SubscribeTopics UpsertUserScramCredentials WriteMessages WriterConfig
-generic Brokers Consume CreateTopic DeleteTopic DeleteTopics Dial DialContext Errors FetchMessage Input Messages
-generic NewAdminClient NewClient NewConsumer NewProducer NewReader NewWriter Partitions Poll Produce ReadMessage
-generic ReadPartitions SeedBrokers SendMessage Step Successes TCP Writer
+generic Brokers Consume CreateTopic DeleteTopic DeleteTopics Dial DialContext Errors FetchMessage Input
+generic Messages NewAdminClient NewClient NewConsumer NewProducer NewReader NewWriter Partitions Poll
+generic Produce ReadMessage ReadPartitions SeedBrokers SendMessage Step Successes TCP Writer Commit
+generic DeleteConsumerGroupOffset DeleteGroups DeleteRecords DescribeCluster DescribeConfigs
+generic DescribeGroups Fetch FetchOffset ListConsumerGroups ListGroups ListOffsets ListTopics Login
+generic Subscribe SyncGroup
 
 library sentry-go
 seen    github.com/getsentry/sentry-go
 names   PushScope
-generic Flush
+generic Flush CaptureCheckIn CaptureEventWithHint CaptureMessage Emit
 
 library slack-go
 seen    github.com/slack-go/slack
 names   PostMessageContext
 generic Ack RunContext Add* Create* Delete* Get* List* Open* Post* Remove* Search* Send* Start* Update*
+generic AckCtx BulkUpdateUserConnections BulkUpdateUserConnectionsContext ConnectRTM ConnectRTMContext
+generic Disconnect InviteGuest InviteGuestContext InviteRestricted InviteRestrictedContext
+generic InviteSharedEmailsToConversation InviteSharedEmailsToConversationContext
+generic InviteSharedToConversation InviteSharedToConversationContext InviteSharedUserIDsToConversation
+generic InviteSharedUserIDsToConversationContext InviteToTeam InviteToTeamContext
+generic InviteUsersToConversation InviteUsersToConversationContext KickUserFromConversation
+generic KickUserFromConversationContext LookupCanvasSections LookupCanvasSectionsContext PublishView
+generic PublishViewContext PushView PushViewContext RenameAgentSession RenameAgentSessionContext
+generic RenameConversation RenameConversationContext RequestUserConnectionAuth
+generic RequestUserConnectionAuthContext RevokeFilePublicURLContext UploadFile UploadFileContext
 
 library vault api
 seen    github.com/hashicorp/vault/api
@@ -862,7 +1173,8 @@ generic ConfigureTLS Delete DeletePolicy DeleteWithData Get GetPlugin GetPolicy 
 generic Leader List ListMounts ListPolicies Logical Login Lookup Mount NewClient Patch Put PutPolicy
 generic RawRequest Read ReadWithDataWithContext RegisterPlugin Renew RenewSelfWithContext Rotate Seal
 generic StepDown Sys TLSConfig Token Unmount Unseal Unwrap Write WriteBytes WriteBytesWithContext
-generic WriteWithContext Delete* Enable* Generate* Get* List* Read* Revoke* Write*
+generic WriteWithContext Delete* Enable* Generate* Get* List* Read* Revoke* Write* CreateUICustomMessage
+generic DeregisterPluginRuntime PatchRaw PutRaftAutopilotConfiguration Rollback UpdateUICustomMessage
 
 library github.com/antchfx/htmlquery  # v1.4.0
 seen    github.com/antchfx/htmlquery
@@ -872,14 +1184,18 @@ generic Find QueryAll
 library github.com/apernet/quic-go  # v0.65.0
 seen    github.com/apernet/quic-go
 names   DialAddr DialAddrEarly OpenStreamSync OpenUniStream ReceiveDatagram RoundTrip SendDatagram ServeQUICConn
-generic Accept Client CloseWithError Dial DialEarly OpenStream OpenUniStreamSync RoundTripOpt Serve SetDeadline
-generic SetReadDeadline SetWriteDeadline Transport
+generic Accept Client CloseWithError Dial DialEarly OpenStream OpenUniStreamSync RoundTripOpt Serve
+generic SetDeadline SetReadDeadline SetWriteDeadline Transport GenerateLeafCert
+generic GenerateTLSConfigWithLongCertChain
 
 library github.com/arangodb/go-driver  # v3.0.0-20261217130738-6315214f02d9
 seen    github.com/arangodb/go-driver
 names   CollectionExists DocumentExists NewHttpConnection NewRoundRobinEndpoints ReadDocument
 generic BeginTransaction CreateDatabase CreateDocument CreateGraph Database DatabaseExists GetDatabase
-generic Graph NewClient Query UpdateDocument Create* Delete* Get* List* Replace* Update*
+generic Graph NewClient Query UpdateDocument Create* Delete* Get* List* Replace* Update* BackupCreate
+generic BackupDelete BackupDownload BackupList BackupRestore BackupUpload Commit ExecuteClusterRebalance
+generic FetchRevisionDocuments MoveShard Patch Post QueryBatch RemoveCollectionAccess
+generic RemoveDatabaseAccess RemoveServer RemoveUser Rename TransferMonitor Truncate
 
 library github.com/bradleyfalzon/ghinstallation  # v2.19.0
 seen    github.com/bradleyfalzon/ghinstallation
@@ -896,7 +1212,7 @@ generic RevokeCert TLS
 library github.com/cloudevents/sdk-go  # v2.16.2
 seen    github.com/cloudevents/sdk-go
 names   NewClientHTTP NewHTTP SendReceive StartReceiver
-generic ContextWithTarget NewDefaultClient WithTarget
+generic ContextWithTarget NewDefaultClient WithTarget Receive Send
 
 library github.com/docker/cli  # v29.10.2+incompatible
 seen    github.com/docker/cli/cli/command github.com/docker/cli/cli/context/docker
@@ -923,7 +1239,7 @@ generic WithHost
 library github.com/go-zookeeper/zk  # v1.0.4
 seen    github.com/go-zookeeper/zk
 names   AddAuth ChildrenW ConnectWithDialer CreateProtectedEphemeralSequential
-generic Children Connect Create Exists
+generic Children Connect Create Exists Sync
 
 library github.com/gocolly/colly  # v2.3.0
 seen    github.com/gocolly/colly

@@ -11,8 +11,9 @@ namespace DeepScannerr;
 /// <param name="Seen">Finds the mention that shows a file uses the library. Null when it needs none: programs, functions of the language.</param>
 /// <param name="Typical">Names only this library has: certain in every file of a project that uses it.</param>
 /// <param name="Generic">Names others have too: certain only in a file that mentions the library or, in a script, where a command starts.</param>
+/// <param name="Complete">Its names are all the functions that communicate: other calls on its objects are not reported.</param>
 /// <param name="Families">Generic names with a *, as they are in the rules: List* is every name that starts with List.</param>
-public sealed record Library(string Name, string[] Words, Regex? Seen, HashSet<string> Typical, HashSet<string> Generic, string[] Families)
+public sealed record Library(string Name, string[] Words, Regex? Seen, HashSet<string> Typical, HashSet<string> Generic, string[] Families, bool Complete)
 {
     /// <summary>In a script a * is anything. Elsewhere it starts a new word: Get* is GetObject and not Getenv.</summary>
     readonly Regex family = new($"^(?:{string.Join('|', Families.Select(name =>
@@ -49,7 +50,7 @@ public static class Rules
         return reader.ReadToEnd();
     }
 
-    /// <summary>A "library" line starts a library; "seen", "names" and "generic" lines add to it; # starts a comment.</summary>
+    /// <summary>A "library" line starts a library; "seen", "names", "generic" and "complete" lines add to it; # starts a comment.</summary>
     static IReadOnlyList<Library> Parse(Language language, string text) =>
         [.. text.Split("\nlibrary ").Skip(1).Select(block =>
         {
@@ -64,7 +65,7 @@ public static class Rules
             generic.ExceptWith(families);
             var seen = string.Join('|', Words("seen").Select(word => Pattern(language, word)));
             return new Library(lines[0].Split('#')[0].Trim(), [.. Words("seen")], seen == "" ? null : new(language.Mention!.Replace("{0}", seen), RegexOptions.Compiled | RegexOptions.Multiline),
-                Names("names"), generic, families);
+                Names("names"), generic, families, lines.Contains("complete"));
         })];
 
     /// <summary>In "seen", *HttpClient stands for every word that ends with HttpClient.</summary>

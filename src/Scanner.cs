@@ -18,6 +18,9 @@ public static class Scanner
     /// <summary>A script without an extension says its language in the first line: #!/usr/bin/env bash.</summary>
     static readonly Regex FirstLine = new(@"^#!.*\b(bash|zsh|ksh|dash|sh|python|node|pwsh)", RegexOptions.Compiled);
 
+    /// <summary>Words for the object itself: they are in every file and link nothing.</summary>
+    static readonly string[] Itself = ["this", "self", "super", "base", "cls", "Self"];
+
     public static Report Scan(string folder)
     {
         // An unreadable file stops the scan: a silent gap would look like "no calls here". Links are not followed.
@@ -32,9 +35,10 @@ public static class Scanner
             .Select(file => Read(file.Name, file.Language!, File.ReadAllText(Path.Combine(folder, file.Name))))
             .ToList();
 
-        var used = files.SelectMany(file => file.Seen).ToHashSet();
+        var used = files.SelectMany(file => file.Seen.Select(library => (library, file.Words))).GroupBy(use => use.library, use => use.Words)
+            .ToDictionary(uses => uses.Key, uses => uses.SelectMany(words => words).ToHashSet());
         return new(files.Count,
-            [.. files.SelectMany(file => file.Hits.Select(hit => Judge(file, hit, used)).OfType<Call>())],
+            [.. files.AsParallel().AsOrdered().SelectMany(file => file.Hits.Select(hit => Judge(file, hit, used)).OfType<Call>())],
             [.. names.SelectMany(file => Packages.WithoutRules(folder, file)).Distinct().Order(StringComparer.Ordinal)]);
     }
 
@@ -47,9 +51,12 @@ public static class Scanner
     }
 
     /// <param name="Names">The forms of the name to look for: SendAsync, client.SendAsync, git, git clone.</param>
-    sealed record Hit(int Line, string[] Names, bool Start, string Code);
+    /// <param name="Objects">What it is called on: _db and Users in _db.Users.Find(. Without an object, the name itself.</param>
+    /// <param name="Imported">The library that one of the objects comes from, as far as this file shows.</param>
+    sealed record Hit(int Line, string[] Names, string[] Objects, Library? Imported, bool Start, string Code);
 
-    sealed record SourceFile(string Name, Language Language, HashSet<Library> Seen, List<Hit> Hits);
+    /// <param name="Words">All the words of a file that mentions a library.</param>
+    sealed record SourceFile(string Name, Language Language, HashSet<Library> Seen, HashSet<string> Words, List<Hit> Hits);
 
     static SourceFile Read(string name, Language language, string text)
     {
@@ -57,6 +64,8 @@ public static class Scanner
         var code = language.Text.Replace(text, found =>
             found.Groups["comment"].Success ? Regex.Replace(found.Value, @"[^\r\n]", " ") : found.Value);
         var seen = rules.Where(library => library.IsMentionedIn(code)).ToHashSet();
+        var words = seen.Any(library => library.Seen != null) ? Regex.Matches(code, @"[A-Za-z_]\w*").Select(word => word.Value).Except(Itself).ToHashSet() : [];
+        var imported = Imports.In(language, code, seen);
         var hits = new List<Hit>();
         foreach (Match found in language.Use.Matches(code))
         {
@@ -64,27 +73,28 @@ public static class Scanner
                 continue;
             var at = found.Groups["name"];
             string[] names = [at.Value, found.Groups["on"].Value + "." + at.Value, .. found.Groups["next"].Captures.Select(next => at.Value + " " + next.Value)];
-            if (!rules.Any(library => names.Any(name => library.Has(name, seen.Contains(library)))))
+            string[] objects = found.Groups["on"].Success ? [.. found.Groups["on"].Captures.Select(on => on.Value)] : [at.Value];
+            var library = objects.Select(name => imported.GetValueOrDefault(name)).FirstOrDefault(library => library != null);
+            if (library == null && !rules.Any(library => names.Any(name => library.Has(name, seen.Contains(library)))))
                 continue;
             var start = text.LastIndexOf('\n', at.Index) + 1;
             var end = text.IndexOf('\n', at.Index);
-            hits.Add(new(text.AsSpan(0, at.Index).Count('\n') + 1, names, found.Groups["start"].Success, text[start..(end < 0 ? text.Length : end)].Trim()));
+            hits.Add(new(text.AsSpan(0, at.Index).Count('\n') + 1, names, objects, library, found.Groups["start"].Success, text[start..(end < 0 ? text.Length : end)].Trim()));
         }
-        return new(name, language, seen, hits);
+        return new(name, language, seen, words, hits);
     }
 
     /// <summary>The whole decision: which libraries of the project have this name, and whether that is enough.</summary>
-    static Call? Judge(SourceFile file, Hit hit, HashSet<Library> used)
+    static Call? Judge(SourceFile file, Hit hit, Dictionary<Library, HashSet<string>> used)
     {
-        var candidates = Rules.All[file.Language].Where(library => used.Contains(library) && hit.Names.Any(name => library.Has(name, file.Seen.Contains(library)))).ToList();
+        var candidates = Rules.All[file.Language].Where(library => used.ContainsKey(library) && hit.Names.Any(name => library.Has(name, file.Seen.Contains(library)))).ToList();
         if (candidates.Count == 0)
-            return null;
+            return hit.Imported == null ? null : new(file.Name, hit.Line, hit.Imported.Name, Imports.Communicates(hit.Names[0]), hit.Code);
         var typical = candidates.Where(library => hit.Names.Any(library.Typical.Contains)).ToList();
-        var shown = candidates.Where(library => library.Seen == null ? hit.Start || typical.Contains(library) : file.Seen.Contains(library)).ToList();
+        var shown = candidates.Where(library => library.Seen == null ? hit.Start || typical.Contains(library) : file.Seen.Contains(library) || hit.Objects.Any(used[library].Contains)).ToList();
         var best = shown.Count > 0 ? shown : typical.Count > 0 ? typical : candidates;
-        // A library the project mentions explains the call better than a name that is enough on its own.
-        if (best.Any(library => library.Seen != null))
-            best = [.. best.Where(library => library.Seen != null)];
+        // The best explanation is a library this file mentions, then one of the project, then a name that is enough on its own.
+        best = best.GroupBy(library => library.Seen == null ? 2 : file.Seen.Contains(library) ? 0 : 1).MinBy(rank => rank.Key)!.ToList();
         return new(file.Name, hit.Line, string.Join(", ", best.Select(library => library.Name)), shown.Count + typical.Count > 0, hit.Code);
     }
 }

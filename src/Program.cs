@@ -18,7 +18,7 @@ if (args.Where(arg => arg != "--all").ToArray() is not [var folder] || folder.St
         Lists the lines of a project that call something external.
 
         deepscannerr <folder>         the calls found
-        deepscannerr <folder> --all   also the possible ones: generic names in files that never mention the library
+        deepscannerr <folder> --all   also the possible ones: names that nothing ties to the library
         deepscannerr --rules          the rules it uses
         """);
     return 2;

@@ -37,7 +37,10 @@ The exit code is 0 when the scan ends and 2 when it cannot start.
 1. It reads the files with a known extension and the scripts whose first line is `#!...`, except in `obj`, `node_modules`, `vendor` and `.git`, and blanks the comments.
 2. A library is **used** when any file of the project mentions it: an import or, in C# and Rust, its namespace or one of its types.
 3. For the libraries used, it reports every `Name(` that is a call and not a declaration.
-4. If the name is generic (`Read`, `send`, `get`...), the file itself must mention the library. Otherwise the call is only *possible*: it is counted but not shown.
+4. If the name is generic (`Read`, `send`, `get`...), something must show that it is the library's: the file mentions the library, or the object of the call (`cache` in `cache.get(`) is a word of another file that does. Otherwise the call is only *possible*: it is counted but not shown.
+5. In a file that imports a library, the names it gives to the file and the variables made from them are followed: `import redis`, then `cache = redis.Redis()`, then `cache.anything(`. A call on them is reported even if the rules do not have its name: as found if the name starts with a verb such as `get`, `send` or `create`, as *possible* otherwise.
+
+Steps 4 and 5 use words, not types: two objects with the same name in two files are taken for the same one. This adds lines that are not calls, and is preferred to missing one.
 
 Scripts have no imports. There a program (`curl`, `git push`) is a call where a command can start, and only possible elsewhere, as in `echo "use curl"`.
 
@@ -51,9 +54,12 @@ seen    Dapper                          words that show a file uses it (*Client 
 names   QueryFirst[Async]               typical names: QueryFirst and QueryFirstAsync
 generic Query[Async] requests.get       names that other libraries use too, also with the object they are called on
 generic List* *Command                  every name that starts with List or ends in Command
+complete                                the names are all those that communicate: step 5 is not needed
 ```
 
-A name with `*` counts only in the files that mention the library. It is for the interfaces with hundreds or thousands of functions, such as the cloud services, where one line says what thousands of names would: 85 libraries have some.
+`complete` is for the modules that do much more than communicate, such as `os` and `net`: without it every call on them, such as `os.getcwd()`, would be reported as possible.
+
+A name with `*` counts only in the files that mention the library. It is for the interfaces with hundreds or thousands of functions, such as the cloud services, where one line says what thousands of names would: 86 libraries have some.
 
 To add a library, add its block: no code changes.
 
@@ -85,27 +91,25 @@ Files of open source projects were read line by line, and every external call in
 
 | | Marked calls | Found | With `--all` |
 |---|---|---|---|
-| **New files, with the rules of today** | 211 | 159 (75%) | 178 (84%) |
-| New files of the measure before, first run | 310 | 217 (70%) | 228 (74%) |
-| The same files, after completing the libraries | 310 | 252 (81%) | 261 (84%) |
-| Older files, whose missing calls were added to the rules | 252 | 234 (93%) | 241 (96%) |
-| Older files, used to tune the rules | 585 | 505 (86%) | 519 (89%) |
+| **New files, never seen before the measure** | 211 | 159 (75%) | 178 (84%) |
+| New files of the measure before | 310 | 217 (70%) | 228 (74%) |
 
-**On a new project expect about 75%, and about 84% with `--all`.** Only the first two rows say it: the calls missing in the others were known when the rules were changed. Each of the two is of 73 projects with 300 to 5,000 stars, drawn at random, never used before.
+**On a new project expect about 75%, and about 84% with `--all`.** Each row is of 73 projects with 300 to 5,000 stars, drawn at random. It varies much from project to project: for the first row the plausible range is 55% to 90%, and 67% to 96% with `--all`. It comes from 358 files; 37 of the projects have marked calls, and one has 55 of the 211.
 
-It varies much from project to project: for the first row the plausible range is 55% to 90%, and 67% to 96% with `--all`. It comes from 358 files; 37 of the projects have marked calls, and one has 55 of the 211. Without that one it is 69%, and 80% with `--all`.
+Of the 52 calls missed in the first row, 39 belong to libraries and programs without rules, 10 are in files that do not mention the library, 2 go through a function passed as a parameter, and 1 is a name missing from a library that has rules.
 
-Completing the libraries, which gained 35 calls in the files where they were missing, gained 2 in the new ones: the rules before found 157 of the 211.
+After that measure, the objects were followed from file to file (step 4) and from the imports (step 5), and the names of the libraries were completed. The same files say what this changed. They are not new any more, so **these are not figures to expect on a new project**; that needs another measure:
 
-Of the 52 calls missed there:
+| All the marked files of the 299 projects under 5 MB | Before | After |
+|---|---|---|
+| Found, of 874 marked calls | 695 (80%) | 723 (83%) |
+| With `--all` | 733 (84%) | 738 (84%) |
+| Found, of the 198 in the newest files | 149 (75%) | 161 (81%) |
+| Lines reported in all the projects | 72,555 | 151,787 |
 
-- 39 belong to libraries and programs without rules, 21 of them to one uncommon library;
-- 10 are in files that do not mention the library, for example because another file creates the client: `--all` shows them;
-- 2 go through a function passed as a parameter, and 1 is a name missing from a library that has rules.
+The calls gained are nearly all ones that were only *possible*. The price is twice the lines; in the marked files alone they go from 1,875 to 2,766, for 28 more calls. In the 120 newest projects, the 87 calls still missed belong to libraries and programs without rules, except 2 that go through a function passed as a parameter.
 
-Of the 400 lines reported in the new files, 191 (48%) are not marked as calls.
-
-The first two rows together, by language:
+The two rows of new files together, by language, as measured then:
 
 | | Marked calls | Found | With `--all` |
 |---|---|---|---|
@@ -125,7 +129,7 @@ Few calls and few projects for each language: read these as an indication. In Py
 - Libraries without rules. The packages without rules are counted at the end of each scan and listed with `--all`.
 - Calls to a function of the project that calls something external further down: only the line that uses the library is reported.
 - Code generated from an interface, such as gRPC stubs and Android Binder services: their names are different in every project.
-- Methods passed without calling them: `urls.Select(client.GetStringAsync)`.
+- Methods passed without calling them, and functions received as a parameter: `urls.Select(client.GetStringAsync)`.
 - It cannot tell a test double or a class of the project that has a method with the same name.
 
 ## Licence
